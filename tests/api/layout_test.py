@@ -92,6 +92,18 @@ def _non_tests(tests: Path) -> list[str]:
     return issues
 
 
+def _helper_modules(tests: Path) -> list[str]:
+    """Rule 2: a module under `tests/` other than a test file, a `conftest.py`, an `__init__.py`, `_checks.py` and `_ranks.py`."""
+    allowed = {"_checks.py", "_ranks.py"}
+    return [
+        _at(tests, file, 1, "helper module")
+        for file in _python_files(tests)
+        if not file.name.endswith("_test.py")
+        and file.name not in ("conftest.py", "__init__.py")
+        and file.relative_to(tests).as_posix() not in allowed
+    ]
+
+
 def _write(root: Path, files: dict[str, str]) -> Path:
     for path, text in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
@@ -149,4 +161,18 @@ def test_the_walk_reports_non_tests(tmp_path):
     assert _non_tests(tests) == [
         "tests/a/y_test.py:1  _mesh",
         "tests/a/y_test.py:4  Load",
+    ]
+
+
+def test_no_helper_module_but_checks_and_ranks():
+    issues = _helper_modules(TESTS)
+    assert not issues, f"\n{len(issues)} offenders\n" + "\n".join(issues)
+
+
+def test_the_walk_reports_helper_modules(tmp_path):
+    names = ("__init__", "conftest", "_checks", "_ranks", "a/x_test", "a/_checks")
+    files = {f"tests/{name}.py": "" for name in (*names, "a/_builders", "api/_x")}
+    assert _helper_modules(_write(tmp_path, files)) == [
+        "tests/a/_builders.py:1  helper module",
+        "tests/a/_checks.py:1  helper module",
     ]
