@@ -1057,3 +1057,25 @@ def assert_same_state(actual: dict, expected: dict) -> None:
     assert actual.keys() == expected.keys()
     for key, value in expected.items():
         assert np.array_equal(actual[key], value, equal_nan=True), key
+
+
+def read_gmsh_views(path: str) -> tuple[list[int], dict[str, np.ndarray]]:
+    """(gmsh element types of the mesh, {view name: nodal values (steps, nn)}) of a .msh file."""
+    gmsh.initialize()
+    gmsh.option.setNumber("General.Verbosity", 0)
+    gmsh.open(path)
+    element_types = list(gmsh.model.mesh.getElementTypes())
+    views = {}
+    for tag in gmsh.view.getTags():
+        index = gmsh.view.getIndex(tag)
+        name = gmsh.option.getString(f"View[{index}].Name")
+        num_steps = int(gmsh.option.getNumber(f"View[{index}].NbTimeStep"))
+        steps = []
+        for step in range(num_steps):
+            _, node_tags, data, _, _ = gmsh.view.getHomogeneousModelData(tag, step)
+            values = np.empty(len(node_tags))
+            values[np.asarray(node_tags) - 1] = data
+            steps.append(values)
+        views[name] = np.asarray(steps)
+    gmsh.finalize()
+    return element_types, views
