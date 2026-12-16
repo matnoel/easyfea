@@ -288,6 +288,8 @@ class PhaseField(_Simu):
             - converged: the solution has converged, and only then is the history field committed\n
         """
 
+        self.phase_field_model.split.check(self.material)
+
         assert tol_conv > 0 and tol_conv <= 1, "tol_conv must be between 0 and 1."
         assert max_iter > 1, "Must be > 1."
         space_u = self._get_function_space(self.U)

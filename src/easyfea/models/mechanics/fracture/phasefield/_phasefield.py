@@ -40,13 +40,8 @@ from ...elastic._laws import Isotropic, _Elastic
 
 def expand_matrix(x: FeArray, dim: int) -> FeArray:
     """A (…, n, n) matrix of the ``dim`` components as a (…, 6, 6) Kelvin-Mandel one, zero elsewhere."""
-    idx = IDX[dim]
-    values = np.asarray(x)
-    result = FeArray.zeros(*x.shape[:2], 6, 6)
-    for i, a in enumerate(idx):
-        for j, b in enumerate(idx):
-            result[..., a, b] = values[..., i, j]
-    return result
+    selector = np.eye(6)[IDX[dim]]
+    return selector.T @ x @ selector
 
 
 class PhaseField(_IModel):

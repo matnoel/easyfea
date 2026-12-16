@@ -124,6 +124,26 @@ def test_phase_field_rejects_a_model_that_is_not_a_phase_field(make_mesh_2d):
         )
 
 
+def test_phase_field_rejects_an_isotropic_only_split_with_an_anisotropic_law(
+    make_mesh_2d,
+):
+    mesh = _quad4(make_mesh_2d)
+    law = models.mechanics.elastic.TransverselyIsotropic(
+        El=11580, Et=500, Gl=450, vl=0.02, vt=0.44
+    )
+    pfm = models.mechanics.fracture.phasefield.PhaseField(
+        GC, L0, split=splits.Miehe(), regularization=regu.AT2()
+    )
+    with pytest.raises(TypeError, match="only implemented"):
+        simulations.mechanics.fracture.PhaseField(mesh, law, pfm)
+
+    simu = _simu(mesh)
+    simu.material = law
+    simu.phase_field_model.split = splits.Miehe()
+    with pytest.raises(TypeError, match="only implemented"):
+        simu.solve()
+
+
 def test_phase_field_uz_is_the_z_displacement(make_mesh_3d):
     mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
     simu = _simu(mesh, strain=1e-4)
