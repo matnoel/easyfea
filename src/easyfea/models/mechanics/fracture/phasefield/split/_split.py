@@ -27,7 +27,7 @@ class _Split(ABC):
 
     @abstractmethod
     def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:
-        """(cp, cm), (ne, nq, n, n), at the Kelvin-Mandel strain ``epsilon`` (ne, nq, n), n = 3 in 2D, 6 in 3D."""
+        """(cp, cm), (ne, nq, n, n), at the Kelvin-Mandel strain ``epsilon`` (ne, nq, n), n = 3 in 2D, 6 in 3D; cp + cm = the law's stiffness in that dimension."""
 
     def check(self, law: _Elastic) -> None:
         """Raise ``TypeError`` for a law the split cannot handle; accepts any law by default."""
@@ -78,7 +78,7 @@ class _Split(ABC):
             )
 
     # ----------------------------------------------
-    # zz on a 2D mesh: the 8.x rules, results only (deleted by 9.x)
+    # zz on a 2D mesh: the 8.1.0 rules, results only (deleted by 9.x)
     # ----------------------------------------------
 
     def _has_sigma_zz(self, law: _Elastic) -> bool:
@@ -93,7 +93,7 @@ class _Split(ABC):
         return zeros, zeros
 
     def _has_epsilon_zz(self, law: _Elastic) -> bool:
-        """εzz is defined on a 2D mesh under plane stress, as the undamaged Poisson contraction (the 8.x value): no, unless the split overrides it."""
+        """εzz is defined on a 2D mesh under plane stress, as the undamaged Poisson contraction (the 8.1.0 value): no, unless the split overrides it."""
         return False
 
     @classmethod

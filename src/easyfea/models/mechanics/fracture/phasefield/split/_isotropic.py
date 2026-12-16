@@ -45,7 +45,7 @@ class _IsotropicSplit(_Split):
 class Bourdin(_Split):
     """[Bourdin 2000] DOI : 10.1016/S0022-5096(99)00028-9
 
-    The whole undamaged energy is tensile: psi+ = psi0, psi- = 0; any law.
+    The whole undamaged energy is tensile: psi+ = psi0, psi- = 0; any law. Under plane stress its Ezz is the undamaged Poisson contraction (the 8.1.0 value).
     """
 
     def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:

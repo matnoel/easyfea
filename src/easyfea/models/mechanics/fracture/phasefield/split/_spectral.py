@@ -43,8 +43,7 @@ class He(_Split):
 class Zhang(_Split):
     """[Zhang 2020] DOI : 10.1016/j.cma.2019.112643
 
-    A stress split without a potential: sigma+ is not the derivative of psi+
-    (finite differences, 2026-12-11).
+    A stress split without a potential: sigma+ is not the derivative of psi+ (finite differences, 2026-12-11). Under plane stress its Ezz, where defined, is the undamaged Poisson contraction (the 8.1.0 value).
     """
 
     def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:
@@ -74,14 +73,9 @@ class Zhang(_Split):
 class _Spectral(_Split):
     """A spectral split with the cross terms either in the tensile part (True) or in the compressive one (False).
 
-    The name says where the cross terms eps+:C:eps- + eps-:C:eps+ go; they are never
-    dropped, so psi+ + psi- = psi0 either way. Derived from a potential.
+    The name says where the cross terms eps+:C:eps- + eps-:C:eps+ go; they are never dropped, so psi+ + psi- = psi0 either way. Derived from a potential.
 
-    cp and cm are not yet the tangents of sp = cp:epsilon and sm = cm:epsilon: they
-    lack the (dP+/d epsilon)^T:(C eps+) term of the derivative of the spectral
-    projectors (9.x, with the split evaluated on the current iterate). That term
-    vanishes on epsilon, so the stresses are right and the frozen-stiffness staggered
-    scheme is unaffected; ``_check_contract`` fails on the tangent until then.
+    cp and cm are not yet the tangents of sp = cp:epsilon and sm = cm:epsilon: they lack the (dP+/d epsilon)^T:(C eps+) term of the derivative of the spectral projectors (9.x, with the split evaluated on the current iterate). That term vanishes on epsilon, so the stresses are right and the frozen-stiffness staggered scheme is unaffected; ``_check_contract`` fails on the tangent until then.
     """
 
     _default_options = {"degrade_cross_terms": True}

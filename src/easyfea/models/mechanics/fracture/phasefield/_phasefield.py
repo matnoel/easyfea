@@ -179,12 +179,12 @@ class PhaseField(_IModel):
         cp_e_q, cm_e_q = self.split.compute(law, epsilon_e_q)
         g_e_q = self.get_degradation(kinematics, d)
         sigma_e_q = g_e_q * (cp_e_q @ epsilon_e_q) + cm_e_q @ epsilon_e_q
-        sigma_e_q = expand_vector(sigma_e_q, dim)
+        sigma_e_q = FeArray.asfearray(expand_vector(sigma_e_q, dim))
         if dim == 2 and law.is_plane_strain and self._has_sigma3d(law):
-            sp_zz, sm_zz = self.split._compute_sigma_zz(
+            sp_zz_e_q, sm_zz_e_q = self.split._compute_sigma_zz(
                 law, epsilon_e_q, cp_e_q, cm_e_q
             )
-            sigma_e_q[..., INDEX["zz"]] = g_e_q * sp_zz + sm_zz
+            sigma_e_q[..., INDEX["zz"]] = g_e_q * sp_zz_e_q + sm_zz_e_q
         return sigma_e_q
 
     def _has_sigma3d(self, law: _Elastic) -> bool:
