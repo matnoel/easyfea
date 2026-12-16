@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Contact1
+contact1
 ========
 
 A rigid indenter is pressed into an elastic half-space (2D, **plane strain**) and the finite-element contact pressure is compared to the closed-form solutions, with ``E* = E/(1-ν²)``:
@@ -20,14 +20,14 @@ The contact pressure is obtained directly from the penalty contact as ``p = ε�
 
 # sphinx_gallery_thumbnail_number = 2
 
-import numpy as np
 import matplotlib.pyplot as plt
+import numpy as np
 
-from easyfea import terminal, paths, models, ElemType, Mesh, viz
-from easyfea.geoms import Domain, Points, Circle
-from easyfea.fem import MatrixType, FeArray
+from easyfea import paths, terminal, models, viz, ElemType, Mesh
+from easyfea.geoms import Circle, Domain, Points
+from easyfea.fem import FeArray, MatrixType
 
-from _utils import RigidContact
+from rigid_contact import RigidContact
 
 
 # ----------------------------------------------

@@ -10,7 +10,8 @@ nonlinear simulations with minimal setup. You will find below the finite element
 analysis that you can conduct using EasyFEA:
 
 01. {doc}`Solid mechanics simulations <examples/mechanics/index>`: `static` and
-    `dynamic` elasticity, `homogenization`, `modal` analysis and `mesh optimization`.
+    `dynamic` elasticity, `contact`, `homogenization`, `modal` analysis and
+    `mesh optimization`.
 02. {doc}`Hyperelastic simulations <examples/Hyperelasticity/index>`: `compressible`
     (`static` and `dynamic`) and `incompressible` (`static`) in the `Lagrangian`
     framework.
@@ -19,19 +20,17 @@ analysis that you can conduct using EasyFEA:
     written at a single point in `jax.numpy`.
 04. {doc}`Cardiac elasto-dynamics <examples/CardiacElastoDynamics/index>`: passive +
     active hyperelastic `mono-ventricular` left-ventricle benchmark.
-05. {doc}`Contact simulations <examples/Contact/index>`: frictionless `penalty` contact
-    against a rigid obstacle.
-06. {doc}`Euler-Bernoulli and Timoshenko beam simulations <examples/Beam/index>`:
+05. {doc}`Euler-Bernoulli and Timoshenko beam simulations <examples/Beam/index>`:
     `static` and `dynamic`.
-07. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
-08. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
+06. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
+07. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
     advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
     `anisotropic` materials.
-09. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
+08. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
     `dynamic` for `linear` or `non-linear` problems.
-10. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
-11. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
-12. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
+09. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
+10. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
+11. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
 
 📸 Explore the interactive **{doc}`gallery <gallery/index>`** to visualize simulation
 results.

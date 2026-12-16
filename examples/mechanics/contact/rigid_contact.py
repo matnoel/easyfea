@@ -3,14 +3,21 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+"""
+rigid_contact
+=============
+
+Shared ``RigidContact`` simulation: small-strain elasticity plus penalty contact
+against a rigid obstacle, solved with Newton-Raphson. Imported by contact1…3.
+"""
 
 import numpy as np
 
 from easyfea import simulations
-from easyfea.fem import operators, Mesh, MatrixType, _GroupElem, FeArray
 from easyfea.utilities import _params, _types
-from easyfea.simulations import Term, UnknownValues
+from easyfea.fem import FeArray, MatrixType, Mesh, _GroupElem, operators
 from easyfea.solvers import Newton
+from easyfea.simulations import Term, UnknownValues
 
 
 class RigidContact(simulations.mechanics.Elastic):
@@ -88,3 +95,8 @@ class RigidContact(simulations.mechanics.Elastic):
         # several obstacle groups press on the same body surface, so they add up
         Ks, Fs = zip(*contributions)
         return sum(Ks), sum(Fs)
+
+
+if __name__ == "__main__":
+    # Only defines the shared simulation; see contact1…3 for examples.
+    pass

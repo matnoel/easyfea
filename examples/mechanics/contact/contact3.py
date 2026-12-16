@@ -4,16 +4,16 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Contact3
+contact3
 ========
 
 Frictionless contact between a thin elastic arch strip and a rigid blocki.
 """
 
-from easyfea import terminal, paths, models, ElemType, viz
-from easyfea.geoms import Point, Domain, Points
+from easyfea import paths, terminal, models, viz, ElemType
+from easyfea.geoms import Domain, Point, Points
 
-from _utils import RigidContact
+from rigid_contact import RigidContact
 
 if __name__ == "__main__":
     terminal.clear()

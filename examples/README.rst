@@ -13,13 +13,11 @@ New to EasyFEA? Start with the :ref:`HelloWorld` script described in the :ref:`b
     * - paths
       - Description
     * - :ref:`Mechanics <easyfea-examples-mechanics>`
-      - Solid and structural mechanics: elasticity, homogenization, modal analysis, mesh optimization (the other mechanics galleries follow).
+      - Solid and structural mechanics: contact, elasticity, homogenization, modal analysis, mesh optimization (the other mechanics galleries follow).
     * - :ref:`Hyperelasticity <easyfea-examples-hyperelasticity>`
       - Nonlinear hyperelastic static and dynamic simulations.
     * - :ref:`Inelasticity <easyfea-examples-inelasticity>`
       - Small-strain materials with history: plasticity, viscoplasticity and viscoelasticity.
-    * - :ref:`Contact <easyfea-examples-contact>`
-      - Frictionless penalty contact against a rigid obstacle.
     * - :ref:`CardiacElastoDynamics <easyfea-examples-cardiacelastodynamics>`
       - Passive + active hyperelastic cardiac mechanics (mono-ventricular left-ventricle benchmark).
     * - :ref:`Beam <easyfea-examples-beam>`

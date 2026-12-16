@@ -188,7 +188,7 @@ list_item = [
         },
     ),
     Item(
-        "Contact/Contact3.py",
+        "mechanics/contact/contact3.py",
         "Frictionless contact between a thin elastic arch strip and a rigid block.",
         ["simu"],
         plot_simu,
