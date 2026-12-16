@@ -107,7 +107,7 @@ class Inelastic(_Simu):
         if not internals:
             nq = group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
             return self.material.create_virgin_internals_at_quadrature_points(
-                group_elem.num_elements, nq
+                group_elem.num_elements, nq, self.dim
             )
         internal = internals.get(group_elem.elem_type)
         # they could be projected onto the new mesh instead
@@ -206,7 +206,9 @@ class Inelastic(_Simu):
     # --------------------------------------------------------------------------
 
     def __get_scalar_states(self) -> list[str]:
-        virgin = self.material.create_virgin_internals_at_quadrature_points(1, 1)
+        virgin = self.material.create_virgin_internals_at_quadrature_points(
+            1, 1, self.dim
+        )
         return [name for name, v in virgin.items() if v.shape == (1, 1)]
 
     def get_results_available(self) -> list[str]:

@@ -22,7 +22,7 @@ D = simulations.mechanics.fracture.PhaseField.D
 
 def elastic():
     simu = simulations.mechanics.Elastic(
-        unit_square(), models.mechanics.elastic.Isotropic(2)
+        unit_square(), models.mechanics.elastic.Isotropic()
     )
     nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])

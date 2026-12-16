@@ -15,7 +15,7 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, geoms, ElemType, simulations
+from easyfea import formulations, terminal, viz, models, geoms, ElemType, simulations
 from easyfea.fem import FeArray, MatrixType
 
 from Homog1 import compute_ukl, plot_paired_nodes
@@ -114,13 +114,14 @@ if __name__ == "__main__":
 
     # elastic behavior of the beam
     material_inclsuion = models.mechanics.elastic.Isotropic(
-        2, E=E, v=v, plane_stress=True, thickness=b
+        E=E, v=v, formulation=formulations.mechanics.PlaneStress(thickness=b)
     )
-    CMandel = material_inclsuion.C
+    CMandel = material_inclsuion.get_stiffness(2)
 
-    material = models.mechanics.elastic.Anisotropic(2, CMandel, False)
-    test_c = np.linalg.norm(material_inclsuion.C - material.C) / np.linalg.norm(
-        material_inclsuion.C
+    material = models.mechanics.elastic.Anisotropic(CMandel, False)
+    C_inclusion = material_inclsuion.get_stiffness(2)
+    test_c = np.linalg.norm(C_inclusion - material.get_stiffness(2)) / np.linalg.norm(
+        C_inclusion
     )
     assert test_c < 1e-12, "the matrices are different"
 

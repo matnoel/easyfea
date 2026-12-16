@@ -17,7 +17,9 @@ from ....geoms import as_coords
 from ..._utils import _IModel, _format_parameter, create_heterogeneous_array
 from ....fem import _kelvin_mandel
 from .. import _pmat
+from ....formulations.mechanics import PlaneStrain, PlaneStress
 from ....utilities import _params, _types
+from ....utilities._observers import Event, Observable, _IObserver
 from ....fem._fearray import tensor_prod, FeArray
 
 if TYPE_CHECKING:
@@ -28,33 +30,29 @@ if TYPE_CHECKING:
 # ----------------------------------------------
 
 
-class _Elastic(_IModel, ABC):
-    """Linearized elastic material: a law gives its material-frame Kelvin–Mandel C, the base rotates it, applies the 2D hypothesis, inverts and caches."""
+class _Elastic(_IModel, _IObserver, ABC):
+    """Linearized elastic material: a law gives its material-frame Kelvin–Mandel C, the base rotates it, the formulation reduces it to 2D, and the base inverts and caches."""
 
-    def __init__(
-        self,
-        dim: int,
-        thickness: float,
-        plane_stress: bool,
-    ):
-        self.dim = dim
-        self.plane_stress = plane_stress
-        self.thickness = thickness
+    def __init__(self, formulation: PlaneStrain | PlaneStress | None):
+        if formulation is None:
+            formulation = PlaneStrain()
+        self.formulation = formulation
 
-    dim: int = _params.ParameterInValues([2, 3])
-
-    thickness: float = _params.PositiveScalarParameter()
-
-    plane_stress: bool = _params.BoolParameter()
-    """the model uses plane stress simplification"""
+    formulation: PlaneStrain | PlaneStress = _params.ObservedParameter(
+        (PlaneStrain, PlaneStress)
+    )
+    """what a 2D mesh leaves out of the 3D body, ignored in 3D"""
 
     @property
-    def simplification(self) -> str:
-        """simplification used for the model"""
-        if self.dim == 2:
-            return "Plane Stress" if self.plane_stress else "Plane Strain"
+    def thickness(self) -> float:  # type: ignore[override]
+        """the formulation's thickness, read-only (until simu-container)"""
+        return self.formulation.thickness
+
+    def _update(self, observable: Observable, event: Event) -> None:
+        if event is Event.FORMULATION_MODIFIED:
+            self.request_update()
         else:
-            return "3D"
+            self._raise_unhandled(event)
 
     @abstractmethod
     def _get_material_c(self) -> _types.FloatArray:
@@ -67,93 +65,109 @@ class _Elastic(_IModel, ABC):
         return laws
 
     @cached_property
-    def __c_s(self) -> tuple:
-        """(C3, S3, C, S), C3 None for a 2D-only C, S3 None under plane strain."""
-        material_c = np.asarray(self._get_material_c(), dtype=float)
-        C3: _types.FloatArray | None = None
-        S3: _types.FloatArray | None = None
-        if material_c.shape[-2:] == (3, 3):
-            if self.dim == 3 or self.plane_stress:
-                raise ValueError(
-                    "A (3, 3) C is 2D only, with no plane stress: give a (6, 6) C."
-                )
-            C = material_c
-            S = np.linalg.inv(C)
-        else:
-            P = _pmat.get_pmat(*self._get_axes())
-            C3 = _pmat.apply_pmat(P, material_c)
-            if self.dim == 3:
+    def __is_2d_only(self) -> bool:
+        """C is a 2D-only (…, 3, 3) matrix."""
+        return np.shape(self._get_material_c())[-2:] == (3, 3)
+
+    @cached_property
+    def __c3(self) -> _types.FloatArray | None:
+        """3D stiffness in the global frame, None for a 2D-only C."""
+        if self.__is_2d_only:
+            return None
+        P = _pmat.get_pmat(*self._get_axes())
+        return _pmat.apply_pmat(P, np.asarray(self._get_material_c(), dtype=float))
+
+    @cached_property
+    def __matrices(self) -> dict:
+        """The matrices already computed, by (name, dim)."""
+        return {}
+
+    def __check_dim(self, dim: int) -> None:
+        if dim not in (2, 3):
+            raise ValueError("dim must be 2 or 3.")
+
+    def get_stiffness(self, dim: int) -> _types.FloatArray:
+        """Stiffness in Kelvin–Mandel notation, global frame: ``σ = C : ε``. The 3D matrix for ``dim == 3``, the formulation's reduction for ``dim == 2``."""
+        self.__check_dim(dim)
+        key = ("C", dim)
+        if key not in self.__matrices:
+            C3 = self.__c3
+            if C3 is None:
+                if dim == 3:
+                    raise ValueError(
+                        "A (3, 3) C is 2D only: it has no 3D stiffness, give a (6, 6) C."
+                    )
+                if isinstance(self.formulation, PlaneStress):
+                    raise ValueError(
+                        "A (3, 3) C is 2D only, with no plane stress: give a (6, 6) C."
+                    )
+                C = np.asarray(self._get_material_c(), dtype=float)
+            elif dim == 3:
                 C = C3
-                S = S3 = np.linalg.inv(C)
-            elif self.plane_stress:
-                S3 = np.linalg.inv(C3)
-                S = _kelvin_mandel.reduce_matrix(S3, 2)
-                C = np.linalg.inv(S)
             else:
-                C = _kelvin_mandel.reduce_matrix(C3, 2)
-                S = np.linalg.inv(C)
-        return C3, S3, C, S
+                C = np.asarray(self.formulation.reduce_stiffness(C3), dtype=float)
+            self.__matrices[key] = C
+        return self.__matrices[key].copy()
 
-    @property
-    def C(self) -> _types.FloatArray:
-        """Stiffness in Kelvin–Mandel notation, model dimension, global frame: ``σ = C : ε``."""
-        _, _, C, _ = self.__c_s
-        return C.copy()
-
-    @property
-    def S(self) -> _types.FloatArray:
-        """Compliance in Kelvin–Mandel notation, model dimension, global frame: ``ε = S : σ``."""
-        _, _, _, S = self.__c_s
-        return S.copy()
-
-    def _get_stiffness_3d(self) -> _types.FloatArray:
-        """3D stiffness in Kelvin–Mandel notation, global frame, whatever ``dim``."""
-        C3, _, _, _ = self.__c_s
-        if C3 is None:
-            raise ValueError("A (3, 3) C is 2D only: it has no 3D stiffness.")
-        return C3.copy()
+    def get_compliance(self, dim: int) -> _types.FloatArray:
+        """Compliance in Kelvin–Mandel notation, global frame: ``ε = S : σ``. The 3D matrix for ``dim == 3``, the formulation's reduction for ``dim == 2``."""
+        self.__check_dim(dim)
+        key = ("S", dim)
+        if key not in self.__matrices:
+            C3 = self.__c3
+            if C3 is None:
+                S = np.linalg.inv(self.get_stiffness(dim))
+            elif dim == 3:
+                S = np.linalg.inv(C3)
+            else:
+                S3 = np.linalg.inv(C3)
+                S = np.asarray(self.formulation.reduce_compliance(S3), dtype=float)
+            self.__matrices[key] = S
+        return self.__matrices[key].copy()
 
     @property
     def is_heterogeneous(self) -> bool:
-        return self.C.ndim > 2
+        return np.ndim(self._get_material_c()) > 2
 
     def compute_sigma(self, kinematics: "Kinematics") -> FeArray:
         """Stress ``σ = C : ε`` in Kelvin-Mandel form, shape (ne, nq, 3 or 6)."""
         epsilon_e_q = kinematics.compute_epsilon()
         ne, nq, num_strains = epsilon_e_q.shape
         C_e_q = FeArray.broadcast(
-            self.C, ne, nq, tensor_shape=(num_strains, num_strains)
+            self.get_stiffness(kinematics.dim),
+            ne,
+            nq,
+            tensor_shape=(num_strains, num_strains),
         )
         return C_e_q @ epsilon_e_q
 
     @property
     def has_sigma3d(self) -> bool:
-        """σzz is defined: false only for a 2D-only C, which is plane strain."""
-        return self.__c_s[0] is not None
+        """σzz is defined in 2D: false only for a 2D-only C, which is plane strain."""
+        return not self.__is_2d_only
 
     @property
     def has_epsilon3d(self) -> bool:
-        """εzz is defined: always."""
+        """εzz is defined in 2D: always."""
         return True
 
     def compute_sigma_3d(self, kinematics: "Kinematics") -> FeArray:
         """Stress (ne, nq, 6) in Kelvin-Mandel form; plane strain ``C3 : ε6``; ``ValueError`` unless ``has_sigma3d``."""
-        if self.dim == 3 or self.plane_stress:
-            return _kelvin_mandel.expand_vector(
-                self.compute_sigma(kinematics), self.dim
-            )
+        dim = kinematics.dim
+        if dim == 3 or isinstance(self.formulation, PlaneStress):
+            return _kelvin_mandel.expand_vector(self.compute_sigma(kinematics), dim)
         epsilon_e_q = kinematics.compute_epsilon_3d()
         ne, nq, _ = epsilon_e_q.shape
-        C_e_q = FeArray.broadcast(self._get_stiffness_3d(), ne, nq, tensor_shape=(6, 6))
+        C_e_q = FeArray.broadcast(self.get_stiffness(3), ne, nq, tensor_shape=(6, 6))
         return C_e_q @ epsilon_e_q
 
     def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray:
         """Strain (ne, nq, 6) in Kelvin-Mandel form; plane stress ``S3 : σ6``, so εzz (and γyz, γxz if monoclinic) ≠ 0."""
-        if self.dim == 3 or not self.plane_stress:
+        if kinematics.dim == 3 or not isinstance(self.formulation, PlaneStress):
             return kinematics.compute_epsilon_3d()
         sigma_e_q = self.compute_sigma_3d(kinematics)
         ne, nq, _ = sigma_e_q.shape
-        _, S3, _, _ = self.__c_s
+        S3 = self.get_compliance(3)
         S_e_q = FeArray.broadcast(S3, ne, nq, tensor_shape=(6, 6))
         return S_e_q @ sigma_e_q
 
@@ -172,20 +186,19 @@ class _Elastic(_IModel, ABC):
         returns ci, Ei"""
         return np.array([]), np.array([])
 
-    @cached_property
-    def __sqrt_c_s(self) -> tuple:
-        # C is symmetric positive definite: eigh gives the principal square root, over every leading axis at once
-        lam, Q = np.linalg.eigh(self.C)
-        assert lam.min() > 0, "C must be positive definite"
-        sqrt_lam = np.sqrt(lam)[..., np.newaxis, :]
-        Qt = np.swapaxes(Q, -2, -1)
-        return (Q * sqrt_lam) @ Qt, (Q / sqrt_lam) @ Qt
-
     def get_sqrt_stiffness_compliance(
-        self,
+        self, dim: int
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
-        """Returns the matrix square root of C and S, for a C of any shape (..., d, d)."""
-        sqrtC, sqrtS = self.__sqrt_c_s
+        """Returns the matrix square root of C and S in ``dim``, for a C of any shape (..., d, d)."""
+        key = ("sqrt", dim)
+        if key not in self.__matrices:
+            # C is symmetric positive definite: eigh gives the principal square root, over every leading axis at once
+            lam, Q = np.linalg.eigh(self.get_stiffness(dim))
+            assert lam.min() > 0, "C must be positive definite"
+            sqrt_lam = np.sqrt(lam)[..., np.newaxis, :]
+            Qt = np.swapaxes(Q, -2, -1)
+            self.__matrices[key] = ((Q * sqrt_lam) @ Qt, (Q / sqrt_lam) @ Qt)
+        sqrtC, sqrtS = self.__matrices[key]
         return sqrtC.copy(), sqrtS.copy()
 
     def _get_axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
@@ -208,7 +221,7 @@ class _Elastic(_IModel, ABC):
         ci_ = np.stack(np.broadcast_arrays(*ci))
         Ei_ = np.stack([np.asarray(E).reshape(*lead, 6, 6) for E in Ei])
         if ci_.ndim == 1:
-            C = self._get_stiffness_3d()
+            C = self.get_stiffness(3)
             diff_C = C - np.tensordot(ci_, Ei_, axes=1)
             test_C = np.linalg.norm(diff_C, axis=(-2, -1)) / np.linalg.norm(
                 C, axis=(-2, -1)
@@ -231,38 +244,35 @@ class Isotropic(_Elastic):
     v: float = _params.IntervalooParameter(inf=-1, sup=0.5)
     """Poisson's ratio (-1<v<0.5)"""
 
-    def __init__(self, dim: int, E=210000.0, v=0.3, plane_stress=True, thickness=1.0):
+    def __init__(
+        self,
+        E=210000.0,
+        v=0.3,
+        *,
+        formulation: PlaneStrain | PlaneStress | None = None,
+    ):
         """Creates an Isotropic Linearized Elastic material.
 
         Parameters
         ----------
-        dim : int
-            dimension (e.g 2 or 3)
         E : float|np.ndarray, optional
             Young's modulus
         v : float|np.ndarray, optional
             Poisson's ratio ]-1;0.5]
-        plane_stress : bool, optional
-            uses plane stress assumption, by default True
-        thickness : float, optional
-            thickness, by default 1.0
+        formulation : PlaneStrain | PlaneStress, optional
+            2D hypothesis, ignored in 3D, by default a new ``PlaneStrain()``
         """
-        _Elastic.__init__(self, dim, thickness, plane_stress)
+        _Elastic.__init__(self, formulation)
 
         self.E = E
         self.v = v
 
-    def get_lambda(self, dim: int | None = None):
-        """First Lamé coefficient in ``dim`` (the model's by default), reduced under plane stress."""
+    def get_lambda(self):
+        """First Lamé coefficient (3D)."""
         E = self.E
         v = self.v
 
-        lmbda = E * v / ((1 + v) * (1 - 2 * v))
-
-        if (self.dim if dim is None else dim) == 2 and self.plane_stress:
-            lmbda = E * v / (1 - v**2)
-
-        return lmbda
+        return E * v / ((1 + v) * (1 - 2 * v))
 
     def get_mu(self):
         """Shear coefficient"""
@@ -275,17 +285,17 @@ class Isotropic(_Elastic):
         return mu
 
     def get_bulk(self):
-        """Bulk modulus"""
+        """Bulk modulus (3D)."""
 
         mu = self.get_mu()
         lmbda = self.get_lambda()
 
-        bulk = lmbda + 2 * mu / self.dim
+        bulk = lmbda + 2 * mu / 3
 
         return bulk
 
     def _get_material_c(self) -> _types.FloatArray:
-        lmbda = self.get_lambda(3)
+        lmbda = self.get_lambda()
         mu = self.get_mu()
         return create_heterogeneous_array(
             [
@@ -302,7 +312,7 @@ class Isotropic(_Elastic):
         self,
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         c2 = self.get_mu()
-        c1 = self.get_lambda(3) + 2 / 3 * c2
+        c1 = self.get_lambda() + 2 / 3 * c2
 
         Ivect = np.array([1, 1, 1, 0, 0, 0])
         Isym = np.eye(6)
@@ -338,7 +348,6 @@ class TransverselyIsotropic(_Elastic):
 
     def __init__(
         self,
-        dim: int,
         El: float,
         Et: float,
         Gl: float,
@@ -346,16 +355,14 @@ class TransverselyIsotropic(_Elastic):
         vt: float,
         axis_l: _types.Coords = (1, 0, 0),
         axis_t: _types.Coords = (0, 1, 0),
-        plane_stress: bool = True,
-        thickness: float = 1.0,
+        *,
+        formulation: PlaneStrain | PlaneStress | None = None,
     ):
         """Creates an Transversely Isotropic Linearized Elastic material.\n
         More details Torquato 2002 13.3.2 (iii) http://link.springer.com/10.1007/978-1-4757-6355-3
 
         Parameters
         ----------
-        dim : int
-            Dimension of 2D or 3D simulation
         El : float
             Longitudinal Young's modulus
         Et : float
@@ -370,17 +377,10 @@ class TransverselyIsotropic(_Elastic):
             Longitudinal axis, by default np.array([1,0,0])
         axis_t : _types.Coords, optional
             Transverse axis, by default np.array([0,1,0])
-        plane_stress : bool, optional
-            uses plane stress assumption, by default True
-        thickness : float, optional
-            thickness, by default 1.0
+        formulation : PlaneStrain | PlaneStress, optional
+            2D hypothesis, ignored in 3D, by default a new ``PlaneStrain()``
         """
-        _Elastic.__init__(
-            self,
-            dim,
-            thickness,
-            plane_stress,
-        )
+        _Elastic.__init__(self, formulation)
         self.axis_l = as_coords(axis_l)
         self.axis_t = as_coords(axis_t)
 
@@ -508,7 +508,6 @@ class Orthotropic(_Elastic):
 
     def __init__(
         self,
-        dim: int,
         E1: float,
         E2: float,
         E3: float,
@@ -520,16 +519,14 @@ class Orthotropic(_Elastic):
         v12: float,
         axis_1: _types.Coords = (1, 0, 0),
         axis_2: _types.Coords = (0, 1, 0),
-        plane_stress: bool = True,
-        thickness: float = 1.0,
+        *,
+        formulation: PlaneStrain | PlaneStress | None = None,
     ):
         """Creates Orthotropic Linearized Elastic material.\n
         More details https://www.lusas.com/user_area/faqs/orthotropic.html#:~:text=The%20inverse%20of%20the%20compliance,of%20both%20matrices%20are%20positive
 
         Parameters
         ----------
-        dim : int
-            Dimension of 2D or 3D simulation
         E1 : float
             Young's modulus along axis_1.
         E2 : float
@@ -552,17 +549,10 @@ class Orthotropic(_Elastic):
             Axis 1, by default np.array([1,0,0])
         axis_2 : _types.Coords, optional
             Axis 2, by default np.array([0,1,0])
-        plane_stress : bool, optional
-            uses plane stress assumption, by default True
-        thickness : float, optional
-            thickness, by default 1.0
+        formulation : PlaneStrain | PlaneStress, optional
+            2D hypothesis, ignored in 3D, by default a new ``PlaneStrain()``
         """
-        _Elastic.__init__(
-            self,
-            dim,
-            thickness,
-            plane_stress,
-        )
+        _Elastic.__init__(self, formulation)
         self.axis_1 = as_coords(axis_1)
         self.axis_2 = as_coords(axis_2)
 
@@ -680,31 +670,28 @@ class Anisotropic(_Elastic):
 
     def __str__(self) -> str:
         text = super().__str__()
-        text += f"\nC = {_format_parameter(self.C)}"
+        text += f"\nC = {_format_parameter(self._get_material_c())}"
         return text
 
     def __init__(
         self,
-        dim: int,
         C: _types.FloatArray,
         use_voigt_notation: bool,
-        thickness=1.0,
+        *,
+        formulation: PlaneStrain | PlaneStress | None = None,
     ):
         """Creates an Anisotropic Linearized Elastic material.
 
         Parameters
         ----------
-        dim : int
-            dimension
         C : _types.FloatArray
             stiffness in the global frame, (…, 6, 6), or (…, 3, 3) in 2D only; rotate it first with ``get_pmat``/``apply_pmat``
         use_voigt_notation : bool
             C is in Voigt notation, else Kelvin–Mandel
-        thickness: float, optional
-            material thickness, by default 1.0
+        formulation : PlaneStrain | PlaneStress, optional
+            2D hypothesis, ignored in 3D, by default a new ``PlaneStrain()``; a (3, 3) C is 2D only, plane strain only
         """
-        # plane strain; a (6, 6) C may switch to plane stress afterwards
-        _Elastic.__init__(self, dim, thickness, False)
+        _Elastic.__init__(self, formulation)
         self.set_c(C, use_voigt_notation)
 
     def set_c(self, C: _types.FloatArray, use_voigt_notation=True):

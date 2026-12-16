@@ -8,6 +8,8 @@ from functools import partial
 import pytest
 import numpy as np
 
+from easyfea.formulations import Planar
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.models.mechanics.elastic import (
     _Elastic,
     Isotropic,
@@ -54,24 +56,38 @@ ROTATED = (
     np.array([-np.sin(_a), np.cos(_a), 0]),
 )
 
+
+def _formulation(plane_stress: bool = False) -> PlaneStrain | PlaneStress:
+    return PlaneStress() if plane_stress else PlaneStrain()
+
+
 ANISOTROPIC = {
-    "2D": lambda: Anisotropic(2, C_VOIGT_2D, True),
-    "2D-rotated": lambda: Anisotropic(
-        2, apply_pmat(get_pmat(*ROTATED), _kelvin_of(C_VOIGT_3D)), False
+    "2D": (2, lambda: Anisotropic(C_VOIGT_2D, True)),
+    "2D-rotated": (
+        2,
+        lambda: Anisotropic(
+            apply_pmat(get_pmat(*ROTATED), _kelvin_of(C_VOIGT_3D)), False
+        ),
     ),
-    "3D-aligned": lambda: Anisotropic(
-        3, apply_pmat(get_pmat(*ALIGNED), _kelvin_of(C_VOIGT_3D)), False
+    "3D-aligned": (
+        3,
+        lambda: Anisotropic(
+            apply_pmat(get_pmat(*ALIGNED), _kelvin_of(C_VOIGT_3D)), False
+        ),
     ),
-    "3D-rotated": lambda: Anisotropic(
-        3, apply_pmat(get_pmat(*ROTATED), _kelvin_of(C_VOIGT_3D)), False
+    "3D-rotated": (
+        3,
+        lambda: Anisotropic(
+            apply_pmat(get_pmat(*ROTATED), _kelvin_of(C_VOIGT_3D)), False
+        ),
     ),
 }
 
 
 def test_anisotropic_c_is_symmetric(subtests):
-    for name, material in ANISOTROPIC.items():
+    for name, (dim, material) in ANISOTROPIC.items():
         with subtests.test(material=name):
-            C = material().C
+            C = material().get_stiffness(dim)
             assert rel_error(C.T, C) <= 1e-12
 
 
@@ -106,22 +122,16 @@ def test_transversely_isotropic_plane_strain_c_is_the_closed_form(subtests):
         ([0, 0, 1], [1, 0, 0], _ti_l_out_of_plane),
     ]:
         with subtests.test(closed_form=closed_form.__name__):
-            material = TransverselyIsotropic(
-                2,
-                **TI,
-                plane_stress=False,
-                axis_l=axis_l,
-                axis_t=axis_t,
-            )
-            assert rel_error(material.C, np.array(closed_form(material))) <= 1e-12
+            material = TransverselyIsotropic(**TI, axis_l=axis_l, axis_t=axis_t)
+            expected = np.array(closed_form(material))
+            assert rel_error(material.get_stiffness(2), expected) <= 1e-12
 
 
 def test_orthotropic_with_equal_moduli_is_isotropic():
     E, v = TI["El"], TI["vl"]
-    isot = Isotropic(3, E=E, v=v)
+    isot = Isotropic(E=E, v=v)
     mu = isot.get_mu()
     ortho = Orthotropic(
-        3,
         E1=E,
         E2=E,
         E3=E,
@@ -134,22 +144,15 @@ def test_orthotropic_with_equal_moduli_is_isotropic():
         axis_1=[0, 0, 1],
         axis_2=[0, 1, 0],
     )
-    assert rel_error(ortho.S, isot.S) <= 1e-12
+    assert rel_error(ortho.get_compliance(3), isot.get_compliance(3)) <= 1e-12
 
 
 def test_orthotropic_with_ti_moduli_is_ti(subtests):
     El, Et, Gl, vl, vt = (TI[k] for k in ("El", "Et", "Gl", "vl", "vt"))
     for dim, axis_l, axis_t in [(3, [1, 0, 0], [0, 1, 0]), (2, [0, 1, 0], [1, 0, 0])]:
         with subtests.test(dim=dim):
-            ti = TransverselyIsotropic(
-                dim,
-                **TI,
-                plane_stress=False,
-                axis_l=axis_l,
-                axis_t=axis_t,
-            )
+            ti = TransverselyIsotropic(**TI, axis_l=axis_l, axis_t=axis_t)
             ortho = Orthotropic(
-                dim,
                 E1=El,
                 E2=Et,
                 E3=Et,
@@ -159,29 +162,28 @@ def test_orthotropic_with_ti_moduli_is_ti(subtests):
                 v23=vt,
                 v13=vl,
                 v12=vl,
-                plane_stress=False,
                 axis_1=axis_l,
                 axis_2=axis_t,
             )
-            assert rel_error(ortho.C, ti.C) <= 1e-12
-            assert rel_error(ortho.S, ti.S) <= 1e-12
+            assert rel_error(ortho.get_stiffness(dim), ti.get_stiffness(dim)) <= 1e-12
+            assert rel_error(ortho.get_compliance(dim), ti.get_compliance(dim)) <= 1e-12
 
 
 def test_anisotropic_from_voigt_is_the_kelvin_c(subtests):
     for dim in (2, 3):
         with subtests.test(dim=dim):
-            C_kelvin = Isotropic(dim, E=210e3, v=0.3).C
+            C_kelvin = Isotropic(E=210e3, v=0.3).get_stiffness(dim)
             kelvin_scale = np.ones(C_kelvin.shape[0])
             kelvin_scale[dim:] = np.sqrt(2)
             c_voigt = C_kelvin / np.outer(kelvin_scale, kelvin_scale)
 
-            aniso = Anisotropic(dim, c_voigt, True)
+            aniso = Anisotropic(c_voigt, True)
 
-            np.testing.assert_allclose(aniso.C, C_kelvin, atol=1e-6)
+            np.testing.assert_allclose(aniso.get_stiffness(dim), C_kelvin, atol=1e-6)
 
 
 def test_anisotropic_has_no_walpole_decomposition():
-    aniso = Anisotropic(2, Isotropic(2).C, False)
+    aniso = Anisotropic(Isotropic().get_stiffness(2), False)
 
     with pytest.raises(NotImplementedError):
         aniso.compute_walpole_decomposition()
@@ -196,10 +198,10 @@ def test_elastic_get_sqrt_stiffness_compliance_square_back(subtests):
         with subtests.test(shape=shape):
             n = int(np.prod(shape))
             E = 210e9 if shape == () else np.linspace(200e9, 220e9, n).reshape(shape)
-            material = Isotropic(3, E=E, v=0.3)
+            material = Isotropic(E=E, v=0.3)
 
-            sqrtC, sqrtS = material.get_sqrt_stiffness_compliance()
-            C, S = material.C, material.S
+            sqrtC, sqrtS = material.get_sqrt_stiffness_compliance(3)
+            C, S = material.get_stiffness(3), material.get_compliance(3)
 
             assert sqrtC.shape == shape + (6, 6)
             assert np.linalg.norm(sqrtC @ sqrtC - C) / np.linalg.norm(C) < 1e-12
@@ -209,12 +211,11 @@ def test_elastic_get_sqrt_stiffness_compliance_square_back(subtests):
 
 def test_elastic_str_prints_a_field_as_its_shape_and_range(subtests):
     laws = {
-        "Isotropic": lambda E: Isotropic(2, E=E, v=0.3),
+        "Isotropic": lambda E: Isotropic(E=E, v=0.3),
         "TransverselyIsotropic": lambda E: TransverselyIsotropic(
-            2, El=E, Et=800, Gl=500, vl=0.3, vt=0.4
+            El=E, Et=800, Gl=500, vl=0.3, vt=0.4
         ),
         "Orthotropic": lambda E: Orthotropic(
-            3,
             E,
             800,
             500,
@@ -238,7 +239,6 @@ def test_elastic_str_prints_a_field_as_its_shape_and_range(subtests):
 
 def test_orthotropic_str_prints_both_axes():
     material = Orthotropic(
-        3,
         1,
         2,
         3,
@@ -283,24 +283,22 @@ def _axes(axes: str) -> tuple[np.ndarray, np.ndarray]:
 def _law(
     law: type,
     axes: str = "none",
-    dim: int = 3,
     plane_stress: bool = False,
     E: float | np.ndarray = 1.0,
 ) -> _Elastic:
-    """`law` of `dim` on the `_axes` named `axes`, its Young modulus scaled by `E`."""
+    """`law` on the `_axes` named `axes`, its Young modulus scaled by `E`, in plane stress or plane strain."""
+    formulation = _formulation(plane_stress)
     if law is Isotropic:
-        return Isotropic(dim, E=210e3 * E, v=0.3, plane_stress=plane_stress)
+        return Isotropic(E=210e3 * E, v=0.3, formulation=formulation)
     axis1, axis2 = _axes(axes)
     if law is TransverselyIsotropic:
         return TransverselyIsotropic(
-            dim,
             **TI | {"El": TI["El"] * E},
             axis_l=axis1,
             axis_t=axis2,
-            plane_stress=plane_stress,
+            formulation=formulation,
         )
     return Orthotropic(
-        dim,
         11580 * E,
         800,
         500,
@@ -312,7 +310,7 @@ def _law(
         0.03,
         axis_1=axis1,
         axis_2=axis2,
-        plane_stress=plane_stress,
+        formulation=formulation,
     )
 
 
@@ -333,75 +331,74 @@ def _cases(dims=(2, 3)):
 MODULI = {"uniform": 1.0, "(Ne,)": np.linspace(1, 2, NE)}
 
 
-def test_elastic__get_stiffness_3d_rebuilds_the_law_as_anisotropic(subtests):
+def test_elastic_get_stiffness_3d_rebuilds_the_law_as_anisotropic(subtests):
     w = _voigt_scale(3)
     for name, law, dim, plane_stress, axes in _cases():
         with subtests.test(case=name):
             for E in MODULI.values():
-                material = _law(
-                    law,
-                    axes,
-                    dim,
-                    plane_stress,
-                    E,
-                )
+                material = _law(law, axes, plane_stress, E)
                 aniso = Anisotropic(
-                    dim, material._get_stiffness_3d() / np.outer(w, w), True
+                    material.get_stiffness(3) / np.outer(w, w),
+                    True,
+                    formulation=_formulation(plane_stress),
                 )
-                aniso.plane_stress = material.plane_stress
 
-                assert rel_error(aniso.C, material.C) <= 1e-12
-                assert rel_error(aniso.S, material.S) <= 1e-12
+                assert (
+                    rel_error(aniso.get_stiffness(dim), material.get_stiffness(dim))
+                    <= 1e-12
+                )
+                assert (
+                    rel_error(aniso.get_compliance(dim), material.get_compliance(dim))
+                    <= 1e-12
+                )
 
 
-def test_elastic_c_in_2d_rebuilds_the_law_as_anisotropic(subtests):
+def test_elastic_get_stiffness_in_2d_rebuilds_the_law_as_anisotropic(subtests):
     w = _voigt_scale(2)
     for name, law, dim, plane_stress, axes in _cases((2,)):
         with subtests.test(case=name):
             for E in MODULI.values():
-                material = _law(
-                    law,
-                    axes,
-                    dim,
-                    plane_stress,
-                    E,
+                material = _law(law, axes, plane_stress, E)
+                aniso = Anisotropic(material.get_stiffness(2) / np.outer(w, w), True)
+
+                assert (
+                    rel_error(aniso.get_stiffness(2), material.get_stiffness(2))
+                    <= 1e-12
                 )
-                aniso = Anisotropic(2, material.C / np.outer(w, w), True)
-
-                assert rel_error(aniso.C, material.C) <= 1e-12
-                assert rel_error(aniso.S, material.S) <= 1e-12
-
-
-def test_elastic_c_cannot_be_assigned():
-    aniso = Anisotropic(3, Isotropic(3).C, False)
-    with pytest.raises(AttributeError):
-        aniso.C = Isotropic(3).C
+                assert (
+                    rel_error(aniso.get_compliance(2), material.get_compliance(2))
+                    <= 1e-12
+                )
 
 
 def test_anisotropic_6x6_c_takes_plane_stress_in_2d():
-    aniso = Anisotropic(2, Isotropic(3).C, False)
-    assert rel_error(aniso.C, Isotropic(2, plane_stress=False).C) <= 1e-12
-    aniso.plane_stress = True
-    assert rel_error(aniso.C, Isotropic(2, plane_stress=True).C) <= 1e-12
+    aniso = Anisotropic(Isotropic().get_stiffness(3), False)
+    plane_strain = Isotropic().get_stiffness(2)
+    plane_stress = Isotropic(formulation=PlaneStress()).get_stiffness(2)
+    assert rel_error(aniso.get_stiffness(2), plane_strain) <= 1e-12
+    aniso.formulation = PlaneStress()
+    assert rel_error(aniso.get_stiffness(2), plane_stress) <= 1e-12
 
 
 def test_anisotropic_3x3_c_is_2d_only():
-    C = Isotropic(2, plane_stress=False).C
+    C = Isotropic().get_stiffness(2)
+    aniso = Anisotropic(C, False)
+    assert rel_error(aniso.get_stiffness(2), C) <= 1e-12
     with pytest.raises(ValueError, match="2D"):
-        Anisotropic(3, C, False).C
-    aniso = Anisotropic(2, C, False)
-    aniso.plane_stress = True
+        aniso.get_stiffness(3)
+    with pytest.raises(ValueError, match="2D"):
+        aniso.get_compliance(3)
+    aniso.formulation = PlaneStress()
     with pytest.raises(ValueError, match="plane stress"):
-        aniso.C
-    aniso.plane_stress = False
-    with pytest.raises(ValueError, match="3D"):
-        aniso._get_stiffness_3d()
+        aniso.get_stiffness(2)
+    aniso.formulation = PlaneStrain()
+    assert rel_error(aniso.get_stiffness(2), C) <= 1e-12
 
 
 def test_elastic__axes_of_different_shapes_raise():
     axis1, axis2 = _axes("(Ne,3)")
     with pytest.raises(ValueError, match="shape"):
-        TransverselyIsotropic(3, **TI, axis_l=axis1[0], axis_t=axis2).C
+        TransverselyIsotropic(**TI, axis_l=axis1[0], axis_t=axis2).get_stiffness(3)
 
 
 HYPOTHESES = [(2, False), (2, True), (3, False)]
@@ -413,12 +410,11 @@ def test_transversely_isotropic_with_isotropic_moduli_is_isotropic_under_any_axe
 ):
     E, v = 210e3, 0.3
     for dim, plane_stress in HYPOTHESES:
-        iso = Isotropic(dim, E=E, v=v, plane_stress=plane_stress)
+        iso = Isotropic(E=E, v=v, formulation=_formulation(plane_stress))
         for axes in ("none", "in-plane", "out-of-plane", "(Ne,3)"):
             with subtests.test(dim=dim, plane_stress=plane_stress, axes=axes):
                 axis_l, axis_t = _axes(axes)
                 ti = TransverselyIsotropic(
-                    dim,
                     El=E,
                     Et=E,
                     Gl=E / (2 * (1 + v)),
@@ -426,10 +422,11 @@ def test_transversely_isotropic_with_isotropic_moduli_is_isotropic_under_any_axe
                     vt=v,
                     axis_l=axis_l,
                     axis_t=axis_t,
-                    plane_stress=plane_stress,
+                    formulation=_formulation(plane_stress),
                 )
-                C = np.broadcast_to(iso.C, ti.C.shape)
-                assert rel_error(ti.C, C) <= 1e-12
+                ti_C = ti.get_stiffness(dim)
+                C = np.broadcast_to(iso.get_stiffness(dim), ti_C.shape)
+                assert rel_error(ti_C, C) <= 1e-12
 
 
 def test_elastic_walpole_decomposition_sums_to_c_at_every_point(subtests):
@@ -438,7 +435,7 @@ def test_elastic_walpole_decomposition_sums_to_c_at_every_point(subtests):
             material = _law(law, "(Ne,3)")
             ci, Ei = material.compute_walpole_decomposition()
             assert Ei.shape == (len(ci), NE, 6, 6)
-            C = material._get_stiffness_3d()
+            C = material.get_stiffness(3)
             assert rel_error(np.einsum("k,k...->...", ci, Ei), C) <= 1e-12
 
 
@@ -447,7 +444,7 @@ def test_elastic_walpole_decomposition_with_heterogeneous_moduli(subtests):
         with subtests.test(law=law.__name__):
             material = _law(law, E=np.linspace(1, 2, NE))
             ci, Ei = material.compute_walpole_decomposition()
-            C = material._get_stiffness_3d()
+            C = material.get_stiffness(3)
             assert rel_error(np.tensordot(ci, Ei, axes=(0, 0)), C) <= 1e-12
 
 
@@ -455,28 +452,29 @@ def test_elastic__axes_per_quadrature_point():
     axis1, axis2 = _axes("(Ne,3)")
     nq = 3
     axis1_p, axis2_p = [np.repeat(a[:, np.newaxis], nq, 1) for a in (axis1, axis2)]
-    ti = TransverselyIsotropic(3, **TI, axis_l=axis1, axis_t=axis2)
-    ti_p = TransverselyIsotropic(3, **TI, axis_l=axis1_p, axis_t=axis2_p)
-    assert rel_error(ti_p.C, np.repeat(ti.C[:, np.newaxis], nq, 1)) <= 1e-12
+    ti = TransverselyIsotropic(**TI, axis_l=axis1, axis_t=axis2)
+    ti_p = TransverselyIsotropic(**TI, axis_l=axis1_p, axis_t=axis2_p)
+    C = np.repeat(ti.get_stiffness(3)[:, np.newaxis], nq, 1)
+    assert rel_error(ti_p.get_stiffness(3), C) <= 1e-12
 
 
 def test_elastic__axes_not_perpendicular_raise():
     with pytest.raises(ValueError, match="perpendicular"):
-        TransverselyIsotropic(3, **TI, axis_l=(1, 0, 0), axis_t=(1, 1, 0)).C
+        TransverselyIsotropic(**TI, axis_l=(1, 0, 0), axis_t=(1, 1, 0)).get_stiffness(3)
 
 
 def test_transversely_isotropic_setting_an_axis_updates_c():
-    ti = TransverselyIsotropic(3, **TI)
-    ti_r = TransverselyIsotropic(3, **TI, axis_l=(0, 1, 0), axis_t=(1, 0, 0))
-    ti.C
+    ti = TransverselyIsotropic(**TI)
+    ti_r = TransverselyIsotropic(**TI, axis_l=(0, 1, 0), axis_t=(1, 0, 0))
+    ti.get_stiffness(3)
     ti.axis_l, ti.axis_t = np.array([0.0, 1, 0]), np.array([1.0, 0, 0])
-    assert rel_error(ti.C, ti_r.C) <= 1e-12
+    assert rel_error(ti.get_stiffness(3), ti_r.get_stiffness(3)) <= 1e-12
 
 
 def test_orthotropic_bounds_raise():
-    material = Orthotropic(3, 1, 100, 1, 1, 1, 1, 0.3, 0.3, 0.3)
+    material = Orthotropic(1, 100, 1, 1, 1, 1, 0.3, 0.3, 0.3)
     with pytest.raises(ValueError, match="v12"):
-        material.C
+        material.get_stiffness(3)
 
 
 def test_elastic_available_laws_lists_every_law():
@@ -503,15 +501,10 @@ def test_isotropic_c_is_the_closed_form(subtests):
                     [[l3 + 2 * mu, l3, 0], [l3, l3 + 2 * mu, 0], [0, 0, 2 * mu]]
                 )
             for field in (E, np.full(4, E)):
-                C = Isotropic(dim, field, v, plane_stress).C
+                C = Isotropic(field, v, formulation=_formulation(plane_stress))
+                C = C.get_stiffness(dim)
                 expected = np.broadcast_to(ref, (*np.shape(field), *ref.shape))
                 assert rel_error(C, expected) <= 1e-12
-
-
-def test_elastic_simplification_names_the_hypothesis():
-    assert Isotropic(3, plane_stress=False).simplification == "3D"
-    assert Isotropic(2, plane_stress=False).simplification == "Plane Strain"
-    assert Isotropic(2, plane_stress=True).simplification == "Plane Stress"
 
 
 def test_elastic__material_c_is_c_in_the_material_frame(subtests):
@@ -520,24 +513,28 @@ def test_elastic__material_c_is_c_in_the_material_frame(subtests):
             material = _law(law, "out-of-plane")
             aligned = _law(law)
 
-            assert rel_error(material._get_material_c(), aligned.C) <= 1e-12
+            assert (
+                rel_error(material._get_material_c(), aligned.get_stiffness(3)) <= 1e-12
+            )
 
 
 def test_elastic_s_is_the_inverse_of_c(subtests):
     for dim, plane_stress in HYPOTHESES:
         with subtests.test(dim=dim, plane_stress=plane_stress):
-            material = _law(Orthotropic, "out-of-plane", dim, plane_stress)
-            identity = np.eye(material.C.shape[-1])
-            assert rel_error(material.C @ material.S, identity) <= 1e-12
+            material = _law(Orthotropic, "out-of-plane", plane_stress)
+            C, S = material.get_stiffness(dim), material.get_compliance(dim)
+            assert rel_error(C @ S, np.eye(C.shape[-1])) <= 1e-12
 
 
 def test_elastic_compute_sigma_is_c_epsilon(subtests):
     for dim in (2, 3):
         with subtests.test(dim=dim):
             affine = affine_kinematics(dim)
-            material = Isotropic(dim, plane_stress=False)
+            material = Isotropic()
             sigma = material.compute_sigma(affine.kinematics)
-            expected = np.broadcast_to(material.C @ affine.epsilon, sigma.shape)
+            expected = np.broadcast_to(
+                material.get_stiffness(dim) @ affine.epsilon, sigma.shape
+            )
             assert rel_error(sigma, expected) <= 1e-12
 
 
@@ -545,16 +542,17 @@ def test_elastic_compute_psi_is_half_sigma_epsilon(subtests):
     for dim in (2, 3):
         with subtests.test(dim=dim):
             affine = affine_kinematics(dim)
-            material = Isotropic(dim, plane_stress=False)
+            material = Isotropic()
             psi = material.compute_psi(affine.kinematics)
-            expected = 0.5 * affine.epsilon @ material.C @ affine.epsilon
+            C = material.get_stiffness(dim)
+            expected = 0.5 * affine.epsilon @ C @ affine.epsilon
             assert rel_error(psi, np.full(psi.shape, expected)) <= 1e-12
 
 
 def test_elastic__unit_axes_are_an_orthonormal_right_handed_frame():
     axis1, axis2 = _axes("(Ne,3)")
     e1, e2, e3 = TransverselyIsotropic(
-        3, **TI, axis_l=3 * axis1, axis_t=axis2
+        **TI, axis_l=3 * axis1, axis_t=axis2
     )._get_unit_axes()
 
     assert e1.shape == (NE, 1, 3)
@@ -570,7 +568,7 @@ def test_elastic__walpole_rejects_moduli_that_do_not_sum_to_c():
     assert (
         rel_error(
             np.tensordot(*material._compute_walpole(list(ci), list(Ei)), axes=1),
-            material._get_stiffness_3d(),
+            material.get_stiffness(3),
         )
         <= 1e-12
     )
@@ -583,36 +581,34 @@ E_V = 210000.0, 0.3
 
 def test_isotropic_get_lambda_is_the_closed_form():
     E, v = E_V
-    assert np.isclose(Isotropic(3, E, v).get_lambda(), E * v / ((1 + v) * (1 - 2 * v)))
+    assert np.isclose(Isotropic(E, v).get_lambda(), E * v / ((1 + v) * (1 - 2 * v)))
 
 
 def test_isotropic_get_mu_is_the_closed_form():
     E, v = E_V
-    assert np.isclose(Isotropic(3, E, v).get_mu(), E / (2 * (1 + v)))
+    assert np.isclose(Isotropic(E, v).get_mu(), E / (2 * (1 + v)))
 
 
 def test_isotropic_get_bulk_is_the_closed_form():
     E, v = E_V
-    assert np.isclose(Isotropic(3, E, v).get_bulk(), E / (3 * (1 - 2 * v)))
+    assert np.isclose(Isotropic(E, v).get_bulk(), E / (3 * (1 - 2 * v)))
 
 
-def test_isotropic_get_lambda_is_reduced_under_plane_stress():
-    E, v = 210000.0, 0.3
-    material = Isotropic(2, E=E, v=v, plane_stress=True)
+def test_isotropic_get_lambda_and_bulk_are_3d_under_both_formulations(subtests):
+    E, v = E_V
+    lmbda = E * v / ((1 + v) * (1 - 2 * v))
+    for formulation in (PlaneStrain(), PlaneStress()):
+        with subtests.test(formulation=type(formulation).__name__):
+            material = Isotropic(E, v, formulation=formulation)
 
-    assert np.isclose(material.get_lambda(), E * v / (1 - v**2))
-    assert np.isclose(material.get_lambda(3), E * v / ((1 + v) * (1 - 2 * v)))
-
-
-def test_isotropic_get_bulk_in_2d_is_lambda_plus_mu():
-    material = Isotropic(2, plane_stress=False)
-
-    assert np.isclose(material.get_bulk(), material.get_lambda() + material.get_mu())
+            assert np.isclose(material.get_lambda(), lmbda)
+            assert np.isclose(material.get_bulk(), E / (3 * (1 - 2 * v)))
+            assert np.isclose(material.get_bulk(), lmbda + 2 * material.get_mu() / 3)
 
 
 def test_transversely_isotropic_gt_and_kt_are_the_closed_forms():
     El, Et, vl, vt = (TI[k] for k in ("El", "Et", "vl", "vt"))
-    ti = TransverselyIsotropic(3, **TI)
+    ti = TransverselyIsotropic(**TI)
 
     assert np.isclose(ti.Gt, Et / (2 * (1 + vt)))
     assert np.isclose(ti.kt, El * Et / (2 * (1 - vt) * El - 4 * vl**2 * Et))
@@ -620,26 +616,27 @@ def test_transversely_isotropic_gt_and_kt_are_the_closed_forms():
 
 def test_transversely_isotropic_kt_is_the_plane_strain_bulk_of_the_transverse_plane():
     """Isotropic moduli: kt = lambda + mu."""
-    iso = Isotropic(3)
+    iso = Isotropic()
     E, v = iso.E, iso.v
-    ti = TransverselyIsotropic(3, El=E, Et=E, Gl=iso.get_mu(), vl=v, vt=v)
+    ti = TransverselyIsotropic(El=E, Et=E, Gl=iso.get_mu(), vl=v, vt=v)
 
     assert np.isclose(ti.kt, iso.get_lambda() + iso.get_mu())
 
 
 def test_anisotropic_set_c_replaces_the_stiffness():
-    aniso = Anisotropic(3, Isotropic(3).C, False)
-    aniso.C
-    aniso.set_c(2 * Isotropic(3).C, False)
+    C = Isotropic().get_stiffness(3)
+    aniso = Anisotropic(C, False)
+    aniso.get_stiffness(3)
+    aniso.set_c(2 * C, False)
 
-    assert rel_error(aniso.C, 2 * Isotropic(3).C) <= 1e-12
+    assert rel_error(aniso.get_stiffness(3), 2 * C) <= 1e-12
 
 
 def test_anisotropic_set_c_rejects_a_bad_matrix():
     with pytest.raises(ValueError, match="C must be a"):
-        Anisotropic(3, np.eye(4), False)
+        Anisotropic(np.eye(4), False)
     with pytest.raises(ValueError, match="symmetric"):
-        Anisotropic(3, np.triu(np.ones((6, 6))), False)
+        Anisotropic(np.triu(np.ones((6, 6))), False)
 
 
 def _c3_epsilon(C3: np.ndarray, epsilon: np.ndarray) -> np.ndarray:
@@ -651,15 +648,13 @@ def _c3_epsilon(C3: np.ndarray, epsilon: np.ndarray) -> np.ndarray:
 def _cases_3d(dims=(2, 3)):
     """(id, dim, plane_stress, law of the modulus scale E): `_cases` and a (6, 6) Anisotropic."""
     for name, law, dim, plane_stress, axes in _cases(dims):
-        yield name, dim, plane_stress, partial(_law, law, axes, dim, plane_stress)
+        yield name, dim, plane_stress, partial(_law, law, axes, plane_stress)
     for dim in dims:
         for plane_stress in (False, True) if dim == 2 else (False,):
 
             def anisotropic(E, dim=dim, plane_stress=plane_stress):
-                C3 = _law(Orthotropic, "out-of-plane", E=E)._get_stiffness_3d()
-                material = Anisotropic(dim, C3, False)
-                material.plane_stress = plane_stress
-                return material
+                C3 = _law(Orthotropic, "out-of-plane", E=E).get_stiffness(3)
+                return Anisotropic(C3, False, formulation=_formulation(plane_stress))
 
             hypothesis = "stress" if plane_stress else "strain"
             yield f"Anisotropic-{dim}D-{hypothesis}", dim, plane_stress, anisotropic
@@ -677,7 +672,7 @@ def test_elastic_compute_sigma_3d_is_c3_compute_epsilon_3d(subtests):
 
                 assert material.has_sigma3d and material.has_epsilon3d
                 assert sigma.shape == epsilon.shape == (NE, 4 if dim == 2 else 8, 6)
-                expected = _c3_epsilon(material._get_stiffness_3d(), epsilon)
+                expected = _c3_epsilon(material.get_stiffness(3), epsilon)
                 assert rel_error(sigma, expected) <= 1e-12
 
 
@@ -725,7 +720,7 @@ def test_elastic_compute_3d_constrained_components_are_zero(subtests):
 def test_elastic_plane_stress_out_of_plane_axes_shear_the_thickness():
     """Monoclinic in the plane: γyz, γxz ≠ 0 while σyz = σxz = 0."""
     kinematics = affine_kinematics(2, NE).kinematics
-    material = _law(Orthotropic, "out-of-plane", 2, True)
+    material = _law(Orthotropic, "out-of-plane", True)
 
     epsilon = np.asarray(material.compute_epsilon_3d(kinematics))
 
@@ -734,7 +729,7 @@ def test_elastic_plane_stress_out_of_plane_axes_shear_the_thickness():
 
 def test_isotropic_plane_strain_sigma_zz_is_nu_trace():
     kinematics = affine_kinematics(2).kinematics
-    material = Isotropic(2, v=0.3, plane_stress=False)
+    material = Isotropic(v=0.3)
 
     sigma = np.asarray(material.compute_sigma_3d(kinematics))
 
@@ -744,7 +739,7 @@ def test_isotropic_plane_strain_sigma_zz_is_nu_trace():
 
 def test_isotropic_plane_stress_epsilon_zz_is_the_textbook_one():
     kinematics = affine_kinematics(2).kinematics
-    material = Isotropic(2, v=0.3, plane_stress=True)
+    material = Isotropic(v=0.3, formulation=PlaneStress())
 
     epsilon = np.asarray(material.compute_epsilon_3d(kinematics))
 
@@ -755,7 +750,7 @@ def test_isotropic_plane_stress_epsilon_zz_is_the_textbook_one():
 
 def test_anisotropic_3x3_c_has_no_3d_stress():
     kinematics = affine_kinematics(2).kinematics
-    material = Anisotropic(2, Isotropic(2, plane_stress=False).C, False)
+    material = Anisotropic(Isotropic().get_stiffness(2), False)
 
     assert not material.has_sigma3d
     with pytest.raises(ValueError, match="3D"):
@@ -763,3 +758,151 @@ def test_anisotropic_3x3_c_has_no_3d_stress():
     assert material.has_epsilon3d
     epsilon = material.compute_epsilon_3d(kinematics)
     assert not np.any(np.asarray(epsilon)[..., OUT_OF_PLANE])
+
+
+def _every_law():
+    return {
+        "Isotropic": lambda **kw: Isotropic(**kw),
+        "TransverselyIsotropic": lambda **kw: TransverselyIsotropic(**TI, **kw),
+        "Orthotropic": lambda **kw: Orthotropic(
+            11580, 800, 500, 200, 450, 400, 0.3, 0.02, 0.03, **kw
+        ),
+        "Anisotropic": lambda **kw: Anisotropic(
+            Isotropic().get_stiffness(3), False, **kw
+        ),
+    }
+
+
+def test_elastic_formulation_defaults_to_a_new_plane_strain_per_law(subtests):
+    for name, law in _every_law().items():
+        with subtests.test(law=name):
+            a, b = law(), law()
+            assert type(a.formulation) is PlaneStrain
+            assert a.formulation.thickness == 1.0
+            assert a.formulation is not b.formulation
+            a.formulation.thickness = 5
+            assert b.formulation.thickness == 1.0
+
+
+def test_elastic_formulation_is_ignored_in_3d(subtests):
+    for name, law in _every_law().items():
+        with subtests.test(law=name):
+            strain = law(formulation=PlaneStrain())
+            stress = law(formulation=PlaneStress(thickness=10))
+            assert rel_error(strain.get_stiffness(3), stress.get_stiffness(3)) <= 1e-12
+            assert (
+                rel_error(strain.get_compliance(3), stress.get_compliance(3)) <= 1e-12
+            )
+
+
+def test_elastic_2d_matrices_are_the_formulation_reductions(subtests):
+    for name, law in _every_law().items():
+        for formulation in (PlaneStrain(), PlaneStress()):
+            with subtests.test(law=name, formulation=type(formulation).__name__):
+                material = law(formulation=formulation)
+                C3 = material.get_stiffness(3)
+                S3 = material.get_compliance(3)
+                assert (
+                    rel_error(
+                        material.get_stiffness(2), formulation.reduce_stiffness(C3)
+                    )
+                    <= 1e-12
+                )
+                assert (
+                    rel_error(
+                        material.get_compliance(2), formulation.reduce_compliance(S3)
+                    )
+                    <= 1e-12
+                )
+
+
+def test_elastic_get_stiffness_rejects_any_other_dim(subtests):
+    for name, law in _every_law().items():
+        for dim in (0, 1, 4):
+            with subtests.test(law=name, dim=dim):
+                with pytest.raises(ValueError, match="dim"):
+                    law().get_stiffness(dim)
+                with pytest.raises(ValueError, match="dim"):
+                    law().get_compliance(dim)
+
+
+def test_elastic_a_bare_planar_raises(subtests):
+    for name, law in _every_law().items():
+        with subtests.test(law=name):
+            with pytest.raises(TypeError, match="Planar"):
+                law(formulation=Planar())
+
+
+def test_elastic_removed_keywords_raise(subtests):
+    for name, law in _every_law().items():
+        for keyword, value in (("plane_stress", True), ("thickness", 2.0), ("dim", 2)):
+            with subtests.test(law=name, keyword=keyword):
+                with pytest.raises(TypeError):
+                    law(**{keyword: value})
+    with pytest.raises(TypeError):
+        Isotropic(2, 210e3, 0.3)  # dim as a leading positional argument
+
+
+def test_elastic_thickness_is_the_formulation_thickness_and_read_only(subtests):
+    for name, law in _every_law().items():
+        with subtests.test(law=name):
+            material = law(formulation=PlaneStress(thickness=4))
+            assert material.thickness == 4
+            material.formulation.thickness = 6
+            assert material.thickness == 6
+            with pytest.raises(AttributeError):
+                material.thickness = 2.0
+
+
+def test_elastic_a_formulation_change_requests_an_update(subtests):
+    for name, law in _every_law().items():
+        with subtests.test(law=name):
+            material = law()
+            material.request_update(False)
+            material.formulation.thickness = 2
+            assert material.needs_update
+
+            material.request_update(False)
+            old = material.formulation
+            material.formulation = PlaneStress()
+            assert material.needs_update
+
+            # the old formulation no longer notifies the law
+            material.request_update(False)
+            old.thickness = 7
+            assert not material.needs_update
+
+
+def test_elastic_a_swap_changes_the_2d_matrices():
+    material = Isotropic()
+    plane_strain = material.get_stiffness(2)
+    material.formulation = PlaneStress()
+    plane_stress = material.get_stiffness(2)
+
+    assert (
+        rel_error(plane_stress, Isotropic(formulation=PlaneStress()).get_stiffness(2))
+        <= 1e-12
+    )
+    assert rel_error(plane_strain, plane_stress) > 1e-3
+
+
+def test_elastic_a_formulation_shared_by_two_laws_updates_both():
+    shared = PlaneStress()
+    a, b = (
+        Isotropic(formulation=shared),
+        Orthotropic(
+            11580, 800, 500, 200, 450, 400, 0.3, 0.02, 0.03, formulation=shared
+        ),
+    )
+    a.request_update(False)
+    b.request_update(False)
+
+    shared.thickness = 3
+
+    assert a.needs_update and b.needs_update
+
+
+def test_elastic_str_shows_the_formulation_and_its_thickness():
+    text = str(Isotropic(formulation=PlaneStress(thickness=10)))
+    assert "PlaneStress" in text
+    assert "thickness = 10" in text

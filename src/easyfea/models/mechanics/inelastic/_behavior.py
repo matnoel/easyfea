@@ -13,6 +13,7 @@ import numpy as np
 
 from ..._utils import _IModel
 from ..elastic._laws import _Elastic
+from ....formulations.mechanics import PlaneStress
 from ....fem._fearray import FeArray
 from ....fem import _kelvin_mandel
 from ....utilities import _params, Tic
@@ -38,6 +39,11 @@ ZERO_TENSOR: "Array" = np.zeros(6)  # type: ignore[assignment]
 
 ZERO_SCALAR: "Array" = np.zeros(())  # type: ignore[assignment]
 """The default of a scalar internal variable."""
+
+
+def _get_dim(eps: "ArrayLike") -> int:
+    """The dimension of a Kelvin strain, 2 for 3 components and 3 for 6."""
+    return 2 if np.shape(eps)[-1] == 3 else 3
 
 
 def trace(sig: "Array") -> "Array":
@@ -147,7 +153,7 @@ class _Behavior(_IModel, _IObserver):
     __KERNELS = (__KERNEL_UPDATE, __KERNEL_STRESS)
 
     def __init__(self, elastic: _Elastic):
-        """``dim``, ``plane_stress`` and ``thickness`` are the elastic model's."""
+        """The 2D hypothesis (``formulation``) and ``thickness`` are the elastic model's."""
         assert isinstance(elastic, _Elastic), "elastic must be an elastic model"
         assert not self.Externals._field_defaults, (
             "an external variable has no default: a reference value is a parameter"
@@ -166,23 +172,19 @@ class _Behavior(_IModel, _IObserver):
         return self.__elastic
 
     @property
-    def dim(self) -> int:
-        return self.__elastic.dim
+    def thickness(self) -> float:  # type: ignore[override]
+        """the elastic model's formulation thickness, read-only (until simu-container)"""
+        return self.__elastic.formulation.thickness
 
-    @property
-    def thickness(self) -> float:
-        return self.__elastic.thickness
-
-    @property
-    def plane_stress(self) -> bool:
-        """the 2D model uses the plane-stress assumption (otherwise plane strain)"""
-        return self.dim == 2 and self.__elastic.plane_stress
+    def __is_plane_stress(self, dim: int) -> bool:
+        """a 2D model whose elastic law is in plane stress (otherwise plane strain)"""
+        return dim == 2 and isinstance(self.__elastic.formulation, PlaneStress)
 
     @property
     def C(self) -> "Array":
         """The 3D stiffness, in Kelvin-Mandel notation, whatever the model dimension; the point's inside ``update`` and ``stress``."""
         if "_C" not in self.__dict__:
-            self._C = self.__elastic._get_stiffness_3d()
+            self._C = self.__elastic.get_stiffness(3)
         return self._C  # type: ignore[return-value]
 
     def __with_stiffness(self, C: "Array") -> "_Behavior":
@@ -260,11 +262,11 @@ class _Behavior(_IModel, _IObserver):
     # --------------------------------------------------------------------------
 
     def create_virgin_internals_at_quadrature_points(
-        self, ne: int, nq: int
+        self, ne: int, nq: int, dim: int
     ) -> dict[str, FeArray]:
-        """The virgin internal state at every point, by name; plane stress adds ``eps_zz``."""
+        """The virgin internal state at every point of a ``dim`` mesh, by name; plane stress adds ``eps_zz``."""
         virgin = self.create_virgin_internals()._asdict()
-        if self.plane_stress:
+        if self.__is_plane_stress(dim):
             virgin["eps_zz"] = ZERO_SCALAR
         return {
             name: FeArray.asfearray(np.full((ne, nq, *np.shape(v)), v, dtype=float))
@@ -283,9 +285,12 @@ class _Behavior(_IModel, _IObserver):
         external: dict,
         C: "Array",
     ) -> tuple["Array", "Array", dict[str, "Array"]]:
-        """Stress, tangent and new internal state at one point, in the model dimension; the tangent is jacfwd through Update and the eps_zz solve."""
+        """Stress, tangent and new internal state at one point, in the dimension of ``eps``; the tangent is jacfwd through Update and the eps_zz solve."""
         import jax
         import jax.numpy as jnp
+
+        dim = _get_dim(eps)
+        plane_stress = self.__is_plane_stress(dim)
 
         point = self.__with_stiffness(C)
         internals = type(self.create_virgin_internals())
@@ -296,16 +301,16 @@ class _Behavior(_IModel, _IObserver):
             return sig6, new._asdict()
 
         def stress(e):
-            if self.dim == 3:
+            if dim == 3:
                 sig, new = update_named(e)
                 return sig, (sig, new)
             eps6 = jnp.zeros(6).at[_kelvin_mandel.IDX[2]].set(e)
-            if self.plane_stress:
+            if plane_stress:
                 eps6 = eps6.at[ZZ].set(
                     self.__compute_eps_zz(update_named, eps6, z["eps_zz"])
                 )
             sig6, new = update_named(eps6)
-            if self.plane_stress:
+            if plane_stress:
                 new["eps_zz"] = eps6[ZZ]
             return sig6[_kelvin_mandel.IDX[2]], (sig6[_kelvin_mandel.IDX[2]], new)
 
@@ -319,16 +324,17 @@ class _Behavior(_IModel, _IObserver):
         external: dict,
         C: "Array",
     ) -> "Array":
-        """(6,) stress at one point of in-plane strain ``eps`` (model dimension), under the internal state ``z``."""
+        """(6,) stress at one point of strain ``eps`` (its size gives the dimension), under the internal state ``z``."""
         import jax.numpy as jnp
 
         point = self.__with_stiffness(C)
         internals = type(self.create_virgin_internals())
         state = internals(**{name: z[name] for name in internals._fields})
-        if self.dim == 3:
+        dim = _get_dim(eps)
+        if dim == 3:
             return point.stress(eps, state, **external)
         eps6 = jnp.zeros(6).at[_kelvin_mandel.IDX[2]].set(eps)
-        if self.plane_stress:
+        if self.__is_plane_stress(dim):
             eps6 = eps6.at[ZZ].set(z["eps_zz"])
         return point.stress(eps6, state, **external)
 
@@ -395,7 +401,9 @@ class _Behavior(_IModel, _IObserver):
         eps_e_q = FeArray.asfearray(eps_e_q)
         ne, nq = eps_e_q.shape[:2]
         if z_e_q is None:
-            z_e_q = self.create_virgin_internals_at_quadrature_points(ne, nq)
+            z_e_q = self.create_virgin_internals_at_quadrature_points(
+                ne, nq, _get_dim(eps_e_q)
+            )
         external = self.__broadcast_externals(external, ne, nq)
 
         # dt is shared
@@ -424,7 +432,7 @@ class _Behavior(_IModel, _IObserver):
     ) -> FeArray.FeArrayALike:
         """Stress at every quadrature point of `kinematics`, in the model dimension, under the internal state ``z_e_q``, with no step."""
         sigma_e_q = self.compute_sigma_3d(kinematics, z_e_q, **external)
-        return _kelvin_mandel.reduce_vector(sigma_e_q, self.dim)
+        return _kelvin_mandel.reduce_vector(sigma_e_q, kinematics.dim)
 
     @property
     def has_sigma3d(self) -> bool:
@@ -463,7 +471,7 @@ class _Behavior(_IModel, _IObserver):
     ) -> FeArray:
         """Total strain (ne, nq, 6) in Kelvin-Mandel form; plane stress εzz is the state's ``eps_zz``."""
         eps_e_q = kinematics.compute_epsilon_3d()
-        if self.plane_stress:
+        if self.__is_plane_stress(kinematics.dim):
             eps_e_q[..., ZZ] = z_e_q["eps_zz"]
         return eps_e_q
 
@@ -500,8 +508,9 @@ class MaterialPoint:
     ) -> PointUpdate:
         """Stress, consistent tangent and new internals at the Kelvin-Mandel ``strain``, from ``internals`` at the last converged step (virgin by default)."""
         strain = np.asarray(strain, dtype=float)
-        size = len(_kelvin_mandel.IDX[self.behavior.dim])
-        assert strain.shape == (size,), f"strain must be ({size},), got {strain.shape}"
+        assert strain.shape in ((3,), (6,)), (
+            f"strain must be (3,) or (6,), got {strain.shape}"
+        )
         z_e_q = None
         if internals is not None:
             z_e_q = {
@@ -525,7 +534,6 @@ class MaterialPoint:
         external: dict[str, np.ndarray] | None = None,
     ) -> dict[str, np.ndarray]:
         """``strain`` and ``stress`` as ``(nstep, 6)``, plus one ``(nstep, ...)`` entry per internal variable; each ``external`` is ``(nstep,)``."""
-        assert self.behavior.dim == 3, "a material point runs the 3D behavior"
         assert strain, "at least one component must be strain-controlled"
         driven = {
             _kelvin_mandel.INDEX[k]: np.asarray(v, dtype=float)
@@ -566,7 +574,7 @@ class MaterialPoint:
 
         out = {"strain": np.array(strains), "stress": np.array(stresses)}
         names = (
-            self.behavior.create_virgin_internals_at_quadrature_points(1, 1)
+            self.behavior.create_virgin_internals_at_quadrature_points(1, 1, 3)
             if z is None
             else z
         )

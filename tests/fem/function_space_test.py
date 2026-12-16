@@ -123,7 +123,7 @@ def test_get_dof_nodes_skips_the_nodes_without_a_dof(subtests):
     ):
         with subtests.test(name):
             assert np.array_equal(space.get_dof_nodes(ids), expected)
-    simu = simulations.mechanics.Elastic(mesh_p1, models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(mesh_p1, models.mechanics.elastic.Isotropic())
     nodes_left = mesh_p1.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
     assert simu.get_bc_dofs_dirichlet(ELASTIC).size == 4

@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import (
+    formulations,
     paths,
     terminal,
     viz,
@@ -49,7 +50,7 @@ if __name__ == "__main__":
     E = 210000  # MPa (Young's modulus)
     v = 0.25  # Poisson's ratio
     material = models.mechanics.elastic.Isotropic(
-        dim, thickness=b, E=E, v=v, plane_stress=True
+        E=E, v=v, formulation=formulations.mechanics.PlaneStress(thickness=b)
     )
 
     # load

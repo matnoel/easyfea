@@ -163,7 +163,7 @@ if __name__ == "__main__":
 
     viz.pyvista.plot_mesh(mesh).show()
 
-    material = models.mechanics.elastic.Isotropic(2, E=E, v=v, plane_stress=False)
+    material = models.mechanics.elastic.Isotropic(E=E, v=v)
 
     # ----------------------------------------------
     # Solve each case and compare FE pressure to theory

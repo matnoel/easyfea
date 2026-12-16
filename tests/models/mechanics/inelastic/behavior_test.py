@@ -16,6 +16,7 @@ import pytest
 from easyfea.fem import FeArray
 from easyfea.utilities import Event
 from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.models.mechanics.elastic import Anisotropic, Isotropic, _Elastic
 from easyfea.models.mechanics.inelastic import (
     PointUpdate,
@@ -43,11 +44,12 @@ jax.config.update("jax_enable_x64", True)
 
 E, nu = 210000.0, 0.3
 EPS = np.array([1e-3, -2e-4, 3e-4, 1e-4, -5e-5, 2e-4])
-C = Isotropic(3, E=E, v=nu).C
+C = Isotropic(E=E, v=nu).get_stiffness(3)
 
 
-def _elastic(dim: int = 3, **kwargs) -> Isotropic:
-    return Isotropic(dim, E=E, v=nu, **kwargs)
+def _elastic(plane_stress: bool = False, thickness: float = 1.0) -> Isotropic:
+    formulation = (PlaneStress if plane_stress else PlaneStrain)(thickness=thickness)
+    return Isotropic(E=E, v=nu, formulation=formulation)
 
 
 class Linear(_Behavior):
@@ -192,7 +194,7 @@ def test_behavior_integrate_every_quadrature_point():
 
 def test_behavior_plane_stress_keeps_eps_zz_in_the_state():
     """Elastic plane stress: eps_zz = -nu / (1 - nu) (eps_xx + eps_yy)."""
-    behavior = Damage(_elastic(2, plane_stress=True))
+    behavior = Damage(_elastic(True))
     z = MaterialPoint(behavior).update(EPS[[0, 1, 5]]).internals
 
     assert np.isclose(z["eps_zz"], -nu / (1 - nu) * (EPS[0] + EPS[1]))
@@ -207,11 +209,18 @@ def test_behavior_plane_stress_solve_settings_are_checked():
 
 
 def test_behavior_plane_stress_never_in_3d():
-    assert not Linear(_elastic(3, plane_stress=True)).plane_stress
+    behavior = Damage(_elastic(True))
+
+    assert "eps_zz" not in behavior.create_virgin_internals_at_quadrature_points(
+        1, 1, 3
+    )
+    assert np.allclose(MaterialPoint(behavior).update(EPS).tangent, 0.9 * C)
 
 
 def test_behavior_c_needs_a_3d_stiffness():
-    behavior = Linear(Anisotropic(2, _elastic(2).C, use_voigt_notation=False))
+    behavior = Linear(
+        Anisotropic(_elastic().get_stiffness(2), use_voigt_notation=False)
+    )
     with pytest.raises(ValueError, match="no 3D stiffness"):
         behavior.C
 
@@ -240,6 +249,28 @@ def test_behavior_elastic_modified_rebuilds_the_kernel():
     assert np.allclose(point.update(EPS).stress, 2 * C @ EPS)
 
 
+def test_behavior_formulation_modified_rebuilds_the_kernel():
+    elastic = _elastic()
+    point = MaterialPoint(Linear(elastic))
+    eps = EPS[[0, 1, 5]]
+    point.update(eps)
+    elastic.formulation = PlaneStress()
+
+    expected = _elastic(True).get_stiffness(2) @ eps
+    assert np.allclose(point.update(eps).stress, expected)
+
+
+def test_behavior_thickness_is_the_elastic_formulation_one_and_read_only():
+    elastic = _elastic(thickness=3.0)
+    behavior = Linear(elastic)
+
+    assert behavior.thickness == 3.0
+    elastic.formulation.thickness = 4.0
+    assert behavior.thickness == 4.0
+    with pytest.raises(AttributeError):
+        behavior.thickness = 1.0
+
+
 def test_behavior__update_raises_on_an_unhandled_event():
     behavior = Linear(_elastic())
 
@@ -265,7 +296,7 @@ def test_behavior_integrate_a_heterogeneous_elastic_model_point_by_point(subtest
         ("point", per_point, E * per_point),
     ]:
         with subtests.test(per=per):
-            elastic = Isotropic(3, E=E_e_q, v=nu)
+            elastic = Isotropic(E=E_e_q, v=nu)
             sig, C_alg, _ = Linear(elastic).integrate(affine.kinematics)
 
             assert np.allclose(sig, scale[..., None] * (C @ affine.epsilon))
@@ -274,13 +305,14 @@ def test_behavior_integrate_a_heterogeneous_elastic_model_point_by_point(subtest
 
 def test_behavior_survives_a_pickle_round_trip():
     """``load_simu`` pickles the material with the simulation, after its kernel is built."""
-    behavior = Damage(_elastic(2, plane_stress=True, thickness=5.0))
+    behavior = Damage(_elastic(True, thickness=5.0))
     eps = EPS[[0, 1, 5]]
     before = MaterialPoint(behavior).update(eps)
 
     reloaded = pickle.loads(pickle.dumps(behavior))
 
-    assert reloaded.thickness == 5.0 and reloaded.plane_stress
+    assert reloaded.thickness == 5.0
+    assert isinstance(reloaded.elastic.formulation, PlaneStress)
     sig, C_alg, z = MaterialPoint(reloaded).update(eps)
     assert np.allclose(sig, before[0]) and np.allclose(C_alg, before[1])
     assert all(np.allclose(z[name], before[2][name]) for name in z)
@@ -306,8 +338,8 @@ def test_behavior_virgin_internals_are_the_declared_defaults():
 def test_behavior_virgin_internals_e_q_adds_eps_zz_in_plane_stress(subtests):
     for plane_stress in (False, True):
         with subtests.test(plane_stress=plane_stress):
-            behavior = Damage(_elastic(2, plane_stress=plane_stress))
-            z = behavior.create_virgin_internals_at_quadrature_points(5, 4)
+            behavior = Damage(_elastic(plane_stress))
+            z = behavior.create_virgin_internals_at_quadrature_points(5, 4, 2)
 
             assert z["eps_old"].shape == (5, 4, 6) and z["d"].shape == (5, 4)
             assert ("eps_zz" in z) is plane_stress
@@ -375,22 +407,25 @@ def test_material_point_update_runs_a_2d_behavior(subtests):
     eps = EPS[[0, 1, 5]]
     for plane_stress in (False, True):
         with subtests.test(plane_stress=plane_stress):
-            point = MaterialPoint(Linear(_elastic(2, plane_stress=plane_stress)))
+            point = MaterialPoint(Linear(_elastic(plane_stress)))
             update = point.update(eps)
 
-            ref = Isotropic(2, E=E, v=nu, plane_stress=plane_stress).C
+            ref = _elastic(plane_stress).get_stiffness(2)
             assert np.allclose(update.stress, ref @ eps)
             assert np.allclose(update.tangent, ref)
 
 
 def test_material_point_update_refuses_a_strain_of_the_wrong_size():
     with pytest.raises(AssertionError, match="strain"):
-        MaterialPoint(Linear(_elastic(2))).update(EPS)
+        MaterialPoint(Linear(_elastic())).update(EPS[:4])
 
 
-def test_material_point_run_stays_3d():
-    with pytest.raises(AssertionError, match="3D"):
-        MaterialPoint(Linear(_elastic(2))).run(strain={"xx": np.zeros(1)})
+def test_material_point_run_ignores_the_formulation():
+    strain = {"xx": np.array([1e-3, 2e-3])}
+    plane_stress = MaterialPoint(Linear(_elastic(True))).run(strain=strain)
+    plane_strain = MaterialPoint(Linear(_elastic())).run(strain=strain)
+
+    assert np.allclose(plane_stress["stress"], plane_strain["stress"])
 
 
 def test_material_point_run_solves_uniaxial_stress():
@@ -485,7 +520,7 @@ SHEAR_OUT = [INDEX["yz"], INDEX["xz"]]
 
 def _plane(plane_stress: bool):
     """A 2D Plasticity flowing at `affine_kinematics`, its kinematics and committed state."""
-    elastic = _elastic(2, plane_stress=plane_stress)
+    elastic = _elastic(plane_stress)
     behavior = Plasticity(elastic, VonMises(250.0), LinearIsotropic(1e3))
     affine = affine_kinematics(2)
     _, _, z = behavior.integrate(affine.kinematics)
@@ -494,7 +529,7 @@ def _plane(plane_stress: bool):
 
 
 def test_behavior_has_the_3d_fields():
-    behavior = Linear(_elastic(2))
+    behavior = Linear(_elastic())
 
     assert behavior.has_sigma3d and behavior.has_epsilon3d
 

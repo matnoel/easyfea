@@ -57,7 +57,7 @@ if __name__ == "__main__":
     # SIMU
     # ----------------------------------------------
 
-    material = models.mechanics.elastic.Isotropic(3)
+    material = models.mechanics.elastic.Isotropic()
     simu = simulations.mechanics.Elastic(mesh, material)
 
     simu.add_dirichlet(

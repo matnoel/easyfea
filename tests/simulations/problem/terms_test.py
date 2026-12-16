@@ -14,6 +14,7 @@ from scipy import sparse
 
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import operators
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Circle, Domain
 from easyfea.simulations import integrate_terms, ProblemType, Term, UnknownValues
 
@@ -758,7 +759,7 @@ class MixedElastic(simulations.mechanics.Elastic):
                 "K",
                 operators.bilinear.linearized_elasticity,
                 group_elem=group_elem,
-                C=material.C,
+                C=material.get_stiffness(2),
                 constant=True,
             )
             for group_elem, material in self.materials.items()
@@ -766,7 +767,7 @@ class MixedElastic(simulations.mechanics.Elastic):
 
 
 def _material(E: float = 210000.0) -> models.mechanics.elastic.Isotropic:
-    return models.mechanics.elastic.Isotropic(2, E=E, v=0.3, plane_stress=True)
+    return models.mechanics.elastic.Isotropic(E=E, v=0.3, formulation=PlaneStress())
 
 
 def _k(simu) -> np.ndarray:

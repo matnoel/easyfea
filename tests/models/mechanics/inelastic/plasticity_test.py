@@ -10,6 +10,7 @@ import pytest
 from scipy.optimize import brentq
 
 from easyfea.fem._kelvin_mandel import INDEX
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.models.mechanics.elastic import Isotropic, Orthotropic
 from easyfea.models.mechanics.inelastic import (
     Chaboche,
@@ -37,7 +38,7 @@ jax.config.update("jax_enable_x64", True)
 E, nu = 210000.0, 0.3
 SIGMA_Y, H = 250.0, 2000.0
 EPS_Y = SIGMA_Y / E
-ELASTIC = Isotropic(3, E=E, v=nu)
+ELASTIC = Isotropic(E=E, v=nu)
 
 
 def _assert_tangent(behavior, eps, z=None, dt: float = 0.0):
@@ -123,7 +124,6 @@ def test_plasticity_plastic_strain_is_deviatoric_and_p_is_its_equivalent():
 def test_plasticity_orthotropic_elasticity_flows_with_the_right_tangent():
     """The normal is recomputed inside the solve, so nothing assumes C is isotropic."""
     elastic = Orthotropic(
-        3,
         E1=E,
         E2=E / 2,
         E3=E / 3,
@@ -142,7 +142,9 @@ EPS_2D = np.array([4e-3, -1e-3, 5e-4])
 
 def test_plasticity_plane_stress_holds_sigma_zz_at_zero_once_flowing():
     """The 3D behavior at the solved eps_zz gives back the 2D stress and sig_zz = 0."""
-    plane = Plasticity(Isotropic(2, E=E, v=nu), VonMises(SIGMA_Y), Linear(H))
+    plane = Plasticity(
+        Isotropic(E=E, v=nu, formulation=PlaneStress()), VonMises(SIGMA_Y), Linear(H)
+    )
     sig2, _, z = MaterialPoint(plane).update(EPS_2D)
     assert z["p"] > 0.0
 
@@ -162,21 +164,26 @@ def test_plasticity_plane_stress_holds_sigma_zz_at_zero_once_flowing():
 def test_plasticity_2d_tangent_matches_finite_differences(subtests):
     for plane_stress in (False, True):
         with subtests.test(plane_stress=plane_stress):
-            elastic = Isotropic(2, E=E, v=nu, plane_stress=plane_stress)
+            elastic = Isotropic(
+                E=E,
+                v=nu,
+                formulation=(PlaneStress if plane_stress else PlaneStrain)(),
+            )
             behavior = Plasticity(elastic, VonMises(SIGMA_Y), Linear(H))
             _assert_tangent(behavior, EPS_2D)
 
 
 def test_plasticity_plane_stress_flows_from_a_committed_plastic_state():
     """Reloading from a plastic state: eps_zz starts from the committed one, flows may switch between its iterates."""
-    behavior = Plasticity(Isotropic(2, E=E, v=nu), VonMises(SIGMA_Y), Voce(Q, B))
+    plane_stress = Isotropic(E=E, v=nu, formulation=PlaneStress())
+    behavior = Plasticity(plane_stress, VonMises(SIGMA_Y), Voce(Q, B))
     point = MaterialPoint(behavior)
     z = point.update(EPS_2D).internals
     _assert_tangent(behavior, 1.2 * EPS_2D, z)
     # unloading from it is elastic
     _, C_alg, z_new = point.update(0.9 * EPS_2D, z)
     assert np.allclose(z_new["p"], z["p"], rtol=0, atol=1e-14)
-    assert np.allclose(C_alg, Isotropic(2, E=E, v=nu, plane_stress=True).C)
+    assert np.allclose(C_alg, plane_stress.get_stiffness(2))
 
 
 def _norton(A: float, n: float = 1.0, hardening=Linear(H)) -> Norton:
@@ -262,7 +269,7 @@ def test_chaboche_state_is_sized_by_its_components():
     behavior = _chaboche(COMPONENTS)
 
     assert behavior.create_virgin_internals().alpha.shape == (3, 6)
-    assert behavior.create_virgin_internals_at_quadrature_points(5, 4)[
+    assert behavior.create_virgin_internals_at_quadrature_points(5, 4, 3)[
         "alpha"
     ].shape == (5, 4, 3, 6)
 
@@ -380,7 +387,7 @@ def test_plastic__first_guess_of_a_fast_norton_is_the_radial_return():
     """Von Mises and linear hardening: dp = f_trial / (3 mu + H), the exact rate-independent answer."""
     behavior = _norton(1e8)
     z = behavior.create_virgin_internals()
-    f_trial = VonMises(SIGMA_Y)(ELASTIC.C @ EPS, 0.0)
+    f_trial = VonMises(SIGMA_Y)(ELASTIC.get_stiffness(3) @ EPS, 0.0)
     guess = behavior._get_first_guess(
         EPS,
         f_trial,
@@ -420,7 +427,7 @@ def _kelvin(sig) -> dict[str, np.ndarray]:
 
 def test_plasticity_plane_strain_flow_drives_sigma_zz_to_the_in_plane_mean():
     """Isochoric shear past yield: s_zz decays, so sig_zz -> (sig_xx + sig_yy) / 2."""
-    elastic = Isotropic(2, E=E, v=nu, plane_stress=False)
+    elastic = Isotropic(E=E, v=nu)
     behavior = Plasticity(elastic, VonMises(SIGMA_Y), Perfect())
     stretch = np.diag([0.5 * EPS_Y, 0.0])
     z = behavior.integrate(_kinematics(stretch))[2]

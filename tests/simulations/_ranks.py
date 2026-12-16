@@ -43,7 +43,7 @@ def order_mesh(order: int) -> Mesh:
 
 
 def _steel() -> models.mechanics.elastic.Isotropic:
-    return models.mechanics.elastic.Isotropic(2, E=210e3, v=0.3)
+    return models.mechanics.elastic.Isotropic(E=210e3, v=0.3)
 
 
 def _plasticity() -> Plasticity:
@@ -66,7 +66,7 @@ def elastic() -> simulations.mechanics.Elastic:
     group = mesh.group_elem
     E_e = np.where(mesh.coord[group.connect].mean(1)[:, 0] < 0.7, 70e3, 210e3)
     simu = simulations.mechanics.Elastic(
-        mesh, models.mechanics.elastic.Isotropic(2, E=E_e, v=0.3)
+        mesh, models.mechanics.elastic.Isotropic(E=E_e, v=0.3)
     )
     _clamped_and_pulled(simu, [1e-3, -2e-3], ["x", "y"])
     simu.solve()

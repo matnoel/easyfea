@@ -64,7 +64,7 @@ def test_get_space_coord_moves_the_added_nodes_of_a_super_parametric_space():
     """P2 displacement on a TRI3 mesh: the mid nodes follow `u` by |deform_factor|, the geometry nodes are the given coord."""
     problem_type = simulations.mechanics.Elastic.problem_type
     mesh = grid_mesh(ElemType.TRI3)._with_function_space(problem_type, 2)
-    simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic())
     space = simu._get_function_space(problem_type)
     nn = mesh.num_nodes
     assert space.coord.shape[0] > nn

@@ -10,7 +10,7 @@ Contact3
 Frictionless contact between a thin elastic arch strip and a rigid blocki.
 """
 
-from easyfea import terminal, paths, models, ElemType, viz
+from easyfea import formulations, terminal, paths, models, ElemType, viz
 from easyfea.geoms import Point, Domain, Points
 
 from _utils import RigidContact
@@ -85,7 +85,9 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(
-        dim, E=210000, v=0.3, plane_stress=True, thickness=thickness
+        E=210000,
+        v=0.3,
+        formulation=formulations.mechanics.PlaneStress(thickness=thickness),
     )
     simu = RigidContact(mesh, material, penalty)
     simu._contactMesh = block

@@ -20,7 +20,16 @@ This example comes from:
 
 import numpy as np
 
-from easyfea import terminal, paths, models, ElemType, simulations, viz, io
+from easyfea import (
+    formulations,
+    terminal,
+    paths,
+    models,
+    ElemType,
+    simulations,
+    viz,
+    io,
+)
 from easyfea.geoms import Points, Point, Circle
 
 if __name__ == "__main__":
@@ -111,7 +120,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.mechanics.elastic.Isotropic(
-        dim, E=210000, v=0.25, plane_stress=True, thickness=thickness
+        E=210000,
+        v=0.25,
+        formulation=formulations.mechanics.PlaneStress(thickness=thickness),
     )
 
     simu = simulations.mechanics.Elastic(mesh, material)

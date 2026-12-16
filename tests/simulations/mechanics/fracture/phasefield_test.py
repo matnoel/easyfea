@@ -10,6 +10,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.simulations._utils import _concatenate
 from easyfea.solvers import Newton
 
@@ -44,7 +45,7 @@ def _simu(
     strain: float = STRAIN,
 ) -> simulations.mechanics.fracture.PhaseField:
     """A bar pulled by `strain`, its exact displacement and a uniform damage `d` injected: never solved."""
-    material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(E, v, formulation=PlaneStress())
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         material,
         split,
@@ -120,7 +121,7 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
 def test_phase_field_rejects_a_model_that_is_not_a_phase_field(make_mesh_2d):
     with pytest.raises(AssertionError, match="phase field"):
         simulations.mechanics.fracture.PhaseField(
-            make_mesh_2d(), models.mechanics.elastic.Isotropic(2)
+            make_mesh_2d(), models.mechanics.elastic.Isotropic()
         )
 
 
@@ -419,7 +420,7 @@ def _pulled_steps(
 
 
 def _two_groups() -> simulations.mechanics.fracture.PhaseField:
-    material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(E, v, formulation=PlaneStress())
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         material, "BOURDIN", "AT2", GC, L0
     )
@@ -464,7 +465,7 @@ def test_phase_field_result_psip_between_steps_leaves_the_next_step_alone():
 def _affine_phasefield(
     mesh: Mesh, split: str, d: float = DAMAGE
 ) -> simulations.mechanics.fracture.PhaseField:
-    material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=False)
+    material = models.mechanics.elastic.Isotropic(E, v)
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         material,
         split,
@@ -505,7 +506,7 @@ def test_phase_field_plane_stress_ezz_is_the_undamaged_poisson_contraction(subte
     for split in ("BOURDIN", "ZHANG"):
         with subtests.test(split):
             simu = _affine_phasefield(unit_square(), split)
-            simu.phase_field_model.material.plane_stress = True
+            simu.phase_field_model.material.formulation = PlaneStress()
 
             trace = result_e(simu, "Exx") + result_e(simu, "Eyy")
 
@@ -524,7 +525,8 @@ def test_phase_field_offers_zz_only_where_the_split_defines_it(subtests):
     for (split, plane_stress), missing in cases.items():
         with subtests.test(split=split, plane_stress=plane_stress):
             simu = _affine_phasefield(unit_square(), split)
-            simu.phase_field_model.material.plane_stress = plane_stress
+            material = simu.phase_field_model.material
+            material.formulation = PlaneStress() if plane_stress else PlaneStrain()
 
             available = simu.get_results_available()
 

@@ -80,9 +80,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Define material properties
-    material = models.mechanics.elastic.Isotropic(
-        2, E=210000e6, v=0.3, plane_stress=False, thickness=1
-    )
+    material = models.mechanics.elastic.Isotropic(E=210000e6, v=0.3)
     lmbda = material.get_lambda()
     mu = material.get_mu()
 

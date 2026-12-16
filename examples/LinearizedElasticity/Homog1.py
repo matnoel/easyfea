@@ -180,7 +180,7 @@ if __name__ == "__main__":
         E[elements_inclusion] = 50
         v[elements_inclusion] = 0.3
 
-    material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=False)
+    material = models.mechanics.elastic.Isotropic(E, v)
 
     simu = simulations.mechanics.Elastic(mesh, material)
 
@@ -214,7 +214,7 @@ if __name__ == "__main__":
     ne, nq, num_strains, _ = B_e_q.shape
     u_e_q = FeArray.from_element_values(u_e, nq)
     C_Mat = FeArray.broadcast(
-        material.C, ne, nq, tensor_shape=(num_strains, num_strains)
+        material.get_stiffness(2), ne, nq, tensor_shape=(num_strains, num_strains)
     )
 
     C_hom = (wj_e_q * C_Mat @ B_e_q @ u_e_q).sum((0, 1)) / area

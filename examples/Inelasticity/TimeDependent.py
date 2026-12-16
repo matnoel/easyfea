@@ -33,7 +33,7 @@ E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
 Hm = 2000.0  # MPa, isotropic hardening
 
-elastic = models.mechanics.elastic.Isotropic(3, E=E, v=v)
+elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
 eps_y = sigma_y / E
 
 # hold a fixed strain and let time pass; the first sample is one step in, not at t = 0

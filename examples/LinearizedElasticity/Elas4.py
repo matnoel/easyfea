@@ -12,7 +12,7 @@ Plate with a hole subjected to uniform tensile loading.
 
 import matplotlib.pyplot as plt
 
-from easyfea import terminal, viz, ElemType, models, simulations
+from easyfea import formulations, terminal, viz, ElemType, models, simulations
 from easyfea.geoms import Point, Points, Domain, Circle
 
 if __name__ == "__main__":
@@ -61,7 +61,9 @@ if __name__ == "__main__":
     # Simu
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(
-        dim, E=210000, v=0.3, plane_stress=True, thickness=thickness
+        E=210000,
+        v=0.3,
+        formulation=formulations.mechanics.PlaneStress(thickness=thickness),
     )
     simu = simulations.mechanics.Elastic(mesh, material)
 

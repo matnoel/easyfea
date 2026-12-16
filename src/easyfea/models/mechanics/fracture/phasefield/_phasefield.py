@@ -34,10 +34,16 @@ from ...._utils import (
 # Elasticity
 # ----------------------------------------------
 from ...elastic._laws import Isotropic, _Elastic
+from .....formulations.mechanics import PlaneStress
 
 # ----------------------------------------------
 # Phase field
 # ----------------------------------------------
+
+
+def _get_dim(vector_e_q: FeArray.FeArrayALike) -> int:
+    """The dimension of a Kelvin (…, 3) or (…, 6) vector."""
+    return 2 if vector_e_q.shape[-1] == 3 else 3
 
 
 class PhaseField(_IModel):
@@ -130,15 +136,15 @@ class PhaseField(_IModel):
     solver: SolverType = _params.ParameterInValues(list(SolverType))
     """solver used to manage crack irreversibility"""
 
-    def __check_a(self, array: np.ndarray):
-        dim = self.dim
-        shape = (dim, dim)
-        error = f"Must be an array of dimension {shape}"
+    def __check_a(self, array: np.ndarray | None):
+        if array is None:
+            return
+        error = "Must be a (2, 2) or (3, 3) array"
         assert isinstance(array, np.ndarray)
-        assert array.shape[-2:] == shape, error
+        assert array.shape[-2:] in ((2, 2), (3, 3)), error
 
     A = _params.InstanceParameter([partialmethod(__check_a)])
-    """matrix characterizing the weak anisotropy in the crack surface density function"""
+    """matrix characterizing the weak anisotropy in the crack surface density function, None for the identity in the mesh's dimension"""
 
     def __init__(
         self,
@@ -167,7 +173,7 @@ class PhaseField(_IModel):
         solver : SolverType, optional
             solver used to manage crack irreversibility, by default HISTORY (see SolverType)
         A : _types.FloatArray, optional
-            matrix characterizing the weak anisotropy in the crack surface density function.
+            matrix characterizing the weak anisotropy in the crack surface density function, by default the identity in the mesh's dimension.
         """
 
         assert isinstance(material, _Elastic), (
@@ -186,17 +192,19 @@ class PhaseField(_IModel):
 
         self.solver = solver
 
-        if A is None:
-            A = np.eye(self.dim)
         self.A = A  # type: ignore
 
     @property
-    def dim(self) -> int:
-        return self.__material.dim
+    def thickness(self) -> float:  # type: ignore[override]
+        """the elastic material's formulation thickness, read-only (until simu-container)"""
+        return self.__material.formulation.thickness
 
-    @property
-    def thickness(self) -> float:
-        return self.__material.thickness
+    def __get_lambda_bulk(self, material: Isotropic, dim: int):
+        """(λ, bulk) in ``dim``: the 3D coefficients in 3D, the reduced stiffness' ones in 2D (λ₂ = C[0, 1], bulk₂ = λ₂ + μ), whatever the 2D hypothesis."""
+        if dim == 3:
+            return material.get_lambda(), material.get_bulk()
+        lamb = material.get_stiffness(2)[..., 0, 1]
+        return lamb, lamb + material.get_mu()
 
     def __str__(self) -> str:
         return f"{self.__material}\n\n{super().__str__()}"
@@ -347,7 +355,7 @@ class PhaseField(_IModel):
     @property
     def __z_is_symmetry_axis(self) -> bool:
         """z is normal to a symmetry plane of C3: in-plane ε and εzz never shear the thickness."""
-        C3 = self.__material._get_stiffness_3d()
+        C3 = self.__material.get_stiffness(3)
         shears = [INDEX["yz"], INDEX["xz"]]
         coupling = C3[..., shears, :][..., [*IDX[2], INDEX["zz"]]]
         return bool(np.all(np.abs(coupling) <= 1e-12 * np.abs(C3).max()))
@@ -356,7 +364,7 @@ class PhaseField(_IModel):
     def has_sigma3d(self) -> bool:
         """σzz is defined: plane strain only for Bourdin, Miehe, Zhang (z a symmetry axis) and Stress (ν ≥ 0)."""
         material = self.__material
-        if self.dim == 3 or material.plane_stress:
+        if isinstance(material.formulation, PlaneStress):
             return True
         if not material.has_sigma3d:
             return False
@@ -369,7 +377,7 @@ class PhaseField(_IModel):
     @property
     def has_epsilon3d(self) -> bool:
         """εzz is defined: plane stress only for Bourdin and Zhang (z a symmetry axis)."""
-        if self.dim == 3 or not self.__material.plane_stress:
+        if not isinstance(self.__material.formulation, PlaneStress):
             return True
         if self.split == self.SplitType.ZHANG:
             return self.__z_is_symmetry_axis
@@ -382,8 +390,9 @@ class PhaseField(_IModel):
         if not self.has_sigma3d:
             raise ValueError(f"The {self.split} split has no σzz under plane strain.")
         material = self.__material
-        if self.dim == 3 or material.plane_stress:
-            return expand_vector(self.compute_sigma(kinematics, d), self.dim)
+        dim = kinematics.dim
+        if dim == 3 or isinstance(material.formulation, PlaneStress):
+            return expand_vector(self.compute_sigma(kinematics, d), dim)
 
         g_e_q = self.get_degradation(kinematics, d)
         if self.split == self.SplitType.BOURDIN:
@@ -405,12 +414,15 @@ class PhaseField(_IModel):
                 sigma_zz = lamb * degrade(epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
             else:  # Stress: g·ε⁺ + ε⁻, whose zz is 0 for ν ≥ 0
                 S_e_q = FeArray.broadcast(
-                    material.S, ne, nq, tensor_shape=(num_strains, num_strains)
+                    material.get_compliance(dim),
+                    ne,
+                    nq,
+                    tensor_shape=(num_strains, num_strains),
                 )
                 epsilon_e_q = S_e_q @ sigma_e_q
                 sigma_zz = lamb * (epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
 
-        sigma6_e_q = expand_vector(sigma_e_q, self.dim)
+        sigma6_e_q = expand_vector(sigma_e_q, dim)
         sigma6_e_q[..., INDEX["zz"]] = sigma_zz
         return sigma6_e_q
 
@@ -418,7 +430,7 @@ class PhaseField(_IModel):
         """Strain (ne, nq, 6) in Kelvin-Mandel form; plane stress εzz elastic, independent of damage; ``ValueError`` unless ``has_epsilon3d``."""
         if not self.has_epsilon3d:
             raise ValueError(f"The {self.split} split has no εzz under plane stress.")
-        if self.dim == 2 and self.__material.plane_stress:
+        if kinematics.dim == 2 and isinstance(self.__material.formulation, PlaneStress):
             return self.__material.compute_epsilon_3d(kinematics)
         return kinematics.compute_epsilon_3d()
 
@@ -476,9 +488,10 @@ class PhaseField(_IModel):
 
         tic = Tic()
 
-        num_strains = 3 if self.__material.dim == 2 else 6
+        dim = kinematics.dim
+        num_strains = 3 if dim == 2 else 6
         C_e_q = FeArray.broadcast(
-            self.__material.C,
+            self.__material.get_stiffness(dim),
             *kinematics._get_dims()[:2],
             tensor_shape=(num_strains, num_strains),
         )
@@ -504,12 +517,12 @@ class PhaseField(_IModel):
 
         rp_e_q, rm_e_q = self.__compute_rp_rm(epsilon_e_q)
 
-        dim = material.dim
+        dim = kinematics.dim
 
         IxI = self.__build_ixi(dim)
 
         mu = material.get_mu()
-        bulk = material.get_bulk()
+        _, bulk = self.__get_lambda_bulk(material, dim)
 
         if material.is_heterogeneous:
             ne, nq = epsilon_e_q.shape[:2]
@@ -526,7 +539,7 @@ class PhaseField(_IModel):
     def __compute_rp_rm(self, vector_e_q: FeArray.FeArrayALike):
         """Returns Rp_e_q, Rm_e_q"""
 
-        dim = self.__material.dim
+        dim = _get_dim(vector_e_q)
 
         trace = vector_e_q[:, :, 0] + vector_e_q[:, :, 1]
 
@@ -547,7 +560,7 @@ class PhaseField(_IModel):
         """Computes the stifness matrices for strain based splits."""
 
         material = self.__material
-        dim = material.dim
+        dim = kinematics.dim
 
         epsilon_e_q = kinematics.compute_epsilon()
         projP_e_q, projM_e_q = self.__compute_spectral_decomposition(epsilon_e_q, verif)
@@ -568,7 +581,7 @@ class PhaseField(_IModel):
 
             # Compute stifness matrices
             mu = material.get_mu()
-            lamb = material.get_lambda()
+            lamb, _ = self.__get_lambda_bulk(material, dim)
 
             if material.is_heterogeneous:
                 ne, nq = epsilon_e_q.shape[:2]
@@ -581,7 +594,10 @@ class PhaseField(_IModel):
         else:
             ne, nq, num_strains = epsilon_e_q.shape
             C_e_q = FeArray.broadcast(
-                material.C, ne, nq, tensor_shape=(num_strains, num_strains)
+                material.get_stiffness(dim),
+                ne,
+                nq,
+                tensor_shape=(num_strains, num_strains),
             )
 
             projPTC = projP_e_q.T @ C_e_q
@@ -620,9 +636,13 @@ class PhaseField(_IModel):
 
         epsilon_e_q = kinematics.compute_epsilon()
         ne, nq, num_strains = epsilon_e_q.shape
+        dim = kinematics.dim
 
         C_e_q = FeArray.broadcast(
-            material.C, ne, nq, tensor_shape=(num_strains, num_strains)
+            material.get_stiffness(dim),
+            ne,
+            nq,
+            tensor_shape=(num_strains, num_strains),
         )
 
         sigma_e_q = C_e_q @ epsilon_e_q
@@ -644,15 +664,13 @@ class PhaseField(_IModel):
                 v = FeArray.broadcast_coef(v, ne, nq)
                 mu = FeArray.broadcast_coef(mu, ne, nq)
 
-            dim = self.dim
-
             # Compute rp and rm
             rp_e_q, rm_e_q = self.__compute_rp_rm(sigma_e_q)
 
             IxI = self.__build_ixi(dim)
 
             if dim == 2:
-                if material.plane_stress:
+                if isinstance(material.formulation, PlaneStress):
                     sP_e_q = ((1 + v) / E * projP_e_q) - (v / E * rp_e_q * IxI)
                     sM_e_q = ((1 + v) / E * projM_e_q) - (v / E * rm_e_q * IxI)
                 else:
@@ -683,7 +701,7 @@ class PhaseField(_IModel):
 
             else:
                 # Compute Cp and Cm
-                S = material.S
+                S = material.get_compliance(dim)
 
                 S_e_q = FeArray.broadcast(
                     S, ne, nq, tensor_shape=(num_strains, num_strains)
@@ -728,13 +746,17 @@ class PhaseField(_IModel):
         epsilon_e_q = kinematics.compute_epsilon()
 
         tic = Tic()
-        sqrtC, inv_sqrtC = material.get_sqrt_stiffness_compliance()
+        dim = kinematics.dim
+        sqrtC, inv_sqrtC = material.get_sqrt_stiffness_compliance(dim)
         # inv(sqrtC) = sqrtS
         tic.tac("Split", "sqrt C and S", False)
 
         ne, nq, num_strains = epsilon_e_q.shape
         C = FeArray.broadcast(
-            material.C, ne, nq, tensor_shape=(num_strains, num_strains)
+            material.get_stiffness(dim),
+            ne,
+            nq,
+            tensor_shape=(num_strains, num_strains),
         )
         sqrtC = FeArray.broadcast(
             sqrtC, ne, nq, tensor_shape=(num_strains, num_strains)
@@ -801,8 +823,7 @@ class PhaseField(_IModel):
     ]:
         """Computes the eigen values and eigen projectors of a second-order tensor (as a vector)."""
 
-        material = self.__material
-        dim = material.dim
+        dim = _get_dim(vector_e_q)
 
         ne, nq = vector_e_q.shape[:2]
 
@@ -1111,7 +1132,7 @@ class PhaseField(_IModel):
         returns projP, projM
         """
 
-        dim = self.__material.dim
+        dim = _get_dim(vector_e_q)
 
         # compute eigenvalues, eigenvectors and eigenprojectors
         val_e_q, list_m, list_M = self._compute_eigen_values_vectors_projectors(

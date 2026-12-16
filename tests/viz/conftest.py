@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesher, models, simulations
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain, Line
 
 from tests.simulations._simus import pulled_bar
@@ -39,7 +40,7 @@ def bar_simu_3d(make_mesh_3d) -> simulations.mechanics.Elastic:
 def phasefield_simu(make_mesh_2d) -> simulations.mechanics.fracture.PhaseField:
     """QUAD4 bar, its damage injected twice: half-way, then broken at x=L."""
     mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
-    material = models.mechanics.elastic.Isotropic(2, 210e3, 0.3, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(210e3, 0.3, formulation=PlaneStress())
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         material, "BOURDIN", "AT2", 2.7, 0.1
     )

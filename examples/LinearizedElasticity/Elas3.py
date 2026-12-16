@@ -13,7 +13,7 @@ Hydraulic dam subjected to water pressure and its own weight.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea import formulations, terminal, viz, models, ElemType, simulations
 from easyfea.geoms import Points
 
 if __name__ == "__main__":
@@ -63,7 +63,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.mechanics.elastic.Isotropic(
-        dim, E, v, plane_stress=False, thickness=thickness
+        E, v, formulation=formulations.mechanics.PlaneStrain(thickness=thickness)
     )
     simu = simulations.mechanics.Elastic(mesh, material)
 

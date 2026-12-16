@@ -19,7 +19,7 @@ from .._fields import unit_square
 
 def elastic_problem():
     simu = simulations.mechanics.Elastic(
-        unit_square(), models.mechanics.elastic.Isotropic(2)
+        unit_square(), models.mechanics.elastic.Isotropic()
     )
     problem = simu._Simu__get_problem()
     return simu, problem, problem.get_contributions()

@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations, SolverType
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.fem import BiLinearForm, FeArray, Field, LinearForm, sym_grad, trace
 from easyfea.geoms import Domain
 
@@ -98,8 +99,9 @@ def test_weak_forms_poisson2_converges_at_the_element_order(subtests, unit_squar
 
 def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
     """The linear elastic K, and with `rho` the mass M and Rayleigh C = damping·(K + M)."""
-    material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True)
-    lmbda, mu = material.get_lambda(), material.get_mu()
+    material = models.mechanics.elastic.Isotropic(E, v, formulation=PlaneStress())
+    # the plane stress λ*, the reduced stiffness' C[0, 1]
+    lmbda, mu = material.get_stiffness(2)[0, 1], material.get_mu()
     field = Field(mesh.group_elem, 2)
 
     def s(u: Field) -> FeArray:

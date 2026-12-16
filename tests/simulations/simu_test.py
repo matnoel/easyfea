@@ -27,6 +27,7 @@ from easyfea import (
     time_schemes,
 )
 from easyfea.fem import Field, LagrangeCondition, load_mesh
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.geoms import Domain, Line
 from easyfea.simulations import integrate_terms
 from easyfea.simulations.problem import Problem
@@ -82,7 +83,7 @@ def _elastic_bar(
     dynamic: bool = False, mesh: Mesh | None = None
 ) -> simulations.mechanics.Elastic:
     mesh = _bar() if mesh is None else mesh
-    material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(E, v, formulation=PlaneStress())
     simu = simulations.mechanics.Elastic(mesh, material)
     simu.solver = SolverType.SCIPY
     if dynamic:
@@ -91,21 +92,9 @@ def _elastic_bar(
     return simu
 
 
-class _DimlessIsotropic(models.mechanics.elastic.Isotropic):
-    """An elastic law that does not say its dimension."""
-
-    @property
-    def dim(self) -> int:
-        raise AttributeError("dim")
-
-    @dim.setter
-    def dim(self, value: int) -> None:
-        pass
-
-
 def test_simu_dim_is_the_mesh_one_for_a_model_without_dim():
     mesh = _bar()
-    material = _DimlessIsotropic(mesh.dim, E, v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(E, v, formulation=PlaneStress())
 
     simu = simulations.mechanics.Elastic(mesh, material)
 
@@ -136,7 +125,7 @@ def test_simu_solve_with_a_silent_newton_prints_no_iteration(capsys):
 
 
 def _inelastic() -> simulations.mechanics.Inelastic:
-    elastic = models.mechanics.elastic.Isotropic(2, E, v)
+    elastic = models.mechanics.elastic.Isotropic(E, v)
     behavior = models.mechanics.inelastic.Maxwell(elastic, [0.3], [1.0])
     simu = simulations.mechanics.Inelastic(_bar(), behavior)
     simu.dt = 0.5
@@ -162,7 +151,7 @@ def _heat_simu(transient: bool = False) -> simulations.scalar.Heat:
 
 
 def _phasefield(split: str = "HE") -> simulations.mechanics.fracture.PhaseField:
-    material = models.mechanics.elastic.Isotropic(2, E, v)
+    material = models.mechanics.elastic.Isotropic(E, v)
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         material,
         split,
@@ -465,7 +454,7 @@ def test_simu_get_terms_of_elastic_are_its_stiffness_mass_and_damping():
 
 def test_simu_get_terms_integrates_to_one_contribution_per_group():
     mesh = bar_mesh("QUAD4+TRI3")
-    simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic())
 
     pt = simu.problem_type
     x = {pt: simu.displacement}
@@ -511,7 +500,7 @@ def test_simu_save_iter_writes_to_the_folder_given_at_construction(tmp_path):
     mesh = _bar()
     folder = str(tmp_path / "run")
     simu = simulations.mechanics.Elastic(
-        mesh, models.mechanics.elastic.Isotropic(2), folder=folder
+        mesh, models.mechanics.elastic.Isotropic(), folder=folder
     )
 
     simu.save_iter()
@@ -530,7 +519,7 @@ def _mesh_files(folder: str) -> dict[str, int]:
 def test_simu_mesh_set_under_a_folder_is_on_disk_before_any_save_iter(tmp_path):
     folder = str(tmp_path)
     simu = simulations.mechanics.Elastic(
-        _bar(), models.mechanics.elastic.Isotropic(2), folder=folder
+        _bar(), models.mechanics.elastic.Isotropic(), folder=folder
     )
     simu.mesh = _bar()
 
@@ -541,7 +530,7 @@ def test_simu_mesh_set_under_a_folder_is_on_disk_before_any_save_iter(tmp_path):
 
 
 def test_simu_folder_set_writes_the_current_mesh(tmp_path):
-    simu = simulations.mechanics.Elastic(_bar(), models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(_bar(), models.mechanics.elastic.Isotropic())
     simu.mesh = _bar()
 
     simu.folder = str(tmp_path)
@@ -566,7 +555,7 @@ def test_simu_mesh_edited_after_save_iter_in_a_folder_is_a_new_mesh_index(tmp_pa
 
 def test_simu_mesh_edited_with_no_iteration_saved_on_it_rewrites_its_file(tmp_path):
     simu = simulations.mechanics.Elastic(
-        _bar(), models.mechanics.elastic.Isotropic(2), str(tmp_path)
+        _bar(), models.mechanics.elastic.Isotropic(), str(tmp_path)
     )
 
     simu.mesh.translate(dy=1)
@@ -590,7 +579,7 @@ def test_simu_mesh_edited_without_a_folder_is_seen_by_the_saved_iterations():
 def test_simu_save_iter_never_creates_or_rewrites_a_mesh_file(tmp_path):
     folder = str(tmp_path)
     simu = simulations.mechanics.Elastic(
-        _bar(), models.mechanics.elastic.Isotropic(2), folder=folder
+        _bar(), models.mechanics.elastic.Isotropic(), folder=folder
     )
     written = _mesh_files(folder)
 
@@ -1075,12 +1064,17 @@ def test_simu__check_dofs_rejects_an_unknown_direction():
 
 
 def test_simu__check_dim_mesh_material_rejects_a_model_of_another_dimension():
+    class Declaring3D(models.mechanics.elastic.Isotropic):
+        """A model that says its dimension, as ``Heat``, ``Beam`` and ``WeakForms`` do."""
+
+        dim = 3
+
     with pytest.raises(AssertionError, match="same dimensions"):
-        simulations.mechanics.Elastic(_bar(), models.mechanics.elastic.Isotropic(3))
+        simulations.mechanics.Elastic(_bar(), Declaring3D())
 
 
 def test_simu_model_is_the_given_model():
-    material = models.mechanics.elastic.Isotropic(2)
+    material = models.mechanics.elastic.Isotropic()
 
     assert simulations.mechanics.Elastic(_bar(), material).model is material
 
@@ -1095,9 +1089,12 @@ def test_simu__update_raises_on_an_unhandled_event():
 def test_simu_mass_is_rho_times_the_volume():
     rho, thickness = 7.8, 3.0
     plate = simulations.mechanics.Elastic(
-        _bar(), models.mechanics.elastic.Isotropic(2, thickness=thickness)
+        _bar(),
+        models.mechanics.elastic.Isotropic(
+            formulation=PlaneStrain(thickness=thickness)
+        ),
     )
-    block = simulations.mechanics.Elastic(_box(), models.mechanics.elastic.Isotropic(3))
+    block = simulations.mechanics.Elastic(_box(), models.mechanics.elastic.Isotropic())
     beam = _beam(2)
     for simu in (plate, block, beam):
         simu.rho = rho
@@ -1109,8 +1106,8 @@ def test_simu_mass_is_rho_times_the_volume():
 
 
 def test_simu_center_is_the_centroid():
-    plate = simulations.mechanics.Elastic(_bar(), models.mechanics.elastic.Isotropic(2))
-    block = simulations.mechanics.Elastic(_box(), models.mechanics.elastic.Isotropic(3))
+    plate = simulations.mechanics.Elastic(_bar(), models.mechanics.elastic.Isotropic())
+    block = simulations.mechanics.Elastic(_box(), models.mechanics.elastic.Isotropic())
 
     assert rel_error(plate.center, [L / 2, H / 2, 0]) < 1e-12
     assert rel_error(block.center, [L / 2, H / 2, B / 2]) < 1e-12
@@ -1237,7 +1234,8 @@ def test_simu_dim_is_the_model_dimension():
 
 def test_simu_thickness_scales_only_plane_problems():
     plate = simulations.mechanics.Elastic(
-        _bar(), models.mechanics.elastic.Isotropic(2, thickness=3.0)
+        _bar(),
+        models.mechanics.elastic.Isotropic(formulation=PlaneStrain(thickness=3.0)),
     )
     heat = simulations.scalar.Heat(_bar(), models.scalar.Heat(1, thickness=3.0))
     mesh = _bar()
@@ -1249,7 +1247,7 @@ def test_simu_thickness_scales_only_plane_problems():
     assert simulations.WeakForms(mesh, weak_forms).thickness == 3.0
     assert (
         simulations.mechanics.Elastic(
-            _box(), models.mechanics.elastic.Isotropic(3)
+            _box(), models.mechanics.elastic.Isotropic()
         ).thickness
         == 1.0
     )
@@ -1529,7 +1527,7 @@ def test_simu_solver_set_hyperbolic_algorithm_free_fall_follows_the_scheme(subte
     for scheme, exact in FREE_FALLS.items():
         with subtests.test(scheme=scheme.__name__):
             simu = simulations.mechanics.Elastic(
-                mesh, models.mechanics.elastic.Isotropic(2, E, v)
+                mesh, models.mechanics.elastic.Isotropic(E, v)
             )
             simu.rho = 2.0
             simu.solver = SolverType.SCIPY
@@ -2052,7 +2050,7 @@ def _elastic_box(
     mesh = element_mesh(3, elem_type, layers=2)
     if order is not None:
         mesh = mesh._with_function_space(ELASTIC, order)
-    return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(3))
+    return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic())
 
 
 def _load_vector(simu: simulations._Simu) -> np.ndarray:
@@ -2395,7 +2393,9 @@ def _box_simu(elem_type: ElemType) -> simulations.mechanics.Elastic:
         mesh = domain.create_mesh_2d([], elem_type)
     else:
         mesh = domain.create_mesh_extrusion([], [0, 0, B], [2], elem_type)
-    material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, thickness=THICKNESS)
+    material = models.mechanics.elastic.Isotropic(
+        E, v, formulation=PlaneStrain(thickness=THICKNESS)
+    )
     simu = simulations.mechanics.Elastic(mesh, material)
     simu.solver = SolverType.SCIPY
     return simu
@@ -2650,9 +2650,7 @@ def _hexa27() -> simulations.mechanics.Elastic:
         ElemType.HEXA27,
         is_organised=True,
     )
-    return simulations.mechanics.Elastic(
-        mesh, models.mechanics.elastic.Isotropic(3, E, v)
-    )
+    return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(E, v))
 
 
 def test_simu__results_from_nodes_averages_node_values_over_each_element():

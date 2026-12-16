@@ -32,7 +32,7 @@ sigma_y = 250.0  # MPa
 C_kin = 20000.0  # MPa, kinematic modulus
 gamma = 200.0  # ArmstrongFrederick recall
 
-elastic = models.mechanics.elastic.Isotropic(3, E=E, v=v)
+elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
 eps_y = sigma_y / E
 
 # two and a half cycles

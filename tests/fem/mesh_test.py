@@ -857,7 +857,7 @@ def _tets_under_prisms(unit_box, tetra: ElemType, prism: ElemType) -> Mesh:
 
 
 def _elastic(mesh: Mesh) -> simulations.mechanics.Elastic:
-    return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(3))
+    return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic())
 
 
 def _assert_same_numbering(mesh: Mesh, other: Mesh) -> None:

@@ -8,6 +8,7 @@
 import numpy as np
 import pytest
 
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.models.mechanics.elastic import Isotropic
 from easyfea.models.mechanics.inelastic import MaterialPoint, Maxwell
 
@@ -18,8 +19,8 @@ jax.config.update("jax_enable_x64", True)
 
 E, nu = 210000.0, 0.3
 EPS = np.array([1e-3, -2e-4, 3e-4, 1e-4, -5e-5, 2e-4])
-ELASTIC = Isotropic(3, E=E, v=nu)
-C = ELASTIC.C
+ELASTIC = Isotropic(E=E, v=nu)
+C = ELASTIC.get_stiffness(3)
 G, TAU = [0.3, 0.2], [1.0, 10.0]
 
 
@@ -39,11 +40,11 @@ def test_maxwell_state_is_sized_by_the_branches():
     behavior = Maxwell(ELASTIC, G, TAU)
 
     assert behavior.create_virgin_internals().eps_v.shape == (2, 6)
-    assert behavior.create_virgin_internals_at_quadrature_points(5, 4)[
+    assert behavior.create_virgin_internals_at_quadrature_points(5, 4, 3)[
         "eps_v"
     ].shape == (5, 4, 2, 6)
     # a (2, 6) default must not be taken for an (ne, nq) field
-    assert behavior.create_virgin_internals_at_quadrature_points(2, 6)[
+    assert behavior.create_virgin_internals_at_quadrature_points(2, 6, 3)[
         "eps_v"
     ].shape == (2, 6, 2, 6)
 
@@ -83,7 +84,15 @@ def test_maxwell_2d_tangent_matches_finite_differences(subtests):
     for plane_stress in (False, True):
         with subtests.test(plane_stress=plane_stress):
             point = MaterialPoint(
-                Maxwell(Isotropic(2, E=E, v=nu, plane_stress=plane_stress), G, TAU)
+                Maxwell(
+                    Isotropic(
+                        E=E,
+                        v=nu,
+                        formulation=(PlaneStress if plane_stress else PlaneStrain)(),
+                    ),
+                    G,
+                    TAU,
+                )
             )
             eps = EPS[[0, 1, 5]]
             z = point.update(eps, dt=0.5).internals  # a history, so eps_v is not zero

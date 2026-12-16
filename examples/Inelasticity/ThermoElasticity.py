@@ -96,12 +96,7 @@ class ThermoElastic(_Behavior):
 
 # plane strain
 material = ThermoElastic(
-    models.mechanics.elastic.Isotropic(
-        2,
-        E=E,
-        v=v,
-        plane_stress=False,
-    ),
+    models.mechanics.elastic.Isotropic(E=E, v=v),
     alpha,
 )
 simu = simulations.mechanics.Inelastic(mesh, material)

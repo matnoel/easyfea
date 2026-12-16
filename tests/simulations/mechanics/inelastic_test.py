@@ -10,6 +10,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import MatrixType
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.solvers import Newton
 from easyfea.geoms import Domain
 from easyfea.models.mechanics.elastic import Isotropic
@@ -46,7 +47,7 @@ pytest.importorskip("jax")
 
 L, H = 120.0, 13.0
 E, nu = 210000.0, 0.3
-ELASTIC = Isotropic(3, E=E, v=nu)
+ELASTIC = Isotropic(E=E, v=nu)
 G, TAU, DT = [0.3, 0.2], [1.0, 10.0], 0.5
 
 
@@ -85,13 +86,8 @@ def mesh_3d():
 
 
 def _isotropic_2d(plane_stress: bool = False) -> Isotropic:
-    return Isotropic(
-        2,
-        E=E,
-        v=nu,
-        plane_stress=plane_stress,
-        thickness=H,
-    )
+    formulation = (PlaneStress if plane_stress else PlaneStrain)(thickness=H)
+    return Isotropic(E=E, v=nu, formulation=formulation)
 
 
 def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
@@ -141,7 +137,7 @@ def test_inelastic_heterogeneous_linear_behavior_matches_elastic():
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     group = mesh.group_elem
     E_e = np.where(group.coord[group.connect].mean(1)[:, 0] < L / 2, E / 3, E)
-    elastic = Isotropic(2, E=E_e, v=nu, thickness=H)
+    elastic = Isotropic(E=E_e, v=nu, formulation=PlaneStress(thickness=H))
     simu, ref = _linear_and_elastic(elastic, mesh)
 
     assert rel_error(simu.displacement, ref.displacement) < 1e-12
@@ -189,7 +185,9 @@ def test_inelastic_reading_a_result_leaves_the_stress_alone(
     """The shear components carry a sqrt(2) that reading them must not strip from the committed stress."""
     for mesh in (mesh_2d, mesh_3d):
         with subtests.test(dim=mesh.dim):
-            behavior = Linear(Isotropic(mesh.dim, E=E, v=nu, thickness=H))
+            behavior = Linear(
+                Isotropic(E=E, v=nu, formulation=PlaneStress(thickness=H))
+            )
             simu = simulations.mechanics.Inelastic(mesh, behavior)
             _pull(simu, mesh)
             simu.save_iter()
@@ -555,11 +553,11 @@ def test_inelastic_external_variables_are_saved_with_each_iteration(
 
 def test_inelastic_rejects_a_model_that_is_not_a_behavior(mesh_2d: Mesh):
     with pytest.raises(AssertionError, match="_Behavior"):
-        simulations.mechanics.Inelastic(mesh_2d, Isotropic(2))
+        simulations.mechanics.Inelastic(mesh_2d, Isotropic())
 
 
 def test_inelastic_dt_is_zero_until_set_and_never_negative(mesh_2d: Mesh):
-    simu = simulations.mechanics.Inelastic(mesh_2d, Linear(Isotropic(2, E=E, v=nu)))
+    simu = simulations.mechanics.Inelastic(mesh_2d, Linear(Isotropic(E=E, v=nu)))
     assert simu.dt == 0.0
 
     simu.dt = DT
@@ -589,7 +587,7 @@ STRAIN = 1e-4  # below the plastic yield strain
 
 def _stretched_plastic(mesh: Mesh) -> simulations.mechanics.Inelastic:
     """The bar's exact elastic displacement at STRAIN injected, nothing committed: never solved. Plane strain in 2D, since plane stress commits eps_zz."""
-    elastic = models.mechanics.elastic.Isotropic(mesh.dim, E, nu, plane_stress=False)
+    elastic = models.mechanics.elastic.Isotropic(E, nu)
     simu = simulations.mechanics.Inelastic(mesh, _plastic(elastic))
     lateral = nu / (1 - nu) if mesh.dim == 2 else nu
     u = _reference.bar_displacement(
@@ -648,7 +646,7 @@ def _one_element(elem_type: ElemType) -> Mesh:
 
 def _past_yield(mesh: Mesh) -> simulations.mechanics.Inelastic:
     """A unit square clamped at x=0, pulled past yield at x=1 in 3 saved steps."""
-    elastic = models.mechanics.elastic.Isotropic(2, E, nu, plane_stress=False)
+    elastic = models.mechanics.elastic.Isotropic(E, nu)
     simu = simulations.mechanics.Inelastic(mesh, _plastic(elastic))
     U = simulations.mechanics.Inelastic.U
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
@@ -688,7 +686,7 @@ def test_inelastic_on_a_space_is_the_straight_mesh(subtests):
 
 
 def test_inelastic__compute_sigma_lives_at_the_rigi_points(mesh_2d: Mesh):
-    simu = simulations.mechanics.Inelastic(mesh_2d, _plastic(Isotropic(2, E=E, v=nu)))
+    simu = simulations.mechanics.Inelastic(mesh_2d, _plastic(Isotropic(E=E, v=nu)))
 
     with pytest.raises(AssertionError, match="rigi"):
         simu._compute_sigma(MatrixType.MASS)
@@ -701,7 +699,8 @@ def test_inelastic__compute_sigma_lives_at_the_rigi_points(mesh_2d: Mesh):
 
 def _plastic_steps(mesh: Mesh, grads: np.ndarray, plane_stress: bool = False):
     """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, the centre free; in 3D uz = 0, only on the bottom face under plane stress."""
-    elastic = Isotropic(mesh.dim, E=E, v=nu, plane_stress=plane_stress)
+    formulation = PlaneStress() if plane_stress else PlaneStrain()
+    elastic = Isotropic(E=E, v=nu, formulation=formulation)
     simu = simulations.mechanics.Inelastic(
         mesh, Plasticity(elastic, VonMises(200.0), Perfect())
     )

@@ -131,7 +131,7 @@ class Elastic(_Simu):
         stiffness = Term(
             "K",
             operators.bilinear.linearized_elasticity,
-            C=self.material.C,
+            C=self.material.get_stiffness(self.dim),
             constant=True,
         )
         mass = Term(

@@ -462,7 +462,9 @@ class PhaseField(_Simu):
         reaction_e = operators.bilinear.uv(
             group_elem, pfm.get_reaction(psip_e_q), matrix_type=matrix_type
         )
-        diffusion_e = operators.bilinear.grad_u_a_grad_v(group_elem, pfm.A, pfm.k)
+        diffusion_e = operators.bilinear.grad_u_a_grad_v(
+            group_elem, np.eye(self.dim) if pfm.A is None else pfm.A, pfm.k
+        )
         source_e = operators.linear.v(
             group_elem, pfm.get_source(psip_e_q), matrix_type=matrix_type
         )

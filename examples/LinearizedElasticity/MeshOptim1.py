@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import (
+    formulations,
     paths,
     terminal,
     viz,
@@ -124,7 +125,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Material and Simulation
     # ----------------------------------------------
-    material = models.mechanics.elastic.Isotropic(dim, E=210000, v=0.3, thickness=b)
+    material = models.mechanics.elastic.Isotropic(
+        E=210000, v=0.3, formulation=formulations.mechanics.PlaneStress(thickness=b)
+    )
     simu = simulations.mechanics.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 

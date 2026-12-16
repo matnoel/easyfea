@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import (
+    formulations,
     paths,
     terminal,
     viz,
@@ -150,7 +151,9 @@ if __name__ == "__main__":
         # Material
         # ----------------------------------------------
         material = models.mechanics.elastic.Isotropic(
-            dim, E=E, v=v, plane_stress=False, thickness=thickness
+            E=E,
+            v=v,
+            formulation=formulations.mechanics.PlaneStrain(thickness=thickness),
         )
         pfm = pf.PhaseField(material, split, regu, Gc=Gc, l0=l0, solver=pfm_solver)
 

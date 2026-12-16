@@ -14,6 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import (
+    formulations,
     paths,
     terminal,
     viz,
@@ -134,7 +135,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    material = models.mechanics.elastic.Isotropic(dim, E, v, True, ep)
+    material = models.mechanics.elastic.Isotropic(
+        E, v, formulation=formulations.mechanics.PlaneStress(thickness=ep)
+    )
     pfm = pf.PhaseField(material, split, regu, Gc, l0)
 
     folder_save = simulations.mechanics.fracture.PhaseField.get_folder(
