@@ -1468,6 +1468,14 @@ def test__simu_thickness(simu, stokes, elastic_of, subtests):
             < 1e-12
         )
 
+    with subtests.test("each instance has its own default"):
+        first = elastic_of(ElemType.QUAD4)
+        second = elastic_of(ElemType.QUAD4)
+
+        first.thickness = 3.0
+
+        assert second.thickness == 1.0
+
     with subtests.test("a write needs an update"):
         simu.assemble()
         assert not simu.needs_update
@@ -1746,7 +1754,14 @@ def test__simu_is_nonlinear(simu, hyperelastic, subtests):
         assert hyperelastic.is_nonlinear
 
 
+@pytest.mark.mpi(serial=True)
 def test__simu_solve(simu, hyperelastic, stokes, capsys, tmp_path, subtests):
+    if mpi.SIZE > 1:
+        with subtests.test("over the ranks is the serial solve"):
+            _ranks.check_solve("custom")
+            _ranks.check_gather("custom")
+        return
+
     nodes_x0 = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
 
     with subtests.test("returns the solution"):
