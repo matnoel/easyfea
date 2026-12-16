@@ -19,9 +19,9 @@ class Heat(_IModel):
 
     dim: int = _params.ParameterInValues([1])
 
-    # Heat anisot with different diffusion coefficients for each direction! k becomes a matrix
+    # anisotropic conduction (one coefficient per direction) would make k a matrix
     k = _params.PositiveParameter()
-    """conductivity [W m^-1]"""
+    """conductivity [W m^-1 K^-1]"""
 
     c = _params.PositiveParameter()
     """mass heat capacity [J K^-1 kg^-1]"""
@@ -34,7 +34,7 @@ class Heat(_IModel):
         Parameters
         ----------
         k : float
-            conductivity [W m^-1]
+            conductivity [W m^-1 K^-1]
         c : float, optional
             mass heat capacity [J K^-1 kg^-1], by default 0.0
         thickness : float, optional

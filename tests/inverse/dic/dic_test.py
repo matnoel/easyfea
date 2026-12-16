@@ -5,13 +5,14 @@
 
 """A smooth synthetic image and its rigid translation by (UX, UY) pixels: the exact displacement is known, recovered to the spline interpolation and the finite-difference image gradient, ~3e-3."""
 
+from importlib.util import find_spec
+
 import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh
 from easyfea.geoms import Domain
 from easyfea.inverse.dic import DIC, load_dic
-from easyfea.inverse.dic._dic import CAN_USE_CV2
 
 from tests._numerics import rel_error
 
@@ -241,7 +242,7 @@ def test_dic_solve_recovers_the_rigid_translation(subtests):
 def test_dic_solve_from_zero_without_opencv():
     dic = _dic()
     g = _images()[1]
-    if CAN_USE_CV2:
+    if find_spec("cv2") is not None:
         pytest.skip("starts from the optical flow")
 
     u = dic.solve(g, verbosity=False)
