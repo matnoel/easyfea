@@ -3,6 +3,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import pickle
+import re
 
 import numpy as np
 import pytest
@@ -10,67 +11,9 @@ import pytest
 from easyfea.utilities import Event, _params
 
 
-def test__check_is_positive(subtests):
-    for value in [0, 2.0, [0.0, 1.0], np.array([3.0])]:
-        with subtests.test("accepts a non-negative value", value=value):
-            _params._check_is_positive(value)
-
-    for value in [-1.0, [1.0, -1.0]]:
-        with subtests.test("rejects a negative value", value=value):
-            with pytest.raises(AssertionError):
-                _params._check_is_positive(value)
-
-    with subtests.test("rejects a non-numeric type"):
-        with pytest.raises(TypeError):
-            _params._check_is_positive(None)  # type: ignore[arg-type]
-
-
-def test__check_is_negative(subtests):
-    for value in [0, -2.0, [0.0, -1.0], np.array([-3.0])]:
-        with subtests.test("accepts a non-positive value", value=value):
-            _params._check_is_negative(value)
-
-    for value in [1.0, [-1.0, 1.0]]:
-        with subtests.test("rejects a positive value", value=value):
-            with pytest.raises(AssertionError):
-                _params._check_is_negative(value)
-
-    with subtests.test("rejects a non-numeric type"):
-        with pytest.raises(TypeError):
-            _params._check_is_negative(None)  # type: ignore[arg-type]
-
-
-def test__check_is_in_intervaloo(subtests):
-    for value in [0.5, [0.1, 0.9]]:
-        with subtests.test("accepts inner values", value=value):
-            _params._check_is_in_intervaloo(value, 0, 1)
-
-    for value in [0.0, 1.0, [0.5, 1.0]]:
-        with subtests.test("rejects its bounds", value=value):
-            with pytest.raises(AssertionError):
-                _params._check_is_in_intervaloo(value, 0, 1)
-
-    with subtests.test("rejects a non-numeric type"):
-        with pytest.raises(TypeError):
-            _params._check_is_in_intervaloo(None, 0, 1)  # type: ignore[arg-type]
-
-
-def test__check_is_in_intervalcc(subtests):
-    for value in [0.0, 1.0, [0.0, 0.5, 1.0]]:
-        with subtests.test("accepts its bounds", value=value):
-            _params._check_is_in_intervalcc(value, 0, 1)
-
-    for value in [-0.1, [0.5, 1.1]]:
-        with subtests.test("rejects outer values", value=value):
-            with pytest.raises(AssertionError):
-                _params._check_is_in_intervalcc(value, 0, 1)
-
-    with subtests.test("rejects a non-numeric type"):
-        with pytest.raises(TypeError):
-            _params._check_is_in_intervalcc(None, 0, 1)  # type: ignore[arg-type]
-
-
 def test_Updatable_request_update(holders, subtests):
+    Part, OtherPart, Holder = holders.Part, holders.OtherPart, holders.Holder
+
     with subtests.test("cannot be instantiated without request_update"):
         with pytest.raises(TypeError):
             _params.Updatable()  # type: ignore[abstract]
@@ -81,14 +24,6 @@ def test_Updatable_request_update(holders, subtests):
         assert model.needs_update is False
         model.request_update()
         assert model.needs_update is True
-
-
-def test_Updatable_needs_update(holders):
-    assert holders.Model().needs_update is True
-
-
-def test_ObservedParameter(holders, subtests):
-    Part, OtherPart, Holder = holders.Part, holders.OtherPart, holders.Holder
 
     with subtests.test("registers the owner and requests an update"):
         part = Part()
@@ -169,3 +104,68 @@ def test_ObservedParameter(holders, subtests):
         assert holder.part.observers == [holder]
         holder.part._notify(Event.MODEL_MODIFIED)
         assert holder.events == [(holder.part, Event.MODEL_MODIFIED)]
+
+
+def test_Updatable_needs_update(holders, subtests):
+    assert holders.Model().needs_update is True
+
+    cases = [
+        (
+            "positive",
+            "accepts a non-negative value",
+            [0, 2.0, [0.0, 1.0], np.array([3.0])],
+            "rejects a negative value",
+            [-1.0, [1.0, -1.0]],
+            "Must be >= 0!",
+        ),
+        (
+            "negative",
+            "accepts a non-positive value",
+            [0, -2.0, [0.0, -1.0], np.array([-3.0])],
+            "rejects a positive value",
+            [1.0, [-1.0, 1.0]],
+            "Must be <= 0!",
+        ),
+        (
+            "open_interval",
+            "accepts inner values",
+            [0.5, [0.1, 0.9]],
+            "rejects its bounds",
+            [0.0, 1.0, [0.5, 1.0]],
+            "Must be in ]0, 1[",
+        ),
+        (
+            "closed_interval",
+            "accepts its bounds",
+            [0.0, 1.0, [0.0, 0.5, 1.0]],
+            "rejects outer values",
+            [-0.1, [0.5, 1.1]],
+            "Must be in [0, 1]",
+        ),
+    ]
+    for name, accepts_label, accepted, rejects_label, rejected, message in cases:
+        for value in accepted:
+            with subtests.test(accepts_label, parameter=name, value=value):
+                checked = holders.Checked()
+                checked.request_update(False)
+                setattr(checked, name, value)
+                assert checked.needs_update is True
+                stored = getattr(checked, name)
+                assert np.allclose(
+                    np.asarray(stored, dtype=float), np.asarray(value, dtype=float)
+                )
+
+        for value in rejected:
+            with subtests.test(rejects_label, parameter=name, value=value):
+                checked = holders.Checked()
+                checked.request_update(False)
+                with pytest.raises(AssertionError, match=re.escape(message)):
+                    setattr(checked, name, value)
+                assert checked.needs_update is False
+
+        with subtests.test("rejects a non-numeric type", parameter=name):
+            checked = holders.Checked()
+            checked.request_update(False)
+            with pytest.raises(TypeError, match="Unknown type"):
+                setattr(checked, name, None)  # type: ignore[arg-type]
+            assert checked.needs_update is False

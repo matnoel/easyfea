@@ -81,6 +81,16 @@ class EitherHolder(_IObserver):
         pass
 
 
+class Checked(_params.Updatable):
+    positive = _params.PositiveParameter()
+    negative = _params.NegativeParameter()
+    open_interval = _params.IntervalooParameter(0, 1)
+    closed_interval = _params.IntervalccParameter(0, 1)
+
+    def request_update(self, value=True) -> None:
+        super().request_update(value)
+
+
 class NotAnObserver:
     part = _params.ObservedParameter(Part)
 
@@ -98,9 +108,10 @@ class PlainHolder(_IObserver):
 
 @pytest.fixture
 def holders() -> SimpleNamespace:
-    """The classes of the observed-parameter tests (module level: a holder is pickled by name)."""
+    """The classes of the parameter tests (module level: a holder is pickled by name)."""
     return SimpleNamespace(
         Model=Model,
+        Checked=Checked,
         Part=Part,
         OtherPart=OtherPart,
         Holder=Holder,
