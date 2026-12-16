@@ -142,15 +142,15 @@ def _dotted(func: ast.expr, aliases: dict[str, str]) -> str:
     return ".".join([aliases.get(func.id, func.id), *reversed(parts)])
 
 
-def _library_calls(file: Path, names: frozenset[str]):
-    """The calls in `file` of an `easyfea` name in `names`: (line, name)."""
+def _library_calls(file: Path, names: frozenset[str], package: str):
+    """The calls in `file` of a name in `names` from `package`: (line, name)."""
     tree = _tree(file)
     aliases = _aliases(tree)
     for node in ast.walk(tree):
         if isinstance(node, ast.Call):
             dotted = _dotted(node.func, aliases)
             name = dotted.rsplit(".", 1)[-1]
-            if dotted.startswith("easyfea.") and name in names:
+            if dotted.startswith(f"{package}.") and name in names:
                 yield node.lineno, name
 
 
@@ -165,13 +165,45 @@ def _geometry(tests: Path) -> list[str]:
         relative = file.relative_to(tests)
         if relative.parts[0] == "geoms" or relative.as_posix() == "fem/mesher_test.py":
             continue
-        found = list(_library_calls(file, GEOMETRY))
+        found = list(_library_calls(file, GEOMETRY, "easyfea"))
         found += [
             (node.lineno, node.func.attr)
             for node in ast.walk(_tree(file))
             if isinstance(node, ast.Call)
             and isinstance(node.func, ast.Attribute)
             and node.func.attr.startswith("create_mesh")
+        ]
+        issues += [_at(tests, file, line, name) for line, name in sorted(found)]
+    return issues
+
+
+# the `_Simu` classes of the library
+SIMULATION = _subclasses(SRC / "simulations", "_Simu") | {"_Simu"}
+
+
+def _simulations(tests: Path) -> list[str]:
+    """Rule 4: a simulation built in a test file, of a library class or of a class the file derives from one."""
+    issues = []
+    for file in _test_files(tests):
+        tree = _tree(file)
+        aliases = _aliases(tree)
+        bases = {
+            node.name: {_dotted(b, aliases).rsplit(".", 1)[-1] for b in node.bases}
+            for node in ast.walk(tree)
+            if isinstance(node, ast.ClassDef)
+        }
+        local: set[str] = set()
+        while (
+            grown := {c for c, b in bases.items() if b & (SIMULATION | local)} - local
+        ):
+            local |= grown
+        found = list(_library_calls(file, SIMULATION, "easyfea.simulations"))
+        found += [
+            (node.lineno, node.func.id)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in local
         ]
         issues += [_at(tests, file, line, name) for line, name in sorted(found)]
     return issues
@@ -283,4 +315,40 @@ def test_the_walk_reports_geometry(tmp_path):
         "tests/a/y_test.py:9  Line",
         "tests/a/y_test.py:9  create_mesh_1d",
         "tests/a/y_test.py:10  Circle",
+    ]
+
+
+def test_no_simulation_in_test_files():
+    issues = _simulations(TESTS)
+    assert not issues, f"\n{len(issues)} offenders\n" + "\n".join(issues)
+
+
+def test_the_walk_reports_simulations(tmp_path):
+    build = (
+        "from easyfea import models, simulations\n"
+        "from easyfea.simulations import _Simu\n"
+        "\n"
+        "\n"
+        "class Mine(_Simu): ...\n"
+        "class Yours(Mine): ...\n"
+        "\n"
+        "\n"
+        "def test_x(mesh):\n"
+        "    models.scalar.Heat(1)\n"
+        "    simulations.scalar.Heat(mesh, None)\n"
+        "    Mine(mesh)\n"
+        "    Yours(mesh)\n"
+    )
+    tests = _write(
+        tmp_path,
+        {
+            "tests/a/x_test.py": "def test_x(heat):\n    heat.assemble()\n",
+            "tests/a/y_test.py": build,
+            "tests/a/conftest.py": build,
+        },
+    )
+    assert _simulations(tests) == [
+        "tests/a/y_test.py:11  Heat",
+        "tests/a/y_test.py:12  Mine",
+        "tests/a/y_test.py:13  Yours",
     ]
