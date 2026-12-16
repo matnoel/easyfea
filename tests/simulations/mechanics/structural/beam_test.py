@@ -491,9 +491,7 @@ def test_beam_get_results_available(beam_of, subtests):
 
 def test_beam__get_result(
     beam_of,
-    tip_loaded,
     two_beams,
-    load_the_joint,
     inject,
     solve_beam,
     beam_cases,
@@ -536,26 +534,21 @@ def test_beam__get_result(
                 elem_type=str(elem_type),
                 beam_dim=beam_dim,
             ):
-                # under a line load, so that γ varies along the elements
-                simu = beam_of(
-                    [((0, 0), (L_TIMOSHENKO, 0))],
-                    beam_dim,
-                    elem_type,
-                    Timoshenko(),
-                    kappa=KAPPA,
+                # on a state that varies along the elements, as the strain is constitutive
+                simu = inject(
+                    beam_of(
+                        [((0, 0), (L_TIMOSHENKO, 0))],
+                        beam_dim,
+                        elem_type,
+                        Timoshenko(),
+                        kappa=KAPPA,
+                    )
                 )
-                nodes_clamped = simu.mesh.get_nodes_point((0, 0))
-                simu.add_dirichlet(
-                    nodes_clamped,
-                    [0] * simu.get_num_dofs_per_node(),
-                    simu.get_unknowns(),
-                )
-                simu.add_line_load(simu.mesh.nodes, [Q], ["y"])
-                simu.solve()
 
                 strain_e = simu.get_result("strain", at_nodes=False)
                 gy = {2: 2, 3: 4}[beam_dim]
                 expected = simu.get_result("Ty", at_nodes=False) / KGA
+                assert np.abs(expected).max() > 0
                 assert rel_error(strain_e[:, gy], expected) < TOL
 
     for formulation in (Timoshenko(), EulerBernoulli()):
@@ -563,24 +556,21 @@ def test_beam__get_result(
             "gy and gz are the shear forces over kGA", formulation=formulation
         ):
             # Euler-Bernoulli has no shear strain
-            simu = beam_of(
-                [((0, 0), (L_TIMOSHENKO, 0))],
-                3,
-                ElemType.SEG3,
-                formulation,
-                kappa=KAPPA,
+            simu = inject(
+                beam_of(
+                    [((0, 0), (L_TIMOSHENKO, 0))],
+                    3,
+                    ElemType.SEG3,
+                    formulation,
+                    kappa=KAPPA,
+                )
             )
-            nodes_clamped = simu.mesh.get_nodes_point((0, 0))
-            simu.add_dirichlet(
-                nodes_clamped, [0] * simu.get_num_dofs_per_node(), simu.get_unknowns()
-            )
-            simu.add_line_load(simu.mesh.nodes, [Q, 2 * Q], ["y", "z"])
-            simu.solve()
 
             for strain, force in (("gy", "Ty"), ("gz", "Tz")):
                 gamma = simu.get_result(strain, at_nodes=False)
                 if isinstance(formulation, Timoshenko):
                     expected = simu.get_result(force, at_nodes=False) / KGA
+                    assert np.abs(expected).max() > 0
                     assert rel_error(gamma, expected) < TOL
                 else:
                     assert np.abs(gamma).max() == 0
@@ -599,7 +589,7 @@ def test_beam__get_result(
             ):
                 simu, nodes_joint = two_beams(beam_dim, mix)
                 simu.add_connection_fixed(nodes_joint)
-                load_the_joint(simu, nodes_joint)
+                inject(simu)
 
                 strain_e = simu.get_result("strain", at_nodes=False)
 
@@ -609,9 +599,9 @@ def test_beam__get_result(
                     assert np.array_equal(strain_e[:, s], values)
 
 
-def test_beam__compute_internal_forces(tip_loaded, subtests):
+def test_beam__compute_internal_forces(solve_beam, beam_cases, subtests):
     with subtests.test("of a tip-loaded cantilever are its shear and moment"):
-        simu = tip_loaded(2, elem_type=ElemType.SEG2)
+        simu = solve_beam(beam_cases(L_EB)["cantilever tip"], ElemType.SEG2, 2, L_EB)
         x_e = x_nodes_and_centers(simu.mesh)[1]
 
         forces = np.asarray(simu._compute_internal_forces()).mean(1)
@@ -621,7 +611,7 @@ def test_beam__compute_internal_forces(tip_loaded, subtests):
         assert rel_error(forces[:, 2], exact.Ty(x_e)) < TOL
 
 
-def test_beam__compute_epsilon(tip_loaded, subtests):
+def test_beam__compute_epsilon(beam_of, solve_beam, beam_cases, inject, subtests):
     strain_force_stiffness = [
         (1, "ux'", "N", E * B * H),
         (2, "ux'", "N", E * B * H),
@@ -631,12 +621,18 @@ def test_beam__compute_epsilon(tip_loaded, subtests):
         (3, "ry'", "My", E * IY),
         (3, "rz'", "Mz", EI),
     ]
-    solved = {beam_dim: tip_loaded(beam_dim, "all") for beam_dim in (1, 2, 3)}
+    # the strain is constitutive: it holds on any state
+    injected = {
+        beam_dim: inject(
+            beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG3, kappa=KAPPA)
+        )
+        for beam_dim in (1, 2, 3)
+    }
     for beam_dim, strain, force, stiffness in strain_force_stiffness:
         with subtests.test(
             "is the internal force over the stiffness", beam_dim=beam_dim, strain=strain
         ):
-            simu = solved[beam_dim]
+            simu = injected[beam_dim]
 
             expected = simu.get_result(force, at_nodes=False) / stiffness
 
@@ -644,7 +640,7 @@ def test_beam__compute_epsilon(tip_loaded, subtests):
             assert rel_error(simu.get_result(strain, at_nodes=False), expected) < TOL
 
     with subtests.test("the curvature is the moment over EI"):
-        simu = tip_loaded(2, elem_type=ElemType.SEG2)
+        simu = solve_beam(beam_cases(L_EB)["cantilever tip"], ElemType.SEG2, 2, L_EB)
         Mz = cantilever_tip(L_EB, F, EI).Mz(x_nodes_and_centers(simu.mesh)[1])
         field = simu._compute_epsilon()
         assert isinstance(field, FeArray)
@@ -656,10 +652,10 @@ def test_beam__compute_epsilon(tip_loaded, subtests):
         assert rel_error(curvature, Mz / EI) < 1e-10
 
 
-def test_beam__compute_sigma(tip_loaded, subtests):
+def test_beam__compute_sigma(solve_beam, beam_cases, subtests):
     with subtests.test("the bending stress follows the moment"):
         # Euler-Bernoulli: Sxx proportional to Mz, Sxy = 0
-        simu = tip_loaded(2, elem_type=ElemType.SEG2)
+        simu = solve_beam(beam_cases(L_EB)["cantilever tip"], ElemType.SEG2, 2, L_EB)
         Mz = cantilever_tip(L_EB, F, EI).Mz(x_nodes_and_centers(simu.mesh)[1])
         sigma = simu._compute_sigma()
 

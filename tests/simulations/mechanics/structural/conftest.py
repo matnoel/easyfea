@@ -150,11 +150,28 @@ def beam_cases(clamp) -> Callable[[float], dict[str, Case]]:
     return cases
 
 
+_SOLVED: dict[tuple, Beam] = {}
+"""The beams `solve_beam` solved, by case, element type, dimension, length and formulation: solved once, read by every test."""
+
+
 @pytest.fixture
 def solve_beam(beam_of) -> Callable[..., Beam]:
-    """`solve_beam(case, elem_type, beam_dim, length, formulation=None)`: the beam of `case` under its supports and its load F (or Q on every node), solved."""
+    """`solve_beam(case, elem_type, beam_dim, length, formulation=None)`: the beam of `case` under its supports and its load F (or Q on every node), solved. Each beam is solved once and shared, so a test only reads it."""
 
     def solve(case: Case, elem_type, beam_dim, length, formulation=None) -> Beam:
+        key = (
+            case.supports.__name__,
+            case.load_point,
+            elem_type,
+            beam_dim,
+            length,
+            type(formulation).__name__,
+        )
+        if key not in _SOLVED:
+            _SOLVED[key] = _solve(case, elem_type, beam_dim, length, formulation)
+        return _SOLVED[key]
+
+    def _solve(case: Case, elem_type, beam_dim, length, formulation) -> Beam:
         simu = beam_of(
             [((0, 0), (length, 0))],
             beam_dim,
@@ -207,20 +224,3 @@ def load_the_joint():
         simu.solve()
 
     return load
-
-
-@pytest.fixture
-def tip_loaded(beam_of, clamp):
-    """`tip_loaded(beam_dim, unknowns=("y",), elem_type=SEG3)`: a cantilever of length L_EB under the tip load F on `unknowns` ("all": every one), solved."""
-
-    def make(beam_dim: int, unknowns=("y",), elem_type=ElemType.SEG3):
-        simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, elem_type, kappa=KAPPA)
-        clamp(simu, 0.0)
-        if unknowns == "all":
-            unknowns = simu.get_unknowns()
-        nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
-        simu.add_neumann(nodes_tip, [F] * len(unknowns), list(unknowns))
-        simu.solve()
-        return simu
-
-    return make
