@@ -606,7 +606,7 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
         self.alpha_top, self.alpha_epi = alpha_top, alpha_epi
         self.beta_top, self.beta_epi = beta_top, beta_epi
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         top = Term(
@@ -624,7 +624,7 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
             tag="epi",
             constant=True,
         )
-        return super().get_terms(x, problem_type) + [
+        return super().get_list_term(x, problem_type) + [
             top.with_scale(self.alpha_top),
             top.with_scale(self.beta_top, "C"),
             epi.with_scale(self.alpha_epi),
@@ -681,10 +681,10 @@ class MonoVentricle(_Ventricle):
         )
         self.pressure = 0.0
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
-        return super().get_terms(x, problem_type) + [
+        return super().get_list_term(x, problem_type) + [
             self._pressure(x, problem_type, "endo", self.pressure)
         ]
 
@@ -721,10 +721,10 @@ class BiVentricle(_Ventricle):
         self.pressure_lv = 0.0
         self.pressure_rv = 0.0
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
-        return super().get_terms(x, problem_type) + [
+        return super().get_list_term(x, problem_type) + [
             self._pressure(x, problem_type, "endo_lv", self.pressure_lv),
             self._pressure(x, problem_type, "endo_rv", self.pressure_rv),
         ]

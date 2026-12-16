@@ -36,7 +36,7 @@ class Inelastic(_Simu):
     """the displacement problem"""
 
     problem_types = (U,)
-    dict_dof_fields = {U: ("displacement",)}
+    dict_dofs_values_names = {U: ("displacement",)}
 
     material: _Behavior = _params.ObservedParameter(_Behavior)
     """the inelastic behavior"""
@@ -179,7 +179,7 @@ class Inelastic(_Simu):
             for group_elem in self._get_list_group_elem()
         }
 
-    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One term: the tangent ``∫BᵀC_alg B`` and the internal force ``∫Bᵀσ``."""
         u_t, _, _ = self._get_trial_fields_at_t(self.U, x)
         return [Term("KR", self.__assemble, u=u_t)]

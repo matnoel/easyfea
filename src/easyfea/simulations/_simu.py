@@ -95,7 +95,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     The Heat class is relatively simple and can serve as a good starting point.\n
     See ``simulations/scalar/_heat.py`` for more details.
 
-    To use the interface/inheritance, 3 methods and the class attributes ``problem_types`` and ``dict_dof_fields`` need to be defined.
+    To use the interface/inheritance, 3 methods and the class attributes ``problem_types`` and ``dict_dofs_values_names`` need to be defined.
 
     Models:
     -------
@@ -138,14 +138,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     Solve:
     ------
 
-        - def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+        - def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
 
         These functions describe the matrix system :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, which `_Simu` then assembles.
 
     Iterations:
     -----------
 
-        - dict_dof_fields = {U: ("displacement", "speed", "accel")}
+        - dict_dofs_values_names = {U: ("displacement", "speed", "accel")}
 
         The names of each problem type's fields in a saved iteration, by role: u, then v and a when the simulation has them. `save_iter` stores the roles the algorithm integrates (elliptic u, parabolic u and v, hyperbolic u, v and a), `set_iter` restores them, a role not saved as zero. The names are the keys of `_get_dict_results`.
 
@@ -166,7 +166,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         - def _get_result(self, result: str, at_nodes=True) -> float | _types.FloatArray:
 
-        Optional: by default the dof-field results — each name of ``dict_dof_fields`` the time scheme integrates, then ``<name>_norm`` and ``<role><unknown>`` (``ux``, ``vy``) when a node carries several dofs — and ``displacement_matrix``. A subclass extends them, ``[*super().get_results_available(), ...]``, and ends `_get_result` with ``return super()._get_result(result, at_nodes)``. `_get_result` reads the current state only: the base `get_result` checks the name and reads a past iteration inside `_iter_visit`.
+        Optional: by default the dof-field results — each name of ``dict_dofs_values_names`` the time scheme integrates, then ``<name>_norm`` and ``<role><unknown>`` (``ux``, ``vy``) when a node carries several dofs — and ``displacement_matrix``. A subclass extends them, ``[*super().get_results_available(), ...]``, and ends `_get_result` with ``return super()._get_result(result, at_nodes)``. `_get_result` reads the current state only: the base `get_result` checks the name and reads a past iteration inside `_iter_visit`.
 
         - def get_results_iter_summary(self) -> tuple[list[int], list[tuple[str, _types.FloatArray]]]:
 
@@ -198,11 +198,20 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     problem_type: ProblemType
     """the simulation's default problem type, the first of ``problem_types``"""
 
-    dict_dof_fields: dict[ProblemType, tuple[str, ...]]
+    dict_dofs_values_names: dict[ProblemType, tuple[str, ...]]
     """each problem type's dof fields as named in a saved iteration, by role: u, then v and a when the simulation has them"""
 
     def __init_subclass__(cls, **kwargs) -> None:
         super().__init_subclass__(**kwargs)
+        for old, new in (
+            ("get_terms", "get_list_term"),
+            ("dict_dof_fields", "dict_dofs_values_names"),
+        ):
+            if old in cls.__dict__:
+                raise TypeError(
+                    f"{cls.__name__} defines {old}: it is now {new}, rename it so that "
+                    "its terms and dof values are not silently dropped."
+                )
         if "problem_types" in cls.__dict__:
             cls.problem_type = cls.problem_types[0]
 
@@ -354,17 +363,17 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return lb, ub
 
     @abstractmethod
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         r"""Returns the operator terms building this simulation's local matrix system at the trial solution `x`.
 
         A simulation describes itself as a list rather than a group loop::
 
-            def get_terms(self, x, problem_type=None):
+            def get_list_term(self, x, problem_type=None):
                 return [Term("K", operators.bilinear.grad_u_grad_v, coef=self.heat_model.k)]
 
-        Subclasses compose with ``super().get_terms(x, problem_type) + [...]``, the only way to extend assembly. Return ``[]`` when another problem's term fills this equation's rows.
+        Subclasses compose with ``super().get_list_term(x, problem_type) + [...]``, the only way to extend assembly. Return ``[]`` when another problem's term fills this equation's rows.
         """
         return []
 
@@ -379,7 +388,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         state = self.__state
         saved = state.with_saved(
-            self.dict_dof_fields, self.time_scheme.roles, self._external_names
+            self.dict_dofs_values_names, self.time_scheme.roles, self._external_names
         )
         scalars = {**extras, "index_mesh": self.__index_mesh, **state.dict_iter_record}
         comm = self.mesh.comm
@@ -421,7 +430,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> dict[str, Any]:
         """`saved` and `scalars` under the flat keys of `_get_dict_results`."""
         tuple_roles = tuple(saved.dict_dofs_values)
-        return {**saved.get_results(self.dict_dof_fields, tuple_roles), **scalars}
+        return {
+            **saved.get_results(self.dict_dofs_values_names, tuple_roles),
+            **scalars,
+        }
 
     def __read(self, iter: int) -> tuple[_SimuState, dict[str, Any]]:
         """A copy of the state saved at `iter`, on the rank's mesh of its index, and its scalars; assembled from every rank's when saved over the ranks and read serially."""
@@ -526,7 +538,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __get_dof_results(self) -> dict[str, tuple[ProblemType, Role, str | None]]:
         """Each dof-field result → (problem type, role, unknown): unknown None for the field, ``"_norm"`` for its norm."""
         results: dict[str, tuple[ProblemType, Role, str | None]] = {}
-        for problem_type, names in self.dict_dof_fields.items():
+        for problem_type, names in self.dict_dofs_values_names.items():
             unknowns = self.get_unknowns(problem_type)
             for role, name in zip(ROLES, names):
                 if role not in self.time_scheme.roles:
@@ -1119,7 +1131,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         tic = Tic()
 
         terms = {
-            problem_type: self.get_terms(x, problem_type)
+            problem_type: self.get_list_term(x, problem_type)
             for problem_type in problem_types
         }
         filled = set()

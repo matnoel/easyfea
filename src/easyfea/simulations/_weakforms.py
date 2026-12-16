@@ -34,7 +34,7 @@ class WeakForms(_Simu):
     """the field's problem"""
 
     problem_types = (U,)
-    dict_dof_fields = {U: ("u", "v", "a")}
+    dict_dofs_values_names = {U: ("u", "v", "a")}
 
     weak_forms: models.WeakForms = _params.ObservedParameter(models.WeakForms)
     """the weak-form manager"""
@@ -98,7 +98,7 @@ class WeakForms(_Simu):
     ) -> tuple[list[str], list[str]]:
         nodes_field = [
             name
-            for role, name in zip("uva", self.dict_dof_fields[self.U])
+            for role, name in zip("uva", self.dict_dofs_values_names[self.U])
             if role in self.time_scheme.roles
         ]
         elements_field: list[str] = []
@@ -128,7 +128,7 @@ class WeakForms(_Simu):
     def thickness(self, value: float) -> None:
         _Simu.thickness.fset(self, value)  # type: ignore [attr-defined]
 
-    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One term per form the user supplied; :func:`~easyfea.simulations.problem._terms.integrate_terms` applies :py:attr:`thickness` to each.
 
         The K/C/M forms declare no ``R``, so they are linear: b takes ``-K·u_t`` / ``-C·v_t`` / ``-M·a_t`` from them. ``compute_f`` is a load, hence the ``F`` slot.

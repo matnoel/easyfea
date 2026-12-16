@@ -425,25 +425,25 @@ def test_simu_compute_reaction_is_not_implemented_when_nonlinear():
         simu.compute_reaction()
 
 
-def test_simu_get_terms_of_elastic_are_its_stiffness_mass_and_damping():
+def test_simu_get_list_term_of_elastic_are_its_stiffness_mass_and_damping():
     simu = _elastic_bar()
     x = {simu.problem_type: simu.displacement}
-    assert [term.slots for term in simu.get_terms(x)] == [("K",), ("M",)]
+    assert [term.slots for term in simu.get_list_term(x)] == [("K",), ("M",)]
 
     simu.set_rayleigh_damping_coefs(coef_m=0.1, coef_k=0.2)
 
-    slots = [term.slots for term in simu.get_terms(x)]
+    slots = [term.slots for term in simu.get_list_term(x)]
     assert slots == [("K",), ("M",), ("C",), ("C",)]
-    assert [term.scale for term in simu.get_terms(x)[2:]] == [0.2, 0.1]
+    assert [term.scale for term in simu.get_list_term(x)[2:]] == [0.2, 0.1]
 
 
-def test_simu_get_terms_integrates_to_one_contribution_per_group():
+def test_simu_get_list_term_integrates_to_one_contribution_per_group():
     mesh = bar_mesh("QUAD4+TRI3")
     simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic())
 
     pt = simu.problem_type
     x = {pt: simu.displacement}
-    list_contribution = integrate_terms(simu, simu.get_terms(x, pt), pt)
+    list_contribution = integrate_terms(simu, simu.get_list_term(x, pt), pt)
     Ks, Ms = (
         [
             contribution
@@ -850,7 +850,7 @@ def test_simu_set_iter_restores_the_roles_its_algorithm_saves(subtests):
                 simu.set_iter(0)
 
                 restored = _u_v_a(simu)
-                for problem_type, names in simu.dict_dof_fields.items():
+                for problem_type, names in simu.dict_dofs_values_names.items():
                     kept = min(num_roles, len(names))
                     for role, (value, live) in enumerate(
                         zip(saved[problem_type], restored[problem_type])
@@ -1115,7 +1115,7 @@ class ThermoElastic(simulations._Simu):
 
     U = simulations.ProblemType("thermoelastic")
     problem_types = (U,)
-    dict_dof_fields = {U: ("heat",)}
+    dict_dofs_values_names = {U: ("heat",)}
 
     material = _params.ObservedParameter(models.mechanics.elastic._Elastic)
     heat_model = _params.ObservedParameter(models.scalar.Heat)
@@ -1128,7 +1128,7 @@ class ThermoElastic(simulations._Simu):
     def get_unknowns(self, problem_type=None) -> list[str]:
         return ["t"]
 
-    def get_terms(self, x, problem_type=None):
+    def get_list_term(self, x, problem_type=None):
         return [
             simulations.Term(
                 "K",
@@ -1180,12 +1180,12 @@ class Poisson(simulations._Simu):
 
     U = simulations.ProblemType("poisson")
     problem_types = (U,)
-    dict_dof_fields = {U: ("u",)}
+    dict_dofs_values_names = {U: ("u",)}
 
     def get_unknowns(self, problem_type=None) -> list[str]:
         return ["u"]
 
-    def get_terms(self, x, problem_type=None):
+    def get_list_term(self, x, problem_type=None):
         return [
             simulations.Term(
                 "K", operators.bilinear.grad_u_grad_v, coef=1.0, constant=True
@@ -1208,6 +1208,18 @@ def test_simu_user_simulation_without_a_model_solves_poisson():
 
     assert K.shape == (simu.mesh.num_nodes, simu.mesh.num_nodes)
     assert rel_error(u, simu.mesh.coord[:, 0] / L) < 1e-10
+
+
+@pytest.mark.parametrize(
+    ("name", "new_name"),
+    [
+        ("get_terms", "get_list_term"),
+        ("dict_dof_fields", "dict_dofs_values_names"),
+    ],
+)
+def test_simu_subclass_defining_an_old_name_raises(name, new_name):
+    with pytest.raises(TypeError, match=f"{name}.*{new_name}"):
+        type("Old", (simulations._Simu,), {name: None})
 
 
 def test_simu__update_raises_on_an_unhandled_event():
@@ -1472,7 +1484,7 @@ def test_simu__solver_assemble_system_subtracts_an_internal_force_assembly_leave
 
     def f_b(slots: str) -> tuple[np.ndarray, np.ndarray]:
         terms = [simulations.Term(slots, ones)]
-        monkeypatch.setattr(simu, "get_terms", lambda x, problem_type=None: terms)
+        monkeypatch.setattr(simu, "get_list_term", lambda x, problem_type=None: terms)
         simu.request_update()
         return simu.assemble()[3], simu._assemble_solver_system()[1]
 
@@ -2122,7 +2134,7 @@ def test_simu__get_function_space_is_the_space_of_the_problem_type():
     assert simu._get_function_space().num_nodes == mesh.num_nodes == 25
 
 
-def test_simu_dict_dof_fields_are_the_saved_dof_vectors(subtests):
+def test_simu_dict_dofs_values_names_are_the_saved_dof_vectors(subtests):
     for name, simu in (
         ("Elastic", _elastic_bar()),
         ("Heat", _heat_simu()),
@@ -2133,7 +2145,7 @@ def test_simu_dict_dof_fields_are_the_saved_dof_vectors(subtests):
             simu.save_iter()
             results = simu._get_dict_results()
 
-            for problem_type, names in simu.dict_dof_fields.items():
+            for problem_type, names in simu.dict_dofs_values_names.items():
                 saved = [key for key in names if key in results]
                 assert saved
                 num_dofs = simu.mesh._get_function_space(problem_type).num_nodes

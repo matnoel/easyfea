@@ -180,7 +180,7 @@ class Term:
             ):
                 raise TypeError(
                     f"{_get_fn_name(fn)} is a lambda, a nested function or a partial: a new object "
-                    "at each get_terms, it would key a new cache entry every assembly, and what "
+                    "at each get_list_term, it would key a new cache entry every assembly, and what "
                     "it captures no argument carries. Pass that as arguments of a module-level "
                     "function, or drop constant=True."
                 )

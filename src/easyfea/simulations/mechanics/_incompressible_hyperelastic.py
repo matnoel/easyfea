@@ -49,7 +49,7 @@ class IncompressibleHyperelastic(_Simu):
     """the pressure problem, on the vertices of every main-dimension element"""
 
     problem_types = (U, P)
-    dict_dof_fields = {U: ("displacement",), P: ("pressure",)}
+    dict_dofs_values_names = {U: ("displacement",), P: ("pressure",)}
 
     material: _Hyperelastic = _params.ObservedParameter(_Hyperelastic)
     """the hyperelastic material"""
@@ -180,7 +180,7 @@ class IncompressibleHyperelastic(_Simu):
     # Solve
     # --------------------------------------------------------------------------
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         u, p = self.U, self.P

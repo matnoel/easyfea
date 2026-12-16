@@ -60,7 +60,7 @@ class Elastic(_Simu):
     """the displacement problem"""
 
     problem_types = (U,)
-    dict_dof_fields = {U: ("displacement", "speed", "accel")}
+    dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
     material: _Elastic = _params.ObservedParameter(_Elastic)
     """the elastic material"""
@@ -132,7 +132,7 @@ class Elastic(_Simu):
         3D [axi, ayi, azi, ...]"""
         return self._get_a(self.problem_type)
 
-    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
 
         stiffness = Term(
             "K",

@@ -129,13 +129,13 @@ class _SimuState:
 
     def with_saved(
         self,
-        dict_dof_fields: dict[ProblemType, tuple[str, ...]],
+        dict_dofs_values_names: dict[ProblemType, tuple[str, ...]],
         roles: tuple[Role, ...],
         external_names: tuple[str, ...],
     ) -> "_SimuState":
-        """What a saved iteration holds: copies of the dof values of `roles` each problem type names (`dict_dof_fields[problem_type]`, in role order), the solved externals and the internals; loads, next externals and record dropped."""
+        """What a saved iteration holds: copies of the dof values of `roles` each problem type names (`dict_dofs_values_names[problem_type]`, in role order), the solved externals and the internals; loads, next externals and record dropped."""
         dict_dofs_values: dict[Role, dict[ProblemType, _types.FloatArray]] = {}
-        for problem_type, names in dict_dof_fields.items():
+        for problem_type, names in dict_dofs_values_names.items():
             for role, _ in zip(roles, names):
                 values = self.dict_dofs_values[role][problem_type].copy()
                 dict_dofs_values.setdefault(role, {})[problem_type] = values
@@ -179,14 +179,14 @@ class _SimuState:
 
     def get_results(
         self,
-        dict_dof_fields: dict[ProblemType, tuple[str, ...]],
+        dict_dofs_values_names: dict[ProblemType, tuple[str, ...]],
         roles: tuple[Role, ...],
     ) -> dict[str, Any]:
-        """Flat names: the dof fields of `roles` (`dict_dof_fields[problem_type]` names them in role order), ``internal/<elem_type>/<name>``, ``external/<name>``."""
+        """Flat names: the dof fields of `roles` (`dict_dofs_values_names[problem_type]` names them in role order), ``internal/<elem_type>/<name>``, ``external/<name>``."""
         return {
             **{
                 name: self.dict_dofs_values[role][problem_type]
-                for problem_type, names in dict_dof_fields.items()
+                for problem_type, names in dict_dofs_values_names.items()
                 for name, role in zip(names, roles)
             },
             **{

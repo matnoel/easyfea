@@ -83,7 +83,7 @@ class PhaseField(_Simu):
     """the damage problem"""
 
     problem_types = (U, D)
-    dict_dof_fields = {U: ("displacement",), D: ("damage",)}
+    dict_dofs_values_names = {U: ("displacement",), D: ("damage",)}
 
     phase_field_model: phasefield.PhaseField = _params.ObservedParameter(
         phasefield.PhaseField
@@ -345,7 +345,7 @@ class PhaseField(_Simu):
 
     # ------------------------------------------- Elastic problem -------------------------------------------
 
-    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One term per problem: the damaged stiffness for the elastic problem, the damage operator for the other. The two are solved in turn, never together."""
         if problem_type == self.U:
             return [Term("K", self.__compute_damaged_stiffness)]

@@ -75,7 +75,7 @@ class Hyperelastic(_Simu):
     """the displacement problem"""
 
     problem_types = (U,)
-    dict_dof_fields = {U: ("displacement", "speed", "accel")}
+    dict_dofs_values_names = {U: ("displacement", "speed", "accel")}
 
     material: _Hyperelastic = _params.ObservedParameter(_Hyperelastic)
     """the hyperelastic material"""
@@ -172,7 +172,7 @@ class Hyperelastic(_Simu):
     # Solve
     # --------------------------------------------------------------------------
 
-    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
         r"""Terms of ``A(u)·Δu = -R(u)`` with ``A = coef_k·K + coefC·C + coef_m·M``.
 
         The elastic, active fiber and Kelvin–Voigt stresses come as one ``"KRC"`` term, on one kinematics; the mass matrix is a plain ``"M"`` whose residual :math:`-\Mrm_e \, \arm_t` :func:`~easyfea.simulations.problem._terms.integrate_terms` supplies. The ``R`` slot: these operators return the **internal** force, which reaches the right-hand side negated.

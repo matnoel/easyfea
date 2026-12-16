@@ -55,7 +55,7 @@ class Beam(_Simu):
     """the displacement and rotation problem"""
 
     problem_types = (U,)
-    dict_dof_fields = {U: ("displacement", "speed", "accel")}
+    dict_dofs_values_names = {U: ("displacement", "speed", "accel")}
 
     _structure: _BeamStructure = _params.ObservedParameter(_BeamStructure)
     """the beams as one model"""
@@ -360,7 +360,7 @@ class Beam(_Simu):
 
         self._add_bc_display(nodes, unknowns, description, problem_type)
 
-    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One stiffness and one mass per formulation, on its beams' elements, each element with its beam's D and M."""
         structure = self._structure
         group_elem = self.mesh.group_elem
@@ -445,7 +445,7 @@ class Beam(_Simu):
         dofs = space.num_nodes * dpn
         dict_norms = {
             f"{name}_norm": role
-            for name, role in zip(self.dict_dof_fields[self.U], ROLES)
+            for name, role in zip(self.dict_dofs_values_names[self.U], ROLES)
         }
 
         if result in dict_norms:

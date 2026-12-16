@@ -292,7 +292,7 @@ class Problem(_Problem):
             committed = simu._get_committed_unknown_values()
             term_rows = np.zeros(self.dof_layout.num_dofs, dtype=bool)
             terms = {
-                problem_type: simu.get_terms(committed, problem_type)
+                problem_type: simu.get_list_term(committed, problem_type)
                 for problem_type in self.problem_types
             }
             matrix_rows: dict[Term, set[ProblemType]] = {}
@@ -355,7 +355,7 @@ class Problem(_Problem):
         simu = self.simu
         committed = simu._get_committed_unknown_values()
         terms = {
-            problem_type: simu.get_terms(committed, problem_type)
+            problem_type: simu.get_list_term(committed, problem_type)
             for problem_type in self.problem_types
         }
         diagonal = {

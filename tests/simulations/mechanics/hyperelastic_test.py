@@ -191,7 +191,7 @@ def test_hyperelastic_material_eta_enters_the_residual_once():
 
     def f_e() -> np.ndarray:
         list_contribution = integrate_terms(
-            simu, simu.get_terms(x, problem_type), problem_type
+            simu, simu.get_list_term(x, problem_type), problem_type
         )
         return sum(
             contribution.get_scaled()

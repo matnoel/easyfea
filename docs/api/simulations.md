@@ -63,7 +63,7 @@ With this module, you can construct:
 
 EasyFEA automatically manages the resolution of `elliptic`, `parabolic`, and
 `hyperbolic` matrix systems, allowing developers to focus exclusively on declaring the
-local matrix system via the {py:func}`~easyfea.simulations._Simu.get_terms` method.
+local matrix system via the {py:func}`~easyfea.simulations._Simu.get_list_term` method.
 
 ### Elliptic
 

@@ -624,10 +624,10 @@ class Heated(simulations.scalar.Heat):
         self._source = value
         self.request_update()
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
-        return super().get_terms(x, problem_type) + [
+        return super().get_list_term(x, problem_type) + [
             Term("F", operators.linear.v, f=self.source)
         ]
 
@@ -656,10 +656,10 @@ class Stiffened(Heated):
         self._stiffness = value
         self.request_update()
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
-        return super().get_terms(x, problem_type) + [
+        return super().get_list_term(x, problem_type) + [
             Term("K", self.operator, coef=self.stiffness, constant=True)
         ]
 
@@ -673,11 +673,11 @@ class Sprung(Heated):
         self.beta = 3.0
         super().__init__()
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         spring = Term("K", self.operator, constant=True)
-        return super().get_terms(x, problem_type) + [
+        return super().get_list_term(x, problem_type) + [
             spring.with_scale(self.alpha),
             spring.with_scale(self.beta, "C"),
         ]
@@ -750,7 +750,7 @@ class MixedElastic(simulations.mechanics.Elastic):
         super().__init__(mesh, next(iter(materials.values())))
         self.materials = materials
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         return [

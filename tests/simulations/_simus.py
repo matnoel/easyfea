@@ -78,8 +78,8 @@ def coupled_phasefield(
     """PhaseField whose damage equation also integrates `damage_terms`: two fields of different dpn, so a block between them is rectangular."""
 
     class Coupled(simulations.mechanics.fracture.PhaseField):
-        def get_terms(self, x, problem_type=None):
-            terms = super().get_terms(x, problem_type)
+        def get_list_term(self, x, problem_type=None):
+            terms = super().get_list_term(x, problem_type)
             if problem_type == self.D:
                 terms = terms + list(damage_terms)
             return terms

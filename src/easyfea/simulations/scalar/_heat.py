@@ -52,7 +52,7 @@ class Heat(_Simu):
     """the temperature problem"""
 
     problem_types = (T,)
-    dict_dof_fields = {T: ("heat", "heat_rate")}
+    dict_dofs_values_names = {T: ("heat", "heat_rate")}
 
     heat_model: models.scalar.Heat = _params.ObservedParameter(models.scalar.Heat)
     """the heat model"""
@@ -93,7 +93,7 @@ class Heat(_Simu):
     ) -> tuple[list[str], list[str]]:
         nodes_field = [
             name
-            for role, name in zip("uv", self.dict_dof_fields[self.T])
+            for role, name in zip("uv", self.dict_dofs_values_names[self.T])
             if role in self.time_scheme.roles
         ]
         elements_field: list[str] = []
@@ -111,7 +111,7 @@ class Heat(_Simu):
         [d(ti)/dt, ....]"""
         return self._get_v(self.problem_type)
 
-    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
         heat_model = self.heat_model
 
         return [

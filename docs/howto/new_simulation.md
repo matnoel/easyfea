@@ -34,7 +34,7 @@ easiest to most flexible:
 2. **Extend an existing simulation** — when a built-in class already covers most of your
    physics and you only need to add extra terms (a boundary contribution, a penalty, a
    coupling), subclass it and compose them into
-   {py:meth}`~easyfea.simulations._Simu.get_terms`. See
+   {py:meth}`~easyfea.simulations._Simu.get_list_term`. See
    {ref}`howto-new-simulation-extend`.
 3. **Subclass {py:class}`~easyfea.simulations._Simu`** — provides full control over the
    assembly at the element level for problems that are difficult to model in
@@ -102,7 +102,7 @@ ______________________________________________________________________
 
 When a built-in simulation already covers most of your physics, subclass it and add
 {py:class}`~easyfea.simulations.Term` objects to
-{py:meth}`~easyfea.simulations._Simu.get_terms`. The list is rebuilt at every assembly,
+{py:meth}`~easyfea.simulations._Simu.get_list_term`. The list is rebuilt at every assembly,
 so a value that changes between steps is a parameter of the subclass, read there. As in
 the cardiac examples'
 [utils.py](https://github.com/matnoel/EasyFEA/blob/main/examples/CardiacElastoDynamics/utils.py),
@@ -123,7 +123,7 @@ class Ventricle(simulations.mechanics.Hyperelastic):
         super().__init__(mesh, material)
         self.pressure = 0.0   # a parameter has no default: reading it unset raises
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         # `dim=2` picks the surface groups, `tag` the subset within them;
@@ -131,7 +131,7 @@ class Ventricle(simulations.mechanics.Hyperelastic):
         epi = Term("K", operators.bilinear.mass_along_normal, dim=2, tag="epi", constant=True)
         # the iterate, by node, at the time scheme's evaluation point
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
-        return super().get_terms(x, problem_type) + [
+        return super().get_list_term(x, problem_type) + [
             epi.with_scale(1e8),          # stiffness
             epi.with_scale(5e3, "C"),     # damping, from the same integration
             # `group_elem` and, since `tag` is set, `elements` come from the integration
@@ -169,11 +169,11 @@ class RigidContact(simulations.mechanics.Elastic):
         self.set_solver_nonlinear_strategy(Newton(abs_tol=1e-5, max_iter=50))
         self.penalty = penalty
 
-    def get_terms(
+    def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
-        return super().get_terms(x, problem_type) + [
+        return super().get_list_term(x, problem_type) + [
             Term("KR", self.__Contact, dim=self.mesh.dim - 1, u=u_t)
         ]
 
@@ -212,7 +212,7 @@ class MySimulation(_Simu):
 
     U = ProblemType("my_problem")
     problem_types = (U,)  # the first is the default, `problem_type`
-    dict_dof_fields = {U: ("u", "v", "a")}  # see below
+    dict_dofs_values_names = {U: ("u", "v", "a")}  # see below
 
     def __init__(self, mesh, folder="", verbosity=False, thickness=1.0):
         super().__init__(mesh, folder, verbosity, thickness)
@@ -224,7 +224,7 @@ class MySimulation(_Simu):
 
     # --- physics (see below for details) ---
 
-    def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
         ...
 
     # --- post-processing ---
@@ -232,7 +232,7 @@ class MySimulation(_Simu):
     def get_results_node_fields_element_fields(self, details=False):
         ...
 
-    # --- optional: the dof-field results of `dict_dof_fields` by default, extend them ---
+    # --- optional: the dof-field results of `dict_dofs_values_names` by default, extend them ---
 
     def get_results_available(self) -> list[str]:
         return [*super().get_results_available(), "my_result"]
@@ -254,16 +254,16 @@ class MySimulation(_Simu):
         ...
 ```
 
-### Declaring `problem_types` and `dict_dof_fields`
+### Declaring `problem_types` and `dict_dofs_values_names`
 
 `problem_types` lists the problems the simulation solves, the first being its default
-`problem_type`. `dict_dof_fields` names, for each of them, its fields in a saved
+`problem_type`. `dict_dofs_values_names` names, for each of them, its fields in a saved
 iteration, by role: u, then v (velocity) and a (acceleration) when the simulation has
 them:
 
 ```python
 problem_types = (U,)
-dict_dof_fields = {U: ("displacement", "speed", "accel")}
+dict_dofs_values_names = {U: ("displacement", "speed", "accel")}
 ```
 
 `save_iter` stores the roles the algorithm integrates (u when elliptic, u and v when
@@ -322,9 +322,9 @@ reads inside `_iter_visit()`: `set_iter` moves the simulation, and on exit every
 attribute is bound back to what it was. Rebind any state the subclass derives
 (`self.__K = ...`), never write it in place: an in-place write outlives the read.
 
-### Implementing `get_terms`
+### Implementing `get_list_term`
 
-`get_terms` is the only method where you provide physics-specific data: it returns the
+`get_list_term` is the only method where you provide physics-specific data: it returns the
 list of {py:class}`~easyfea.simulations.Term` objects that make up the local matrix
 system, at the trial solution `x` ({py:data}`~easyfea.simulations.UnknownValues`: each
 field's value, the iterate during a Newton solve, the committed state otherwise). From
@@ -376,7 +376,7 @@ group and slot, unsummed:
 from easyfea.simulations import integrate_terms
 
 x = {problem_type: simu._get_u(problem_type)}  # the trial solution to integrate at
-list_contribution = integrate_terms(simu, simu.get_terms(x, problem_type), problem_type)
+list_contribution = integrate_terms(simu, simu.get_list_term(x, problem_type), problem_type)
 K_es = [
     contribution.array
     for contribution in list_contribution
@@ -394,7 +394,7 @@ otherwise; `contribution.coef` (thickness times the term's scale) is not applied
 ```{warning}
 A **non-linear** problem needs no special handling here: put the tangent in `K`
 and the internal force in `R`, and the residual follows. See
-[`Hyperelastic.get_terms`](https://github.com/matnoel/EasyFEA/blob/main/src/easyfea/simulations/mechanics/_hyperelastic.py)
+[`Hyperelastic.get_list_term`](https://github.com/matnoel/EasyFEA/blob/main/src/easyfea/simulations/mechanics/_hyperelastic.py)
 for a worked finite-deformation example,
 {ref}`howto-pipeline-nonlinear-operators` for how the tangent and damping terms
 are weighted into the time scheme, and
@@ -455,7 +455,7 @@ essentially all of {py:class}`~easyfea.simulations.scalar.Heat`'s assembly:
 from easyfea.fem import operators
 from easyfea.simulations import Term
 
-def get_terms(self, x, problem_type=None):
+def get_list_term(self, x, problem_type=None):
     model = self.heat_model
 
     return [
@@ -505,7 +505,7 @@ Declare only the terms the formulation actually has: a parabolic problem
 ```
 
 ```{note}
-Implementing `get_terms` requires familiarity with FEM
+Implementing `get_list_term` requires familiarity with FEM
 formulations.  For most new physics, the weak-form approach described above
 is simpler and should be preferred.
 ```
