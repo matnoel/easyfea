@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Modal2
+modal2
 ======
 
 Modal analysis of a structure.
@@ -14,56 +14,35 @@ Modal analysis of a structure.
 
 import matplotlib.pyplot as plt
 import numpy as np
-from scipy.sparse import linalg, eye
+from scipy.sparse import linalg
 
-from easyfea import (
-    terminal,
-    viz,
-    models,
-    Mesher,
-    ElemType,
-    Mesh,
-    simulations,
-)
+from easyfea import terminal, models, simulations, viz, ElemType, Mesh, Mesher
 
 
-def construct_struct(
-    L: float,
-    e: float,
-    t: float,
-    mesh_size: float = 0.0,
-    open_gmsh=False,
-    verbosity=False,
-) -> Mesh:
+def construct_struct(L: float, e: float, t: float, mesh_size: float = 0.0) -> Mesh:
     mesher = Mesher()
 
     h = L - e - t
 
     factory = mesher._factory
 
-    # create the pilars
-    pilar1 = [(3, factory.addBox(0, 0, 0, e, e, h))]
-    pilar2 = factory.copy(pilar1)
-    factory.translate(pilar2, L - e, 0, 0)
-    pilar3 = factory.copy(pilar1)
-    factory.translate(pilar3, L - e, L - e, 0)
-    pilar4 = factory.copy(pilar1)
-    factory.translate(pilar4, 0, L - e, 0)
-    pilars = factory.getEntities(3)
+    # create the pillars
+    offsets = [(0, 0), (L - e, 0), (L - e, L - e), (0, L - e)]
+    pilars = [(3, factory.addBox(x, y, 0, e, e, h)) for x, y in offsets]
 
-    # creates the plate
+    # create the plate
     plate = [(3, factory.addBox(0, 0, h, L, L, t))]
 
-    # creates the table (pilars + plate)
-    table, __ = factory.fragment(plate, pilars)
+    # create the table (pilars + plate)
+    table, _ = factory.fragment(plate, pilars)
 
-    # creates the cuve (Empty Box)
+    # create the cuve (Empty Box)
     box = [(3, factory.addBox(0, 0, L - e, L, L, L))]
     inc = [(3, factory.addBox(e, e, L, L - 2 * e, L - 2 * e, L - 2 * e))]
-    cuve, __ = factory.cut(box, inc)
+    cuve, _ = factory.cut(box, inc)
 
-    # creates the structure (table + cuve)
-    struct, __ = factory.fragment(table, cuve)
+    # create the structure (table + cuve)
+    factory.fragment(table, cuve)
 
     if mesh_size > 0:
         mesher.set_mesh_size(mesh_size)
@@ -72,9 +51,7 @@ def construct_struct(
 
     mesher._generate_mesh(3, ElemType.TETRA10)
 
-    mesh = mesher._get_mesh()
-
-    return mesh
+    return mesher._get_mesh()
 
 
 if __name__ == "__main__":
@@ -97,7 +74,7 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    mesh = construct_struct(L, e, t, 0, False, False)
+    mesh = construct_struct(L, e, t)
 
     nodes_pilars = mesh.get_nodes_tags(["V0", "V1", "V2", "V3"])
     elems_pilars = mesh.get_elements_tags(["V0", "V1", "V2", "V3"])
@@ -132,7 +109,6 @@ if __name__ == "__main__":
 
     E_pilars = 2000 * 1e9  # GPa
     E_cuve = 20 * 1e9
-    E_plate = E_cuve
 
     E = np.ones(mesh.num_elements) * E_cuve
     E[elems_pilars] = E_pilars
@@ -145,33 +121,40 @@ if __name__ == "__main__":
     simu = simulations.mechanics.Elastic(mesh, material)
     simu.rho = 7860  # kg/m3
 
-    simu.add_dirichlet(nodes_z0, [0] * 3, simu.get_unknowns())
-    known, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
+    if is_fixed:
+        simu.add_dirichlet(nodes_z0, [0] * 3, simu.get_unknowns())
+        _, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
 
     plotter = viz.pyvista.plot_boundary_conditions(simu)
     viz.pyvista._set_camera_position(plotter, 3, "yz", roll=-90)
     plotter.zoom_camera(0.8)
     plotter.show()
 
-    K, C, M, F = simu.assemble()
+    K, _, M, _ = simu.assemble()
 
     if is_fixed:
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()
         M_t = M[unknown, :].tocsc()[:, unknown].tocsr()
     else:
-        K_t = K + K.min() * eye(K.shape[0]) * 1e-12
-        M_t = M
+        K_t, M_t = K, M
 
-    eigen_values, eigen_vectors = linalg.eigs(K_t, num_modes, M_t, sigma=0, which="LR")
+    # shift below the spectrum, so that K - sigma M = K + |sigma| M stays definite
+    # even when K is singular
+    sigma = -1e-3 * K_t.diagonal().sum() / M_t.diagonal().sum()
+    eigen_values, eigen_vectors = linalg.eigsh(
+        K_t,
+        num_modes,
+        M_t,
+        sigma=sigma,
+        which="LM",
+    )
 
-    eigen_values = eigen_values.real
-    eigen_vectors = eigen_vectors.real
-    freq_t = np.sqrt(eigen_values) / 2 / np.pi
+    freq_t = np.sqrt(eigen_values) / (2 * np.pi)
 
     # ----------------------------------------------
     # Plot modes
     # ----------------------------------------------
-    for n, eigen_value in enumerate(eigen_values):
+    for n in range(eigen_values.size):
         if is_fixed:
             mode = np.zeros((mesh.num_nodes, 3))
             mode[nodes_sup_z0, :] = np.reshape(eigen_vectors[:, n], (-1, 3))

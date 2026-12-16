@@ -10,3 +10,4 @@ Solid and structural mechanics simulations.
 
    elastic/index
    mesh_optimization/index
+   modal/index
