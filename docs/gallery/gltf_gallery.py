@@ -261,14 +261,14 @@ list_item = [
         {"results": ["displacement", "velocity", "accel"]},
     ),
     Item(
-        "Hyperelasticity/Hyperelas3.py",
+        "mechanics/hyperelastic/hyperelas3.py",
         "A L shape part undergoing bending deformation.",
         ["simu"],
         plot_simu,
         {"results": ["displacement"], **use_mesh},
     ),
     Item(
-        "Hyperelasticity/Hyperelas4.py",
+        "mechanics/hyperelastic/hyperelas4.py",
         "A cantilever beam undergoing bending deformation in dynamic.",
         ["simu"],
         plot_simu,

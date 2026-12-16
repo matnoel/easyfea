@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Hyperelas3
+hyperelas3
 ==========
 
 A L shape part undergoing bending deformation.
@@ -12,7 +12,7 @@ A L shape part undergoing bending deformation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from easyfea import terminal, models, ElemType, simulations, viz
+from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Point, Points
 
 if __name__ == "__main__":

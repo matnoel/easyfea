@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Hyperelas4
+hyperelas4
 ==========
 
 A cantilever beam undergoing bending deformation in dynamic.
@@ -12,7 +12,7 @@ A cantilever beam undergoing bending deformation in dynamic.
 
 # sphinx_gallery_thumbnail_number = -2
 
-from easyfea import terminal, paths, ElemType, models, simulations, viz
+from easyfea import paths, terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -82,7 +82,7 @@ if __name__ == "__main__":
 
     if make_movie:
         viz.pyvista.create_movie_simu(
-            simu, "uy", folder, "Hyperelas4.gif", deform_factor=1, plot_mesh=True
+            simu, result, folder, "hyperelas4.gif", deform_factor=1, plot_mesh=True
         )
 
-    viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()
+    viz.pyvista.plot(simu, result, 1, plot_mesh=True).show()

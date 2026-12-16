@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Hyperelas6
+hyperelas6
 ==========
 
 Cook's membrane: a perfectly incompressible tapered panel, clamped on the left and sheared on the right, solved for the displacement and the pressure.
@@ -12,7 +12,7 @@ Cook's membrane: a perfectly incompressible tapered panel, clamped on the left a
 
 # sphinx_gallery_thumbnail_number = -1
 
-from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Points
 
 if __name__ == "__main__":
@@ -54,7 +54,6 @@ if __name__ == "__main__":
 
     nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
-    nodes_tip = mesh.get_nodes_point(contour.points[2])
 
     # ----------------------------------------------
     # Simulation

@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Hyperelas5
+hyperelas5
 ==========
 
 A perfectly incompressible beam clamped at one end and sheared by an imposed displacement of the other, the setup of `MFEM's Example 19 <https://github.com/mfem/mfem/blob/v4.10/examples/ex19.cpp>`_.
@@ -12,7 +12,7 @@ A perfectly incompressible beam clamped at one end and sheared by an imposed dis
 
 # sphinx_gallery_thumbnail_number = -1
 
-from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":

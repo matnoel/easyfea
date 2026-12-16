@@ -4,10 +4,10 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-.. _AutoDiffPotential:
+.. _auto_diff_potential:
 
-AutoDiffPotential
-=================
+auto_diff_potential
+===================
 
 Write the strain energy. Get the stress and the tangent for free.
 
@@ -23,9 +23,9 @@ Reference: Holzapfel & Ogden, Phil. Trans. R. Soc. A 367 (2009).
 import numpy as np
 
 from easyfea import terminal, models, ElemType, MatrixType
-from easyfea.models._autodiff import enable_x64
-from easyfea.fem import Kinematics, FeArray
 from easyfea.geoms import Domain, Point
+from easyfea.fem import FeArray, Kinematics
+from easyfea.models._autodiff import enable_x64
 
 try:
     import jax.numpy as jnp
@@ -40,7 +40,7 @@ def rel(a, b) -> float:
     return float(np.linalg.norm(a - b) / np.linalg.norm(b))
 
 
-# same names as ComputeHyperelasticLaws.py, the sympy source of the hand-written derivatives
+# same names as compute_hyperelastic_laws.py, the sympy source of the hand-written derivatives
 def invariants(C):
     I1 = jnp.trace(C)
     I2 = (I1**2 - jnp.trace(C @ C)) / 2

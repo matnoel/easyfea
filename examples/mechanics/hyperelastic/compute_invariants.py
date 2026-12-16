@@ -4,8 +4,8 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-ComputeInvariants
-=================
+compute_invariants
+==================
 
 Compute invariants used in hyperelastic constitutive laws.
 """
@@ -18,11 +18,12 @@ except ModuleNotFoundError as err:
     raise Exception("sympy must be installed!") from err
 
 
+# for xx, yy, zz, yz, xz, xy
+e = sympy.Array([[0, 5, 4], [5, 1, 3], [4, 3, 2]])
+
+
 def __project_mandel(A, order_a: int = 4):
     assert order_a in [2, 4]
-
-    # for xx, yy, zz, yz, xz, zy
-    e = sympy.Array([[0, 5, 4], [5, 1, 3], [4, 3, 2]])
 
     def kron(a, b):
         return 1 if a == b else 0
@@ -65,8 +66,6 @@ def __my_diff(func, list_func: list, order: int | None = None):
     diff = sympy.diff(func, *list_func).as_mutable()
 
     ndim = len(diff.shape)
-
-    e = sympy.Array([[0, 5, 4], [5, 1, 3], [4, 3, 2]])
 
     # The use of a symmetrical matrix C on sympy is problematic here.
     # The off-diagonal terms are incorrectly weighted and need to be corrected.

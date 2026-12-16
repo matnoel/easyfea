@@ -4,10 +4,10 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-.. _ComputeHyperelasticLaws:
+.. _compute_hyperelastic_laws:
 
-ComputeHyperelasticLaws
-=======================
+compute_hyperelastic_laws
+=========================
 
 Compute hyperelastic constitutive laws.
 """
@@ -20,40 +20,28 @@ except ModuleNotFoundError as err:
     raise Exception("sympy must be installed!") from err
 
 
+def _clean(expr: str) -> str:
+    return expr.replace("+ -", "- ").replace("( + ", "(")
+
+
 def compute(W, params: list, details=True):
     print(f"W = {W}\n")
 
-    # dW
     dW = ""
+    d2W1 = ""
+    d2W2 = ""
     for param_i in params:
         p_i = str(param_i)
         dWdIi = sympy.diff(W, param_i)
         if dWdIi != 0:
             dW += " + "
-            if details:
-                print(f"dWd{p_i} = {dWdIi}")
-                dW += f"dWd{p_i} * d{p_i}dC"
-            else:
-                dW += f"({dWdIi}) * d{p_i}dC"
-
-    dW = f"dW = 2 * ({dW})\n"
-    dW = dW.replace("+ -", "- ")
-    dW = dW.replace("( + ", "(")
-    print(dW)
-
-    # d2W
-    d2W1 = ""
-    d2W2 = ""
-
-    for param_i in params:
-        p_i = str(param_i)
-        dWdIi = sympy.diff(W, param_i)
-        if dWdIi != 0:
             d2W1 += " + "
             if details:
                 print(f"dWd{p_i} = {dWdIi}")
+                dW += f"dWd{p_i} * d{p_i}dC"
                 d2W1 += f"dWd{p_i} * d2{p_i}dC"
             else:
+                dW += f"({dWdIi}) * d{p_i}dC"
                 d2W1 += f"({dWdIi}) * d2{p_i}dC"
 
         for param_j in params:
@@ -67,13 +55,12 @@ def compute(W, params: list, details=True):
                 else:
                     d2W2 += f"({d2WdIiIj}) * tensor_prod(d{p_i}dC, d{p_j}dC)"
 
-    if d2W2 == "":
-        d2W = f"d2W = 4 * ({d2W1})"
-    else:
-        d2W = f"d2W = 4 * ({d2W1}) + 4 * ({d2W2})"
-    d2W = d2W.replace("+ -", "- ")
-    d2W = d2W.replace("( + ", "(")
-    print(d2W)
+    print(_clean(f"dW = 2 * ({dW})\n"))
+
+    d2W = f"d2W = 4 * ({d2W1})"
+    if d2W2 != "":
+        d2W += f" + 4 * ({d2W2})"
+    print(_clean(d2W))
 
 
 if __name__ == "__main__":

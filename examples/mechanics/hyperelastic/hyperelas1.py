@@ -4,17 +4,15 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Hyperelas2
+hyperelas1
 ==========
 
-A hyper elastic cube in compression.
+A cantilever beam undergoing bending deformation.
 """
 
 # sphinx_gallery_thumbnail_number = -1
 
-import numpy as np
-
-from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -23,26 +21,26 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Configuration
     # ----------------------------------------------
-    dim = 3
 
     # geom
-    L = 1
-    h = 1
+    L = 120
+    h = 13
+
+    # model
+    lmbda = 121153.84615384616  # Mpa
+    mu = 80769.23076923077
+    rho = 7850 * 1e-9  # kg/mm3
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh_size = h / 10
+    mesh_size = h / 3
 
     contour = Domain((0, 0), (L, h), mesh_size)
 
-    if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.QUAD8, is_organised=True)
-    else:
-        mesh = contour.create_mesh_extrusion(
-            [], [0, 0, h], [h / mesh_size], ElemType.HEXA8, is_organised=True
-        )
-
+    mesh = contour.create_mesh_extrusion(
+        [], [0, 0, h], [h / mesh_size], ElemType.HEXA20, is_organised=True
+    )
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
 
@@ -50,20 +48,13 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    isot = models.mechanics.elastic.Isotropic(E=1, v=0.3, is_plane_strain=False)
-    lmbda = isot.get_stiffness(dim)[0, 1]  # λ*, in plane stress
-    mu = isot.get_mu()
-    mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(
-        lmbda, mu, is_plane_strain=True
-    )
+    mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(lmbda, mu)
 
-    simu = simulations.mechanics.Hyperelastic(mesh, mat, thickness=h)
+    simu = simulations.mechanics.Hyperelastic(mesh, mat)
 
-    uc = -0.3
-    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
-    values = np.zeros_like(simu.get_unknowns(), dtype=float)
-    values[0] = uc
-    simu.add_dirichlet(nodes_xl, values, simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
+    simu.add_volume_load(mesh.nodes, [-rho * 9.81], ["y"])
+    simu.add_surface_load(nodes_xl, [-800 / h / h], ["y"])
 
     simu.solve()
 
@@ -72,4 +63,4 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     viz.pyvista.plot_boundary_conditions(simu).show()
-    viz.pyvista.plot(simu, "ux", 1, plot_mesh=True).show()
+    viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()
