@@ -71,9 +71,7 @@ if __name__ == "__main__":
         cl2 = cl1 * 4
         gap = L * 0.05
         refine_domain = Domain(
-            Point(L / 2 - gap, L / 2 - gap),
-            Point(L, L / 2 + gap, thickness),
-            cl1,
+            Point(L / 2 - gap, L / 2 - gap), Point(L, L / 2 + gap, thickness), cl1
         )
     else:
         cl2 = cl1
@@ -105,12 +103,7 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
     elif dim == 3:
         mesh = contour.create_mesh_extrusion(
-            [],
-            [0, 0, thickness],
-            [3],
-            ElemType.TETRA4,
-            cracks,
-            [refine_domain],
+            [], [0, 0, thickness], [3], ElemType.TETRA4, cracks, [refine_domain]
         )
 
     # Nodes
@@ -131,21 +124,16 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Models and simulation
     # ----------------------------------------------
-    material = models.mechanics.elastic.Isotropic(
-        E=E,
-        v=v,
-        is_plane_strain=True,
-    )
+    material = models.mechanics.elastic.Isotropic(E=E, v=v, is_plane_strain=True)
+
     pfm = phasefield.PhaseField(
         Gc=Gc, l0=l0, split=split, regularization=regularization
     )
+
     simu = simulations.mechanics.fracture.PhaseField(
-        mesh,
-        material,
-        pfm,
-        irreversibility=irreversibility,
-        thickness=thickness,
+        mesh, material, pfm, irreversibility=irreversibility, thickness=thickness
     )
+
     folder_save = paths.join(
         folder, simu.get_results_name({"tol_conv": tol_conv, "mesh_test": mesh_test})
     )
@@ -225,9 +213,7 @@ if __name__ == "__main__":
         simu.save(folder_save)
 
     else:
-        simu: simulations.mechanics.fracture.PhaseField = simulations.load_simu(
-            folder_save
-        )
+        simu = simulations.load_simu(folder_save)
         list_f, list_dep = simulations.load_pickle(folder_save, "force-displacement")
 
     # ----------------------------------------------

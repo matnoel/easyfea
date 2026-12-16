@@ -108,11 +108,7 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d([], ElemType.TRI3, refine_geoms=[refine_domain])
     else:
         mesh = contour.create_mesh_extrusion(
-            [],
-            [0, 0, -ep],
-            [3],
-            ElemType.HEXA8,
-            refine_geoms=[refine_domain],
+            [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refine_domain]
         )
 
     nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
@@ -126,7 +122,9 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
+
     pfm = phasefield.PhaseField(Gc, l0, split=split, regularization=regularization)
+
     simu = simulations.mechanics.fracture.PhaseField(mesh, material, pfm, thickness=ep)
 
     folder_save = paths.join(

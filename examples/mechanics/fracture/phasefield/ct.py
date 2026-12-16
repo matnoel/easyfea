@@ -211,9 +211,7 @@ if __name__ == "__main__":
         simu.save(folder_save)
 
     else:
-        simu: simulations.mechanics.fracture.PhaseField = simulations.load_simu(
-            folder_save
-        )
+        simu = simulations.load_simu(folder_save)
 
     # ----------------------------------------------
     # Results

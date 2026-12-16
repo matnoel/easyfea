@@ -104,13 +104,11 @@ if __name__ == "__main__":
     # Material
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=True)
+
     pfm = phasefield.PhaseField(Gc, l0, split=split, regularization=regularization)
+
     simu = simulations.mechanics.fracture.PhaseField(
-        mesh,
-        material,
-        pfm,
-        irreversibility=irreversibility,
-        thickness=thickness,
+        mesh, material, pfm, irreversibility=irreversibility, thickness=thickness
     )
     folder_save = paths.join(
         folder,
@@ -214,9 +212,7 @@ if __name__ == "__main__":
         simu.save(folder_save)
 
     else:
-        simu: simulations.mechanics.fracture.PhaseField = simulations.load_simu(
-            folder_save
-        )
+        simu = simulations.load_simu(folder_save)
         list_f, list_dep = simulations.load_pickle(folder_save, "force-displacement")
 
     # ----------------------------------------------
