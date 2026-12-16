@@ -9,7 +9,6 @@ import pytest
 from easyfea import ElemType, Mesh, models, simulations, time_schemes
 from easyfea.simulations._utils import _concatenate
 from easyfea.fem import FeArray, Kinematics, MatrixType, operators
-from easyfea.formulations.mechanics import PlaneStrain
 from easyfea.geoms import Domain
 from easyfea.simulations import integrate_terms
 
@@ -52,13 +51,9 @@ def _clamped_block(
     return simu
 
 
-def _stretched_block(
-    formulation, thickness: float = 1.0
-) -> simulations.mechanics.Hyperelastic:
+def _stretched_block(thickness: float = 1.0) -> simulations.mechanics.Hyperelastic:
     """The clamped block of `_clamped_block` pulled by 1 along x at its free end, solved."""
-    material = models.mechanics.hyperelastic.NeoHookean(
-        K=5.0e4, formulation=formulation
-    )
+    material = models.mechanics.hyperelastic.NeoHookean(K=5.0e4)
     simu = _clamped_block(material, thickness)
     nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 20.0)
     simu.add_dirichlet(nodes, [1.0], ["x"])
@@ -75,8 +70,8 @@ def _assembled(
 
 
 def test_hyperelastic_thickness_scales_the_assembly_but_not_the_displacement():
-    thin = _stretched_block(PlaneStrain())
-    thick = _stretched_block(PlaneStrain(), thickness=3.0)
+    thin = _stretched_block()
+    thick = _stretched_block(thickness=3.0)
 
     (K_thin, _), (K_thick, _) = _assembled(thin), _assembled(thick)
     assert rel_error(K_thick, 3 * K_thin) < 1e-8
@@ -85,7 +80,7 @@ def test_hyperelastic_thickness_scales_the_assembly_but_not_the_displacement():
 
 
 def test_hyperelastic_a_thickness_write_is_used_by_the_next_solve():
-    simu = _stretched_block(PlaneStrain())
+    simu = _stretched_block()
     K, _ = _assembled(simu)
     displacement = simu.displacement
     assert not simu.needs_update
@@ -97,17 +92,6 @@ def test_hyperelastic_a_thickness_write_is_used_by_the_next_solve():
     assert not simu.needs_update
     assert rel_error(_assembled(simu)[0], 4 * K) < 1e-8
     assert rel_error(simu.displacement, displacement) < 1e-8
-
-
-def test_hyperelastic_a_formulation_swap_is_used_by_the_next_solve():
-    simu = _stretched_block(PlaneStrain())
-    K, _ = _assembled(simu)
-    assert not simu.needs_update
-
-    simu.material.formulation = PlaneStrain()
-    assert simu.needs_update
-    simu.solve()
-    assert rel_error(_assembled(simu)[0], K) < 1e-8
 
 
 def _svk_bar(mesh: Mesh, strain: float = STRAIN) -> simulations.mechanics.Hyperelastic:

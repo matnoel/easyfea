@@ -14,8 +14,6 @@ import pytest
 from easyfea import ElemType, MatrixType
 from easyfea.fem import FeArray, Kinematics
 from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
-from easyfea.formulations import Planar
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.geoms import Domain, Line
 from easyfea.models.mechanics.hyperelastic import (
     AutoDiff,
@@ -633,27 +631,43 @@ def _every_hyperelastic_law() -> dict[str, Callable[..., _Hyperelastic]]:
     }
 
 
+def test_hyperelastic_is_plane_strain_defaults_to_true(subtests):
+    for name, law in _every_hyperelastic_law().items():
+        with subtests.test(law=name):
+            assert law().is_plane_strain is True
+            assert law(is_plane_strain=True).is_plane_strain is True
+
+
 def test_hyperelastic_plane_stress_raises_whatever_the_route(subtests):
     for name, law in _every_hyperelastic_law().items():
         with subtests.test(law=name):
-            with pytest.raises(TypeError, match="plane stress is not supported"):
-                law(formulation=PlaneStress())
+            with pytest.raises(ValueError, match="plane stress is not supported"):
+                law(is_plane_strain=False)
             material = law()
-            with pytest.raises(TypeError, match="plane stress is not supported"):
-                material.formulation = PlaneStress()
-            assert type(material.formulation) is PlaneStrain
+            with pytest.raises(ValueError, match="plane stress is not supported"):
+                material.is_plane_strain = False
+            assert material.is_plane_strain is True
 
 
-def test_hyperelastic_a_bare_planar_raises(subtests):
+def test_hyperelastic_is_plane_strain_must_be_a_bool(subtests):
     for name, law in _every_hyperelastic_law().items():
         with subtests.test(law=name):
-            with pytest.raises(TypeError, match="PlaneStrain"):
-                law(formulation=Planar())
+            with pytest.raises(AssertionError, match="boolean"):
+                law(is_plane_strain=1)
+
+
+def test_hyperelastic_a_write_of_is_plane_strain_requests_an_update(subtests):
+    for name, law in _every_hyperelastic_law().items():
+        with subtests.test(law=name):
+            material = law()
+            material.request_update(False)
+            material.is_plane_strain = True
+            assert material.needs_update
 
 
 def test_hyperelastic_removed_keywords_raise(subtests):
     for name, law in _every_hyperelastic_law().items():
-        for keyword, value in (("thickness", 2.0), ("dim", 2)):
+        for keyword, value in (("thickness", 2.0), ("dim", 2), ("formulation", None)):
             with subtests.test(law=name, keyword=keyword):
                 with pytest.raises(TypeError):
                     law(**{keyword: value})
