@@ -5,7 +5,7 @@
 
 
 """
-Shear
+shear
 =====
 
 Damage simulation for a plate subjected to shear.
@@ -14,9 +14,9 @@ Damage simulation for a plate subjected to shear.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import paths, terminal, viz, models, Tic, ElemType, simulations, io
-from easyfea.geoms import Point, Points, Domain, Line, Contour
-from easyfea.models.mechanics.fracture import phasefield as pf
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType, Tic
+from easyfea.geoms import Contour, Domain, Line, Point, Points
+from easyfea.models.mechanics.fracture import phasefield
 
 if __name__ == "__main__":
     terminal.clear()
@@ -48,10 +48,10 @@ if __name__ == "__main__":
 
     # Available splits: Bourdin, Amor, Miehe, MieheStress (isotropic)
     #                   He, SpectralStrain, SpectralStress, Zhang (anisotropic)
-    split = pf.split.Miehe()
+    split = phasefield.split.Miehe()
 
     # Available regularizations: AT1, AT2
-    regularization = pf.regularization.AT1()
+    regularization = phasefield.regularization.AT1()
 
     # ----------------------------------------------
     # Geometry
@@ -74,7 +74,7 @@ if __name__ == "__main__":
     if optim_mesh:
         cl2 = cl1 * 4
         gap = L * 0.05
-        h = L if isinstance(split, pf.split.Bourdin) else L / 2 + gap
+        h = L if isinstance(split, phasefield.split.Bourdin) else L / 2 + gap
         refine_domain = Domain(Point(L / 2 - gap, 0), Point(L, h, thickness), cl1)
     else:
         cl2 = cl1
@@ -131,7 +131,7 @@ if __name__ == "__main__":
         v=v,
         is_plane_strain=True,
     )
-    pfm = pf.PhaseField(Gc, l0, split=split, regularization=regularization)
+    pfm = phasefield.PhaseField(Gc, l0, split=split, regularization=regularization)
     simu = simulations.mechanics.fracture.PhaseField(
         mesh,
         material,

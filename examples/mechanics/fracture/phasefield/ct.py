@@ -4,18 +4,18 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-CT
+ct
 ==
 
-Performs damage simulation on a CT specimen.
+Damage simulation on a CT specimen.
 """
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import paths, terminal, viz, models, ElemType, simulations, io
-from easyfea.geoms import Point, Points, Circle, Line, Contour, Domain
-from easyfea.models.mechanics.fracture import phasefield as pf
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType
+from easyfea.geoms import Circle, Contour, Domain, Line, Point, Points
+from easyfea.models.mechanics.fracture import phasefield
 
 if __name__ == "__main__":
     terminal.clear()
@@ -51,8 +51,8 @@ if __name__ == "__main__":
     Gc = 100
     num_l0 = 100
     l0 = L / num_l0
-    split = pf.split.Miehe()
-    regularization = pf.regularization.AT1()
+    split = phasefield.split.Miehe()
+    regularization = phasefield.regularization.AT1()
 
     # ----------------------------------------------
     # Geom
@@ -131,8 +131,6 @@ if __name__ == "__main__":
             refine_geoms=[refine_geom],
         )
 
-    # viz.pyvista.plot_mesh(mesh).show()
-
     nodes_1 = mesh.get_nodes_cylinder(circle1)
     nodes_2 = mesh.get_nodes_cylinder(circle2)
 
@@ -144,7 +142,7 @@ if __name__ == "__main__":
 
     mat = models.mechanics.elastic.Isotropic(is_plane_strain=False)
 
-    pfm = pf.PhaseField(Gc, l0, split=split, regularization=regularization)
+    pfm = phasefield.PhaseField(Gc, l0, split=split, regularization=regularization)
 
     simu = simulations.mechanics.fracture.PhaseField(
         mesh, mat, pfm, thickness=thickness
@@ -190,8 +188,6 @@ if __name__ == "__main__":
             else:
                 simu.add_dirichlet(nodes_1, [0, -dep, 0], ["x", "y", "z"])
                 simu.add_dirichlet(nodes_2, [0, dep, 0], ["x", "y", "z"])
-
-            # viz.pyvista.plot_boundary_conditions(simu).show()
 
             u, d, converg = simu.solve()
 

@@ -4,8 +4,8 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-PlateWithHole
-=============
+plate_with_hole
+===============
 
 Damage simulation for a plate with a hole subjected to compression.
 """
@@ -13,9 +13,9 @@ Damage simulation for a plate with a hole subjected to compression.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import paths, terminal, viz, models, ElemType, simulations, io
-from easyfea.geoms import Domain, Circle
-from easyfea.models.mechanics.fracture import phasefield as pf
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType
+from easyfea.geoms import Circle, Domain
+from easyfea.models.mechanics.fracture import phasefield
 
 if __name__ == "__main__":
     # ----------------------------------------------
@@ -38,10 +38,10 @@ if __name__ == "__main__":
 
     # Available splits: Bourdin, Amor, Miehe, MieheStress (isotropic)
     #                   He, SpectralStrain, SpectralStress, Zhang (anisotropic)
-    split = pf.split.Miehe()
+    split = phasefield.split.Miehe()
 
     # Available regularizations: AT1, AT2
-    regularization = pf.regularization.AT1()
+    regularization = phasefield.regularization.AT1()
 
     l0 = 0.12e-3  # m
 
@@ -78,7 +78,7 @@ if __name__ == "__main__":
     if optim_mesh:
         cl2 = l0 * 4
         refine_zone = diam * 1.5 / 2
-        if isinstance(split, (pf.split.Bourdin, pf.split.Amor)):
+        if isinstance(split, (phasefield.split.Bourdin, phasefield.split.Amor)):
             refine_geom = Domain(
                 (0, h / 2 - refine_zone), (L, h / 2 + refine_zone), cl1
             )
@@ -104,7 +104,7 @@ if __name__ == "__main__":
     # Material
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=True)
-    pfm = pf.PhaseField(Gc, l0, split=split, regularization=regularization)
+    pfm = phasefield.PhaseField(Gc, l0, split=split, regularization=regularization)
     simu = simulations.mechanics.fracture.PhaseField(
         mesh,
         material,

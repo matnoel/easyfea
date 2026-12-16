@@ -35,7 +35,7 @@ analysis that you can conduct using EasyFEA:
     `static` and `dynamic`.
 07. [Thermal simulations](https://easyfea.readthedocs.io/en/stable/examples/Thermal/index.html):
     `static` and `transient`.
-08. [Phase-field damage simulations for quasi-static brittle fracture](https://easyfea.readthedocs.io/en/stable/examples/PhaseField/index.html):
+08. [Phase-field damage simulations for quasi-static brittle fracture](https://easyfea.readthedocs.io/en/stable/examples/mechanics/fracture/phasefield/index.html):
     advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
     `anisotropic` materials.
 09. [Weak forms simulations](https://easyfea.readthedocs.io/en/stable/examples/WeakForms/index.html):

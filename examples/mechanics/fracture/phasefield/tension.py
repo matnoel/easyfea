@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Tension
+tension
 =======
 
 Damage simulation for a plate subjected to tension.
@@ -13,9 +13,9 @@ Damage simulation for a plate subjected to tension.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import paths, terminal, viz, models, Tic, ElemType, simulations, io
-from easyfea.geoms import Point, Points, Domain, Line, Contour
-from easyfea.models.mechanics.fracture import phasefield as pf
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType, Tic
+from easyfea.geoms import Contour, Domain, Line, Point, Points
+from easyfea.models.mechanics.fracture import phasefield
 from easyfea.simulations.mechanics.fracture import Irreversibility
 
 if __name__ == "__main__":
@@ -44,10 +44,10 @@ if __name__ == "__main__":
 
     # Available splits: Bourdin, Amor, Miehe, MieheStress (isotropic)
     #                   He, SpectralStrain, SpectralStress, Zhang (anisotropic)
-    split = pf.split.Bourdin()
+    split = phasefield.split.Bourdin()
 
     # Available regularizations: AT1, AT2
-    regularization = pf.regularization.AT1()
+    regularization = phasefield.regularization.AT1()
 
     # ----------------------------------------------
     # Geometry
@@ -131,7 +131,9 @@ if __name__ == "__main__":
         v=v,
         is_plane_strain=True,
     )
-    pfm = pf.PhaseField(Gc=Gc, l0=l0, split=split, regularization=regularization)
+    pfm = phasefield.PhaseField(
+        Gc=Gc, l0=l0, split=split, regularization=regularization
+    )
     simu = simulations.mechanics.fracture.PhaseField(
         mesh,
         material,
@@ -237,13 +239,6 @@ if __name__ == "__main__":
     viz.matplotlib.plot_mesh(simu)
     viz.matplotlib.plot_iter_summary(simu, folder_save, None, None)
     viz.matplotlib.plot_boundary_conditions(simu)
-
-    # ax = viz.matplotlib.init_axes()
-    # ax.plot(np.abs(list_dep) * 1e6, np.abs(list_f) * 1e-6, c="blue")
-    # ax.set_xlabel("ud [µm]")
-    # ax.set_ylabel("f [kN/mm]")
-    # ax.grid()
-    # viz.matplotlib.save_fig(folder_save, "force-displacement")
 
     if plot_mesh:
         viz.matplotlib.plot_mesh(simu.mesh)

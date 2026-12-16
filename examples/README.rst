@@ -13,11 +13,9 @@ New to EasyFEA? Start with the :ref:`HelloWorld` script described in the :ref:`b
     * - paths
       - Description
     * - :ref:`Mechanics <easyfea-examples-mechanics>`
-      - Solid and structural mechanics: cardiac elasto-dynamics, contact, elasticity, homogenization, hyperelasticity, inelasticity (plasticity, viscoplasticity, viscoelasticity), modal analysis, mesh optimization, structural beams (Euler-Bernoulli and Timoshenko) (the other mechanics galleries follow).
+      - Solid and structural mechanics: cardiac elasto-dynamics, contact, elasticity, fracture (phase-field damage), homogenization, hyperelasticity, inelasticity (plasticity, viscoplasticity, viscoelasticity), modal analysis, mesh optimization, structural beams (Euler-Bernoulli and Timoshenko) (the other mechanics galleries follow).
     * - :ref:`Thermal <easyfea-examples-thermal>`
       - Static and transient thermal simulations.
-    * - :ref:`PhaseField <easyfea-examples-phasefield>`
-      - Quasi-static brittle fracture via phase-field damage models.
     * - :ref:`WeakForms <easyfea-examples-weak-forms>`
       - Static, transient, and dynamic simulations (linear & nonlinear).
     * - :ref:`DIC <easyfea-examples-dic>`

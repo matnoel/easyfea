@@ -4,18 +4,18 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-LShape
-======
+l_shape
+=======
 
-Damage simulation for a L-part.
+Damage simulation for an L-shaped specimen.
 """
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import paths, terminal, viz, models, ElemType, simulations, io
-from easyfea.geoms import Point, Points, Domain, Circle
-from easyfea.models.mechanics.fracture import phasefield as pf
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType
+from easyfea.geoms import Circle, Domain, Point, Points
+from easyfea.models.mechanics.fracture import phasefield
 
 if __name__ == "__main__":
     terminal.clear()
@@ -46,8 +46,8 @@ if __name__ == "__main__":
     E = 2e4  # MPa
     v = 0.18
 
-    split = pf.split.Miehe()
-    regularization = pf.regularization.AT1()
+    split = phasefield.split.Miehe()
+    regularization = phasefield.regularization.AT1()
     Gc = 130  # J/m2
     Gc *= 1000 / 1e6  # mJ/mm2
 
@@ -111,11 +111,6 @@ if __name__ == "__main__":
             [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refine_domain]
         )
 
-    # viz.matplotlib.plot_mesh(mesh)
-    # viz.matplotlib.plot_tags(mesh)
-    # from easyfea import viz
-    # viz.pyvista.plot_mesh(mesh).show()
-
     nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
     nodes_load = mesh.get_nodes_where(lambda x, y, z: (y == L) & (x >= 2 * L - 30))
     node3 = mesh.get_nodes_point(p3)
@@ -127,7 +122,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
-    pfm = pf.PhaseField(Gc, l0, split=split, regularization=regularization)
+    pfm = phasefield.PhaseField(Gc, l0, split=split, regularization=regularization)
     simu = simulations.mechanics.fracture.PhaseField(mesh, material, pfm, thickness=ep)
 
     folder_save = paths.join(

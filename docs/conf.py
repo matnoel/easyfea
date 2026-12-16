@@ -211,11 +211,13 @@ sphinx_gallery_conf = {
         "../examples",
         "../examples/mechanics",
         "../examples/mechanics/structural",
+        "../examples/mechanics/fracture",
     ],
     "gallery_dirs": [
         "examples",
         "examples/mechanics",
         "examples/mechanics/structural",
+        "examples/mechanics/fracture",
     ],
     "abort_on_example_error": True,
     "image_scrapers": (DynamicScraper(), "matplotlib", gltf_gallery.GLTFScraper()),

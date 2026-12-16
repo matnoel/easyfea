@@ -148,7 +148,7 @@ use_mesh = {"plot_mesh": True}
 
 list_item = [
     Item(
-        "PhaseField/Shear.py",
+        "mechanics/fracture/phasefield/shear.py",
         "Damage simulation for a plate subjected to shear.",
         ["simu"],
         plot_simu,
@@ -159,8 +159,8 @@ list_item = [
         },
     ),
     Item(
-        "PhaseField/CT.py",
-        "Performs damage simulation on a CT specimen.",
+        "mechanics/fracture/phasefield/ct.py",
+        "Damage simulation on a CT specimen.",
         ["simu"],
         plot_simu,
         {
