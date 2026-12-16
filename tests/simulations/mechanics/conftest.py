@@ -7,7 +7,7 @@
 
 import functools
 import itertools
-from typing import Callable
+from typing import Callable, NamedTuple
 
 import numpy as np
 import pytest
@@ -17,6 +17,7 @@ from scipy import sparse
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import GroupElemFactory, operators
 from easyfea.geoms import Circle
+from easyfea.models.mechanics.inelastic import ONE, _Behavior
 from easyfea.simulations import _Simu
 
 from tests._checks import (
@@ -130,7 +131,8 @@ def add_bar_supports() -> Callable[[_Simu], None]:
     def add(simu: _Simu) -> None:
         mesh = simu.mesh
         for unknown, plane in zip(("x", "y", "z")[: mesh.dim], planes):
-            simu.add_dirichlet(mesh.get_nodes_where(plane), [0], [unknown])
+            nodes = mesh.get_nodes_where(plane, problem_type=simu.problem_type)
+            simu.add_dirichlet(nodes, [0], [unknown])
 
     return add
 
@@ -361,3 +363,76 @@ def inf_sup(make_incompressible) -> Callable[..., tuple[float, int]]:
         return inf_sup_beta(K_pu, H1, M, free)
 
     return run
+
+
+# ----------------------------------------------
+# Inelastic: behaviors written on the contract, and the step that commits them
+# ----------------------------------------------
+
+ALPHA = 1e-5
+"""Thermal expansion of `_ThermoElastic`."""
+
+
+class _Linear(_Behavior):
+    """Linear elasticity written as a behavior: no internal variable."""
+
+    def update(self, eps, z, dt, **external):
+        return self.stress(eps, z), z
+
+    def stress(self, eps, z, **external):
+        return self.C @ eps
+
+
+class _ThermoElastic(_Behavior):
+    """Reads the temperature change T."""
+
+    class Externals(NamedTuple):
+        T: float
+
+    def update(self, eps, z, dt, T):
+        return self.stress(eps, z, T=T), z
+
+    def stress(self, eps, z, T):
+        return self.C @ (eps - ALPHA * T * ONE)
+
+
+@pytest.fixture
+def linear_behavior() -> type[_Linear]:
+    """The `_Linear` behavior class: `linear_behavior(elastic)`."""
+    return _Linear
+
+
+@pytest.fixture
+def thermo_behavior() -> type[_ThermoElastic]:
+    """The `_ThermoElastic` behavior class: `thermo_behavior(elastic)`, which reads the external T."""
+    return _ThermoElastic
+
+
+@pytest.fixture
+def commit_step(add_bar_supports) -> Callable[..., None]:
+    """`commit_step(simu, strain=None, clamped=False, save=False, conditions=None)`: resets the conditions, then solves, which commits the internal variables. `strain` pulls the far end x = L by `strain`·L (on symmetry rollers, so the stress stays uniaxial, or clamped at x = 0 if `clamped`); without it the bar is free to expand on the rollers. `conditions(simu)` sets the conditions instead."""
+
+    def step(simu, strain=None, clamped=False, save=False, conditions=None) -> None:
+        mesh = simu.mesh
+        length = mesh.coord[:, 0].max()
+        simu.reset_bc()
+        if conditions is not None:
+            conditions(simu)
+        else:
+            if clamped:
+                nodes_clamped = mesh.get_nodes_where(
+                    lambda x, y, z: x == 0, problem_type=simu.problem_type
+                )
+                simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
+            else:
+                add_bar_supports(simu)
+            if strain is not None:
+                nodes_pulled = mesh.get_nodes_where(
+                    lambda x, y, z: x == length, problem_type=simu.problem_type
+                )
+                simu.add_dirichlet(nodes_pulled, [strain * length], ["x"])
+        simu.solve()
+        if save:
+            simu.save_iter()
+
+    return step
