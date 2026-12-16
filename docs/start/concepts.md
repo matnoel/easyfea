@@ -5,7 +5,8 @@
 Every EasyFEA script follows the same five steps.
 
 1. **Mesh**: describe a geometry with {py:mod}`easyfea.geoms` and mesh it with an
-   {py:class}`~easyfea.fem.ElemType`. The result is a {py:class}`~easyfea.fem._mesh.Mesh`.
+   {py:class}`~easyfea.fem.ElemType`. The result is a
+   {py:class}`~easyfea.fem._mesh.Mesh`.
 2. **Model**: choose the material law in {py:mod}`easyfea.models`, for example
    `models.mechanics.elastic.Isotropic`.
 3. **Simulation**: combine the mesh and the model in a simulation of
