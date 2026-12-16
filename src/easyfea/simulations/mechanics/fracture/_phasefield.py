@@ -13,12 +13,11 @@ from ....utilities import mpi
 
 # fem
 from ....fem import Mesh, MatrixType, FeArray, Kinematics, operators, _GroupElem
-from ....fem._kelvin_mandel import IDX, INDEX, expand_vector
 
 # models
-from ....models.mechanics.elastic._laws import Isotropic, _Elastic
+from ....models.mechanics.elastic._laws import _Elastic
 from ....models.mechanics.fracture import phasefield
-from ....models.mechanics.fracture.phasefield import split as splits
+from ....models.mechanics.fracture.phasefield.split import _InPlaneSplit
 from ..._utils import (
     get_result_strain_or_stress_field,
     get_stress_names,
@@ -46,6 +45,7 @@ class SplitState(str, Enum):
     """The iterate the split is evaluated on in the staggered scheme."""
 
     PREVIOUS = "PREVIOUS"
+    """``split.compute`` on the previous iterate: cp and cm are frozen, and cp:e = sp makes the converged state the equilibrium."""
 
     def __str__(self) -> str:
         return self.value
@@ -686,41 +686,26 @@ class PhaseField(_Simu):
         return psi_ext
 
     @property
-    def __z_is_symmetry_axis(self) -> bool:
-        """z is normal to a symmetry plane of C3: in-plane ε and εzz never shear the thickness."""
-        C3 = self.material.get_stiffness(3)
-        shears = [INDEX["yz"], INDEX["xz"]]
-        coupling = C3[..., shears, :][..., [*IDX[2], INDEX["zz"]]]
-        return bool(np.all(np.abs(coupling) <= 1e-12 * np.abs(C3).max()))
-
-    @property
     def has_sigma3d(self) -> bool:
-        """σzz is defined: always in 3D; in 2D plane strain only for Bourdin, Miehe, Zhang (z a symmetry axis) and MieheStress (ν ≥ 0)."""
-        if self.mesh.dim == 3:
+        """σzz is defined: always in 3D and under plane stress; under plane strain where the split has a σzz rule (any split computed on ε6)."""
+        if self.mesh.dim == 3 or not self.material.is_plane_strain:
             return True
-        material = self.material
-        if not material.is_plane_strain:
-            return True
-        if not material.has_sigma3d:
+        if not self.material.has_sigma3d:
             return False
         split = self.phase_field_model.split
-        if isinstance(split, splits.Zhang):
-            return self.__z_is_symmetry_axis
-        if isinstance(split, splits.MieheStress) and isinstance(material, Isotropic):
-            return bool(np.all(np.asarray(material.v) >= 0))
-        return isinstance(split, (splits.Bourdin, splits.Miehe))
+        return not isinstance(split, _InPlaneSplit) or split._has_sigma_zz(
+            self.material
+        )
 
     @property
     def has_epsilon3d(self) -> bool:
-        """εzz is defined: always in 3D; in 2D plane stress only for Bourdin and Zhang (z a symmetry axis)."""
-        if self.mesh.dim == 3:
-            return True
-        if self.material.is_plane_strain:
+        """εzz is defined: always in 3D and under plane strain; under plane stress where the split has an εzz (any split computed on ε6)."""
+        if self.mesh.dim == 3 or self.material.is_plane_strain:
             return True
         split = self.phase_field_model.split
-        if isinstance(split, splits.Zhang):
-            return self.__z_is_symmetry_axis
-        return isinstance(split, splits.Bourdin)
+        return not isinstance(split, _InPlaneSplit) or split._has_epsilon_zz(
+            self.material
+        )
 
     def _compute_epsilon(self) -> dict[_GroupElem, FeArray]:
         """Strain (ne, nq, 6) per group, εzz 0 where undefined."""
@@ -738,56 +723,14 @@ class PhaseField(_Simu):
 
     def _compute_sigma(self) -> dict[_GroupElem, FeArray]:
         """Damaged stress ``g(d)·σ⁺ + σ⁻`` (ne, nq, 6) per group, σzz 0 where undefined."""
-        material = self.material
-        split = self.phase_field_model.split
         u = self._get_node_values(self.U)
         d = self._get_node_values(self.D)
-        result = {}
-        for group_elem in self._get_list_group_elem(self.U):
-            kinematics = Kinematics(group_elem, u)
-            sigma_e_q = self.phase_field_model.compute_sigma(material, kinematics, d)
-            sigma6_e_q = expand_vector(sigma_e_q, self.mesh.dim)
-            if self.mesh.dim == 2 and material.is_plane_strain and self.has_sigma3d:
-                sigma6_e_q[..., INDEX["zz"]] = self.__compute_sigma_zz(
-                    group_elem, kinematics, sigma_e_q, split
-                )
-            result[group_elem] = sigma6_e_q
-        return result
-
-    def __compute_sigma_zz(
-        self,
-        group_elem: _GroupElem,
-        kinematics: Kinematics,
-        sigma_e_q: FeArray,
-        split: splits._Split,
-    ) -> FeArray:
-        """The zz of the damaged stress under plane strain, today's rule per split."""
-        material = self.material
-        d = self._get_node_values(self.D)
-        g_e_q = self.phase_field_model.get_degradation(kinematics, d)
-
-        if isinstance(split, splits.Bourdin):
-            return g_e_q * material.compute_sigma_3d(kinematics)[..., INDEX["zz"]]
-
-        def degrade(x):
-            return g_e_q * np.maximum(x, 0) + np.minimum(x, 0)
-
-        if isinstance(split, splits.Zhang):
-            return degrade(material.compute_sigma_3d(kinematics)[..., INDEX["zz"]])
-
-        assert isinstance(material, Isotropic)
-        num_strains = sigma_e_q.shape[-1]
-        lamb = kinematics.broadcast_coef(material.get_lambda())
-        if isinstance(split, splits.Miehe):
-            epsilon_e_q = kinematics.compute_epsilon()
-            return lamb * degrade(epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
-
-        # MieheStress: g·ε⁺ + ε⁻, whose zz is 0 for ν ≥ 0
-        S_e_q = kinematics.broadcast(
-            material.get_compliance(2), tensor_shape=(num_strains, num_strains)
-        )
-        epsilon_e_q = S_e_q @ sigma_e_q
-        return lamb * (epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
+        return {
+            group_elem: self.phase_field_model.compute_sigma(
+                self.material, Kinematics(group_elem, u), d
+            )
+            for group_elem in self._get_list_group_elem(self.U)
+        }
 
     def set_results_bc_summary(self, config: str):
         assert isinstance(config, str)

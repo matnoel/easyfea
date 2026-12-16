@@ -14,34 +14,26 @@ if TYPE_CHECKING:
     from .....fem import Kinematics
 from .....fem import FeArray
 from .....fem._kelvin_mandel import (
-    IDX,
     INDEX,
     expand_vector,
     reduce_matrix,
-    reduce_vector,
 )
 from .....utilities import _params, _types
 
 # others
 from ...._utils import _IModel
 
-from . import regularization as regularizations
-from . import split as splits
+from .regularization import AT2, _Regularization
+from .split import Miehe, SplitResponse, _InPlaneSplit, _Split
 
 # ----------------------------------------------
 # Elasticity
 # ----------------------------------------------
-from ...elastic._laws import Isotropic, _Elastic
+from ...elastic._laws import _Elastic
 
 # ----------------------------------------------
 # Phase field
 # ----------------------------------------------
-
-
-def expand_matrix(x: FeArray, dim: int) -> FeArray:
-    """A (…, n, n) matrix of the ``dim`` components as a (…, 6, 6) Kelvin-Mandel one, zero elsewhere."""
-    selector = np.eye(6)[IDX[dim]]
-    return selector.T @ x @ selector
 
 
 class PhaseField(_IModel):
@@ -51,21 +43,21 @@ class PhaseField(_IModel):
     """
 
     def __check_split(self, value):
-        if not isinstance(value, splits._Split):
+        if not isinstance(value, _Split):
             raise TypeError(
-                f"split must be a {splits._Split.__name__} (e.g. {splits.Miehe()}), got {value!r}"
+                f"split must be a {_Split.__name__} (e.g. {Miehe()}), got {value!r}"
             )
 
-    split: splits._Split = _params.InstanceParameter([partialmethod(__check_split)])
+    split: _Split = _params.InstanceParameter([partialmethod(__check_split)])
     """split used to decompose the elastic energy density"""
 
     def __check_regularization(self, value):
-        if not isinstance(value, regularizations._Regularization):
+        if not isinstance(value, _Regularization):
             raise TypeError(
-                f"regularization must be a {regularizations._Regularization.__name__} (e.g. {regularizations.AT2()}), got {value!r}"
+                f"regularization must be a {_Regularization.__name__} (e.g. {AT2()}), got {value!r}"
             )
 
-    regularization: regularizations._Regularization = _params.InstanceParameter(
+    regularization: _Regularization = _params.InstanceParameter(
         [partialmethod(__check_regularization)]
     )
     """crack regularization model"""
@@ -92,8 +84,8 @@ class PhaseField(_IModel):
         Gc: float | _types.FloatArray,
         l0: float,
         *,
-        split: splits._Split,
-        regularization: regularizations._Regularization,
+        split: _Split,
+        regularization: _Regularization,
         A: _types.FloatArray | None = None,
     ):
         """Creates a phase-field damage model.
@@ -175,90 +167,28 @@ class PhaseField(_IModel):
 
     def _get_split_response(
         self, law: _Elastic, kinematics: "Kinematics"
-    ) -> splits.SplitResponse:
-        """The split response at the kinematics: on a 2D mesh the private in-plane path keeps the 9.0.0 numbers, otherwise the stiffness the staggered scheme freezes."""
+    ) -> SplitResponse:
+        """The split response at the kinematics: on a 2D mesh the private in-plane path keeps the 9.0.0 numbers, otherwise ``split.compute`` on the Kelvin-Mandel 6 strain."""
         e_e_q = kinematics.compute_epsilon()
-        if kinematics.dim == 2 and isinstance(self.split, splits._InPlaneSplit):
+        if kinematics.dim == 2 and isinstance(self.split, _InPlaneSplit):
             return self.split._compute_in_plane(law, e_e_q)
         e6_e_q = self.__get_strain_6(law, kinematics, e_e_q)
-        return self.split.compute_frozen(law, e6_e_q)
-
-    def __compute_sigma_zz(
-        self,
-        law: _Elastic,
-        kinematics: "Kinematics",
-        response: splits.SplitResponse,
-    ) -> tuple[FeArray, FeArray]:
-        """The out-of-plane parts (σzz+, σzz-) of the in-plane response under plane strain, today's rule."""
-        ne, nq = response.sp.shape[:2]
-        zeros = FeArray.zeros(ne, nq)
-        if not law.has_sigma3d:
-            return zeros, zeros
-
-        split = self.split
-
-        if isinstance(split, splits.Bourdin):
-            sigma3_e_q = law.compute_sigma_3d(kinematics)
-            return sigma3_e_q[..., INDEX["zz"]], zeros
-
-        if isinstance(split, splits.Zhang):
-            sigma_zz = law.compute_sigma_3d(kinematics)[..., INDEX["zz"]]
-            return FeArray.asfearray(np.maximum(sigma_zz, 0)), FeArray.asfearray(
-                np.minimum(sigma_zz, 0)
-            )
-
-        assert isinstance(law, Isotropic)
-        lamb = kinematics.broadcast_coef(law.get_lambda())
-
-        if isinstance(split, splits.Miehe):
-            epsilon_e_q = kinematics.compute_epsilon()
-            trace = epsilon_e_q[..., 0] + epsilon_e_q[..., 1]
-            return lamb * np.maximum(trace, 0), lamb * np.minimum(trace, 0)
-
-        if isinstance(split, splits.MieheStress):
-            S_e_q = kinematics.broadcast(law.get_compliance(2), tensor_shape=(3, 3))
-            ep_e_q = S_e_q @ response.sp
-            em_e_q = S_e_q @ response.sm
-            return lamb * (ep_e_q[..., 0] + ep_e_q[..., 1]), lamb * (
-                em_e_q[..., 0] + em_e_q[..., 1]
-            )
-
-        return zeros, zeros
+        return self.split.compute(law, e6_e_q)
 
     def __expand_in_plane(
-        self,
-        response: splits.SplitResponse,
-        law: _Elastic,
-        kinematics: "Kinematics",
-    ) -> splits.SplitResponse:
-        """The in-plane response as a Kelvin-Mandel 6 one: the in-plane block of the stiffnesses, the zz of the stresses under plane strain."""
+        self, law: _Elastic, kinematics: "Kinematics", response: SplitResponse
+    ) -> tuple[FeArray, FeArray]:
+        """(σ⁺, σ⁻) of the in-plane response in Kelvin-Mandel 6: the split's σzz rule under plane strain, 0 where it has none."""
+        split = self.split
+        assert isinstance(split, _InPlaneSplit)
         sp_e_q = expand_vector(response.sp, 2)
         sm_e_q = expand_vector(response.sm, 2)
-        if law.is_plane_strain:
-            sp_zz, sm_zz = self.__compute_sigma_zz(law, kinematics, response)
+        if law.is_plane_strain and split._has_sigma_zz(law):
+            e_e_q = kinematics.compute_epsilon()
+            sp_zz, sm_zz = split._compute_in_plane_sigma_zz(law, e_e_q, response)
             sp_e_q[..., INDEX["zz"]] = sp_zz
             sm_e_q[..., INDEX["zz"]] = sm_zz
-        return splits.SplitResponse(
-            psip=response.psip,
-            psim=response.psim,
-            sp=sp_e_q,
-            sm=sm_e_q,
-            cp=expand_matrix(response.cp, 2),
-            cm=expand_matrix(response.cm, 2),
-        )
-
-    def compute_split(
-        self, law: _Elastic, kinematics: "Kinematics"
-    ) -> splits.SplitResponse:
-        """The split response in Kelvin-Mandel 6 (2D meshes included), from the frozen stiffness.
-
-        On a 2D mesh the in-plane response is expanded: the stiffnesses keep their in-plane
-        block, the stresses their in-plane parts plus today's zz rule under plane strain.
-        """
-        response = self._get_split_response(law, kinematics)
-        if kinematics.dim == 3 or response.sp.shape[-1] == 6:
-            return response
-        return self.__expand_in_plane(response, law, kinematics)
+        return sp_e_q, sm_e_q
 
     def compute_psi(
         self, law: _Elastic, kinematics: "Kinematics"
@@ -270,13 +200,17 @@ class PhaseField(_IModel):
     def compute_sigma(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:
-        """Damaged stress ``σ = g(d)·σ⁺ + σ⁻`` for the nodal damage `d`, shape (ne, nq, 3 on a 2D mesh else 6)."""
+        """Damaged stress ``σ = g(d)·σ⁺ + σ⁻`` for the nodal damage `d`, Kelvin-Mandel 6 (ne, nq, 6).
+
+        On a 2D mesh a built-in split gives its in-plane parts and, under plane strain,
+        its σzz rule (0 where it has none).
+        """
         response = self._get_split_response(law, kinematics)
+        sp_e_q, sm_e_q = response.sp, response.sm
+        if sp_e_q.shape[-1] == 3:
+            sp_e_q, sm_e_q = self.__expand_in_plane(law, kinematics, response)
         g_e_q = self.get_degradation(kinematics, d)
-        sigma_e_q = FeArray.asfearray(g_e_q * response.sp + response.sm)
-        if kinematics.dim == 2 and sigma_e_q.shape[-1] == 6:
-            return FeArray.asfearray(reduce_vector(sigma_e_q, 2))
-        return sigma_e_q
+        return FeArray.asfearray(g_e_q * sp_e_q + sm_e_q)
 
     def compute_damaged_stiffness(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray

@@ -13,12 +13,7 @@ import pytest
 from easyfea.fem import FeArray
 from easyfea.fem._kelvin_mandel import IDX
 from easyfea.models.mechanics.elastic import Isotropic, TransverselyIsotropic
-from easyfea.models.mechanics.fracture.phasefield.split import (
-    He,
-    SpectralStrain,
-    SpectralStress,
-    Zhang,
-)
+from easyfea.models.mechanics.fracture import phasefield
 
 from tests._numerics import rel_error
 from ....._reference import affine_kinematics
@@ -33,14 +28,16 @@ def _e6(dim: int = 3) -> FeArray:
     return e6
 
 
-@pytest.mark.parametrize("split", [He(), Zhang()])
+@pytest.mark.parametrize("split", [phasefield.split.He(), phasefield.split.Zhang()])
 def test_anisotropic_splits_accept_a_non_isotropic_law(split):
     law = TransverselyIsotropic(El=11580, Et=500, Gl=450, vl=0.02, vt=0.44)
-    response = split.compute_frozen(law, _e6())
+    response = split.compute(law, _e6())
     assert response.cp.shape[-2:] == (6, 6)
 
 
-@pytest.mark.parametrize("class_", [SpectralStrain, SpectralStress])
+@pytest.mark.parametrize(
+    "class_", [phasefield.split.SpectralStrain, phasefield.split.SpectralStress]
+)
 def test_spectral_split_options_compare_print_and_pickle(class_):
     default = class_()
     no_cross = class_(False)
@@ -52,26 +49,23 @@ def test_spectral_split_options_compare_print_and_pickle(class_):
     assert pickle.loads(pickle.dumps(no_cross)) == no_cross
 
 
-@pytest.mark.parametrize("class_", [SpectralStrain, SpectralStress])
-def test_spectral_split_has_no_exact_tangent_yet(class_):
-    with pytest.raises(NotImplementedError, match="compute_frozen"):
-        class_().compute(Isotropic(), _e6())
-
-
 def test_spectral_strain_stress_matches_a_finite_difference_of_its_energy():
     law = Isotropic(210e9, 0.3)
     e = FeArray.asfearray(
         np.array([[[0.02, -0.01, 0.005, 1e-3, -2e-3, 3e-3]]], dtype=float)
     )
     h = 1e-6
-    for split in (SpectralStrain(), SpectralStrain(False)):
-        response = split.compute_frozen(law, e)
+    for split in (
+        phasefield.split.SpectralStrain(),
+        phasefield.split.SpectralStrain(False),
+    ):
+        response = split.compute(law, e)
         for j in range(6):
             xp, xm = e.copy(), e.copy()
             xp[..., j] += h
             xm[..., j] -= h
             fd = (
-                np.asarray(split.compute_frozen(law, xp).psip)
-                - np.asarray(split.compute_frozen(law, xm).psip)
+                np.asarray(split.compute(law, xp).psip)
+                - np.asarray(split.compute(law, xm).psip)
             ) / (2 * h)
             assert rel_error(np.asarray(response.sp)[..., j], fd) < 1e-5

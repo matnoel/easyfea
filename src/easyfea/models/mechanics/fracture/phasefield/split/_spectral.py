@@ -5,6 +5,8 @@
 
 """Anisotropic and spectral energy splits: He, Zhang, SpectralStrain and SpectralStress."""
 
+import numpy as np
+
 from ......fem import FeArray
 from ......fem._kelvin_mandel import compute_spectral_projectors
 
@@ -53,30 +55,39 @@ class Zhang(_InPlaneSplit):
         cm = projM @ C
         return SplitResponse.from_stiffnesses(e, cp, cm)
 
+    def _has_sigma_zz(self, law: _Elastic) -> bool:
+        return law.has_sigma3d and self._is_z_a_symmetry_axis(law)
+
+    def _has_epsilon_zz(self, law: _Elastic) -> bool:
+        return self._is_z_a_symmetry_axis(law)
+
+    def _compute_in_plane_sigma_zz(
+        self, law: _Elastic, e: FeArray, response: SplitResponse
+    ) -> tuple[FeArray, FeArray]:
+        """<σzz>±."""
+        sigma_zz = self._compute_elastic_sigma_zz(law, e)
+        return FeArray.asfearray(np.maximum(sigma_zz, 0)), FeArray.asfearray(
+            np.minimum(sigma_zz, 0)
+        )
+
 
 class _Spectral(_InPlaneSplit):
     """A spectral split with the cross terms either in the tensile part (True) or in the compressive one (False).
 
     The name says where the cross terms eps+:C:eps- + eps-:C:eps+ go; they are never
     dropped, so psi+ + psi- = psi0 either way. Derived from a potential.
+
+    cp and cm are not yet the tangents d sp/de and d sm/de: they lack the
+    (dP+/de)^T:(C eps+) term of the derivative of the spectral projectors (9.x, with
+    ``SplitState.CURRENT``). That term vanishes on e, so cp:e = sp and cm:e = sm hold
+    exactly, and the staggered scheme under ``SplitState.PREVIOUS`` is unaffected;
+    ``_check_contract`` fails on the tangent until then.
     """
 
     _default_options = {"degrade_cross_terms": True}
 
     def __init__(self, degrade_cross_terms: bool = True):
         self.degrade_cross_terms = bool(degrade_cross_terms)
-
-    def compute(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        raise NotImplementedError(
-            "The exact tangent of a spectral split comes in 9.x; the simulation uses compute_frozen."
-        )
-
-    def compute_frozen(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        self._check_kelvin_6(e)
-        return self._compute(law, e, 3)
-
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        raise NotImplementedError
 
 
 class SpectralStrain(_Spectral):

@@ -10,18 +10,7 @@ import pytest
 
 from easyfea.fem import FeArray
 from easyfea.models.mechanics.elastic import Isotropic, TransverselyIsotropic
-from easyfea.models.mechanics.fracture.phasefield.split import (
-    SplitResponse,
-    _Split,
-    Amor,
-    Bourdin,
-    He,
-    Miehe,
-    MieheStress,
-    SpectralStrain,
-    SpectralStress,
-    Zhang,
-)
+from easyfea.models.mechanics.fracture import phasefield
 
 from tests._numerics import rel_error
 from ....._reference import affine_kinematics
@@ -30,20 +19,20 @@ TOL = 1e-12
 FD_TOL = 1e-5
 
 EXACT = [
-    Bourdin(),
-    Amor(),
-    Miehe(),
-    MieheStress(),
-    He(),
-    Zhang(),
+    phasefield.split.Bourdin(),
+    phasefield.split.Amor(),
+    phasefield.split.Miehe(),
+    phasefield.split.MieheStress(),
+    phasefield.split.He(),
+    phasefield.split.Zhang(),
 ]
 """The splits whose 9.0.0 stiffness already is the exact tangent of their stress."""
 
 SPECTRAL = [
-    SpectralStrain(),
-    SpectralStress(),
-    SpectralStrain(False),
-    SpectralStress(False),
+    phasefield.split.SpectralStrain(),
+    phasefield.split.SpectralStress(),
+    phasefield.split.SpectralStrain(False),
+    phasefield.split.SpectralStress(False),
 ]
 
 POTENTIAL = [*EXACT[:-1], *SPECTRAL]
@@ -51,7 +40,11 @@ POTENTIAL = [*EXACT[:-1], *SPECTRAL]
 
 ALL = [*EXACT, *SPECTRAL]
 
-ISOTROPIC_ONLY = [Amor(), Miehe(), MieheStress()]
+ISOTROPIC_ONLY = [
+    phasefield.split.Amor(),
+    phasefield.split.Miehe(),
+    phasefield.split.MieheStress(),
+]
 
 DIAGONAL = 1 / np.sqrt(2)
 
@@ -80,7 +73,9 @@ def _finite_difference(function, x: FeArray, component: int) -> np.ndarray:
     return (np.asarray(function(xp)) - np.asarray(function(xm))) / (2 * h)
 
 
-def _assert_response(response: SplitResponse, e: FeArray, C: FeArray, subtests):
+def _assert_response(
+    response: phasefield.split.SplitResponse, e: FeArray, C: FeArray, subtests
+):
     num_strains = e.shape[-1]
     with subtests.test("shapes"):
         assert response.psip.shape == e.shape[:2]
@@ -101,8 +96,8 @@ def test_split_response_is_the_elastic_split(dim: int, subtests):
     C = FeArray.broadcast(law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6))
     for s in ALL:
         with subtests.test(split=str(s)):
-            response = s.compute_frozen(law, e)
-            assert isinstance(response, SplitResponse)
+            response = s.compute(law, e)
+            assert isinstance(response, phasefield.split.SplitResponse)
             _assert_response(response, e, C, subtests)
 
 
@@ -126,57 +121,93 @@ def _random_e6(seed: int = 0) -> FeArray:
     return FeArray.asfearray(rng.standard_normal((3, 4, 6)))
 
 
-def test_split_frozen_stress_is_its_stiffness_on_the_strain(subtests):
+TRANSVERSELY_ISOTROPIC = TransverselyIsotropic(
+    El=11580, Et=500, Gl=450, vl=0.02, vt=0.44
+)
+
+
+def _laws_of(s) -> dict[str, object]:
+    """The laws the split accepts: isotropic, heterogeneous (one E per element of _random_e6) and transversely isotropic."""
+    laws = {
+        "isotropic": _law(3),
+        "heterogeneous": Isotropic(E=np.array([1.0, 2.0, 3.0]) * 210e9, v=0.3),
+        "transversely isotropic": TRANSVERSELY_ISOTROPIC,
+    }
+    if any(s == other for other in ISOTROPIC_ONLY):
+        del laws["transversely isotropic"]
+    return laws
+
+
+def test_split_honours_the_contract(subtests):
     e = _random_e6()
-    for s in ALL:
-        with subtests.test(split=str(s)):
-            response = s.compute_frozen(_law(3), e)
-            scale = max(float(np.abs(np.asarray(response.sp)).max()), 1.0)
-            np.testing.assert_allclose(
-                np.asarray(response.sp), np.asarray(response.cp @ e), atol=TOL * scale
-            )
-            scale = max(float(np.abs(np.asarray(response.sm)).max()), 1.0)
-            np.testing.assert_allclose(
-                np.asarray(response.sm), np.asarray(response.cm @ e), atol=TOL * scale
-            )
-
-
-def test_exact_split_compute_is_its_frozen_stiffness(subtests):
-    e = _e6(affine_kinematics(3).kinematics, 3)
     for s in EXACT:
-        with subtests.test(split=str(s)):
-            compute = s.compute(_law(3), e)
-            frozen = s.compute_frozen(_law(3), e)
-            for a, b in zip(compute, frozen):
-                assert np.array_equal(np.asarray(a), np.asarray(b))
+        for name, law in _laws_of(s).items():
+            with subtests.test(split=str(s), law=name):
+                s._check_contract(law, e)
 
 
-def test_spectral_split_compute_raises():
-    e = _e6(affine_kinematics(3).kinematics, 3)
+def test_spectral_split_breaks_only_the_tangent(subtests):
+    """cp:e = sp holds, but cp lacks the derivative of the projectors until 9.x."""
+    e = _random_e6()
     for s in SPECTRAL:
-        with pytest.raises(NotImplementedError, match="compute_frozen"):
-            s.compute(_law(3), e)
+        for name, law in _laws_of(s).items():
+            with subtests.test(split=str(s), law=name):
+                with pytest.raises(AssertionError, match="d sp/de"):
+                    s._check_contract(law, e)
 
 
-def test_exact_split_tangent_matches_a_finite_difference_of_its_stress(subtests):
-    for dim in (2, 3):
-        law = _law(dim)
-        e = _random_e6(dim)
-        for s in EXACT:
-            response = s.compute_frozen(law, e)
-            for j in range(e.shape[-1]):
-                fd = _finite_difference(lambda x: s.compute_frozen(law, x).sp, e, j)
-                with subtests.test(split=str(s), dim=dim, component=j):
-                    assert rel_error(np.asarray(response.cp)[..., :, j], fd) < FD_TOL
+class _Faulty(phasefield.split._Split):
+    """Half of C:e in each part, the stress raised to ``stress_power`` in |e|, plus ``shift`` (I - e e / e.e) moved from cm to cp.
+
+    The shift vanishes on e: cp:e = sp still holds, but cp is no longer d sp/de.
+    """
+
+    def __init__(self, stress_power: float = 1.0, shift: float = 0.0):
+        self.stress_power = stress_power
+        self.shift = shift
+
+    def compute(self, law, e):
+        C = self._get_stiffness(law, e, 3)
+        x = np.asarray(e)
+        norm = np.linalg.norm(x, axis=-1)
+        sp = FeArray.asfearray(0.5 * norm[..., None] ** (self.stress_power - 1)) * (
+            C @ e
+        )
+        sm = C @ e - sp
+        normal = x[..., :, None] * x[..., None, :] / (norm**2)[..., None, None]
+        orthogonal = FeArray.asfearray(np.eye(6) - normal)
+        cp = 0.5 * C + self.shift * orthogonal
+        return phasefield.split.SplitResponse(
+            psip=0.5 * (e @ sp),
+            psim=0.5 * (e @ sm),
+            sp=sp,
+            sm=sm,
+            cp=cp,
+            cm=C - cp,
+        )
+
+
+def test_a_split_not_homogeneous_of_degree_1_breaks_the_secant():
+    with pytest.raises(AssertionError, match="cp:e = sp"):
+        _Faulty(stress_power=2.0)._check_contract(_law(3), _random_e6())
+
+
+def test_a_split_whose_stiffness_is_not_its_tangent_breaks_the_tangent():
+    with pytest.raises(AssertionError, match="d sp/de"):
+        _Faulty(shift=1e9)._check_contract(_law(3), _random_e6())
+
+
+def test_a_sound_user_split_honours_the_contract():
+    _Faulty()._check_contract(_law(3), _random_e6())
 
 
 def test_potential_split_stress_matches_a_finite_difference_of_its_energy(subtests):
     law = _law(3)
     e = _random_e6()
     for s in POTENTIAL:
-        response = s.compute_frozen(law, e)
+        response = s.compute(law, e)
         for j in range(6):
-            fd = _finite_difference(lambda x: s.compute_frozen(law, x).psip, e, j)
+            fd = _finite_difference(lambda x: s.compute(law, x).psip, e, j)
             with subtests.test(split=str(s), component=j):
                 assert rel_error(np.asarray(response.sp)[..., j], fd) < FD_TOL
 
@@ -196,24 +227,27 @@ def test_all_splits_accept_an_isotropic_law():
 
 
 def test_splits_compare_equal_by_class_and_options():
-    assert Miehe() == Miehe()
-    assert Miehe() != Amor()
-    assert SpectralStrain() == SpectralStrain(True)
-    assert SpectralStrain() != SpectralStrain(False)
+    assert phasefield.split.Miehe() == phasefield.split.Miehe()
+    assert phasefield.split.Miehe() != phasefield.split.Amor()
+    assert phasefield.split.SpectralStrain() == phasefield.split.SpectralStrain(True)
+    assert phasefield.split.SpectralStrain() != phasefield.split.SpectralStrain(False)
 
 
 def test_split_printing_shows_the_class_and_the_non_default_options():
-    assert str(Miehe()) == "Miehe"
-    assert str(SpectralStrain()) == "SpectralStrain"
-    assert str(SpectralStrain(False)) == "SpectralStrain(degrade_cross_terms=False)"
+    assert str(phasefield.split.Miehe()) == "Miehe"
+    assert str(phasefield.split.SpectralStrain()) == "SpectralStrain"
+    assert (
+        str(phasefield.split.SpectralStrain(False))
+        == "SpectralStrain(degrade_cross_terms=False)"
+    )
 
 
 def test_spectral_cross_terms_move_between_the_parts():
     law = _law(3)
     e = _random_e6()
-    for class_ in (SpectralStrain, SpectralStress):
-        degraded = class_(True).compute_frozen(law, e)
-        not_degraded = class_(False).compute_frozen(law, e)
+    for class_ in (phasefield.split.SpectralStrain, phasefield.split.SpectralStress):
+        degraded = class_(True).compute(law, e)
+        not_degraded = class_(False).compute(law, e)
         assert (
             rel_error(degraded.cp + degraded.cm, not_degraded.cp + not_degraded.cm)
             < TOL
@@ -234,25 +268,20 @@ def test_split_is_picklable():
 
 
 def test_a_user_split_implements_only_compute():
-    class MySplit(_Split):
+    class MySplit(phasefield.split._Split):
         def compute(self, law, e):
             C = FeArray.broadcast(
                 law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6)
             )
             sp = C @ e
             sm = FeArray.zeros(*sp.shape)
-            return SplitResponse(
+            return phasefield.split.SplitResponse(
                 psip=0.5 * (e @ sp),
                 psim=0.5 * (e @ sm),
                 sp=sp,
                 sm=sm,
                 cp=C,
-                cm=sm,
+                cm=FeArray.zeros(*C.shape),
             )
 
-    s = MySplit()
-    e = _e6(affine_kinematics(3).kinematics, 3)
-    frozen = s.compute_frozen(_law(3), e)
-    computed = s.compute(_law(3), e)
-    for a, b in zip(frozen, computed):
-        assert np.array_equal(np.asarray(a), np.asarray(b))
+    MySplit()._check_contract(_law(3), _random_e6())

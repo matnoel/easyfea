@@ -53,6 +53,18 @@ class Bourdin(_InPlaneSplit):
         cm = FeArray.zeros(*cp.shape)
         return SplitResponse.from_stiffnesses(e, cp, cm)
 
+    def _has_sigma_zz(self, law: _Elastic) -> bool:
+        return law.has_sigma3d
+
+    def _has_epsilon_zz(self, law: _Elastic) -> bool:
+        return True
+
+    def _compute_in_plane_sigma_zz(
+        self, law: _Elastic, e: FeArray, response: SplitResponse
+    ) -> tuple[FeArray, FeArray]:
+        """All of σzz is tensile."""
+        return self._compute_elastic_sigma_zz(law, e), FeArray.zeros(*e.shape[:2])
+
 
 class Amor(_IsotropicSplit):
     """[Amor 2009] DOI : 10.1016/j.jmps.2009.04.011
@@ -96,9 +108,20 @@ class Miehe(_IsotropicSplit):
         cm = lamb * (rm * ixi) + 2 * mu * projM
         return SplitResponse.from_stiffnesses(e, cp, cm)
 
+    def _has_sigma_zz(self, law: _Elastic) -> bool:
+        return law.has_sigma3d
+
+    def _compute_in_plane_sigma_zz(
+        self, law: _Elastic, e: FeArray, response: SplitResponse
+    ) -> tuple[FeArray, FeArray]:
+        """λ <tr ε>±, with εzz = 0."""
+        lamb = self._broadcast_coef(self._check_isotropic(law).get_lambda(), e)
+        trace = e[..., 0] + e[..., 1]
+        return lamb * np.maximum(trace, 0), lamb * np.minimum(trace, 0)
+
 
 class MieheStress(_IsotropicSplit):
-    """Miehe's split in stress (the former ``STRESS``).
+    """Miehe's split in stress.
 
     Derived from a potential for an isotropic law; the spectral split of the stress.
     """
@@ -135,3 +158,19 @@ class MieheStress(_IsotropicSplit):
         cp = C.T @ sP @ C
         cm = C.T @ sM @ C
         return SplitResponse.from_stiffnesses(e, cp, cm)
+
+    def _has_sigma_zz(self, law: _Elastic) -> bool:
+        """Only for ν ≥ 0."""
+        law = self._check_isotropic(law)
+        return law.has_sigma3d and bool(np.all(np.asarray(law.v) >= 0))
+
+    def _compute_in_plane_sigma_zz(
+        self, law: _Elastic, e: FeArray, response: SplitResponse
+    ) -> tuple[FeArray, FeArray]:
+        """λ tr(ε±), with ε± = S2 : σ± the strains of the in-plane stresses."""
+        law = self._check_isotropic(law)
+        lamb = self._broadcast_coef(law.get_lambda(), e)
+        S = self._get_compliance(law, e, 2)
+        ep = S @ response.sp
+        em = S @ response.sm
+        return lamb * (ep[..., 0] + ep[..., 1]), lamb * (em[..., 0] + em[..., 1])

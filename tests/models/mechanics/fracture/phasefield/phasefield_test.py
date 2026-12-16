@@ -14,53 +14,55 @@ from easyfea.models.mechanics.elastic import (
     Isotropic,
     TransverselyIsotropic,
 )
-from easyfea.models.mechanics.fracture.phasefield import PhaseField
-from easyfea.models.mechanics.fracture.phasefield import (
-    regularization as regu,
-    split as splits,
-)
+from easyfea.models.mechanics.fracture import phasefield
 
 from tests._numerics import rel_error
 from ...._reference import affine_kinematics
+
+regu = phasefield.regularization
 
 TOL = 1e-12
 
 GC, L0 = 2.0, 0.5
 PSI = FeArray.asfearray(np.array([[0.0, 0.5, 3.0]]))
-AT1, AT2 = regu.AT1(), regu.AT2()
 
 
 def _model(
-    split: splits._Split = splits.Miehe(),
-    regularization: regu._Regularization = AT2,
+    split: phasefield.split._Split = phasefield.split.Miehe(),
+    regularization: regu._Regularization = regu.AT2(),
     Gc=GC,
     l0=L0,
     A=None,
-) -> PhaseField:
-    return PhaseField(Gc, l0, split=split, regularization=regularization, A=A)
+) -> phasefield.PhaseField:
+    return phasefield.PhaseField(
+        Gc, l0, split=split, regularization=regularization, A=A
+    )
 
 
 def test_phase_field_k_is_the_diffusion_of_its_regularization():
-    assert np.isclose(_model(regularization=AT1).k, 3 / 4 * GC * L0)
-    assert np.isclose(_model(regularization=AT2).k, GC * L0)
+    assert np.isclose(_model(regularization=regu.AT1()).k, 3 / 4 * GC * L0)
+    assert np.isclose(_model(regularization=regu.AT2()).k, GC * L0)
 
 
 def test_phase_field_cw_is_the_dissipation_scale():
-    assert _model(regularization=AT1).cw == 8 / 3
-    assert _model(regularization=AT2).cw == 2
+    assert _model(regularization=regu.AT1()).cw == 8 / 3
+    assert _model(regularization=regu.AT2()).cw == 2
 
 
 def test_phase_field_get_reaction_is_the_reaction():
-    assert rel_error(_model(regularization=AT1).get_reaction(PSI), 2 * PSI) < TOL
+    assert rel_error(_model(regularization=regu.AT1()).get_reaction(PSI), 2 * PSI) < TOL
     assert (
-        rel_error(_model(regularization=AT2).get_reaction(PSI), 2 * PSI + GC / L0) < TOL
+        rel_error(
+            _model(regularization=regu.AT2()).get_reaction(PSI), 2 * PSI + GC / L0
+        )
+        < TOL
     )
 
 
 def test_phase_field_get_source_is_the_source():
     f_AT1 = np.maximum(2 * PSI - 3 * GC / (8 * L0), 0.0)
-    assert rel_error(_model(regularization=AT1).get_source(PSI), f_AT1) < TOL
-    assert rel_error(_model(regularization=AT2).get_source(PSI), 2 * PSI) < TOL
+    assert rel_error(_model(regularization=regu.AT1()).get_source(PSI), f_AT1) < TOL
+    assert rel_error(_model(regularization=regu.AT2()).get_source(PSI), 2 * PSI) < TOL
 
 
 DAMAGES = (0.0, 0.5, 1.0)
@@ -79,7 +81,7 @@ def test_phase_field_compute_sigma_degrades_only_the_tensile_part(subtests):
     kinematics = affine_kinematics(3).kinematics
     law = Isotropic(E=210e9, v=0.3)
     pfm = _model()
-    response = pfm.compute_split(law, kinematics)
+    response = pfm.split.compute(law, kinematics.compute_epsilon())
     for d in DAMAGES:
         with subtests.test(d=d):
             d_n = np.full(kinematics.group_elem.num_nodes, d)
@@ -91,7 +93,7 @@ def test_phase_field_compute_c_degrades_only_the_tensile_part(subtests):
     kinematics = affine_kinematics(3).kinematics
     law = Isotropic(E=210e9, v=0.3)
     pfm = _model()
-    response = pfm.compute_split(law, kinematics)
+    response = pfm.split.compute(law, kinematics.compute_epsilon())
     for d in DAMAGES:
         with subtests.test(d=d):
             d_n = np.full(kinematics.group_elem.num_nodes, d)
@@ -102,13 +104,12 @@ def test_phase_field_compute_c_degrades_only_the_tensile_part(subtests):
             )
 
 
-def test_phase_field_compute_split_is_kelvin_6_on_a_2d_mesh():
+def test_phase_field_compute_sigma_is_kelvin_6_on_a_2d_mesh():
     kinematics = affine_kinematics(2).kinematics
     law = Isotropic(E=210e9, v=0.3)
-    response = _model().compute_split(law, kinematics)
-    assert response.sp.shape[-1] == 6
-    assert response.cp.shape[-2:] == (6, 6)
-    assert response.psip.shape == kinematics.compute_epsilon().shape[:2]
+    d_n = np.zeros(kinematics.group_elem.num_nodes)
+    sigma = _model().compute_sigma(law, kinematics, d_n)
+    assert sigma.shape == (*kinematics.compute_epsilon().shape[:2], 6)
 
 
 def test_phase_field_compute_psi_sums_to_the_elastic_energy(subtests):
@@ -116,14 +117,14 @@ def test_phase_field_compute_psi_sums_to_the_elastic_energy(subtests):
         law = Isotropic(E=210e9, v=0.3)
         affine = affine_kinematics(dim)
         for split in (
-            splits.Bourdin(),
-            splits.Amor(),
-            splits.Miehe(),
-            splits.MieheStress(),
-            splits.He(),
-            splits.Zhang(),
-            splits.SpectralStrain(),
-            splits.SpectralStress(),
+            phasefield.split.Bourdin(),
+            phasefield.split.Amor(),
+            phasefield.split.Miehe(),
+            phasefield.split.MieheStress(),
+            phasefield.split.He(),
+            phasefield.split.Zhang(),
+            phasefield.split.SpectralStrain(),
+            phasefield.split.SpectralStress(),
         ):
             with subtests.test(dim=dim, split=str(split)):
                 pfm = _model(split=split)
@@ -145,12 +146,16 @@ def test_phase_field_rejects_a_string_regularization():
 def test_phase_field_rejects_an_isotropic_only_split_with_an_anisotropic_law():
     law = TransverselyIsotropic(El=11580, Et=500, Gl=450, vl=0.02, vt=0.44)
     kinematics = affine_kinematics(3).kinematics
-    for split in (splits.Amor(), splits.Miehe(), splits.MieheStress()):
+    for split in (
+        phasefield.split.Amor(),
+        phasefield.split.Miehe(),
+        phasefield.split.MieheStress(),
+    ):
         with pytest.raises(TypeError, match="only implemented"):
             split.check(law)
         split.check(Isotropic())
         with pytest.raises(TypeError, match="only implemented"):
-            _model(split=split).compute_split(law, kinematics)
+            _model(split=split).compute_psi(law, kinematics)
 
 
 def test_phase_field_accepts_an_anisotropic_split_with_an_anisotropic_law():
@@ -158,8 +163,9 @@ def test_phase_field_accepts_an_anisotropic_split_with_an_anisotropic_law():
         np.array([[60, 20, 5], [20, 120, 10], [5, 10, 30]]), use_voigt_notation=True
     )
     kinematics = affine_kinematics(2).kinematics
-    response = _model(split=splits.Bourdin()).compute_split(law, kinematics)
-    assert response.sp.shape[-1] == 6
+    d_n = np.zeros(kinematics.group_elem.num_nodes)
+    pfm = _model(split=phasefield.split.Bourdin())
+    assert pfm.compute_sigma(law, kinematics, d_n).shape[-1] == 6
 
 
 def test_phase_field_a_is_none_until_given():
@@ -171,7 +177,12 @@ def test_phase_field_a_is_none_until_given():
 
 
 def test_phase_field_str_shows_its_damage_choices():
-    text = str(_model(split=splits.SpectralStrain(False), regularization=AT1))
+    text = str(
+        _model(
+            split=phasefield.split.SpectralStrain(False),
+            regularization=regu.AT1(),
+        )
+    )
     assert "Gc" in text and "l0" in text
     assert "SpectralStrain(degrade_cross_terms=False)" in text
     assert "AT1" in text

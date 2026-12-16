@@ -10,10 +10,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import FeArray
-from easyfea.models.mechanics.fracture.phasefield import (
-    regularization as regu,
-    split as splits,
-)
+from easyfea.models.mechanics.fracture import phasefield
 from easyfea.simulations.mechanics.fracture import Irreversibility, SplitState
 from easyfea.simulations._utils import _concatenate
 from easyfea.solvers import Newton
@@ -34,6 +31,8 @@ from ..._fields import (
 )
 from ... import _ranks
 
+regu = phasefield.regularization
+
 E, v = 210e3, 0.3
 GC, L0 = 2.7, 0.1
 DAMAGE = 0.3
@@ -43,14 +42,14 @@ STRAIN = 0.02  # past the AT1 threshold, so both regularizations damage
 
 def _simu(
     mesh: Mesh,
-    split: splits._Split = splits.Bourdin(),
+    split: phasefield.split._Split = phasefield.split.Bourdin(),
     regularization: regu._Regularization = regu.AT2(),
     d: float = 0.0,
     strain: float = STRAIN,
 ) -> simulations.mechanics.fracture.PhaseField:
     """A bar pulled by `strain`, its exact displacement and a uniform damage `d` injected: never solved."""
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
-    pfm = models.mechanics.fracture.phasefield.PhaseField(
+    pfm = phasefield.PhaseField(
         GC,
         L0,
         split=split,
@@ -104,7 +103,10 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
     """Unsplit, the history is E·eps²/2; d = f / r then balances the damage system, its gradient term vanishing."""
     mesh = _quad4(make_mesh_2d)
     psip = E * STRAIN**2 / 2
-    for regularization in (regu.AT1(), regu.AT2()):
+    for regularization in (
+        regu.AT1(),
+        regu.AT2(),
+    ):
         with subtests.test(regularization=str(regularization)):
             simu = _simu(mesh, regularization=regularization)
             Kd, _, _, Fd = simu.assemble(simu.D)
@@ -131,28 +133,31 @@ def test_phase_field_rejects_an_isotropic_only_split_with_an_anisotropic_law(
     law = models.mechanics.elastic.TransverselyIsotropic(
         El=11580, Et=500, Gl=450, vl=0.02, vt=0.44
     )
-    pfm = models.mechanics.fracture.phasefield.PhaseField(
-        GC, L0, split=splits.Miehe(), regularization=regu.AT2()
+    pfm = phasefield.PhaseField(
+        GC,
+        L0,
+        split=phasefield.split.Miehe(),
+        regularization=regu.AT2(),
     )
     with pytest.raises(TypeError, match="only implemented"):
         simulations.mechanics.fracture.PhaseField(mesh, law, pfm)
 
     simu = _simu(mesh)
     simu.material = law
-    simu.phase_field_model.split = splits.Miehe()
+    simu.phase_field_model.split = phasefield.split.Miehe()
     with pytest.raises(TypeError, match="only implemented"):
         simu.solve()
 
 
 def test_phase_field_3d_mesh_defines_zz_whatever_the_plane_flag(subtests, make_mesh_3d):
     mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
-    for split in (splits.Amor(), splits.Miehe()):
+    for split in (phasefield.split.Amor(), phasefield.split.Miehe()):
         for is_plane_strain in (True, False):
             with subtests.test(split=str(split), is_plane_strain=is_plane_strain):
                 material = models.mechanics.elastic.Isotropic(
                     E, v, is_plane_strain=is_plane_strain
                 )
-                pfm = models.mechanics.fracture.phasefield.PhaseField(
+                pfm = phasefield.PhaseField(
                     GC, L0, split=split, regularization=regu.AT2()
                 )
                 simu = simulations.mechanics.fracture.PhaseField(mesh, material, pfm)
@@ -215,7 +220,9 @@ def test_phase_field_holds_the_given_material_and_model(make_mesh_2d):
 CHANGES = {
     "E": lambda simu: setattr(simu.material, "E", 2 * simu.material.E),
     "v": lambda simu: setattr(simu.material, "v", 0.1),
-    "split": lambda simu: setattr(simu.phase_field_model, "split", splits.Miehe()),
+    "split": lambda simu: setattr(
+        simu.phase_field_model, "split", phasefield.split.Miehe()
+    ),
     "regularization": lambda simu: setattr(
         simu.phase_field_model, "regularization", regu.AT2()
     ),
@@ -392,7 +399,7 @@ def test_phase_field__compute_psi_ext_is_the_work_of_the_given_forces(make_mesh_
 
 def test_phase_field__compute_epsilon_is_per_group_and_matches_the_bar():
     mesh = bar_mesh("QUAD4+TRI3")
-    simu = _simu(mesh, splits.Amor(), strain=1e-4)
+    simu = _simu(mesh, phasefield.split.Amor(), strain=1e-4)
 
     Exx = component(simu._compute_epsilon(), mesh, 0)
 
@@ -401,7 +408,7 @@ def test_phase_field__compute_epsilon_is_per_group_and_matches_the_bar():
 
 def test_phase_field__compute_sigma_is_per_group_and_uniaxial():
     mesh = bar_mesh("QUAD4+TRI3")
-    simu = _simu(mesh, splits.Amor(), strain=1e-4)
+    simu = _simu(mesh, phasefield.split.Amor(), strain=1e-4)
 
     stress = simu._compute_sigma()
 
@@ -413,7 +420,7 @@ def test_phase_field__compute_sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe
     make_mesh_3d,
 ):
     mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
-    simu = _simu(mesh, splits.Miehe(), d=0.3)
+    simu = _simu(mesh, phasefield.split.Miehe(), d=0.3)
 
     assert np.isfinite(_concatenate(simu._compute_sigma())).all()
 
@@ -490,8 +497,11 @@ def _pulled_steps(
 
 def _two_groups() -> simulations.mechanics.fracture.PhaseField:
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
-    pfm = models.mechanics.fracture.phasefield.PhaseField(
-        GC, L0, split=splits.Bourdin(), regularization=regu.AT2()
+    pfm = phasefield.PhaseField(
+        GC,
+        L0,
+        split=phasefield.split.Bourdin(),
+        regularization=regu.AT2(),
     )
     return simulations.mechanics.fracture.PhaseField(
         bar_mesh("QUAD4+TRI3"), material, pfm
@@ -531,14 +541,14 @@ def test_phase_field_result_psip_between_steps_leaves_the_next_step_alone():
 def test_phase_field_solves_with_a_user_split_that_implements_only_compute(
     make_mesh_2d,
 ):
-    class MySplit(splits._Split):
+    class MySplit(phasefield.split._Split):
         def compute(self, law, e):
             C = FeArray.broadcast(
                 law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6)
             )
             sp = C @ e
             sm = FeArray.zeros(*sp.shape)
-            return splits.SplitResponse(
+            return phasefield.split.SplitResponse(
                 psip=0.5 * (e @ sp),
                 psim=0.5 * (e @ sm),
                 sp=sp,
@@ -548,9 +558,7 @@ def test_phase_field_solves_with_a_user_split_that_implements_only_compute(
             )
 
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
-    pfm = models.mechanics.fracture.phasefield.PhaseField(
-        GC, L0, split=MySplit(), regularization=regu.AT2()
-    )
+    pfm = phasefield.PhaseField(GC, L0, split=MySplit(), regularization=regu.AT2())
     simu = simulations.mechanics.fracture.PhaseField(
         _quad4(make_mesh_2d), material, pfm
     )
@@ -562,8 +570,12 @@ def test_phase_field_solves_with_a_user_split_that_implements_only_compute(
 
 
 def test_phase_field_rejects_an_a_that_does_not_match_the_mesh_dimension(make_mesh_2d):
-    pfm = models.mechanics.fracture.phasefield.PhaseField(
-        GC, L0, split=splits.Bourdin(), regularization=regu.AT2(), A=np.eye(3)
+    pfm = phasefield.PhaseField(
+        GC,
+        L0,
+        split=phasefield.split.Bourdin(),
+        regularization=regu.AT2(),
+        A=np.eye(3),
     )
     simu = simulations.mechanics.fracture.PhaseField(
         _quad4(make_mesh_2d), models.mechanics.elastic.Isotropic(E, v), pfm
@@ -586,10 +598,10 @@ def test_phase_field_irreversibility_rejects_a_non_member(make_mesh_2d):
 
 
 def _affine_phasefield(
-    mesh: Mesh, split: splits._Split, d: float = DAMAGE
+    mesh: Mesh, split: phasefield.split._Split, d: float = DAMAGE
 ) -> simulations.mechanics.fracture.PhaseField:
     material = models.mechanics.elastic.Isotropic(E, v)
-    pfm = models.mechanics.fracture.phasefield.PhaseField(
+    pfm = phasefield.PhaseField(
         GC,
         L0,
         split=split,
@@ -605,10 +617,10 @@ def _affine_phasefield(
 
 def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
     for split in (
-        splits.Bourdin(),
-        splits.Miehe(),
-        splits.Zhang(),
-        splits.MieheStress(),
+        phasefield.split.Bourdin(),
+        phasefield.split.Miehe(),
+        phasefield.split.Zhang(),
+        phasefield.split.MieheStress(),
     ):
         with subtests.test(split=str(split)):
             simu_2d = _affine_phasefield(unit_square(), split)
@@ -618,8 +630,36 @@ def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
             assert_same_results(simu_2d, simu_3d, ("strain", *STRAIN_NAMES))
 
 
+class _AllTensile(phasefield.split._Split):
+    """A user split: all of C:e is tensile, computed on ε6 only."""
+
+    def compute(self, law, e):
+        C = FeArray.broadcast(law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6))
+        return phasefield.split.SplitResponse.from_stiffnesses(
+            e, C, FeArray.zeros(*C.shape)
+        )
+
+
+def test_phase_field_2d_results_of_a_user_split_are_the_3d_ones(subtests):
+    for plane_strain in (True, False):
+        with subtests.test(plane_strain=plane_strain):
+            simu_2d = _affine_phasefield(unit_square(), _AllTensile())
+            simu_3d = _affine_phasefield(unit_slab(), _AllTensile())
+            simu_2d.material.is_plane_strain = plane_strain
+            simu_3d.material.is_plane_strain = plane_strain
+            assert simu_2d.has_sigma3d and simu_2d.has_epsilon3d
+            if plane_strain:
+                assert_same_results(simu_2d, simu_3d, ("stress", *STRESS_NAMES))
+                assert_same_results(simu_2d, simu_3d, ("strain", *STRAIN_NAMES))
+            else:
+                bourdin = _affine_phasefield(unit_square(), phasefield.split.Bourdin())
+                bourdin.material.is_plane_strain = False
+                assert_same_results(simu_2d, bourdin, ("stress", *STRESS_NAMES))
+                assert_same_results(simu_2d, bourdin, ("strain", *STRAIN_NAMES))
+
+
 def test_phase_field_miehe_plane_strain_szz_degrades_the_positive_trace():
-    simu = _affine_phasefield(unit_square(), splits.Miehe())
+    simu = _affine_phasefield(unit_square(), phasefield.split.Miehe())
     lmbda = simu.material.get_lambda()
     g = (1 - DAMAGE) ** 2
 
@@ -630,7 +670,7 @@ def test_phase_field_miehe_plane_strain_szz_degrades_the_positive_trace():
 
 
 def test_phase_field_plane_stress_ezz_is_the_undamaged_poisson_contraction(subtests):
-    for split in (splits.Bourdin(), splits.Zhang()):
+    for split in (phasefield.split.Bourdin(), phasefield.split.Zhang()):
         with subtests.test(split=str(split)):
             simu = _affine_phasefield(unit_square(), split)
             simu.material.is_plane_strain = False
@@ -642,12 +682,12 @@ def test_phase_field_plane_stress_ezz_is_the_undamaged_poisson_contraction(subte
 
 def test_phase_field_offers_zz_only_where_the_split_defines_it(subtests):
     cases = {
-        (splits.Amor(), False): ("Svm", "Szz", "stress"),
-        (splits.He(), False): ("Svm", "Szz", "stress"),
-        (splits.SpectralStrain(), False): ("Svm", "Szz", "stress"),
-        (splits.SpectralStress(), False): ("Svm", "Szz", "stress"),
-        (splits.Miehe(), True): ("Evm", "Ezz", "strain"),
-        (splits.MieheStress(), True): ("Evm", "Ezz", "strain"),
+        (phasefield.split.Amor(), False): ("Svm", "Szz", "stress"),
+        (phasefield.split.He(), False): ("Svm", "Szz", "stress"),
+        (phasefield.split.SpectralStrain(), False): ("Svm", "Szz", "stress"),
+        (phasefield.split.SpectralStress(), False): ("Svm", "Szz", "stress"),
+        (phasefield.split.Miehe(), True): ("Evm", "Ezz", "strain"),
+        (phasefield.split.MieheStress(), True): ("Evm", "Ezz", "strain"),
     }
     for (split, plane_stress), missing in cases.items():
         with subtests.test(split=str(split), plane_stress=plane_stress):

@@ -11,12 +11,7 @@ import pytest
 from easyfea.fem import FeArray
 from easyfea.fem._kelvin_mandel import IDX
 from easyfea.models.mechanics.elastic import Isotropic
-from easyfea.models.mechanics.fracture.phasefield.split import (
-    Amor,
-    Bourdin,
-    Miehe,
-    MieheStress,
-)
+from easyfea.models.mechanics.fracture import phasefield
 
 from tests._numerics import rel_error
 from ....._reference import affine_kinematics
@@ -34,7 +29,7 @@ def _e6(dim: int = 3) -> FeArray:
 def test_bourdin_is_all_tensile():
     law = Isotropic(210e9, 0.3)
     e = _e6()
-    response = Bourdin().compute_frozen(law, e)
+    response = phasefield.split.Bourdin().compute(law, e)
     assert np.all(np.asarray(response.psim) == 0)
     assert np.all(np.asarray(response.sm) == 0)
     assert np.all(np.asarray(response.cm) == 0)
@@ -44,7 +39,10 @@ def test_bourdin_is_all_tensile():
     )
 
 
-@pytest.mark.parametrize("split", [Amor(), Miehe(), MieheStress()])
+@pytest.mark.parametrize(
+    "split",
+    [phasefield.split.Amor(), phasefield.split.Miehe(), phasefield.split.MieheStress()],
+)
 def test_trace_based_splits_reject_a_non_isotropic_law(split):
     from easyfea.models.mechanics.elastic import TransverselyIsotropic
 
@@ -59,14 +57,14 @@ def test_amor_and_miehe_are_derived_from_a_potential():
         np.array([[[0.02, -0.01, 0.005, 1e-3, -2e-3, 3e-3]]], dtype=float)
     )
     h = 1e-6
-    for split in (Amor(), Miehe()):
-        response = split.compute_frozen(law, e)
+    for split in (phasefield.split.Amor(), phasefield.split.Miehe()):
+        response = split.compute(law, e)
         for j in range(6):
             xp, xm = e.copy(), e.copy()
             xp[..., j] += h
             xm[..., j] -= h
             fd = (
-                np.asarray(split.compute_frozen(law, xp).psip)
-                - np.asarray(split.compute_frozen(law, xm).psip)
+                np.asarray(split.compute(law, xp).psip)
+                - np.asarray(split.compute(law, xm).psip)
             ) / (2 * h)
             assert rel_error(np.asarray(response.sp)[..., j], fd) < 1e-5
