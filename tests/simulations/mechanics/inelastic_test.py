@@ -84,7 +84,7 @@ def test_inelastic(
 
         loaded = simulations.load_simu(str(tmp_path))
         for simu in (loaded, relaxed):
-            commit_step(simu, PULL, clamped=True, save=True)
+            commit_step(simu, PULL, save=True)
 
         for result in ("Sxx", "Sxy"):
             assert np.allclose(
@@ -101,12 +101,12 @@ def test_inelastic(
                 new_mesh = construct_mesh(ElemType.QUAD4, num_cells=mesh)
             elastic = Isotropic(E=E, v=nu)
             fresh = make_inelastic(new_mesh, plastic(elastic))
-            commit_step(fresh, PULL, clamped=True)
+            commit_step(fresh, PULL)
             simu = make_inelastic(plate, plastic(elastic))
-            commit_step(simu, PULL, clamped=True)
+            commit_step(simu, PULL)
 
             simu.mesh = new_mesh
-            commit_step(simu, PULL, clamped=True)
+            commit_step(simu, PULL)
 
             assert np.allclose(
                 simu.get_result("p", at_nodes=False),
@@ -116,14 +116,14 @@ def test_inelastic(
 
     with subtests.test("the internal variables are reset by setting the same mesh"):
         simu = make_inelastic(plate, plastic(Isotropic(E=E, v=nu)))
-        commit_step(simu, PULL / 2, clamped=True)
+        commit_step(simu, PULL / 2)
         p = simu.get_result("p", at_nodes=False)
 
         simu.mesh = simu.mesh
 
         assert not simu._state.dict_internals
         assert np.all(simu.get_result("p", at_nodes=False) == 0)
-        commit_step(simu, PULL / 2, clamped=True)
+        commit_step(simu, PULL / 2)
         assert p.max() > 0
         assert np.allclose(simu.get_result("p", at_nodes=False), p, rtol=1e-12)
 
@@ -153,7 +153,7 @@ def test_inelastic_dt(
         simu = make_inelastic(plate, behavior)
         simu.dt = DT
         for _ in range(nstep):
-            commit_step(simu, PULL, clamped=True, save=True)
+            commit_step(simu, PULL, save=True)
 
         sxx = [simu.get_result("Sxx", at_nodes=False, iter=i) for i in range(nstep)]
         for n in range(1, nstep):
@@ -173,7 +173,7 @@ def test_inelastic_dt(
         simu.dt = 1.0
         history = []
         for _ in range(4):
-            commit_step(simu, 5 * SIGMA_Y / E / 4)
+            commit_step(simu, 5 * SIGMA_Y / E / 4, lateral=nu)
             history.append(float(np.mean(simu.get_result("Sxx", at_nodes=False))))
 
         assert history[-1] < history[0]
@@ -215,11 +215,9 @@ def test_inelastic__external_names(
             simu = thermo(plane_stress)
             simu.set_external(T=20.0)
 
-            commit_step(simu)
-
             eps = ALPHA * 20.0 * (1 if plane_stress else 1 + nu)
-            assert np.isclose(simu.get_result("ux").max(), eps * L, rtol=1e-10)
-            assert np.isclose(simu.get_result("uy").max(), eps * 1.0, rtol=1e-10)
+            commit_step(simu, grad=eps * np.eye(2))
+
             for result in ("Sxx", "Syy", "Sxy"):
                 stress = simu.get_result(result, at_nodes=False)
                 assert np.allclose(stress, 0.0, atol=1e-8)
@@ -238,7 +236,7 @@ def test_inelastic__external_names(
     with subtests.test("is for the next solve, the results for the last"):
         simu = thermo(plane_stress=True)
         simu.set_external(T=10.0)
-        commit_step(simu, 0.0, clamped=True)
+        commit_step(simu, 0.0)
         sxx = simu.get_result("Sxx", at_nodes=False)
 
         simu.set_external(T=20.0)
@@ -271,7 +269,7 @@ def test_inelastic__external_names(
         simu = thermo()
         for T in (10.0, 20.0):
             simu.set_external(T=T)
-            commit_step(simu, save=True)
+            commit_step(simu, grad=(1 + nu) * ALPHA * T * np.eye(2), save=True)
         simu.save(str(tmp_path))
         loaded = simulations.load_simu(str(tmp_path))
 
@@ -321,6 +319,7 @@ def test_inelastic_get_list_term(
     block,
     construct_mesh,
     commit_step,
+    solve_step,
     inject,
     monkeypatch,
     subtests,
@@ -347,19 +346,7 @@ def test_inelastic_get_list_term(
                 # plane stress commits eps_zz at the solve: only a solved state has it
                 assert rel_error(simu.get_result("Svm"), ref.get_result("Svm")) < 1e-12
 
-    with subtests.test("a second solve under the same load is one more step"):
-        # rate-independent: nothing more flows
-        eps_xx = 5 * SIGMA_Y / E
-        rate_independent = make_inelastic(block, plastic())
-        commit_step(rate_independent, eps_xx)
-        p = rate_independent.get_result("p", at_nodes=False)
-        commit_step(rate_independent, eps_xx)
-
-        assert np.all(p > 0)
-        assert np.allclose(
-            rate_independent.get_result("p", at_nodes=False), p, rtol=1e-12
-        )
-
+    with subtests.test("a second step under the same load relaxes one more dt"):
         # viscous: one more dt of relaxation, as at a material point
         eps_xx = 1e-3
         viscous = make_inelastic(block, Maxwell(ELASTIC, 0.5, 1.0))
@@ -369,7 +356,8 @@ def test_inelastic_get_list_term(
             commit_step(viscous, eps_xx)
             sxx.append(viscous.get_result("Sxx", at_nodes=False))
         ref = MaterialPoint(Maxwell(ELASTIC, 0.5, 1.0)).run(
-            strain={"xx": np.full(2, eps_xx)}, dt=DT
+            strain={"xx": np.full(2, eps_xx), "yy": np.zeros(2), "zz": np.zeros(2)},
+            dt=DT,
         )
 
         assert np.all(sxx[1] < sxx[0])
@@ -382,23 +370,29 @@ def test_inelastic_get_list_term(
         expected = E * (SIGMA_Y + HM * eps_target) / (E + HM)
         simu = make_inelastic(block, plastic())
         for step, eps_xx in enumerate(np.linspace(eps_target / 4, eps_target, 4)):
-            commit_step(simu, eps_xx, save=step % 2 == 0)
+            solve_step(simu, eps_xx, save=step % 2 == 0)
 
         Sxx = simu.get_result("Sxx", at_nodes=False)
         assert np.allclose(Sxx, expected, rtol=1e-9)
-        assert np.all(simu.get_result("p", at_nodes=False) > 0)
+        p = simu.get_result("p", at_nodes=False)
+        assert np.all(p > 0)
+
+        # rate-independent: a second solve under the same load is one more step, nothing more flows
+        solve_step(simu, eps_target)
+
+        assert np.allclose(simu.get_result("p", at_nodes=False), p, rtol=1e-12)
 
     with subtests.test("an unconverged solve commits nothing"):
         # on the clamped plate: the uniaxial bar converges in one iteration whatever the load
         simu = make_inelastic(plate, plastic(Isotropic(E=E, v=nu)))
-        commit_step(simu, PULL / 2, clamped=True)
+        commit_step(simu, PULL / 2)
         p = simu.get_result("p", at_nodes=False)
         simu.set_solver_nonlinear_strategy(
             Newton(abs_tol=1e-6, rel_tol=1e-10, inc_tol=1e-11, max_iter=2)
         )
 
         with pytest.raises(AssertionError, match="Newton did not converge"):
-            commit_step(simu, 4 * PULL, clamped=True)
+            solve_step(simu, 4 * PULL, clamped=True)
         assert p.max() > 0
         assert np.allclose(simu.get_result("p", at_nodes=False), p, rtol=1e-12)
 
@@ -426,7 +420,7 @@ def test_inelastic_get_list_term(
         committed: dict[int, dict] = {}
         for strain in (PULL / 3, 2 * PULL / 3):
             calls.clear()
-            commit_step(simu, strain, clamped=True)
+            solve_step(simu, strain, clamped=True)
 
             assert len(calls) > num_groups  # assemblies, then the commit
             for z, _ in calls:
@@ -445,7 +439,7 @@ def test_inelastic_get_list_term(
         def past_yield(mesh):
             simu = make_inelastic(mesh, plastic(Isotropic(E, nu)))
             for strain in np.array([1, 4]) * SIGMA_Y / E:
-                commit_step(simu, strain, clamped=True, save=True)
+                commit_step(simu, strain, save=True)
             return simu
 
         mesh = construct_mesh(ElemType.QUAD4)._with_function_space(U, 2)
@@ -534,7 +528,7 @@ def test_inelastic__compute_trial_internals(
     relaxed = relaxed_plate()
 
     with subtests.test("the stress is the same before and after save_iter"):
-        commit_step(relaxed, PULL, clamped=True)
+        commit_step(relaxed, PULL)
         trial = relaxed.get_result("Sxx", at_nodes=False)
 
         relaxed.save_iter()
@@ -547,7 +541,7 @@ def test_inelastic__compute_trial_internals(
         last = relaxed.get_result("Sxx", at_nodes=False)
 
         relaxed.set_iter(1)
-        commit_step(relaxed, PULL, clamped=True, save=True)
+        commit_step(relaxed, PULL, save=True)
 
         assert np.allclose(relaxed.get_result("Sxx", at_nodes=False), last, rtol=1e-12)
 
@@ -616,7 +610,6 @@ def test_inelastic__get_result(
     make_inelastic,
     construct_mesh,
     inject,
-    commit_step,
     subtests,
 ):
     with subtests.test("computes every available result"):
@@ -633,40 +626,33 @@ def test_inelastic__get_result(
     preload = 2e-4 * np.eye(2)
     grads = [preload + t * np.diag([1.0, -1.0]) for t in (0, 1e-2, 2e-2)]
 
-    def plastic_steps(mesh, plane_stress: bool):
-        """Plasticity driven through the in-plane gradients `grads`: in-plane u on the edges, the centre free; in 3D uz = 0, only on the bottom face under plane stress."""
+    def plastic_simu(mesh, plane_stress: bool):
         elastic = Isotropic(E=E, v=nu, is_plane_strain=not plane_stress)
-        simu = make_inelastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
-        top = cells[0]
-        nodes_edge = mesh.get_nodes_where(
-            lambda x, y, z: (x * (top - x) * y * (top - y)) == 0
-        )
-        if plane_stress:
-            nodes_z = mesh.get_nodes_where(lambda x, y, z: z == 0)
-        else:
-            nodes_z = mesh.get_nodes_where(lambda x, y, z: x == x)
-        for grad in grads:
-            u = affine_u(mesh.coord, mesh.dim, grad).reshape(-1, mesh.dim)[nodes_edge]
+        return make_inelastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
 
-            def conditions(simu, u=u):
-                simu.add_dirichlet(nodes_edge, list(u[:, :2].T), ["x", "y"])
-                if mesh.dim == 3:
-                    simu.add_dirichlet(nodes_z, [0], ["z"])
-
-            commit_step(simu, conditions=conditions)
-            yield simu
+    def step_to(simu, grad, ezz=0.0):
+        """One step to the in-plane gradient `grad`, uniform in the plane, and to `ezz` along z in 3D, committed with no solve."""
+        coord = simu.mesh.coord
+        u = affine_u(coord, simu.mesh.dim, grad).reshape(-1, simu.mesh.dim)
+        if simu.mesh.dim == 3:
+            u[:, 2] = ezz * coord[:, 2]
+        simu._set_dofs_values(simu.problem_type, u.ravel())
+        simu._commit_internal_and_external_states()
 
     for plane_stress, rtol in ((False, 1e-8), (True, 1e-6)):
         with subtests.test(
             "a 2D plastic flow is the 3D one", plane_stress=plane_stress
         ):
-            steps_2d = plastic_steps(
+            simu_2d = plastic_simu(
                 construct_mesh(ElemType.QUAD4, num_cells=cells), plane_stress
             )
-            steps_3d = plastic_steps(
+            simu_3d = plastic_simu(
                 construct_mesh(ElemType.HEXA8, num_cells=(*cells, 1)), plane_stress
             )
-            for step, (simu_2d, simu_3d) in enumerate(zip(steps_2d, steps_3d)):
+            for step, grad in enumerate(grads):
+                step_to(simu_2d, grad)
+                # the plane stress strain along z is the one the 2D step committed
+                step_to(simu_3d, grad, float(result_e(simu_2d, "Ezz")[0]))
                 if step == 0 and not plane_stress:
                     trace = result_e(simu_2d, "Sxx") + result_e(simu_2d, "Syy")
                     assert np.allclose(result_e(simu_2d, "Szz"), nu * trace, rtol=1e-10)

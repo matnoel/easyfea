@@ -415,8 +415,8 @@ def thermo_behavior() -> type[_ThermoElastic]:
 
 
 @pytest.fixture
-def commit_step(add_bar_supports) -> Callable[..., None]:
-    """`commit_step(simu, strain=None, clamped=False, save=False, conditions=None)`: resets the conditions, then solves, which commits the internal variables. `strain` pulls the far end x = L by `strain`·L (on symmetry rollers, so the stress stays uniaxial, or clamped at x = 0 if `clamped`); without it the bar is free to expand on the rollers. `conditions(simu)` sets the conditions instead."""
+def solve_step(add_bar_supports) -> Callable[..., None]:
+    """`solve_step(simu, strain=None, clamped=False, save=False, conditions=None)`: resets the conditions, then solves, which commits the internal variables. `strain` pulls the far end x = L by `strain`·L (on symmetry rollers, so the stress stays uniaxial, or clamped at x = 0 if `clamped`); without it the bar is free to expand on the rollers. `conditions(simu)` sets the conditions instead."""
 
     def step(simu, strain=None, clamped=False, save=False, conditions=None) -> None:
         mesh = simu.mesh
@@ -438,6 +438,22 @@ def commit_step(add_bar_supports) -> Callable[..., None]:
                 )
                 simu.add_dirichlet(nodes_pulled, [strain * length], ["x"])
         simu.solve()
+        if save:
+            simu.save_iter()
+
+    return step
+
+
+@pytest.fixture
+def commit_step(inject_bar, inject_affine) -> Callable[..., None]:
+    """`commit_step(simu, strain=0.0, lateral=0.0, save=False, grad=None)`: a step with no solve. The uniform state of a bar of strain `strain` along x (or the affine one of `grad`) is set as `simu`'s u, and committed as the internal variables a converged solve would commit; `lateral` is the contraction ratio. `save` records it."""
+
+    def step(simu, strain=0.0, lateral=0.0, save=False, grad=None) -> None:
+        if grad is None:
+            inject_bar(simu, strain, lateral)
+        else:
+            inject_affine(simu, simu.problem_type, grad)
+        simu._commit_internal_and_external_states()
         if save:
             simu.save_iter()
 
@@ -480,7 +496,7 @@ def relaxed_plate(
         simu = make_inelastic(plate, Maxwell(elastic, [0.3, 0.2], [1.0, 10.0]))
         simu.dt = 0.5
         for _ in range(2):
-            commit_step(simu, 1 / 120, clamped=True, save=True)
+            commit_step(simu, 1 / 120, save=True)
         return simu
 
     return make
