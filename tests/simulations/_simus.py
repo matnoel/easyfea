@@ -8,7 +8,6 @@
 import numpy as np
 
 from easyfea import ElemType, Mesh, models, simulations
-from easyfea.geoms import Domain
 
 from tests._builders import element_mesh
 from tests._checks import bar_displacement
@@ -37,40 +36,6 @@ def pulled_bar(
         simu._set_dofs_values(simu.problem_type, u.ravel())
         simu.save_iter()
     return simu
-
-
-def he_at1_model() -> models.mechanics.fracture.phasefield.PhaseField:
-    """2D He split, AT1, Gc = 1, l0 = 0.01."""
-    return models.mechanics.fracture.phasefield.PhaseField(
-        1,
-        0.01,
-        split=models.mechanics.fracture.phasefield.split.He(),
-        regularization=models.mechanics.fracture.phasefield.regularization.AT1(),
-    )
-
-
-def coupled_phasefield(
-    *damage_terms: simulations.Term, mesh: Mesh | None = None
-) -> simulations.mechanics.fracture.PhaseField:
-    """PhaseField whose damage equation also integrates `damage_terms`: two fields of different dpn, so a block between them is rectangular."""
-
-    class Coupled(simulations.mechanics.fracture.PhaseField):
-        def get_list_term(self, x, problem_type=None):
-            terms = super().get_list_term(x, problem_type)
-            if problem_type == self.D:
-                terms = terms + list(damage_terms)
-            return terms
-
-    if mesh is None:
-        domain = Domain((0, 0), (1, 1), 0.5)
-        mesh = domain.create_mesh_2d([], ElemType.TRI3)
-    return Coupled(mesh, models.mechanics.elastic.Isotropic(), he_at1_model())
-
-
-def coupling(group_elem, *field_groups) -> np.ndarray:
-    """A (damage, elastic) block on an isoparametric 2D group: npe rows, 2·npe columns, each entry distinct."""
-    ne, npe = group_elem.num_elements, group_elem.num_nodes_per_element
-    return np.arange(ne * npe * 2 * npe, dtype=float).reshape(ne, npe, 2 * npe)
 
 
 PRESSURE = simulations.mechanics.IncompressibleHyperelastic.P

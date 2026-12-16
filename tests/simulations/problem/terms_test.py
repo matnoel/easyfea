@@ -12,264 +12,397 @@ import numpy as np
 import pytest
 from scipy import sparse
 
-from easyfea import ElemType, Mesh, models, simulations
+from easyfea import ElemType, models, simulations
 from easyfea.fem import Field, MatrixType, operators
-from easyfea.geoms import Circle, Domain
-from easyfea.simulations import integrate_terms, ProblemType, Term, UnknownValues
-
-from .._fields import bar_mesh
-from .._simus import PRESSURE, coupled_phasefield, coupling, incompressible_square
+from easyfea.simulations import integrate_terms, Term
 
 U = simulations.mechanics.fracture.PhaseField.U
 D = simulations.mechanics.fracture.PhaseField.D
+P = simulations.mechanics.IncompressibleHyperelastic.P
 
 
-def stand_in_operator(group_elem, elements=None):
-    """Stand-in operator with the shape the integration calls."""
-    return None
+def test_term(
+    stand_in_operator,
+    operator_without_elements,
+    plate_with_inclusion,
+    heat,
+    laplacian_form,
+    mixed_elastic,
+    construct_mesh,
+    subtests,
+):
+    group_elem = plate_with_inclusion.group_elem
+    mesh = construct_mesh(ElemType.QUAD4, ElemType.TRI3)
+    quad, tri = mesh.get_list_group_elem(2)
 
+    with subtests.test("rejects unknown slot letters"):
+        for slots in ("KG", "k", "", "KRX"):
+            with subtests.test(slots=slots):
+                with pytest.raises(ValueError, match="KCMFR"):
+                    Term(slots, stand_in_operator)
 
-def operator_without_elements(group_elem):
-    """Stand-in operator that cannot be restricted to a subset of its group."""
-    return None
+    with subtests.test("rejects a tag the operator cannot honour"):
+        with pytest.raises(ValueError, match="elements"):
+            Term("K", operator_without_elements, tag="epi")
 
+    with subtests.test("rejects a tag on an operator integrating its whole group"):
+        with pytest.raises(ValueError, match="elements"):
+            Term("K", operators.bilinear.grad_u_a_grad_v, tag="epi")
 
-def one_array(group_elem):
-    """A matrix, as a single-slot operator returns it (dpn = 1, as in Heat)."""
-    return np.zeros(
-        (
-            group_elem.num_elements,
-            group_elem.num_nodes_per_element,
-            group_elem.num_nodes_per_element,
-        )
-    )
+    with subtests.test("rejects a dim contradicting its group"):
+        with pytest.raises(ValueError, match="contradicts"):
+            Term("K", stand_in_operator, dim=1, group_elem=group_elem)
 
+    with subtests.test("repr names the operator, its tag and its group"):
+        term = Term("KF", stand_in_operator, tag="S1", group_elem=group_elem)
 
-def one_vector(group_elem):
-    """A load vector, as an F/R slot expects it."""
-    return np.zeros((group_elem.num_elements, group_elem.num_nodes_per_element))
+        assert repr(term) == "Term('KF', stand_in_operator, tag='S1', group_elem=TRI3)"
 
+    with subtests.test("rejects a constant bound method"):
+        with pytest.raises(TypeError, match="bound method"):
+            Term("K", heat.get_unknowns, is_constant=True)
 
-def two_arrays(group_elem):
-    """A matrix and a vector, as a two-slot operator returns them."""
-    return one_array(group_elem), one_vector(group_elem)
+    with subtests.test("rejects a constant operator it cannot key"):
 
+        @dataclass
+        class Unhashable:
+            def __call__(self, group_elem):
+                return None
 
-def make_simu() -> simulations.scalar.Heat:
-    domain = Domain((0, 0), (1, 1))
-    mesh = domain.create_mesh_2d()
-    return simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
-
-
-def integrate(slots: str, fn) -> list:
-    return integrate_terms(make_simu(), [Term(slots, fn)])
-
-
-def contribution_array(list_contribution: list, slot: str, block=None) -> np.ndarray:
-    """The one array of `list_contribution` in `slot` (and `block`)."""
-    (array,) = [
-        contribution.array
-        for contribution in list_contribution
-        if contribution.slot == slot and block in (None, contribution.block)
-    ]
-    return array
-
-
-def _inclusion_mesh() -> Mesh:
-    """Rectangle tagged S0 around a filled circle tagged S1."""
-    domain = Domain((0, 0), (2, 1), 0.25)
-    circle = Circle((1, 0.5), 0.4, 0.1, is_filled=True)
-    return domain.create_mesh_2d([circle], ElemType.TRI3)
-
-
-# ----------------------------------------------
-# Term
-# ----------------------------------------------
-
-
-def test_term_rejects_unknown_slot_letters(subtests):
-    for slots in ("KG", "k", "", "KRX"):
-        with subtests.test(slots=slots):
-            with pytest.raises(ValueError, match="KCMFR"):
-                Term(slots, stand_in_operator)
-
-
-def test_term_rejects_a_tag_the_operator_cannot_honour():
-    with pytest.raises(ValueError, match="elements"):
-        Term("K", operator_without_elements, tag="epi")
-
-
-def test_term_rejects_a_tag_on_an_operator_integrating_its_whole_group():
-    with pytest.raises(ValueError, match="elements"):
-        Term("K", operators.bilinear.grad_u_a_grad_v, tag="epi")
-
-
-def test_term_rejects_a_dim_contradicting_its_group():
-    group_elem = _inclusion_mesh().group_elem
-    with pytest.raises(ValueError, match="contradicts"):
-        Term("K", stand_in_operator, dim=1, group_elem=group_elem)
-
-
-def test_term_repr_names_the_operator_its_tag_and_its_group():
-    group_elem = _inclusion_mesh().group_elem
-
-    term = Term("KF", stand_in_operator, tag="S1", group_elem=group_elem)
-
-    assert repr(term) == "Term('KF', stand_in_operator, tag='S1', group_elem=TRI3)"
-
-
-def test_term_rejects_a_constant_bound_method():
-    simu = make_simu()
-    with pytest.raises(TypeError, match="bound method"):
-        Term("K", simu.get_unknowns, is_constant=True)
-
-
-def test_term_rejects_a_constant_operator_it_cannot_key(subtests):
-    @dataclass
-    class Unhashable:
-        def __call__(self, group_elem):
+        def nested(group_elem):
             return None
 
-    def nested(group_elem):
-        return None
+        keyless = {
+            "lambda": lambda group_elem: None,
+            "nested": nested,
+            "partial": functools.partial(stand_in_operator, elements=None),
+            "unhashable": Unhashable(),
+        }
+        for name, operator in keyless.items():
+            with subtests.test(operator=name):
+                with pytest.raises(TypeError, match="constant=True"):
+                    Term("K", operator, is_constant=True)
 
-    operators = {
-        "lambda": lambda group_elem: None,
-        "nested": nested,
-        "partial": functools.partial(stand_in_operator, elements=None),
-        "unhashable": Unhashable(),
-    }
-    for name, operator in operators.items():
-        with subtests.test(operator=name):
-            with pytest.raises(TypeError, match="constant=True"):
-                Term("K", operator, is_constant=True)
+    with subtests.test("rejects a constant argument it cannot compare"):
 
+        @dataclass
+        class Holder:
+            array: np.ndarray
 
-def test_term_rejects_a_constant_argument_it_cannot_compare(subtests):
-    @dataclass
-    class Holder:
-        array: np.ndarray
+        refused = (
+            [1.0],
+            {"k": 1.0},
+            object(),
+            Holder,
+            Holder(np.ones(2)),
+            np.array([object()]),
+            sparse.eye(2),
+            (object(),),
+        )
+        for value in refused:
+            with subtests.test(value=type(value).__name__):
+                with pytest.raises(TypeError, match="constant=True"):
+                    Term("K", stand_in_operator, is_constant=True, value=value)
 
-    refused = (
-        [1.0],
-        {"k": 1.0},
-        object(),
-        Holder,
-        Holder(np.ones(2)),
-        np.array([object()]),
-        sparse.eye(2),
-        (object(),),
-    )
-    for value in refused:
-        with subtests.test(value=type(value).__name__):
-            with pytest.raises(TypeError, match="constant=True"):
+    with subtests.test("accepts a constant argument of data only"):
+        accepted = (
+            None,
+            "S1",
+            1,
+            1.0,
+            np.float64(1.0),
+            ElemType.TRI3,
+            np.ones((2, 2)),
+            ("a", 1, None),
+        )
+        for value in accepted:
+            with subtests.test(value=type(value).__name__):
                 Term("K", stand_in_operator, is_constant=True, value=value)
 
+    with subtests.test("rejects problem types not one per slot"):
+        with pytest.raises(ValueError, match="one per slot"):
+            Term("KR", stand_in_operator, problem_types=((D, U),))
 
-def test_term_accepts_a_constant_argument_of_data_only(subtests):
-    accepted = (
-        None,
-        "S1",
-        1,
-        1.0,
-        np.float64(1.0),
-        ElemType.TRI3,
-        np.ones((2, 2)),
-        ("a", 1, None),
-    )
-    for value in accepted:
-        with subtests.test(value=type(value).__name__):
-            Term("K", stand_in_operator, is_constant=True, value=value)
+    with subtests.test("rejects a pair on a vector slot"):
+        with pytest.raises(ValueError, match="takes a vector"):
+            Term("R", stand_in_operator, problem_types=((D, U),))
+
+    with subtests.test("rejects a field on a non-form operator"):
+        with pytest.raises(TypeError, match="form"):
+            Term("K", operators.bilinear.grad_u_grad_v, u=heat.get_field())
+
+    with subtests.test("a form rejects problem types"):
+        with pytest.raises(ValueError, match="problem_types"):
+            Term("K", laplacian_form, problem_types=(U, U))
+
+    with subtests.test("a form rejects a positional name that is not a field"):
+        with pytest.raises(TypeError, match="names a field"):
+            Term("K", laplacian_form, u=1.0)
+
+    with subtests.test("one term per group with one model equals one term"):
+        material = models.mechanics.elastic.Isotropic(
+            E=210000.0, v=0.3, is_plane_strain=False
+        )
+
+        K_groups = mixed_elastic(mesh, {quad: material, tri: material}).assemble()[0]
+        K_whole = simulations.mechanics.Elastic(mesh, material).assemble()[0]
+
+        np.testing.assert_allclose(
+            K_groups.toarray(), K_whole.toarray(), rtol=1e-12, atol=1e-9
+        )
+
+    with subtests.test("a term per group gives each group its own model"):
+
+        def material(E: float):
+            return models.mechanics.elastic.Isotropic(E=E, v=0.3, is_plane_strain=False)
+
+        K = mixed_elastic(mesh, {quad: material(210000.0), tri: material(2e5)})
+        K_tri = mixed_elastic(mesh, {tri: material(1.0)})
+        K_quad = mixed_elastic(mesh, {quad: material(210000.0)})
+
+        # linear in E: the TRI3 part alone is what changes with its modulus
+        np.testing.assert_allclose(
+            K.assemble()[0].toarray(),
+            K_quad.assemble()[0].toarray() + 2e5 * K_tri.assemble()[0].toarray(),
+            rtol=1e-10,
+            atol=1e-6,
+        )
 
 
-def test_term_slots_are_the_declared_letters():
+def test_term_slots(stand_in_operator):
     for slots in ("K", "C", "M", "F", "KR", "KRC", "KF"):
         assert Term(slots, stand_in_operator).slots == tuple(slots)
 
 
-def test_term_constant_is_the_declared_flag():
-    for constant in (False, True):
-        assert (
-            Term("K", stand_in_operator, is_constant=constant).is_constant is constant
-        )
+def test_term_is_constant(stand_in_operator, heated, stiffened, subtests):
+    with subtests.test("is the declared flag"):
+        for constant in (False, True):
+            term = Term("K", stand_in_operator, is_constant=constant)
+
+            assert term.is_constant is constant
+
+    with subtests.test("a term reads its arguments at every assembly"):
+        once = heated.assemble()[3]
+
+        heated.source = 2.0
+        twice = heated.assemble()[3]
+
+        # linear in the source: doubling it doubles the load
+        assert np.abs(once).max() > 0
+        np.testing.assert_allclose(twice, 2 * once, rtol=1e-12)
+
+    with subtests.test("a constant term integrates once while its arguments hold"):
+        for source in (1.0, 2.0, 3.0):
+            stiffened.source = source  # re-assembles; only the cache spares K
+            stiffened.assemble()
+
+        assert stiffened.operator.calls == 1
+
+    with subtests.test("a constant term integrates again when an argument changes"):
+        K_once = stiffened.assemble()[0]
+
+        stiffened.stiffness = 2.0
+        K_twice = stiffened.assemble()[0]
+
+        assert stiffened.operator.calls == 2
+        # one more unit of the term: `stiffened` over conduction alone is one unit
+        unit = (K_once - heated.assemble()[0]).toarray()
+        np.testing.assert_allclose((K_twice - K_once).toarray(), unit, atol=1e-14)
 
 
-def test_term_scale_is_one_until_scaled():
+def test_term_scale(stand_in_operator):
     term = Term("K", stand_in_operator)
 
     assert term.scale == 1.0
     assert term.with_scale(2.0).with_scale(3.0).scale == 6.0
 
 
-def test_term_scaled_routes_a_copy_to_other_slots():
-    term = Term("K", stand_in_operator)
+def test_term_with_scale(
+    stand_in_operator, coupled_phasefield, coupling, sprung, stiffened, heated, subtests
+):
+    with subtests.test("routes a copy to other slots"):
+        term = Term("K", stand_in_operator)
 
-    damping = term.with_scale(0.5, "C")
+        damping = term.with_scale(0.5, "C")
 
-    assert damping.slots == ("C",)
-    assert term.slots == ("K",) and term.scale == 1.0
+        assert damping.slots == ("C",)
+        assert term.slots == ("K",) and term.scale == 1.0
+
+    with subtests.test("keeps its blocks"):
+        simu = coupled_phasefield()
+        term = Term("K", coupling, problem_types=((D, U),)).with_scale(2.0)
+
+        (c,) = integrate_terms(simu, [term], D)
+
+        assert c.coef == 2.0 * simu.thickness
+        assert np.array_equal(c.array, coupling(simu.mesh.group_elem))
+
+    with subtests.test("copies of a constant term share one integration"):
+        K, C = sprung.assemble()[:2]
+
+        assert sprung.operator.calls == 1
+        K_conduction, C_capacity = heated.assemble()[:2]
+        unit = (stiffened.assemble()[0] - K_conduction).toarray()
+        np.testing.assert_allclose((K - K_conduction).toarray(), 2.0 * unit, atol=1e-14)
+        np.testing.assert_allclose((C - C_capacity).toarray(), 3.0 * unit, atol=1e-14)
+
+    with subtests.test("the scale reaches the matrix without integrating again"):
+        sprung.alpha = 5.0
+        sprung.request_update()
+        K = sprung.assemble()[0]
+
+        assert sprung.operator.calls == 1
+        unit = (stiffened.assemble()[0] - heated.assemble()[0]).toarray()
+        K_conduction = heated.assemble()[0]
+        np.testing.assert_allclose((K - K_conduction).toarray(), 5.0 * unit, atol=1e-14)
 
 
-def test_term__get_problem_types_groups_restricts_to_the_term_group_and_tag():
-    simu = simulations.scalar.Heat(_inclusion_mesh(), models.scalar.Heat(1, 1))
+def test_term__get_cached(heat, counted, new_recorded, mutating, subtests):
+    group_elem = heat.mesh.group_elem
+
+    def get(term):
+        return term._get_cached(heat, group_elem, [group_elem])
+
+    with subtests.test("integrates once while the arguments are unchanged"):
+        first = get(Term("K", counted, coef=1.0, is_constant=True))
+        again = get(Term("K", counted, coef=1.0, is_constant=True))
+        changed = get(Term("K", counted, coef=2.0, is_constant=True))
+
+        assert again is first
+        assert counted.calls == 2
+        assert np.allclose(changed, 2 * first)
+
+    with subtests.test("keeps terms of other slots apart"):
+        counted.calls = 0
+        stiffness = Term("K", counted, coef=3.0, is_constant=True)
+        damping = Term("C", counted, coef=4.0, is_constant=True)
+
+        for _ in range(2):
+            get(stiffness)
+            get(damping)
+
+        assert counted.calls == 2
+
+    with subtests.test("compares arguments by type and value"):
+        pairs = (
+            (1, True),
+            (("a", 1), ("a", "1")),
+            (np.ones(2), np.ones(2, dtype=int)),
+        )
+        for first, second in pairs:
+            operator = new_recorded()
+
+            get(Term("K", operator, value=first, is_constant=True))
+            get(Term("K", operator, value=second, is_constant=True))
+
+            assert len(operator.calls) == 2, (first, second)
+
+    with subtests.test("hits on an argument holding nan"):
+        for value in (np.array([1.0, np.nan]), float("nan"), (np.nan, 1.0)):
+            operator = new_recorded()
+
+            for _ in range(2):
+                get(Term("K", operator, value=value, is_constant=True))
+
+            assert len(operator.calls) == 1, value
+
+    with subtests.test("saves the arguments before the call"):
+        value = np.zeros(1)
+        for _ in range(2):
+            get(Term("K", mutating, value=value, is_constant=True))
+
+        assert len(mutating.calls) == 2
+
+
+def test_term__get_problem_types_groups(
+    plate_with_inclusion, heat_of, incompressible, stand_in_operator, subtests
+):
+    simu = heat_of(plate_with_inclusion)
     mesh = simu.mesh
     group_elem = mesh.group_elem
 
-    def groups(term: Term) -> list:
-        return [group for (group,) in term._get_problem_types_groups(simu, ())]
+    with subtests.test("restricts to the term group and tag"):
 
-    assert groups(Term("K", stand_in_operator)) == [group_elem]
-    assert groups(Term("K", stand_in_operator, dim=1)) == mesh.get_list_group_elem(1)
-    assert groups(Term("K", stand_in_operator, tag="S1")) == [group_elem]
-    assert groups(Term("K", stand_in_operator, tag="missing")) == []
+        def groups(term: Term) -> list:
+            return [group for (group,) in term._get_problem_types_groups(simu, ())]
 
-
-def test_term__get_problem_types_groups_rejects_a_group_of_another_mesh():
-    group_elem = _inclusion_mesh().group_elem
-    term = Term("K", stand_in_operator, group_elem=group_elem)
-    simu = simulations.scalar.Heat(_inclusion_mesh(), models.scalar.Heat(1, 1))
-
-    with pytest.raises(ValueError, match="not a group"):
-        term._get_problem_types_groups(simu, ())
-
-
-def test_term__get_problem_types_groups_follows_each_group_with_those_of_its_problem_types():
-    simu = incompressible_square()
-    group_elem = simu.mesh.group_elem
-
-    [(group, p_group)] = Term("K", stand_in_operator)._get_problem_types_groups(
-        simu, (PRESSURE,)
-    )
-    assert group is group_elem and p_group.elem_type == ElemType.QUAD4
-
-    [(group, p_group)] = Term("K", stand_in_operator, dim=1)._get_problem_types_groups(
-        simu, (PRESSURE,)
-    )
-    assert group.elem_type == ElemType.SEG3 and p_group.elem_type == ElemType.SEG2
-
-    assert Term("K", stand_in_operator)._get_problem_types_groups(simu, ()) == [
-        (group_elem,)
-    ]
-    assert (
-        Term("K", stand_in_operator, tag="missing")._get_problem_types_groups(
-            simu, (PRESSURE,)
+        assert groups(Term("K", stand_in_operator)) == [group_elem]
+        assert groups(Term("K", stand_in_operator, dim=1)) == mesh.get_list_group_elem(
+            1
         )
-        == []
-    )
+        assert groups(Term("K", stand_in_operator, tag="S1")) == [group_elem]
+        assert groups(Term("K", stand_in_operator, tag="missing")) == []
+
+    with subtests.test("rejects a group of another mesh"):
+        term = Term("K", stand_in_operator, group_elem=mesh.copy().group_elem)
+
+        with pytest.raises(ValueError, match="not a group"):
+            term._get_problem_types_groups(simu, ())
+
+    with subtests.test("follows each group with those of its problem types"):
+        group_elem = incompressible.mesh.group_elem
+
+        [(group, p_group)] = Term("K", stand_in_operator)._get_problem_types_groups(
+            incompressible, (P,)
+        )
+        assert group is group_elem and p_group.elem_type == ElemType.QUAD4
+
+        [(group, p_group)] = Term(
+            "K", stand_in_operator, dim=1
+        )._get_problem_types_groups(incompressible, (P,))
+        assert group.elem_type == ElemType.SEG3 and p_group.elem_type == ElemType.SEG2
+
+        assert Term("K", stand_in_operator)._get_problem_types_groups(
+            incompressible, ()
+        ) == [(group_elem,)]
+        assert (
+            Term("K", stand_in_operator, tag="missing")._get_problem_types_groups(
+                incompressible, (P,)
+            )
+            == []
+        )
 
 
-def test_term__get_problem_type_blocks_resolves_a_free_slot_to_the_integrated_problem():
-    assert Term("KR", two_arrays)._get_problem_type_blocks(U) == ((U, U), (U, U))
+def test_term__get_problem_type_blocks(
+    stand_in_operator,
+    two_arrays,
+    one_vector,
+    incompressible,
+    heat,
+    divergence_form,
+    laplacian_form,
+    subtests,
+):
+    with subtests.test("resolves a free slot to the integrated problem"):
+        assert Term("KR", two_arrays)._get_problem_type_blocks(U) == ((U, U), (U, U))
 
-    term = Term("KR", two_arrays, problem_types=((U, D), None))
-    assert term._get_problem_type_blocks(D) == ((U, D), (D, D))
+        term = Term("KR", two_arrays, problem_types=((U, D), None))
+        assert term._get_problem_type_blocks(D) == ((U, D), (D, D))
 
-    term = Term("R", one_vector, problem_types=(D,))
-    assert term._get_problem_type_blocks(U) == ((D, D),)
+        term = Term("R", one_vector, problem_types=(D,))
+        assert term._get_problem_type_blocks(U) == ((D, D),)
+
+    with subtests.test("a form reads its block from its fields"):
+        U_, P_ = incompressible.U, incompressible.P
+        term = Term(
+            "K",
+            divergence_form,
+            u=incompressible.get_field(U_),
+            q=incompressible.get_field(P_),
+        )
+
+        assert term._get_problem_type_blocks(U_) == ((P_, U_),)
+
+    with subtests.test("a form without fields sits on the diagonal"):
+        T = heat.problem_type
+
+        term = Term("K", laplacian_form)
+
+        assert term._get_problem_type_blocks(T) == ((T, T),)
 
 
-def test_term__evaluate_passes_its_kwargs_and_elements_only_when_tagged():
-    group_elem = _inclusion_mesh().group_elem
+def test_term__evaluate(plate_with_inclusion):
+    group_elem = plate_with_inclusion.group_elem
     u = np.arange(group_elem.num_nodes, dtype=float)
 
     def echo(group_elem, u=None, elements=None, coef=1.0):
@@ -285,657 +418,242 @@ def test_term__evaluate_passes_its_kwargs_and_elements_only_when_tagged():
     assert np.array_equal(tagged[1], group_elem.get_elements_tag("S1"))
 
 
-class Counted:
-    """`operators.bilinear.uv`, counting its calls: an object, not a bound method, so a constant term accepts it."""
+def test_integrate_terms(
+    heat,
+    heat_of,
+    plate_with_inclusion,
+    construct_mesh,
+    coupled_phasefield,
+    coupling,
+    contribution_array,
+    one_array,
+    one_vector,
+    two_arrays,
+    laplacian_form,
+    divergence_form,
+    unit_form,
+    counted_form,
+    incompressible,
+    elastic_with_form,
+    subtests,
+):
+    def integrate(slots: str, fn) -> list:
+        return integrate_terms(heat, [Term(slots, fn)])
 
-    def __init__(self):
-        self.calls = 0
+    pt = heat.problem_type
 
-    def __call__(self, group_elem, coef=1.0, elements=None):
-        self.calls += 1
-        return operators.bilinear.uv(group_elem, coef=coef, elements=elements)
+    with subtests.test("rejects more slots than arrays"):
+        with pytest.raises(ValueError, match="2 slot"):
+            integrate("KC", one_array)
 
+    with subtests.test("rejects fewer slots than arrays"):
+        with pytest.raises(ValueError, match="1 slot"):
+            integrate("K", two_arrays)
 
-class Recorded:
-    """An operator recording the `value` of each call: an object, so a constant term accepts it."""
+    with subtests.test("accepts one slot per array"):
+        assert integrate("K", one_array)
+        assert integrate("KF", two_arrays)
 
-    def __init__(self):
-        self.calls = []
+    with subtests.test("rejects a matrix in a vector slot"):
+        with pytest.raises(ValueError, match="takes a vector"):
+            integrate("R", one_array)
 
-    def __call__(self, group_elem, value):
-        self.calls.append(value)
+    with subtests.test("rejects a vector in a matrix slot"):
+        with pytest.raises(ValueError, match="takes a matrix"):
+            integrate("K", one_vector)
 
+    with subtests.test("rejects the reversed order"):
+        # "RK" instead of "KR": both letters are valid, only the order is wrong
+        with pytest.raises(ValueError, match="positional"):
+            integrate("RK", two_arrays)
 
-class Mutating(Recorded):
-    """`Recorded`, writing into its argument as it reads it."""
+    with subtests.test("sums tagged masses to the whole one"):
+        mesh = plate_with_inclusion
+        simu = heat_of(mesh)
 
-    def __call__(self, group_elem, value):
-        super().__call__(group_elem, value)
-        value[0] += 1.0
-
-
-def test_term__cached_integrates_once_while_the_arguments_are_unchanged():
-    simu = make_simu()
-    group_elem = simu.mesh.group_elem
-    operator = Counted()
-
-    first = Term("K", operator, coef=1.0, is_constant=True)._get_cached(
-        simu, group_elem, [group_elem]
-    )
-    again = Term("K", operator, coef=1.0, is_constant=True)._get_cached(
-        simu, group_elem, [group_elem]
-    )
-    changed = Term("K", operator, coef=2.0, is_constant=True)._get_cached(
-        simu, group_elem, [group_elem]
-    )
-
-    assert again is first
-    assert operator.calls == 2
-    assert np.allclose(changed, 2 * first)
-
-
-def test_term__cached_keeps_terms_of_other_slots_apart():
-    simu = make_simu()
-    group_elem = simu.mesh.group_elem
-    operator = Counted()
-    stiffness = Term("K", operator, coef=1.0, is_constant=True)
-    damping = Term("C", operator, coef=2.0, is_constant=True)
-
-    for _ in range(2):
-        stiffness._get_cached(simu, group_elem, [group_elem])
-        damping._get_cached(simu, group_elem, [group_elem])
-
-    assert operator.calls == 2
-
-
-def test_term__cached_compares_arguments_by_type_and_value(subtests):
-    pairs = (
-        (1, True),
-        (("a", 1), ("a", "1")),
-        (np.ones(2), np.ones(2, dtype=int)),
-    )
-    for first, second in pairs:
-        with subtests.test(first=first, second=second):
-            simu = make_simu()
-            group_elem = simu.mesh.group_elem
-            operator = Recorded()
-
-            Term("K", operator, value=first, is_constant=True)._get_cached(
-                simu, group_elem, [group_elem]
-            )
-            Term("K", operator, value=second, is_constant=True)._get_cached(
-                simu, group_elem, [group_elem]
+        def mass(*tags: str) -> float:
+            terms = [Term("M", operators.bilinear.uv, tag=tag) for tag in tags]
+            return sum(
+                contribution.array.sum()
+                for contribution in integrate_terms(simu, terms)
+                if contribution.slot == "M"
             )
 
-            assert len(operator.calls) == 2
+        assert np.isclose(mass("S0", "S1"), mass(None))
+        assert np.isclose(mass(None), mesh.area)
 
+    with subtests.test("keeps each array unsummed, by reference"):
+        arrays = {}
 
-def test_term__cached_hits_on_an_argument_holding_nan(subtests):
-    for value in (np.array([1.0, np.nan]), float("nan"), (np.nan, 1.0)):
-        with subtests.test(value=value):
-            simu = make_simu()
-            group_elem = simu.mesh.group_elem
-            operator = Recorded()
+        def force(group_elem):
+            arrays["K"], arrays["R"] = one_array(group_elem), one_vector(group_elem) + 1
+            return arrays["K"], arrays["R"]
 
-            for _ in range(2):
-                Term("K", operator, value=value, is_constant=True)._get_cached(
-                    simu, group_elem, [group_elem]
-                )
+        list_contribution = integrate_terms(heat, [Term("KR", force)])
 
-            assert len(operator.calls) == 1
-
-
-def test_term__cached_saves_the_arguments_before_the_call():
-    simu = make_simu()
-    group_elem = simu.mesh.group_elem
-    operator = Mutating()
-
-    value = np.zeros(1)
-    for _ in range(2):
-        Term("K", operator, value=value, is_constant=True)._get_cached(
-            simu, group_elem, [group_elem]
-        )
-
-    assert len(operator.calls) == 2
-
-
-# ----------------------------------------------
-# integrate_terms
-# ----------------------------------------------
-
-
-def test_integrate_terms_rejects_more_slots_than_arrays():
-    with pytest.raises(ValueError, match="2 slot"):
-        integrate("KC", one_array)
-
-
-def test_integrate_terms_rejects_fewer_slots_than_arrays():
-    with pytest.raises(ValueError, match="1 slot"):
-        integrate("K", two_arrays)
-
-
-def test_integrate_terms_accepts_one_slot_per_array():
-    assert integrate("K", one_array)
-    assert integrate("KF", two_arrays)
-
-
-def test_integrate_terms_rejects_a_matrix_in_a_vector_slot():
-    with pytest.raises(ValueError, match="takes a vector"):
-        integrate("R", one_array)
-
-
-def test_integrate_terms_rejects_a_vector_in_a_matrix_slot():
-    with pytest.raises(ValueError, match="takes a matrix"):
-        integrate("K", one_vector)
-
-
-def test_integrate_terms_rejects_the_reversed_order():
-    # "RK" instead of "KR": both letters are valid, only the order is wrong
-    with pytest.raises(ValueError, match="positional"):
-        integrate("RK", two_arrays)
-
-
-def test_integrate_terms_sums_tagged_masses_to_the_whole_one():
-    mesh = _inclusion_mesh()
-    simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
-
-    def mass(*tags: str) -> float:
-        terms = [Term("M", operators.bilinear.uv, tag=tag) for tag in tags]
-        list_contribution = integrate_terms(simu, terms)
-        return sum(
-            contribution.array.sum()
+        assert [
+            (contribution.slot, contribution.block, contribution.group)
             for contribution in list_contribution
-            if contribution.slot == "M"
+        ] == [
+            ("K", (pt, pt), heat.mesh.group_elem),
+            ("R", (pt, pt), heat.mesh.group_elem),
+        ]
+        assert all(
+            contribution.array is arrays[contribution.slot]
+            for contribution in list_contribution
+        )
+        assert all(
+            contribution.coef == heat.thickness for contribution in list_contribution
         )
 
-    assert np.isclose(mass("S0", "S1"), mass(None))
-    assert np.isclose(mass(None), mesh.area)
+    with subtests.test("keeps the cached array of a constant term"):
+        term = Term("M", operators.bilinear.uv, is_constant=True)
 
+        first, again = (
+            contribution_array(integrate_terms(heat, [term]), "M") for _ in range(2)
+        )
 
-def test_integrate_terms_keeps_each_array_unsummed_by_reference():
-    simu = make_simu()
-    arrays = {}
+        assert again is first
 
-    def force(group_elem):
-        arrays["K"], arrays["R"] = one_array(group_elem), one_vector(group_elem) + 1
-        return arrays["K"], arrays["R"]
+    with subtests.test("hands operators the group of the field space"):
+        mesh_p2 = construct_mesh(ElemType.TRI3)._with_function_space(pt, 2)
+        simu = heat_of(mesh_p2)
 
-    pt = simu.problem_type
-    list_contribution = integrate_terms(simu, [Term("KR", force)])
+        K_e = contribution_array(integrate_terms(simu, [Term("K", one_array)]), "K")
 
-    assert [
-        (contribution.slot, contribution.block, contribution.group)
-        for contribution in list_contribution
-    ] == [
-        ("K", (pt, pt), simu.mesh.group_elem),
-        ("R", (pt, pt), simu.mesh.group_elem),
-    ]
-    assert all(
-        contribution.array is arrays[contribution.slot]
-        for contribution in list_contribution
-    )
-    assert all(
-        contribution.coef == simu.thickness for contribution in list_contribution
-    )
+        assert K_e.shape == (mesh_p2.group_elem.num_elements, 6, 6)
 
+    with subtests.test("keys a diagonal contribution by its problem type"):
+        list_contribution = integrate_terms(heat, [Term("K", one_array)])
 
-def test_integrate_terms_keeps_the_cached_array_of_a_constant_term():
-    simu = make_simu()
-    term = Term("M", operators.bilinear.uv, is_constant=True)
+        assert [contribution.block for contribution in list_contribution] == [(pt, pt)]
 
-    first, again = (
-        contribution_array(integrate_terms(simu, [term]), "M") for _ in range(2)
-    )
+    with subtests.test("routes each array to its block"):
+        simu = coupled_phasefield()
+        group_elem = simu.mesh.group_elem
 
-    assert again is first
-
-
-def test_integrate_terms_hands_operators_the_group_of_the_field_space():
-    domain = Domain((0, 0), (1, 1))
-    mesh = domain.create_mesh_2d([], ElemType.TRI3)
-    mesh_p2 = mesh._with_function_space(simulations.scalar.Heat.problem_type, 2)
-    simu = simulations.scalar.Heat(mesh_p2, models.scalar.Heat(1, 1))
-    group_elem = mesh_p2.group_elem
-
-    K_e = contribution_array(integrate_terms(simu, [Term("K", one_array)]), "K")
-
-    assert K_e.shape == (group_elem.num_elements, 6, 6)
-
-
-# ----------------------------------------------
-# Blocks
-# ----------------------------------------------
-
-
-def test_term_rejects_problem_types_not_one_per_slot():
-    with pytest.raises(ValueError, match="one per slot"):
-        Term("KR", stand_in_operator, problem_types=((D, U),))
-
-
-def test_term_rejects_a_pair_on_a_vector_slot():
-    with pytest.raises(ValueError, match="takes a vector"):
-        Term("R", stand_in_operator, problem_types=((D, U),))
-
-
-def test_integrate_terms_keys_a_diagonal_contribution_by_its_problem_type():
-    simu = make_simu()
-    pt = simu.problem_type
-
-    list_contribution = integrate_terms(simu, [Term("K", one_array)])
-
-    assert [contribution.block for contribution in list_contribution] == [(pt, pt)]
-
-
-def test_integrate_terms_routes_each_array_to_its_block():
-    simu = coupled_phasefield()
-    group_elem = simu.mesh.group_elem
-
-    def spanning(group_elem, u_group):
-        return one_array(group_elem), one_vector(group_elem) + 1, coupling(group_elem)
-
-    term = Term("KRK", spanning, problem_types=((D, D), D, (D, U)))
-    list_contribution = integrate_terms(simu, [term], D)
-
-    assert [
-        (contribution.slot, contribution.block) for contribution in list_contribution
-    ] == [
-        ("K", (D, D)),
-        ("R", (D, D)),
-        ("K", (D, U)),
-    ]
-    assert all(contribution.group is group_elem for contribution in list_contribution)
-    assert np.all(contribution_array(list_contribution, "K", (D, D)) == 0.0)
-    assert np.all(contribution_array(list_contribution, "R") == 1.0)
-    assert np.array_equal(
-        contribution_array(list_contribution, "K", (D, U)), coupling(group_elem)
-    )
-
-
-def test_integrate_terms_places_a_term_in_the_rows_it_declares():
-    simu = coupled_phasefield()
-    term = Term("K", coupling, problem_types=((D, U),))
-    group_elem = simu.mesh.group_elem
-
-    list_contribution = integrate_terms(simu, [term], U)
-
-    assert np.array_equal(
-        contribution_array(list_contribution, "K", (D, U)), coupling(group_elem)
-    )
-    assert {contribution.block[0] for contribution in list_contribution} == {D}
-
-
-def test_integrate_terms_rejects_a_swapped_block():
-    simu = coupled_phasefield()
-
-    def swapped(group_elem, u_group):
-        return np.swapaxes(coupling(group_elem), 1, 2)
-
-    with pytest.raises(ValueError, match="rows"):
-        integrate_terms(simu, [Term("K", swapped, problem_types=((D, U),))], D)
-
-
-def test_integrate_terms_hands_a_spanning_term_one_group_per_field():
-    domain = Domain((0, 0), (1, 1), 0.5)
-    mesh = domain.create_mesh_2d([], ElemType.TRI3)
-    mesh_p2 = mesh._with_function_space(D, 2)
-    simu = coupled_phasefield(mesh=mesh_p2)
-    seen = {}
-
-    def spy(d_group, u_group):
-        seen["groups"] = d_group, u_group
-        # P2 damage rows, P1 displacement columns
-        return np.zeros((d_group.num_elements, 6, 6))
-
-    integrate_terms(simu, [Term("K", spy, problem_types=((D, U),))], D)
-
-    assert seen["groups"][0] is mesh_p2._get_function_space(D).get_list_group_elem()[0]
-    assert seen["groups"][1] is mesh_p2.group_elem
-
-
-def test_term_scaled_keeps_its_blocks():
-    simu = coupled_phasefield()
-    group_elem = simu.mesh.group_elem
-    term = Term("K", coupling, problem_types=((D, U),)).with_scale(2.0)
-
-    (c,) = integrate_terms(simu, [term], D)
-
-    assert c.coef == 2.0 * simu.thickness
-    assert np.array_equal(c.array, coupling(group_elem))
-
-
-# ----------------------------------------------
-# A simulation extended by its terms
-# ----------------------------------------------
-
-
-class Heated(simulations.scalar.Heat):
-    """Heat extended by subclassing: a uniform heat source that changes between solves."""
-
-    def __init__(self):
-        domain = Domain((0, 0), (1, 1))
-        mesh = domain.create_mesh_2d()
-        super().__init__(mesh, models.scalar.Heat(1, 1))
-        self.source = 1.0
-
-    @property
-    def source(self) -> float:
-        return self._source
-
-    @source.setter
-    def source(self, value: float) -> None:
-        self._source = value
-        self.request_update()
-
-    def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
-    ) -> list[Term]:
-        return super().get_list_term(x, problem_type) + [
-            Term("F", operators.linear.v, f=self.source)
-        ]
-
-    def solve_held_at_zero(self) -> np.ndarray:
-        """Solves with the temperature fixed to 0 on the edge x = 0."""
-        self.reset_bc()
-        nodes_x0 = self.mesh.get_nodes_where(lambda x, y, z: x == 0)
-        self.add_dirichlet(nodes_x0, [0], ["t"])
-        return self.solve().copy()
-
-
-class Stiffened(Heated):
-    """`Heated` plus a constant `K` term integrated by a `Counted` operator."""
-
-    def __init__(self):
-        self.operator = Counted()
-        super().__init__()
-        self.stiffness = 1.0
-
-    @property
-    def stiffness(self) -> float:
-        return self._stiffness
-
-    @stiffness.setter
-    def stiffness(self, value: float) -> None:
-        self._stiffness = value
-        self.request_update()
-
-    def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
-    ) -> list[Term]:
-        return super().get_list_term(x, problem_type) + [
-            Term("K", self.operator, coef=self.stiffness, is_constant=True)
-        ]
-
-
-class Sprung(Heated):
-    """`Heated` plus one constant term scaled into `K` by `alpha` and into `C` by `beta`, as a Robin spring."""
-
-    def __init__(self):
-        self.operator = Counted()
-        self.alpha = 2.0
-        self.beta = 3.0
-        super().__init__()
-
-    def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
-    ) -> list[Term]:
-        spring = Term("K", self.operator, is_constant=True)
-        return super().get_list_term(x, problem_type) + [
-            spring.with_scale(self.alpha),
-            spring.with_scale(self.beta, "C"),
-        ]
-
-
-def _uv() -> np.ndarray:
-    """One unit of the `Counted` term, assembled: `Stiffened`'s stiffness over conduction alone."""
-    return (Stiffened().assemble()[0] - Heated().assemble()[0]).toarray()
-
-
-def test_term_reads_its_arguments_at_every_assembly():
-    simu = Heated()
-    once = simu.solve_held_at_zero()
-
-    simu.source = 2.0
-    twice = simu.solve_held_at_zero()
-
-    # linear in the source: doubling it doubles the temperature
-    assert np.abs(once).max() > 0
-    np.testing.assert_allclose(twice, 2 * once, rtol=1e-12)
-
-
-def test_term_constant_integrates_once_while_its_arguments_are_unchanged():
-    simu = Stiffened()
-    for source in (1.0, 2.0, 3.0):
-        simu.source = source  # re-assembles every solve; only the cache spares K
-        simu.solve_held_at_zero()
-
-    assert simu.operator.calls == 1
-
-
-def test_term_constant_integrates_again_when_an_argument_changes():
-    simu = Stiffened()
-    K_once = simu.assemble()[0]
-
-    simu.stiffness = 2.0
-    K_twice = simu.assemble()[0]
-
-    assert simu.operator.calls == 2
-    np.testing.assert_allclose((K_twice - K_once).toarray(), _uv(), atol=1e-14)
-
-
-def test_term_scaled_copies_of_a_constant_term_share_one_integration():
-    simu = Sprung()
-    K, C = simu.assemble()[:2]
-
-    assert simu.operator.calls == 1
-    K_conduction, C_capacity = Heated().assemble()[:2]
-    np.testing.assert_allclose((K - K_conduction).toarray(), 2.0 * _uv(), atol=1e-14)
-    np.testing.assert_allclose((C - C_capacity).toarray(), 3.0 * _uv(), atol=1e-14)
-
-
-def test_term_scale_reaches_the_matrix_without_integrating_again():
-    simu = Sprung()
-    simu.assemble()
-
-    simu.alpha = 5.0
-    simu.request_update()
-    K = simu.assemble()[0]
-
-    assert simu.operator.calls == 1
-    K_conduction = Heated().assemble()[0]
-    np.testing.assert_allclose((K - K_conduction).toarray(), 5.0 * _uv(), atol=1e-14)
-
-
-class MixedElastic(simulations.mechanics.Elastic):
-    """Elastic with one model per element group, one stiffness term each."""
-
-    def __init__(self, mesh, materials):
-        super().__init__(mesh, next(iter(materials.values())))
-        self.materials = materials
-
-    def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
-    ) -> list[Term]:
-        return [
-            Term(
-                "K",
-                operators.bilinear.linearized_elasticity,
-                group_elem=group_elem,
-                C=material.get_stiffness(2),
-                is_constant=True,
+        def spanning(group_elem, u_group):
+            return (
+                one_array(group_elem),
+                one_vector(group_elem) + 1,
+                coupling(group_elem),
             )
-            for group_elem, material in self.materials.items()
-        ]
 
+        term = Term("KRK", spanning, problem_types=((D, D), D, (D, U)))
+        list_contribution = integrate_terms(simu, [term], D)
 
-def _material(E: float = 210000.0) -> models.mechanics.elastic.Isotropic:
-    return models.mechanics.elastic.Isotropic(E=E, v=0.3, is_plane_strain=False)
+        assert [
+            (contribution.slot, contribution.block)
+            for contribution in list_contribution
+        ] == [("K", (D, D)), ("R", (D, D)), ("K", (D, U))]
+        assert all(
+            contribution.group is group_elem for contribution in list_contribution
+        )
+        assert np.all(contribution_array(list_contribution, "K", (D, D)) == 0.0)
+        assert np.all(contribution_array(list_contribution, "R") == 1.0)
+        assert np.array_equal(
+            contribution_array(list_contribution, "K", (D, U)), coupling(group_elem)
+        )
 
+    with subtests.test("places a term in the rows it declares"):
+        term = Term("K", coupling, problem_types=((D, U),))
+        simu = coupled_phasefield()
 
-def _k(simu) -> np.ndarray:
-    return simu.assemble()[0].toarray()
+        list_contribution = integrate_terms(simu, [term], U)
 
+        assert np.array_equal(
+            contribution_array(list_contribution, "K", (D, U)),
+            coupling(simu.mesh.group_elem),
+        )
+        assert {contribution.block[0] for contribution in list_contribution} == {D}
 
-def test_term_group_elem_terms_with_one_model_equal_one_term():
-    mesh = bar_mesh("QUAD4+TRI3")
-    assert len(mesh.get_list_group_elem(2)) == 2
-    materials = {group_elem: _material() for group_elem in mesh.get_list_group_elem(2)}
+    with subtests.test("rejects a swapped block"):
+        simu = coupled_phasefield()
 
-    K_groups = _k(MixedElastic(mesh, materials))
-    K_whole = _k(simulations.mechanics.Elastic(mesh, _material()))
+        def swapped(group_elem, u_group):
+            return np.swapaxes(coupling(group_elem), 1, 2)
 
-    np.testing.assert_allclose(K_groups, K_whole, rtol=1e-12, atol=1e-9)
+        with pytest.raises(ValueError, match="rows"):
+            integrate_terms(simu, [Term("K", swapped, problem_types=((D, U),))], D)
 
+    with subtests.test("hands a spanning term one group per field"):
+        mesh_p2 = construct_mesh(ElemType.TRI3)._with_function_space(D, 2)
+        simu = coupled_phasefield(mesh=mesh_p2)
+        seen = {}
 
-def test_term_group_elem_gives_each_group_its_own_model():
-    mesh = bar_mesh("QUAD4+TRI3")
-    assert len(mesh.get_list_group_elem(2)) == 2
-    quad, tri = mesh.get_list_group_elem(2)
-    K = _k(MixedElastic(mesh, {quad: _material(), tri: _material(2e5)}))
+        def spy(d_group, u_group):
+            seen["groups"] = d_group, u_group
+            # P2 damage rows, P1 displacement columns
+            return np.zeros((d_group.num_elements, 6, 6))
 
-    # linear in E: the TRI3 part alone is what changes with its modulus
-    K_tri = _k(MixedElastic(mesh, {tri: _material(1.0)}))
-    K_quad = _k(MixedElastic(mesh, {quad: _material()}))
-    np.testing.assert_allclose(K, K_quad + 2e5 * K_tri, rtol=1e-10, atol=1e-6)
+        integrate_terms(simu, [Term("K", spy, problem_types=((D, U),))], D)
 
+        space_groups = mesh_p2._get_function_space(D).get_list_group_elem()
+        assert seen["groups"][0] is space_groups[0]
+        assert seen["groups"][1] is mesh_p2.group_elem
 
-# ----------------------------------------------
-# Forms as terms
-# ----------------------------------------------
+    with subtests.test("a linear form tests its field"):
+        contributions = integrate_terms(heat, [Term("F", unit_form)], pt)
 
+        assert [contribution.block for contribution in contributions] == [(pt, pt)]
 
-@operators.bilinear.form
-def _laplacian(u, v):
-    grad = u.grad * v.grad
-    return grad.sum(axis=tuple(range(2, grad.ndim)))
+    with subtests.test("a form sits on its fields' block"):
+        U_, P_ = incompressible.U, incompressible.P
+        term = Term(
+            "K",
+            divergence_form,
+            u=incompressible.get_field(U_),
+            q=incompressible.get_field(P_),
+        )
 
+        contributions = integrate_terms(incompressible, [term], U_)
 
-@operators.bilinear.form
-def _divergence(u, q):
-    return -(q * u.div)
+        assert {contribution.block for contribution in contributions} == {(P_, U_)}
 
+    with subtests.test("a form refuses a field that disagrees with the simulation"):
+        for field in (Field("heat", 2), Field("heat", 1, order=2)):
+            term = Term("K", laplacian_form, u=field, v=field)
 
-@operators.linear.form
-def _unit(v):
-    return 1.0 * v
+            with pytest.raises(ValueError, match="does not match"):
+                integrate_terms(heat, [term])
 
+    with subtests.test("a constant form integrates once while its fields hold"):
+        term = Term(
+            "K",
+            operators.bilinear.form(counted_form),
+            u=heat.get_field(),
+            v=heat.get_field(),
+            is_constant=True,
+        )
 
-def test_form_term_reads_its_block_from_its_fields():
-    simu = incompressible_square()
-    U, P = simu.U, simu.P
-    term = Term("K", _divergence, u=simu.get_field(U), q=simu.get_field(P))
+        integrate_terms(heat, [term])
+        calls = counted_form.calls
+        integrate_terms(heat, [term])
 
-    assert term._get_problem_type_blocks(U) == ((P, U),)
+        assert calls > 0
+        assert counted_form.calls == calls
 
-    contributions = integrate_terms(simu, [term], U)
-    assert {contribution.block for contribution in contributions} == {(P, U)}
+    with subtests.test("a form added in an Elastic subclass equals the built-in term"):
+        for matrix_type in (MatrixType.MASS, MatrixType.RIGI):
 
+            @operators.bilinear.form(matrix_type=matrix_type)
+            def laplacian(u, v):
+                grad = u.grad * v.grad
+                return grad.sum(axis=tuple(range(2, grad.ndim)))
 
-def test_form_term_without_fields_sits_on_the_diagonal():
-    simu = make_simu()
-    T = simu.problem_type
+            simu = elastic_with_form(laplacian)
+            x = simu._get_committed_unknown_values()
+            form_term = simu.get_list_term(x)[-1]
+            builtin = Term(
+                "K",
+                operators.bilinear.grad_u_grad_v,
+                num_dofs_per_node=simu.get_num_dofs_per_node(),
+                matrix_type=matrix_type,
+            )
 
-    term = Term("K", _laplacian)
+            form_arrays = [c.array for c in integrate_terms(simu, [form_term])]
+            builtin_arrays = [c.array for c in integrate_terms(simu, [builtin])]
 
-    assert term._get_problem_type_blocks(T) == ((T, T),)
-    assert len(integrate_terms(simu, [term], T)) == 1
-
-
-def test_form_term_of_a_linear_form_tests_its_field():
-    simu = make_simu()
-    T = simu.problem_type
-
-    contributions = integrate_terms(simu, [Term("F", _unit)], T)
-
-    assert [contribution.block for contribution in contributions] == [(T, T)]
-
-
-def test_form_term_rejects_problem_types():
-    U = simulations.scalar.Heat.problem_type
-
-    with pytest.raises(ValueError, match="problem_types"):
-        Term("K", _laplacian, problem_types=(U, U))
-
-
-def test_term_rejects_a_field_on_a_non_form_operator():
-    field = make_simu().get_field()
-
-    with pytest.raises(TypeError, match="form"):
-        Term("K", operators.bilinear.grad_u_grad_v, u=field)
-
-
-def test_form_term_rejects_a_positional_name_that_is_not_a_field():
-    with pytest.raises(TypeError, match="names a field"):
-        Term("K", _laplacian, u=1.0)
-
-
-@pytest.mark.parametrize("field", [Field("heat", 2), Field("heat", 1, order=2)])
-def test_form_term_rejects_a_field_that_disagrees_with_the_simulation(field):
-    simu = make_simu()
-    term = Term("K", _laplacian, u=field, v=field)
-
-    with pytest.raises(ValueError, match="does not match"):
-        integrate_terms(simu, [term])
-
-
-class _CountedForm:
-    """A form function counting its calls, so a constant term's reuse is visible."""
-
-    def __init__(self):
-        self.calls = 0
-
-    def __call__(self, u, v):
-        self.calls += 1
-        return u.dot(v)
-
-
-def test_constant_form_term_integrates_once_while_its_fields_are_unchanged():
-    simu = make_simu()
-    counted = _CountedForm()
-    term = Term(
-        "K",
-        operators.bilinear.form(counted),
-        u=simu.get_field(),
-        v=simu.get_field(),
-        is_constant=True,
-    )
-
-    integrate_terms(simu, [term])
-    calls = counted.calls
-    integrate_terms(simu, [term])
-
-    assert calls > 0
-    assert counted.calls == calls
-
-
-@pytest.mark.parametrize("matrix_type", [MatrixType.MASS, MatrixType.RIGI])
-def test_form_term_added_in_an_elastic_subclass_equals_the_builtin_term(matrix_type):
-    mesh = bar_mesh("QUAD4")
-    material = models.mechanics.elastic.Isotropic(E=210000.0, v=0.3)
-
-    @operators.bilinear.form(matrix_type=matrix_type)
-    def laplacian(u, v):
-        grad = u.grad * v.grad
-        return grad.sum(axis=tuple(range(2, grad.ndim)))
-
-    class ElasticWithForm(simulations.mechanics.Elastic):
-        def get_list_term(self, x, problem_type=None):
-            return super().get_list_term(x, problem_type) + [
-                Term("K", laplacian, u=self.get_field(), v=self.get_field())
-            ]
-
-    simu = ElasticWithForm(mesh, material)
-    x = simu._get_committed_unknown_values()
-    form_term = simu.get_list_term(x)[-1]
-    builtin = Term(
-        "K",
-        operators.bilinear.grad_u_grad_v,
-        num_dofs_per_node=simu.get_num_dofs_per_node(),
-        matrix_type=matrix_type,
-    )
-
-    form_arrays = [c.array for c in integrate_terms(simu, [form_term])]
-    builtin_arrays = [c.array for c in integrate_terms(simu, [builtin])]
-
-    assert len(form_arrays) == len(builtin_arrays)
-    for form_array, builtin_array in zip(form_arrays, builtin_arrays):
-        np.testing.assert_allclose(form_array, builtin_array, atol=1e-12)
+            assert len(form_arrays) == len(builtin_arrays)
+            for form_array, builtin_array in zip(form_arrays, builtin_arrays):
+                np.testing.assert_allclose(form_array, builtin_array, atol=1e-12)
