@@ -61,7 +61,7 @@ been set up, defining the boundary conditions, solving the problem, and visualiz
 results are straightforward.
 
 The simplest and quickest introduction is shown below and is available in the
-[Beginner’s Guide](https://easyfea.readthedocs.io/en/stable/begin.html).
+[Hello world](https://easyfea.readthedocs.io/en/stable/start/hello_world.html).
 
 ```python
 import matplotlib.pyplot as plt

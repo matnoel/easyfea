@@ -1,6 +1,6 @@
 (howto)=
 
-# How-to Guides
+# How-to
 
 These guides address specific tasks that arise when working with EasyFEA.
 

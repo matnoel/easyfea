@@ -1,6 +1,6 @@
 (easyfea-api)=
 
-# API Reference
+# API
 
 EasyFEA is organized into several sub-modules. While the complete API remains
 accessible, this documentation focuses on presenting the essential concepts needed to

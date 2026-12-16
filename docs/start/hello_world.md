@@ -1,6 +1,6 @@
-(begin)=
+(hello-world)=
 
-# Beginner's Guide
+# Hello world
 
 You can follow this guide along with this
 [video](https://www.youtube.com/watch?v=Jv3PwPDlz90).
@@ -93,7 +93,7 @@ and visualizing the results is straightforward.
 
 ______________________________________________________________________
 
-This script is available in the {doc}`hello_world example <examples/hello_world>`.
+This script is available in the {doc}`hello_world example </examples/hello_world>`.
 
 ______________________________________________________________________
 
@@ -110,4 +110,4 @@ ______________________________________________________________________
 | Understand what happens inside `Solve()` | {ref}`howto-pipeline`            |
 
 For the full list of available simulations and API details, see the
-{doc}`examples <examples/index>` and {doc}`API reference <api/index>`.
+{doc}`examples </examples/index>` and {doc}`API reference </api/index>`.
