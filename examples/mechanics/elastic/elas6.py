@@ -101,7 +101,9 @@ if __name__ == "__main__":
         simu_beam.get_unknowns(),
     )
     simu_beam.add_neumann(
-        mesh_beam.get_nodes_where(lambda x, y, z: x == 0), [-load], ["y"]
+        mesh_beam.get_nodes_where(lambda x, y, z: x == 0),
+        [-load],
+        ["y"],
     )
     simu_beam.solve()
 

@@ -39,7 +39,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh_size = e / 5
+    mesh_size = e / 5 if dim == 2 else e / 3
 
     center = Point()
     if is_symmetric:
@@ -65,16 +65,21 @@ if __name__ == "__main__":
     p = r + e / 2
     alpha = np.pi / 3
     pc1 = Point(
-        (p - crack_len / 2) * np.cos(alpha), (p - crack_len / 2) * np.sin(alpha)
+        (p - crack_len / 2) * np.cos(alpha),
+        (p - crack_len / 2) * np.sin(alpha),
     )
     pc2 = Point(
-        (p + crack_len / 2) * np.cos(alpha), (p + crack_len / 2) * np.sin(alpha)
+        (p + crack_len / 2) * np.cos(alpha),
+        (p + crack_len / 2) * np.sin(alpha),
     )
 
     if dim == 2:
         crack = Line(pc1, pc2, mesh_size / 6, is_open=open_crack)
+
         mesh = contour.create_mesh_2d(
-            inclusions, elem_type=ElemType.TRI6, cracks=[crack]
+            inclusions,
+            elem_type=ElemType.TRI6,
+            cracks=[crack],
         )
     else:
         pc3 = pc2.copy()
@@ -86,8 +91,13 @@ if __name__ == "__main__":
         l3 = Line(pc3, pc4, mesh_size / 6, is_open=open_crack)
         l4 = Line(pc4, pc1, mesh_size / 6)
         crack = Contour([l1, l2, l3, l4], is_open=open_crack)
+
         mesh = contour.create_mesh_extrusion(
-            inclusions, extrude, [], ElemType.TETRA4, cracks=[crack]
+            inclusions,
+            extrude,
+            [int(thickness // mesh_size)],
+            ElemType.TETRA4,
+            cracks=[crack],
         )
 
     # ----------------------------------------------
@@ -108,7 +118,7 @@ if __name__ == "__main__":
 
     nodes_load = mesh.get_nodes_cylinder(Circle(center, r * 2), direction=extrude)
 
-    if dim == 2 and not is_symmetric:
+    if not is_symmetric:
         sig *= -1
 
     simu.add_pressure_load(nodes_load, sig)

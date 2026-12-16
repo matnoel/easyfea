@@ -31,8 +31,14 @@ if __name__ == "__main__":
     circle.mesh_size = circle.length / 20
 
     mesh = circle.create_mesh_extrusion(
-        [], [L, 0, 0], [L // circle.mesh_size], ElemType.PRISM6
+        [],
+        [L, 0, 0],
+        [L // circle.mesh_size],
+        ElemType.PRISM6,
     )
+
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
 
     viz.pyvista.plot_mesh(mesh).show()
 
@@ -43,10 +49,8 @@ if __name__ == "__main__":
     model = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
     simu = simulations.mechanics.Elastic(mesh, model)
 
-    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_x0, [0] * 3, ["x", "y", "z"])
 
-    nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
     y_c, z_c = 0, 0
     T = 10  # N.mm
     J = np.pi * D**4 / 32  # polar second moment of area

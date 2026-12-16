@@ -42,18 +42,28 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    contour = Points([(0, 0), (h, 0), (0, h)], h / 10)
+    contour = Points(
+        [
+            (0, 0),
+            (h, 0),
+            (0, h),
+        ],
+        h / 10,
+    )
 
     if dim == 2:
         mesh = contour.create_mesh_2d([], ElemType.QUAD8)
-        print(f"err area = {np.abs(mesh.area - h**2 / 2) / mesh.area:.3e}")
+        error_area = np.abs(mesh.area - h**2 / 2) / mesh.area
+        print(f"err area = {error_area:.3e}")
     elif dim == 3:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, -thickness], [3], ElemType.HEXA20
+            [],
+            [0, 0, -thickness],
+            [3],
+            ElemType.HEXA20,
         )
-        print(
-            f"error volume = {np.abs(mesh.volume - h**2 / 2 * thickness) / mesh.volume:.3e}"
-        )
+        error_volume = np.abs(mesh.volume - h**2 / 2 * thickness) / mesh.volume
+        print(f"error volume = {error_volume:.3e}")
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
@@ -67,10 +77,12 @@ if __name__ == "__main__":
 
     simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
     simu.add_surface_load(
-        nodes_x0, [lambda x, y, z: w * g * (h - y)], ["x"], description="[w*g*(h-y)]"
+        nodes_x0,
+        [lambda x, y, z: w * g * (h - y)],
+        ["x"],
+        description="[w*g*(h-y)]",
     )
     simu.add_volume_load(mesh.nodes, [-ro * g], ["y"], description="[-ro*g]")
-
     sol = simu.solve()
     simu.save_iter()
 

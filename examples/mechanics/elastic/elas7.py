@@ -91,7 +91,10 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d(inclusions, ElemType.TRI3)
     else:
         mesh = contour.create_mesh_extrusion(
-            inclusions, [0, 0, thickness], [4], ElemType.PRISM6
+            inclusions,
+            [0, 0, thickness],
+            [4],
+            ElemType.PRISM6,
         )
 
     # get loading nodes
@@ -143,7 +146,11 @@ if __name__ == "__main__":
     viz.pyvista.plot_boundary_conditions(simu).show()
 
     viz.pyvista.plot(
-        simu, "Svm", deform_factor=200, plot_mesh=True, at_nodes=False
+        simu,
+        "Svm",
+        deform_factor=200,
+        plot_mesh=True,
+        at_nodes=False,
     ).show()
 
     if make_movie:

@@ -42,12 +42,12 @@ if __name__ == "__main__":
 
     # Define points and crack geometry for the mesh
     pt1 = Point(is_open=True, r=-10)
-    pt2 = Point(x=L)
-    pt3 = Point(x=L, y=h)
-    pt4 = Point(x=h, y=h, r=10)
-    pt5 = Point(x=h, y=L)
-    pt6 = Point(y=L)
-    pt7 = Point(x=h, y=h)
+    pt2 = Point(L, 0)
+    pt3 = Point(L, h)
+    pt4 = Point(h, h, r=10)
+    pt5 = Point(h, L)
+    pt6 = Point(0, L)
+    pt7 = Point(h, h)
 
     contour = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / 3)
 
@@ -55,7 +55,10 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d([], ElemType.TRI3)
     elif dim == 3:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, -h], [4], elem_type=ElemType.TETRA10<
+            [],
+            [0, 0, -h],
+            [4],
+            elem_type=ElemType.TETRA10,
         )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

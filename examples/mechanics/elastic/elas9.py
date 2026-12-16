@@ -50,15 +50,27 @@ if __name__ == "__main__":
     mesh_size = h / 5
 
     if dim == 2:
-        domain = Domain((0, -h / 2), (L, h / 2), mesh_size)
+        domain = Domain(
+            (0, -h / 2),
+            (L, h / 2),
+            mesh_size,
+        )
         mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
         area = mesh.area - L * h
 
     elif dim == 3:
-        domain = Domain((0, -h / 2, -b / 2), (L, h / 2, -b / 2), mesh_size=mesh_size)
+        domain = Domain(
+            (0, -h / 2, -b / 2),
+            (L, h / 2, -b / 2),
+            mesh_size=mesh_size,
+        )
         mesh = domain.create_mesh_extrusion(
-            [], [0, 0, b], [3], ElemType.HEXA8, is_organised=True
+            [],
+            [0, 0, b],
+            [3],
+            ElemType.HEXA8,
+            is_organised=True,
         )
 
         volume = mesh.volume - L * b * h

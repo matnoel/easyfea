@@ -13,6 +13,7 @@ Wave propagation.
 # TODO: Compare results with analytical values.
 
 import matplotlib.pyplot as plt
+import numpy as np
 
 from easyfea import paths, terminal, models, simulations, viz, Tic, ElemType
 from easyfea.geoms import Circle, Domain, Line
@@ -26,10 +27,10 @@ if __name__ == "__main__":
 
     # outputs
     folder = paths.get_results_dir()
-    plot_model = False
+    plot_tags = False
     plot_iter = False
     make_movie = True
-    result = "velocity_norm"
+    result = "ux"
 
     # Define geometric parameters
     a = 1
@@ -59,7 +60,7 @@ if __name__ == "__main__":
     mesh = domain.create_mesh_2d([circle], ElemType.TRI6, cracks=[line])
 
     # Plot the model if specified
-    if plot_model:
+    if plot_tags:
         viz.matplotlib.plot_tags(mesh)
         plt.show()
 
@@ -90,6 +91,7 @@ if __name__ == "__main__":
 
     # Time loop
     t = 0
+    result_max = 0.0
     while t <= t_max:
         simu.reset_bc()
 
@@ -114,6 +116,8 @@ if __name__ == "__main__":
             ax = viz.matplotlib.plot(simu, result, at_nodes=True, ax=ax, title=result)
             plt.pause(1e-12)
 
+        result_max = np.max([result_max, simu.get_result(result).max()])
+
         t += dt
 
     # ----------------------------------------------
@@ -126,6 +130,7 @@ if __name__ == "__main__":
             f"{result}",
             folder,
             f"{result}.gif",
+            clim=(0.0, result_max),
         )
 
     plt.show()
