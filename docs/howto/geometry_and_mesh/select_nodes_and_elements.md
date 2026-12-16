@@ -1,0 +1,127 @@
+(howto-select-nodes-and-elements)=
+
+# Select nodes and elements
+
+Pick the nodes or elements of a region, to apply boundary conditions, load cases or
+per-region material parameters.
+
+```{admonition} Prerequisites
+- A mesh: {ref}`howto-create-mesh` or {ref}`howto-import-mesh`.
+- For tags: {ref}`howto-tag-mesh`.
+```
+
+## Selectors
+
+All selectors belong to {py:class}`~easyfea.fem.Mesh` and return an integer array of
+node (or element) indices. Those that take a geometry accept several objects at once
+and return the union.
+
+| Selector | Selects |
+| -------- | ------- |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_point` `(Point(x, y))` | the nodes at a point: exact match first, then within `1e-6` times the largest extent of the mesh |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_line` `(Line(pt1, pt2))` | the nodes on a segment, within `1e-12` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_domain` `(Domain(pt1, pt2))` | the nodes inside or on a box, within `1e-12` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_circle` `(circle, only_on_edge=True)` | the nodes on the edge of a circle, or in the whole disc with `only_on_edge=False` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` `(circle, direction=(0, 0, 1))` | the nodes of a circle extruded along `direction`; unlike the circle, it defaults to `only_on_edge=False` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_where` `(lambda x, y, z: ...)` | the nodes where a condition on the coordinates holds |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_tags` / {py:meth}`~easyfea.fem.Mesh.get_elements_tags` | the nodes or elements of one or several tags |
+| {py:meth}`~easyfea.fem.Mesh.get_elements_nodes` `(nodes, exclusively=True)` | the elements built on a set of nodes |
+
+A function space that adds nodes needs `problem_type=`; see
+{ref}`howto-add-boundary-conditions-check-selection`.
+
+## Minimal example
+
+```{eval-rst}
+.. jupyter-execute::
+
+    import numpy as np
+
+    from easyfea import viz, ElemType
+    from easyfea.geoms import Circle, Domain, Line, Point
+
+    L, H = 2.0, 1.0
+    circle = Circle(Point(L / 2, H / 2), 0.4, mesh_size=0.1, is_filled=True)
+    mesh = Domain((0, 0), (L, H), mesh_size=0.2).create_mesh_2d([circle], ElemType.TRI3)
+
+    nodes_bottom = mesh.get_nodes_line(Line(Point(0, 0), Point(L, 0)))
+    nodes_box = mesh.get_nodes_domain(Domain((0, 0), (0.5, H)))
+    nodes_hole = mesh.get_nodes_circle(circle)
+    nodes_corner = mesh.get_nodes_where(lambda x, y, z: (x > 1.5) & (y > 0.5))
+
+    ax = viz.matplotlib.plot_mesh(mesh, alpha=0, title="selected nodes")
+    for nodes in [nodes_bottom, nodes_box, nodes_hole, nodes_corner]:
+        viz.matplotlib.plot_nodes(mesh, nodes, ax=ax)
+```
+
+## Nodes by condition
+
+`get_nodes_where` calls `func(x, y, z)` with the coordinate arrays of the nodes and
+needs a boolean array back. Combine tests with `&` and `|`, not `and` and `or`. In a
+2D mesh `z` is zero.
+
+```{eval-rst}
+.. jupyter-execute::
+
+    nodes_where = mesh.get_nodes_where(lambda x, y, z: (x == 0) | (x == L))
+    nodes_where.size
+```
+
+The comparison is exact: there is no tolerance. Prefer `<=`/`>=` or a range to `==`
+on a computed value.
+
+## Nodes and elements by tag
+
+`get_nodes_tags("L0", "L1")` and `get_elements_tags("S0")` take any number of tag
+names (or lists of them) and return the union, without duplicates. Tags come from the
+mesher or from {py:meth}`~easyfea.fem.Mesh.set_tag`; see {ref}`howto-tag-mesh`. The
+elements are those of the mesh's highest dimension.
+
+```{eval-rst}
+.. jupyter-execute::
+
+    print(mesh.get_nodes_tags("L0", "L1").size, mesh.get_elements_tags("S0").size)
+```
+
+For per-region material parameters, use the elements of a tag as shown in
+{ref}`howto-set-heterogeneous-parameters`.
+
+## Elements from nodes
+
+`get_elements_nodes(nodes, exclusively=True, neighbor_layer=1)` returns elements:
+
+- `exclusively=True`: only those whose nodes all belong to `nodes`;
+- `exclusively=False`: every element that uses at least one of `nodes`;
+- `neighbor_layer=n`: repeats the search `n` times, each time from all the nodes of
+  the elements found, so it grows the region by `n - 1` layers of elements.
+
+```{eval-rst}
+.. jupyter-execute::
+
+    elems_in = mesh.get_elements_nodes(nodes_box)
+    elems_touch = mesh.get_elements_nodes(nodes_box, exclusively=False)
+    print(elems_in.size, elems_touch.size)
+
+    ax = viz.matplotlib.plot_mesh(mesh, alpha=0, title="exclusively=True")
+    viz.matplotlib.plot_elements(mesh, nodes_box, ax=ax)
+
+    ax = viz.matplotlib.plot_mesh(mesh, alpha=0, title="exclusively=False")
+    viz.matplotlib.plot_elements(mesh, np.unique(mesh.connect[elems_touch]), ax=ax)
+```
+
+## Pitfalls
+
+- **Floats**: `get_nodes_where(lambda x, y, z: x == 0.7)` returns an empty array if no
+  node sits exactly at `0.7`. Use a range, or a geometry selector.
+- **Nothing matches**: the selectors return an empty integer array; `get_nodes_tags`
+  and `get_elements_tags` raise `KeyError` for an unknown tag. Check the size before
+  applying a condition.
+- **Not a boolean**: `get_nodes_where` with a function that returns numbers prints
+  `The function must return a Boolean.` and returns `None`.
+- **Order**: the returned indices are not guaranteed sorted (point, line, domain,
+  circle and tag selectors go through a set); use `np.sort` if needed.
+
+## Next
+
+- {ref}`howto-add-boundary-conditions`
+- {ref}`howto-set-heterogeneous-parameters`

@@ -14,6 +14,7 @@ These guides address specific tasks that arise when working with EasyFEA.
     geometry_and_mesh/import_mesh
     geometry_and_mesh/tag_mesh
     geometry_and_mesh/use_function_spaces
+    geometry_and_mesh/select_nodes_and_elements
 ```
 
 ```{eval-rst}
@@ -37,6 +38,7 @@ These guides address specific tasks that arise when working with EasyFEA.
     :caption: Simulations
 
     simulations/add_boundary_conditions
+    simulations/choose_a_solver
 ```
 
 ```{eval-rst}
