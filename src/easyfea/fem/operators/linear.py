@@ -9,11 +9,24 @@ import numpy as np
 
 from .._fearray import FeArray
 from .._utils import MatrixType
+from ._form import _FormOperator, check_arity
 from ._utils import compute_einsum, restrict, scatter
 from ...utilities import _types
 
 if TYPE_CHECKING:
     from .._group_elem import _GroupElem
+
+
+def form(fn):
+    """Turn ``fn(v, *, ...)`` into a linear form operator, as a decorator or a plain call.
+
+    The positional parameter is the test function; every other parameter is a
+    keyword-only coefficient. A wrong signature raises ``TypeError`` here, at the
+    definition line. Called on a group with its field as a kwarg
+    (``source(group_elem, v=v, f=f)``), the operator returns its ``(ne, n_test)``
+    element vector.
+    """
+    return _FormOperator(fn, check_arity(fn, 1))
 
 
 def v(

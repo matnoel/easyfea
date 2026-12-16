@@ -340,6 +340,35 @@ def test_simu_get_num_dofs_per_node_counts_the_unknowns(subtests):
                 assert dof_n == len(simu.get_unknowns(problem_type))
 
 
+def test_simu_get_field_is_the_declaration_of_each_problem_type():
+    simu = _elastic_bar()
+    assert simu.get_field() == Field(
+        simu.problem_type, simu.get_num_dofs_per_node(), order=None
+    )
+
+    heat = _heat_simu()
+    assert heat.get_field() == Field(heat.problem_type, 1, order=None)
+
+    incompressible = incompressible_square()
+    p_field = incompressible.get_field(incompressible.P)
+    assert p_field.problem_type == incompressible.P
+    assert p_field.num_dofs_per_node == 1
+    assert p_field.order == incompressible._get_function_space(incompressible.P).order
+
+
+def test_simu_get_field_reads_the_space_order():
+    mesh = element_mesh(2, ElemType.TRI3)
+    T = simulations.scalar.Heat.problem_type
+
+    linear = simulations.scalar.Heat(mesh, models.scalar.Heat(1.0, 1.0))
+    assert linear.get_field().order is None
+
+    quadratic = simulations.scalar.Heat(
+        mesh._with_function_space(T, 2), models.scalar.Heat(1.0, 1.0)
+    )
+    assert quadratic.get_field().order == 2
+
+
 def test_simu_assembly_of_conduction_conserves_constants_and_heat():
     simu = _heat_simu()
     simu.rho = 2.0

@@ -33,6 +33,7 @@ from ..fem import (
     load_mesh,
     _GroupElem,
     FeArray,
+    Field,
     BoundaryCondition,
     LagrangeCondition,
     MatrixType,
@@ -258,6 +259,23 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def get_num_dofs_per_node(self, problem_type: ProblemType | None = None) -> int:
         """Returns the number of degrees of freedom per node: one per unknown."""
         return len(self.get_unknowns(problem_type))
+
+    def get_field(self, problem_type: ProblemType | None = None) -> Field:
+        """The field of a problem type: its unknowns per node, and the order of the mesh's space for it (None when isoparametric)."""
+        if problem_type is None:
+            problem_type = self.problem_type
+        space = self._get_function_space(problem_type)
+        dim = self.mesh.dim
+        is_isoparametric = all(
+            space_group is mesh_group
+            for mesh_group, space_group in zip(
+                self.mesh.get_list_group_elem(dim), space.get_list_group_elem(dim)
+            )
+        )
+        order = None if is_isoparametric else space.order
+        return Field(
+            problem_type, self.get_num_dofs_per_node(problem_type), order=order
+        )
 
     def _get_function_space(
         self, problem_type: ProblemType | None = None

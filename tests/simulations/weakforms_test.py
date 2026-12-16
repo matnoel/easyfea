@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations, SolverType
-from easyfea.fem import BiLinearForm, FeArray, Field, LinearForm, sym_grad, trace
+from easyfea.fem import BiLinearForm, FeArray, _Field, LinearForm, sym_grad, trace
 from easyfea.geoms import Domain
 
 from tests._builders import quads_beside_tris
@@ -23,7 +23,7 @@ E, v = 210000.0, 0.3
 
 def _poisson(mesh: Mesh, linear_form: LinearForm) -> simulations.WeakForms:
     """-Δu = f on the square, u = 0 on its edges."""
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
     weak_forms = models.WeakForms(
         field, compute_k=laplacian_form(), compute_f=linear_form
     )
@@ -39,7 +39,7 @@ def test_weak_forms_poisson1_is_heat_under_a_unit_source(unit_square):
     mesh = unit_square(1 / 8, ElemType.TRI3)
 
     @LinearForm
-    def unit(v: Field):
+    def unit(v: _Field):
         return 1.0 * v
 
     simu = _poisson(mesh, unit)
@@ -56,7 +56,7 @@ def test_weak_forms_poisson1_is_heat_under_a_unit_source(unit_square):
 
 def test_weak_forms_on_one_group_of_two_leaves_the_other_group_known():
     mesh = quads_beside_tris(ElemType.QUAD4, ElemType.TRI3)
-    field = Field(mesh.dict_group_elem[ElemType.QUAD4], 1)
+    field = _Field(mesh.dict_group_elem[ElemType.QUAD4], 1)
     weak_forms = models.WeakForms(field, compute_k=laplacian_form())
     simu = simulations.WeakForms(mesh, weak_forms)
     simu.solver = SolverType.SCIPY
@@ -75,7 +75,7 @@ def _poisson2_error(mesh: Mesh) -> float:
     """Nodal error against sin πx sin πy / 2π²."""
 
     @LinearForm
-    def source(v: Field):
+    def source(v: _Field):
         x, y, _ = v.get_coords()
         return np.sin(np.pi * x) * np.sin(np.pi * y) * v
 
@@ -101,22 +101,22 @@ def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
     # the plane stress λ*, the reduced stiffness' C[0, 1]
     lmbda, mu = material.get_stiffness(2)[0, 1], material.get_mu()
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
 
-    def s(u: Field) -> FeArray:
+    def s(u: _Field) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(2)
 
     @BiLinearForm
-    def compute_k(u: Field, v: Field):
+    def compute_k(u: _Field, v: _Field):
         return s(u).ddot(sym_grad(v))
 
     @BiLinearForm
-    def compute_m(u: Field, v: Field):
+    def compute_m(u: _Field, v: _Field):
         return rho * u.dot(v)
 
     @BiLinearForm
-    def compute_c(u: Field, v: Field):
+    def compute_c(u: _Field, v: _Field):
         return damping * (compute_k(u, v) + compute_m(u, v))
 
     if rho == 0.0:
@@ -179,7 +179,7 @@ def test_weak_forms_linear_elasticity2_is_elastic_in_dynamics():
 
 def test_weak_forms_weak_forms_is_the_given_model(unit_square):
     mesh = unit_square(1 / 2, ElemType.TRI3)
-    weak_forms = models.WeakForms(Field(mesh.group_elem, 1), laplacian_form())
+    weak_forms = models.WeakForms(_Field(mesh.group_elem, 1), laplacian_form())
 
     assert simulations.WeakForms(mesh, weak_forms).weak_forms is weak_forms
 

@@ -5,7 +5,7 @@
 
 """Module containing the WeakForms class used to assemble arbitrary finite element matrices."""
 
-from ..fem import Field, BiLinearForm, LinearForm
+from ..fem import _Field, BiLinearForm, LinearForm
 
 from ._utils import _IModel
 
@@ -15,7 +15,7 @@ class WeakForms(_IModel):
 
     def __init__(
         self,
-        field: Field,
+        field: _Field,
         compute_k: BiLinearForm,
         compute_c: BiLinearForm | None = None,
         compute_m: BiLinearForm | None = None,
@@ -25,7 +25,7 @@ class WeakForms(_IModel):
 
         Parameters
         ----------
-        field : Field
+        field : _Field
             Finite element field u
         compute_k : BiLinearForm
             Function used to build stiffness matrix K
@@ -45,7 +45,7 @@ class WeakForms(_IModel):
         self.__compute_f = compute_f
 
     @property
-    def field(self) -> Field:
+    def field(self) -> _Field:
         """Finite element field."""
         return self.__field
 

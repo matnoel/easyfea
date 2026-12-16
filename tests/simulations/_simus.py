@@ -8,7 +8,7 @@
 import numpy as np
 
 from easyfea import ElemType, Mesh, models, simulations
-from easyfea.fem import BiLinearForm, Field
+from easyfea.fem import BiLinearForm, _Field
 from easyfea.geoms import Domain
 
 from tests._builders import element_mesh
@@ -45,7 +45,7 @@ def laplacian_form() -> BiLinearForm:
     """∫ ∇u · ∇v."""
 
     @BiLinearForm
-    def laplacian(u: Field, v: Field):
+    def laplacian(u: _Field, v: _Field):
         return u.grad.dot(v.grad)
 
     return laplacian
@@ -53,7 +53,7 @@ def laplacian_form() -> BiLinearForm:
 
 def laplacian(mesh: Mesh, dof_n: int = 1) -> models.WeakForms:
     """`laplacian_form` on a `dpn` field of the mesh's main group."""
-    return models.WeakForms(Field(mesh.group_elem, dof_n), laplacian_form())
+    return models.WeakForms(_Field(mesh.group_elem, dof_n), laplacian_form())
 
 
 def measure(mesh: Mesh) -> float:

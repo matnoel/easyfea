@@ -3,19 +3,44 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Module containing the Field class used to construct arbitrary finite element field."""
+"""Module containing the Field declaration and the private per-group field forms receive."""
 
 import copy
+from dataclasses import dataclass
 import numpy as np
-from typing import Callable
+from typing import Callable, TYPE_CHECKING
 
 # from fem
 from . import FeArray, _GroupElem, MatrixType, Mesh, trace
 from ..utilities import _types
 
+if TYPE_CHECKING:
+    from ..simulations.problem._problem_type import ProblemType
+
+
+@dataclass(frozen=True)
+class Field:
+    """The unknown of a problem type: its number of components and its space order, on no group.
+
+    ``order=None`` means the mesh's isoparametric space. Immutable, hashable and
+    equal by value; a form never sees one, it receives the private per-group field.
+    """
+
+    problem_type: "ProblemType"
+    num_dofs_per_node: int
+    order: int | None = None
+
+    def __post_init__(self) -> None:
+        if self.num_dofs_per_node < 1:
+            raise ValueError(
+                f"num_dofs_per_node must be positive, not {self.num_dofs_per_node}."
+            )
+        if self.order is not None and self.order < 1:
+            raise ValueError(f"order must be positive or None, not {self.order}.")
+
 
 class _Field:
-    """Field class."""
+    """One function on one group's basis: the field a form receives."""
 
     _is_fe_field = True
     """marks the class for :mod:`._fearray`, which cannot import it without a cycle"""
@@ -183,7 +208,7 @@ class _Field:
                 "div needs a vector field: a scalar field on a "
                 f"{self.group_elem.dim}D group has no divergence."
             )
-        return trace(self.grad)
+        return FeArray.asfearray(trace(self.grad))
 
     @property
     def grad(self) -> FeArray:

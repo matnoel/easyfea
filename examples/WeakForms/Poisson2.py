@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, ElemType, models, simulations
-from easyfea.fem import Field, BiLinearForm, LinearForm
+from easyfea.fem import _Field, BiLinearForm, LinearForm
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -36,14 +36,14 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
 
     @BiLinearForm
-    def bilinear_form(u: Field, v: Field):
+    def bilinear_form(u: _Field, v: _Field):
         return u.grad.dot(v.grad)
 
     @LinearForm
-    def linear_form(v: Field):
+    def linear_form(v: _Field):
         x, y, _ = v.get_coords()
         f = np.sin(np.pi * x) * np.sin(np.pi * y)
         return f * v

@@ -6,7 +6,7 @@
 import pytest
 
 from easyfea import ElemType
-from easyfea.fem import BiLinearForm, Field, LinearForm
+from easyfea.fem import BiLinearForm, _Field, LinearForm
 from easyfea.geoms import Domain
 from easyfea.models import WeakForms
 
@@ -16,12 +16,12 @@ LOAD = LinearForm(lambda v: v)
 
 
 @pytest.fixture(scope="module")
-def field() -> Field:
+def field() -> _Field:
     domain = Domain((0, 0), (1, 1), 0.5)
-    return Field(domain.create_mesh_2d([], ElemType.TRI3).group_elem, 2)
+    return _Field(domain.create_mesh_2d([], ElemType.TRI3).group_elem, 2)
 
 
-def test_weak_forms_field_is_read_only(field: Field):
+def test_weak_forms_field_is_read_only(field: _Field):
     weak_forms = WeakForms(field, STIFFNESS)
 
     assert weak_forms.field is field
@@ -29,24 +29,24 @@ def test_weak_forms_field_is_read_only(field: Field):
         weak_forms.field = field  # type: ignore[misc]
 
 
-def test_weak_forms_compute_k_is_the_stiffness_form(field: Field):
+def test_weak_forms_compute_k_is_the_stiffness_form(field: _Field):
     assert WeakForms(field, STIFFNESS).compute_k is STIFFNESS
 
 
-def test_weak_forms_compute_c_defaults_to_none(field: Field):
+def test_weak_forms_compute_c_defaults_to_none(field: _Field):
     assert WeakForms(field, STIFFNESS).compute_c is None
     assert WeakForms(field, STIFFNESS, compute_c=MASS).compute_c is MASS
 
 
-def test_weak_forms_compute_m_defaults_to_none(field: Field):
+def test_weak_forms_compute_m_defaults_to_none(field: _Field):
     assert WeakForms(field, STIFFNESS).compute_m is None
     assert WeakForms(field, STIFFNESS, compute_m=MASS).compute_m is MASS
 
 
-def test_weak_forms_compute_f_defaults_to_none(field: Field):
+def test_weak_forms_compute_f_defaults_to_none(field: _Field):
     assert WeakForms(field, STIFFNESS).compute_f is None
     assert WeakForms(field, STIFFNESS, compute_f=LOAD).compute_f is LOAD
 
 
-def test_weak_forms_dim_is_the_dofs_per_node(field: Field):
+def test_weak_forms_dim_is_the_dofs_per_node(field: _Field):
     assert WeakForms(field, STIFFNESS).dim == field.num_dofs_per_node == 2

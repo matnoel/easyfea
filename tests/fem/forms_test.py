@@ -10,7 +10,7 @@ import pickle
 import pytest
 import numpy as np
 
-from easyfea.fem import ElemType, Mesh, Field, BiLinearForm, LinearForm
+from easyfea.fem import ElemType, Mesh, _Field, BiLinearForm, LinearForm
 
 from tests._numerics import rel_error
 
@@ -59,7 +59,7 @@ def test_form_integrate_e_sums_to_the_area(meshes: list[Mesh], subtests):
     for mesh in meshes:
         for form_name, (form, rank) in FORMS.items():
             with subtests.test(elem_type=str(mesh.elem_type), form=form_name):
-                field = Field(mesh.group_elem, 1)
+                field = _Field(mesh.group_elem, 1)
 
                 values_e = form.integrate_over_elements(field)
 
@@ -75,7 +75,7 @@ def test_form_assemble_sums_to_the_area(meshes: list[Mesh], subtests):
     for mesh in meshes:
         for form_name, (form, rank) in FORMS.items():
             with subtests.test(elem_type=str(mesh.elem_type), form=form_name):
-                field = Field(mesh.group_elem, 1)
+                field = _Field(mesh.group_elem, 1)
 
                 assembled = form.assemble(field)
 
@@ -94,7 +94,7 @@ def test_bi_linear_form_stiffness_of_an_affine_field_is_exact(
         with subtests.test(elem_type=str(mesh.elem_type)):
             a = np.array([1.0, -2.0])
             f = mesh.coord[:, :2] @ a
-            field = Field(mesh.group_elem, 1)
+            field = _Field(mesh.group_elem, 1)
             stiffness = BiLinearForm(lambda u, v: u.grad.dot(v.grad))
 
             K = stiffness.assemble(field)
@@ -109,7 +109,7 @@ def test_bi_linear_form_vector_mass_keeps_the_components_apart(
     """Each of the 2 components carries the area, and x never meets y."""
     for mesh in meshes:
         with subtests.test(elem_type=str(mesh.elem_type)):
-            field = Field(mesh.group_elem, 2)
+            field = _Field(mesh.group_elem, 2)
 
             M = MASS.assemble(field)
 
@@ -123,7 +123,7 @@ def test_linear_form_vector_load_sums_to_the_load_times_the_area(
     for mesh in meshes:
         with subtests.test(elem_type=str(mesh.elem_type)):
             load = np.array([3.0, -1.0])
-            field = Field(mesh.group_elem, 2)
+            field = _Field(mesh.group_elem, 2)
             form = LinearForm(lambda v: v.dot(load))
 
             F = form.assemble(field).toarray().ravel()

@@ -11,10 +11,23 @@ from .._fearray import FeArray, tensor_prod
 from .._utils import MatrixType
 from ...utilities import _types
 
+from ._form import _FormOperator, check_arity
 from ._utils import compute_einsum, repeat, restrict, scatter
 
 if TYPE_CHECKING:
     from .._group_elem import _GroupElem
+
+
+def form(fn):
+    """Turn ``fn(u, v, *, ...)`` into a bilinear form operator, as a decorator or a plain call.
+
+    The positional parameters are the trial function, then the test; every other
+    parameter is a keyword-only coefficient. A wrong signature raises ``TypeError``
+    here, at the definition line. Called on a group with its fields as kwargs
+    (``stiffness(group_elem, u=u, v=u, k=k)``), the operator returns its
+    ``(ne, n_test, n_trial)`` element matrices.
+    """
+    return _FormOperator(fn, check_arity(fn, 2))
 
 
 def grad_u_grad_v(

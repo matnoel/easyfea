@@ -4,12 +4,23 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import operator
+from dataclasses import FrozenInstanceError
 
 import pytest
 import numpy as np
 
-from easyfea.fem import ElemType, MatrixType, Mesh, FeArray, Field, sym_grad, trace
+from easyfea.fem import (
+    ElemType,
+    MatrixType,
+    Mesh,
+    FeArray,
+    Field,
+    _Field,
+    sym_grad,
+    trace,
+)
 from easyfea.geoms import Domain
+from easyfea.simulations import ProblemType
 
 from tests._numerics import affine, rel_error
 
@@ -24,7 +35,7 @@ def mesh() -> Mesh:
     return contour.create_mesh_2d([], ElemType.TRI6, is_organised=True)
 
 
-def _shape_function(field: Field) -> np.ndarray:
+def _shape_function(field: _Field) -> np.ndarray:
     """N of the active node at the quadrature points, (ne, nq)."""
     N_q = field.group_elem.get_shape_functions(field.matrix_type)[
         :, 0, field._get_current_active_node()
@@ -34,16 +45,16 @@ def _shape_function(field: Field) -> np.ndarray:
 
 def test_field_needs_a_group_and_a_ndpn_within_its_dimension(mesh: Mesh):
     with pytest.raises(AssertionError):
-        Field(mesh, 1)  # type: ignore [arg-type]
+        _Field(mesh, 1)  # type: ignore [arg-type]
     with pytest.raises(AssertionError):
-        Field(mesh.group_elem, 3)
+        _Field(mesh.group_elem, 3)
 
 
 @pytest.mark.parametrize("dpn", [1, 2])
 def test_field_value_is_the_active_shape_function_on_the_active_dof(
     mesh: Mesh, dpn: int
 ):
-    field = Field(mesh.group_elem, dpn)
+    field = _Field(mesh.group_elem, dpn)
     field._set_current_active_node(2)
     field._set_current_active_dof(dpn - 1)
 
@@ -64,7 +75,7 @@ OPERATORS = {
 
 @pytest.mark.parametrize("op", OPERATORS.values(), ids=OPERATORS.keys())
 def test_field_arithmetic_acts_on_its_value_in_either_order(mesh: Mesh, op):
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
     N = np.asarray(field())
 
     assert rel_error(op(field, 2.0), op(N, 2.0)) < 1e-12
@@ -72,7 +83,7 @@ def test_field_arithmetic_acts_on_its_value_in_either_order(mesh: Mesh, op):
 
 
 def test_field_matmul_acts_on_its_value_in_either_order(mesh: Mesh):
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
     field._set_current_active_dof(1)
     A = np.array([[1.0, 2.0], [3.0, 4.0]])
     value = np.asarray(field())
@@ -82,23 +93,23 @@ def test_field_matmul_acts_on_its_value_in_either_order(mesh: Mesh):
 
 
 def test_field_group_elem_is_the_given_group(mesh: Mesh):
-    assert Field(mesh.group_elem, 1).group_elem is mesh.group_elem
+    assert _Field(mesh.group_elem, 1).group_elem is mesh.group_elem
 
 
 def test_field_ndpn_is_the_given_one(mesh: Mesh):
-    assert Field(mesh.group_elem, 2).num_dofs_per_node == 2
+    assert _Field(mesh.group_elem, 2).num_dofs_per_node == 2
 
 
 def test_field_matrix_type_sets_the_quadrature_points(mesh: Mesh):
-    rigi = Field(mesh.group_elem, 1, MatrixType.RIGI)
-    mass = Field(mesh.group_elem, 1)
+    rigi = _Field(mesh.group_elem, 1, MatrixType.RIGI)
+    mass = _Field(mesh.group_elem, 1)
 
     assert rigi.matrix_type == MatrixType.RIGI and mass.matrix_type == MatrixType.MASS
     assert rigi().shape[1] < mass().shape[1]
 
 
 def test_field_get_coords_are_the_quadrature_point_coordinates(mesh: Mesh):
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
     expected = np.asarray(mesh.group_elem.get_quadrature_coordinates(MatrixType.MASS))
 
     x, y, z = field.get_coords()
@@ -108,7 +119,7 @@ def test_field_get_coords_are_the_quadrature_point_coordinates(mesh: Mesh):
 
 
 def test_field_copy_is_independent(mesh: Mesh):
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
 
     copied = field.copy()
     copied._set_current_active_node(1)
@@ -119,11 +130,11 @@ def test_field_copy_is_independent(mesh: Mesh):
 
 
 def test_field__get_current_active_node_starts_at_zero(mesh: Mesh):
-    assert Field(mesh.group_elem, 1)._get_current_active_node() == 0
+    assert _Field(mesh.group_elem, 1)._get_current_active_node() == 0
 
 
 def test_field__set_current_active_node_stays_within_the_element(mesh: Mesh):
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
 
     field._set_current_active_node(5)
 
@@ -133,11 +144,11 @@ def test_field__set_current_active_node_stays_within_the_element(mesh: Mesh):
 
 
 def test_field__get_current_active_dof_starts_at_zero(mesh: Mesh):
-    assert Field(mesh.group_elem, 2)._get_current_active_dof() == 0
+    assert _Field(mesh.group_elem, 2)._get_current_active_dof() == 0
 
 
 def test_field__set_current_active_dof_stays_within_ndpn(mesh: Mesh):
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
 
     field._set_current_active_dof(1)
 
@@ -147,13 +158,13 @@ def test_field__set_current_active_dof_stays_within_ndpn(mesh: Mesh):
 
 
 def test_field__get_dofs_values_starts_at_zero(mesh: Mesh):
-    values = Field(mesh.group_elem, 2)._get_dofs_values()
+    values = _Field(mesh.group_elem, 2)._get_dofs_values()
 
     assert values.shape == (2 * mesh.num_nodes,) and not np.any(values)
 
 
 def test_field__set_dofs_values_needs_one_value_per_dof(mesh: Mesh):
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
 
     field._set_dofs_values(np.ones(2 * mesh.num_nodes))
 
@@ -163,7 +174,7 @@ def test_field__set_dofs_values_needs_one_value_per_dof(mesh: Mesh):
 
 
 def test_field_dot_contracts_the_values(mesh: Mesh):
-    u, v = Field(mesh.group_elem, 2), Field(mesh.group_elem, 2)
+    u, v = _Field(mesh.group_elem, 2), _Field(mesh.group_elem, 2)
     v._set_current_active_dof(1)
 
     assert rel_error(u.dot(u), _shape_function(u) ** 2) < 1e-12
@@ -171,7 +182,7 @@ def test_field_dot_contracts_the_values(mesh: Mesh):
 
 
 def test_field_ddot_contracts_the_gradients(mesh: Mesh):
-    u = Field(mesh.group_elem, 2)
+    u = _Field(mesh.group_elem, 2)
     dN = np.asarray(mesh.group_elem.get_shape_derivatives(MatrixType.MASS, 1))[..., 0]
 
     assert rel_error(u.grad.ddot(u.grad), (dN**2).sum(-1)) < 1e-12
@@ -184,7 +195,7 @@ def test_field_grad_of_the_shape_functions_reproduces_the_coordinates(
     mesh: Mesh, dpn: int
 ):
     """Σₙ xₙ ⊗ ∇Nₙ = I: the gradient of x is the identity."""
-    field = Field(mesh.group_elem, dpn)
+    field = _Field(mesh.group_elem, dpn)
     connect = mesh.group_elem.connect
 
     total = 0.0
@@ -199,7 +210,7 @@ def test_field_grad_of_the_shape_functions_reproduces_the_coordinates(
 
 
 def test_field_grad_while_evaluated_is_the_field_gradient(mesh: Mesh):
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
 
     grad_e = field.evaluate_at_elements(lambda u: u.grad, affine(mesh.coord, G))
 
@@ -207,7 +218,7 @@ def test_field_grad_while_evaluated_is_the_field_gradient(mesh: Mesh):
 
 
 def test_field_evaluate_e_gives_element_means_or_quadrature_values(mesh: Mesh):
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
 
     values_e = field.evaluate_at_elements(lambda u: u() * 1.0, affine(mesh.coord, G))
@@ -220,14 +231,14 @@ def test_field_evaluate_e_gives_element_means_or_quadrature_values(mesh: Mesh):
 
 
 def test_field_evaluate_e_needs_a_fe_array(mesh: Mesh):
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
 
     with pytest.raises(AssertionError):
         field.evaluate_at_elements(lambda u: 1.0, np.zeros(mesh.num_nodes))  # type: ignore [arg-type, return-value]
 
 
 def test_field_evaluate_n_gives_nodal_values(mesh: Mesh):
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
 
     values_n = field.evaluate_at_nodes(lambda u: trace(u.grad), affine(mesh.coord, G))
 
@@ -237,7 +248,7 @@ def test_field_evaluate_n_gives_nodal_values(mesh: Mesh):
 
 @pytest.mark.parametrize("dpn", [1, 2])
 def test_field_interpolate_is_exact_on_an_affine_field(mesh: Mesh, dpn: int):
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
     values = affine(mesh.coord, G).reshape(-1, 2)[:, :dpn].ravel()
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
 
@@ -251,7 +262,7 @@ def test_field_interpolate_is_exact_on_an_affine_field(mesh: Mesh, dpn: int):
 def test_field_div_is_the_trace_of_the_gradient(elem_type: ElemType):
     contour = Domain((0, 0), (2, 1), 0.5)
     mesh = contour.create_mesh_2d([], elem_type, is_organised=True)
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
 
     if elem_type == ElemType.TRI3:
@@ -273,16 +284,48 @@ def test_field_div_is_the_trace_of_the_gradient(elem_type: ElemType):
 
 
 def test_field_div_needs_a_vector_field(mesh: Mesh):
-    field = Field(mesh.group_elem, 1)
+    field = _Field(mesh.group_elem, 1)
 
     with pytest.raises(ValueError, match="div"):
         field.evaluate_at_elements(lambda u: u.div, np.zeros(mesh.num_nodes))
 
 
 def test_sym_grad_is_the_symmetric_gradient(mesh: Mesh):
-    field = Field(mesh.group_elem, 2)
+    field = _Field(mesh.group_elem, 2)
 
     strain_e = field.evaluate_at_elements(sym_grad, affine(mesh.coord, G))
 
     expected = (G + G.T) / 2
     assert rel_error(strain_e, np.broadcast_to(expected, strain_e.shape)) < 1e-10
+
+
+# ----------------------------------------------------------------------------
+# the public declaration
+# ----------------------------------------------------------------------------
+
+
+def test_field_declaration_is_equal_by_value_and_hashable():
+    U = ProblemType("u")
+    field = Field(U, 2, order=2)
+
+    assert field.problem_type == U
+    assert field.num_dofs_per_node == 2
+    assert field.order == 2
+    assert field == Field(U, 2, order=2)
+    assert hash(field) == hash(Field(U, 2, order=2))
+    assert field != Field(U, 2)
+    assert field != Field(U, 1, order=2)
+
+
+def test_field_declaration_is_immutable():
+    field = Field(ProblemType("u"), 2)
+
+    with pytest.raises(FrozenInstanceError):
+        field.order = 1  # type: ignore [misc]
+
+
+def test_field_declaration_checks_its_values():
+    with pytest.raises(ValueError, match="num_dofs_per_node"):
+        Field(ProblemType("u"), 0)
+    with pytest.raises(ValueError, match="order"):
+        Field(ProblemType("u"), 1, order=0)

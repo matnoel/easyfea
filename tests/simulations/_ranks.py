@@ -15,7 +15,7 @@ from typing import Callable, NamedTuple, Sequence
 import numpy as np
 
 from easyfea import ElemType, Mesh, models, simulations
-from easyfea.fem import BiLinearForm, Field, LinearForm
+from easyfea.fem import BiLinearForm, _Field, LinearForm
 from easyfea.geoms import Domain, Line
 from easyfea.models.mechanics.inelastic import Plasticity
 from easyfea.models.mechanics.inelastic.isotropic_hardening import (
@@ -172,12 +172,12 @@ def _heat(folder: str = "") -> simulations.scalar.Heat:
 
 # forms at module level, so that a saved simulation pickles them
 @BiLinearForm
-def _laplacian(u: Field, v: Field):
+def _laplacian(u: _Field, v: _Field):
     return u.grad.dot(v.grad)
 
 
 @LinearForm
-def _source(v: Field):
+def _source(v: _Field):
     x, y, _ = v.get_coords()
     return (1 + x * y) * v
 
@@ -186,7 +186,7 @@ def _weakforms(folder: str = "") -> simulations.WeakForms:
     """A Poisson problem written as forms, ∫ ∇u·∇v = ∫ f v, u = 0 at x = 0."""
     mesh = _cracked_plate(ElemType.TRI3)
     weak_forms = models.WeakForms(
-        Field(mesh.group_elem, 1), _laplacian, compute_f=_source
+        _Field(mesh.group_elem, 1), _laplacian, compute_f=_source
     )
     simu = simulations.WeakForms(mesh, weak_forms, folder)
     _exact(simu)

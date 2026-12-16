@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, ElemType, models, simulations
-from easyfea.fem import Field, BiLinearForm, FeArray, sym_grad, trace
+from easyfea.fem import _Field, BiLinearForm, FeArray, sym_grad, trace
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -63,14 +63,14 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    field = Field(mesh.group_elem, dim)
+    field = _Field(mesh.group_elem, dim)
 
-    def s(u: Field) -> FeArray:
+    def s(u: _Field) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     @BiLinearForm
-    def compute_k(u: Field, v: Field):
+    def compute_k(u: _Field, v: _Field):
         sig = s(u)
         eps = sym_grad(v)
         return sig.ddot(eps)

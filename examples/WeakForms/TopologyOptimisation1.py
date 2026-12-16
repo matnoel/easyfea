@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, paths, ElemType, models, simulations
-from easyfea.fem import FeArray, Field, BiLinearForm, sym_grad, trace
+from easyfea.fem import FeArray, _Field, BiLinearForm, sym_grad, trace
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -95,24 +95,24 @@ if __name__ == "__main__":
     mu = elastic.get_mu()
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
 
-    def s(u: Field) -> FeArray:
+    def s(u: _Field) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     p_e = np.ones(mesh.num_elements, dtype=float) * vol_frac
 
     @BiLinearForm
-    def compute_k(u: Field, v: Field):
+    def compute_k(u: _Field, v: _Field):
         sig = s(u)
         eps = sym_grad(v)
         return sig.ddot(eps)
 
     @BiLinearForm
-    def compute_penalized_k(u: Field, v: Field):
+    def compute_penalized_k(u: _Field, v: _Field):
         simp_scaling = FeArray.asfearray(np.reshape(p_e**penal, (-1, 1)))
         return simp_scaling * compute_k(u, v)
 
-    field = Field(mesh.group_elem, dim)
+    field = _Field(mesh.group_elem, dim)
     model = models.WeakForms(field, compute_penalized_k)
 
     # ----------------------------------------------
