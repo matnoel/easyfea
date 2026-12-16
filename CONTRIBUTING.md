@@ -78,7 +78,10 @@ it imports defines (e.g. `io.gmsh.load_mesh`), and all their methods and propert
 `_single` ones included.
 
 Everything else (`__private` names, helpers no package exports) is internal. It gets no
-test of its own: it is tested through the names that use it.
+test of its own: it is tested through the names that use it. A plumbing module that is a
+pure value object (`simulations/_state.py`, `_iterations.py`) may have its own mirrored
+test file: checking it directly costs milliseconds, checking it through `_Simu` costs a
+simulation per case.
 
 ## Rules
 
@@ -99,12 +102,14 @@ test of its own: it is tested through the names that use it.
    `tests/simulations/scalar/heat_test.py`).
 
    A behaviour belongs to the test of the member it exercises. The class's own test
-   covers only what constructing it does; it never collects its members' behaviours:
+   covers only what constructing it does, and what the constructor's arguments make is
+   construction (what `Custom`'s fields and terms assemble to is a subtest of
+   `test_custom`); it never collects its members' behaviours:
 
    ```python
-   def test_custom(...): ...            # construction, what __init__ checks
-   def test_custom_thickness(...): ...  # every thickness behaviour, as subtests
-   def test_custom_solve(...): ...      # every solve behaviour, as subtests
+   def test_custom(...): ...            # construction, what __init__ and its arguments make
+   def test_custom_get_field(...): ...  # every get_field behaviour, as subtests
+   def test__simu_solve(...): ...       # every solve behaviour, as subtests
    ```
 
 2. **Behaviours are subtests inside that test.** Set up once, then give each behaviour
