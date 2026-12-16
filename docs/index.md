@@ -31,7 +31,8 @@ boundary conditions, solving the problem and visualizing the results is straight
 Numerous examples of mesh creation are available in the
 {doc}`/examples/meshes <examples/meshes/index>` gallery.
 
-The simplest and quickest introduction is available in the {ref}`begin`.
+The simplest and quickest introduction is available in the {ref}`begin` and as the
+{doc}`hello_world example <examples/hello_world>`.
 
 ## ⚖️ License
 

@@ -4,17 +4,17 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-.. _HelloWorld:
+.. _hello_world:
 
-HelloWorld
-==========
+hello_world
+===========
 
 A cantilever beam undergoing bending deformation.
 """
 
 import matplotlib.pyplot as plt
 
-from easyfea import viz, ElemType, models, simulations
+from easyfea import models, simulations, viz, ElemType
 from easyfea.geoms import Domain
 
 # ----------------------------------------------
@@ -33,9 +33,9 @@ E = 210000  # MPa
 v = 0.3
 F = -800  # N
 
-mat = models.mechanics.elastic.Isotropic(E, v)
+mat = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
 
-simu = simulations.mechanics.Elastic(mesh, mat)
+simu = simulations.mechanics.Elastic(mesh, mat, thickness=h)
 
 nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
 nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)

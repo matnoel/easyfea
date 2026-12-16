@@ -263,7 +263,7 @@ package is not placed in `site-packages`. To restore it:
   (*right-click → Mark Directory as → Sources Root*).
 ```
 
-You could start by debugging the {ref}`HelloWorld` example.
+You could start by debugging the {ref}`hello_world` example.
 
 ## EasyFEA beyond forward solves
 

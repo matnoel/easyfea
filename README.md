@@ -61,7 +61,7 @@ The simplest and quickest introduction is shown below and is available in the
 ```python
 import matplotlib.pyplot as plt
 
-from easyfea import viz, ElemType, models, simulations
+from easyfea import models, simulations, viz, ElemType
 from easyfea.geoms import Domain
 
 # ----------------------------------------------
@@ -80,9 +80,9 @@ E = 210000  # MPa
 v = 0.3
 F = -800  # N
 
-mat = models.elastic.Isotropic(E, v, is_plane_strain=False)
+mat = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
 
-simu = simulations.Elastic(mesh, mat, thickness=h)
+simu = simulations.mechanics.Elastic(mesh, mat, thickness=h)
 
 nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
 nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)

@@ -13,7 +13,7 @@ package:
 ```{eval-rst}
 .. jupyter-execute::
 
-    from easyfea import viz, ElemType, models, simulations
+    from easyfea import models, simulations, viz, ElemType
     from easyfea.geoms import Domain
 ```
 
@@ -44,7 +44,6 @@ domain:
 
     domain = Domain((0, 0), (L, h), h / 3)
     mesh = domain.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
-    viz.matplotlib.plot_mesh(mesh)
 ```
 
 ______________________________________________________________________
@@ -94,7 +93,7 @@ and visualizing the results is straightforward.
 
 ______________________________________________________________________
 
-This script is available in the {doc}`HelloWorld example <examples/HelloWorld>`.
+This script is available in the {doc}`hello_world example <examples/hello_world>`.
 
 ______________________________________________________________________
 
