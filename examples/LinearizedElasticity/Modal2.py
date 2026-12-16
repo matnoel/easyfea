@@ -137,7 +137,7 @@ if __name__ == "__main__":
     E = np.ones(mesh.num_elements) * E_cuve
     E[elems_pilars] = E_pilars
 
-    material = models.elastic.Isotropic(3, E, 0.3)
+    material = models.mechanics.elastic.Isotropic(3, E, 0.3)
 
     # ----------------------------------------------
     # Simulation

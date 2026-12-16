@@ -13,15 +13,15 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # others
-from ...geoms import as_coords
-from .._utils import _IModel, _format_parameter, create_heterogeneous_array
-from ...fem import _kelvin_mandel
+from ....geoms import as_coords
+from ..._utils import _IModel, _format_parameter, create_heterogeneous_array
+from ....fem import _kelvin_mandel
 from .. import _pmat
-from ...utilities import _params, _types
-from ...fem._fearray import tensor_prod, FeArray
+from ....utilities import _params, _types
+from ....fem._fearray import tensor_prod, FeArray
 
 if TYPE_CHECKING:
-    from ...fem import Kinematics
+    from ....fem import Kinematics
 
 # ----------------------------------------------
 # Elasticity

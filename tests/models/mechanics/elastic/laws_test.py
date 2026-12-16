@@ -8,18 +8,18 @@ from functools import partial
 import pytest
 import numpy as np
 
-from easyfea.models.elastic import (
+from easyfea.models.mechanics.elastic import (
     _Elastic,
     Isotropic,
     TransverselyIsotropic,
     Orthotropic,
     Anisotropic,
 )
-from easyfea.models import apply_pmat, get_pmat
+from easyfea.models.mechanics import apply_pmat, get_pmat
 from easyfea.fem._kelvin_mandel import IDX, reduce_vector
 
 from tests._numerics import rel_error
-from .._reference import affine_kinematics
+from ..._reference import affine_kinematics
 
 
 def _voigt_scale(dim: int) -> np.ndarray:

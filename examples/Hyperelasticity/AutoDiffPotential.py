@@ -140,28 +140,36 @@ if __name__ == "__main__":
     # Every law, autodiff vs hand-written
     # ----------------------------------------------
     LAWS = (
-        (neo_hookean, models.hyperelastic.NeoHookean(3, K=K), ()),
-        (mooney_rivlin, models.hyperelastic.MooneyRivlin(3, K1=K1, K2=K2, K=K), ()),
+        (neo_hookean, models.mechanics.hyperelastic.NeoHookean(3, K=K), ()),
+        (
+            mooney_rivlin,
+            models.mechanics.hyperelastic.MooneyRivlin(3, K1=K1, K2=K2, K=K),
+            (),
+        ),
         (
             ciarlet_geymonat,
-            models.hyperelastic.CiarletGeymonat(3, K1=K1, K2=K2, K=K),
+            models.mechanics.hyperelastic.CiarletGeymonat(3, K1=K1, K2=K2, K=K),
             (),
         ),
         (
             saint_venant_kirchhoff,
-            models.hyperelastic.SaintVenantKirchhoff(3, lmbda=lmbda, mu=mu, K=K),
+            models.mechanics.hyperelastic.SaintVenantKirchhoff(
+                3, lmbda=lmbda, mu=mu, K=K
+            ),
             (),
         ),  # fmt: skip
         (
             holzapfel_ogden,
-            models.hyperelastic.HolzapfelOgden(3, T1=T1, T2=T2, **HO),
+            models.mechanics.hyperelastic.HolzapfelOgden(3, T1=T1, T2=T2, **HO),
             (T1, T2),
         ),  # fmt: skip
     )
 
     print(f"{'law':24s}{'W':>12s}{'dWde':>12s}{'d2Wde':>12s}")
     for potential, shipped, aux in LAWS:
-        W, dWde, d2Wde = models.hyperelastic.create_hyperelastic_potential(potential)
+        W, dWde, d2Wde = models.mechanics.hyperelastic.create_hyperelastic_potential(
+            potential
+        )
         errors = (
             rel(W(kinematics, *aux), shipped.compute_strain_energy(kinematics)),
             rel(dWde(kinematics, *aux), shipped.compute_dWde(kinematics)),

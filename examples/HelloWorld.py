@@ -33,7 +33,7 @@ E = 210000  # MPa
 v = 0.3
 F = -800  # N
 
-mat = models.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
+mat = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
 
 simu = simulations.Elastic(mesh, mat)
 

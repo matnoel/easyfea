@@ -82,7 +82,7 @@ def _elastic_bar(
     dynamic: bool = False, mesh: Mesh | None = None
 ) -> simulations.Elastic:
     mesh = _bar() if mesh is None else mesh
-    material = models.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
     simu = simulations.Elastic(mesh, material)
     simu.solver = SolverType.SCIPY
     if dynamic:
@@ -92,7 +92,7 @@ def _elastic_bar(
 
 
 def _hyperelastic(dynamic: bool) -> simulations.Hyperelastic:
-    material = models.hyperelastic.NeoHookean(2, K=5e4)
+    material = models.mechanics.hyperelastic.NeoHookean(2, K=5e4)
     simu = simulations.Hyperelastic(_bar(), material)
     if dynamic:
         simu.set_solver_hyperbolic_algorithm(0.1)
@@ -110,8 +110,8 @@ def test_simu_solve_with_a_silent_newton_prints_no_iteration(capsys):
 
 
 def _inelastic() -> simulations.Inelastic:
-    elastic = models.elastic.Isotropic(2, E, v)
-    behavior = models.inelastic.Maxwell(elastic, [0.3], [1.0])
+    elastic = models.mechanics.elastic.Isotropic(2, E, v)
+    behavior = models.mechanics.inelastic.Maxwell(elastic, [0.3], [1.0])
     simu = simulations.Inelastic(_bar(), behavior)
     simu.dt = 0.5
     _reference.pull_bar(simu, UD)
@@ -136,7 +136,7 @@ def _thermal(transient: bool = False) -> simulations.Thermal:
 
 
 def _phasefield(split: str = "HE") -> simulations.PhaseField:
-    material = models.elastic.Isotropic(2, E, v)
+    material = models.mechanics.elastic.Isotropic(2, E, v)
     pfm = models.PhaseField(
         material,
         split,
@@ -435,7 +435,7 @@ def test_simu_get_terms_of_elastic_are_its_stiffness_mass_and_damping():
 
 def test_simu_get_terms_integrates_to_one_contribution_per_group():
     mesh = bar_mesh("QUAD4+TRI3")
-    simu = simulations.Elastic(mesh, models.elastic.Isotropic(2))
+    simu = simulations.Elastic(mesh, models.mechanics.elastic.Isotropic(2))
 
     pt = simu.problem_type
     x = {pt: simu.displacement}
@@ -480,7 +480,9 @@ def test_simu_save_iter_pins_memory_or_disk_per_entry(tmp_path):
 def test_simu_save_iter_writes_to_the_folder_given_at_construction(tmp_path):
     mesh = _bar()
     folder = str(tmp_path / "run")
-    simu = simulations.Elastic(mesh, models.elastic.Isotropic(2), folder=folder)
+    simu = simulations.Elastic(
+        mesh, models.mechanics.elastic.Isotropic(2), folder=folder
+    )
 
     simu.save_iter()
 
@@ -497,7 +499,9 @@ def _mesh_files(folder: str) -> dict[str, int]:
 
 def test_simu_mesh_set_under_a_folder_is_on_disk_before_any_save_iter(tmp_path):
     folder = str(tmp_path)
-    simu = simulations.Elastic(_bar(), models.elastic.Isotropic(2), folder=folder)
+    simu = simulations.Elastic(
+        _bar(), models.mechanics.elastic.Isotropic(2), folder=folder
+    )
     simu.mesh = _bar()
 
     assert _mesh_files(folder).keys() == {
@@ -507,7 +511,7 @@ def test_simu_mesh_set_under_a_folder_is_on_disk_before_any_save_iter(tmp_path):
 
 
 def test_simu_folder_set_writes_the_current_mesh(tmp_path):
-    simu = simulations.Elastic(_bar(), models.elastic.Isotropic(2))
+    simu = simulations.Elastic(_bar(), models.mechanics.elastic.Isotropic(2))
     simu.mesh = _bar()
 
     simu.folder = str(tmp_path)
@@ -531,7 +535,9 @@ def test_simu_mesh_edited_after_save_iter_in_a_folder_is_a_new_mesh_index(tmp_pa
 
 
 def test_simu_mesh_edited_with_no_iteration_saved_on_it_rewrites_its_file(tmp_path):
-    simu = simulations.Elastic(_bar(), models.elastic.Isotropic(2), str(tmp_path))
+    simu = simulations.Elastic(
+        _bar(), models.mechanics.elastic.Isotropic(2), str(tmp_path)
+    )
 
     simu.mesh.translate(dy=1)
 
@@ -553,7 +559,9 @@ def test_simu_mesh_edited_without_a_folder_is_seen_by_the_saved_iterations():
 
 def test_simu_save_iter_never_creates_or_rewrites_a_mesh_file(tmp_path):
     folder = str(tmp_path)
-    simu = simulations.Elastic(_bar(), models.elastic.Isotropic(2), folder=folder)
+    simu = simulations.Elastic(
+        _bar(), models.mechanics.elastic.Isotropic(2), folder=folder
+    )
     written = _mesh_files(folder)
 
     simu.save_iter()
@@ -1038,11 +1046,11 @@ def test_simu__check_dofs_rejects_an_unknown_direction():
 
 def test_simu__check_dim_mesh_material_rejects_a_model_of_another_dimension():
     with pytest.raises(AssertionError, match="same dimensions"):
-        simulations.Elastic(_bar(), models.elastic.Isotropic(3))
+        simulations.Elastic(_bar(), models.mechanics.elastic.Isotropic(3))
 
 
 def test_simu_model_is_the_given_model():
-    material = models.elastic.Isotropic(2)
+    material = models.mechanics.elastic.Isotropic(2)
 
     assert simulations.Elastic(_bar(), material).model is material
 
@@ -1050,9 +1058,9 @@ def test_simu_model_is_the_given_model():
 def test_simu_mass_is_rho_times_the_volume():
     rho, thickness = 7.8, 3.0
     plate = simulations.Elastic(
-        _bar(), models.elastic.Isotropic(2, thickness=thickness)
+        _bar(), models.mechanics.elastic.Isotropic(2, thickness=thickness)
     )
-    block = simulations.Elastic(_box(), models.elastic.Isotropic(3))
+    block = simulations.Elastic(_box(), models.mechanics.elastic.Isotropic(3))
     beam = _beam(2)
     for simu in (plate, block, beam):
         simu.rho = rho
@@ -1064,8 +1072,8 @@ def test_simu_mass_is_rho_times_the_volume():
 
 
 def test_simu_center_is_the_centroid():
-    plate = simulations.Elastic(_bar(), models.elastic.Isotropic(2))
-    block = simulations.Elastic(_box(), models.elastic.Isotropic(3))
+    plate = simulations.Elastic(_bar(), models.mechanics.elastic.Isotropic(2))
+    block = simulations.Elastic(_box(), models.mechanics.elastic.Isotropic(3))
 
     assert rel_error(plate.center, [L / 2, H / 2, 0]) < 1e-12
     assert rel_error(block.center, [L / 2, H / 2, B / 2]) < 1e-12
@@ -1191,7 +1199,9 @@ def test_simu_dim_is_the_model_dimension():
 
 
 def test_simu_thickness_scales_only_plane_problems():
-    plate = simulations.Elastic(_bar(), models.elastic.Isotropic(2, thickness=3.0))
+    plate = simulations.Elastic(
+        _bar(), models.mechanics.elastic.Isotropic(2, thickness=3.0)
+    )
     thermal = simulations.Thermal(_bar(), models.Thermal(1, thickness=3.0))
     mesh = _bar()
     weak_forms = models.WeakForms(
@@ -1200,7 +1210,10 @@ def test_simu_thickness_scales_only_plane_problems():
 
     assert plate.thickness == thermal.thickness == 3.0
     assert simulations.WeakForms(mesh, weak_forms).thickness == 3.0
-    assert simulations.Elastic(_box(), models.elastic.Isotropic(3)).thickness == 1.0
+    assert (
+        simulations.Elastic(_box(), models.mechanics.elastic.Isotropic(3)).thickness
+        == 1.0
+    )
     assert _beam(2).thickness == 1.0
 
 
@@ -1476,7 +1489,9 @@ def test_simu_solver_set_hyperbolic_algorithm_free_fall_follows_the_scheme(subte
     zeros = np.zeros(mesh.num_nodes * 2)
     for scheme, exact in FREE_FALLS.items():
         with subtests.test(scheme=scheme.__name__):
-            simu = simulations.Elastic(mesh, models.elastic.Isotropic(2, E, v))
+            simu = simulations.Elastic(
+                mesh, models.mechanics.elastic.Isotropic(2, E, v)
+            )
             simu.rho = 2.0
             simu.solver = SolverType.SCIPY
             simu.set_solver_hyperbolic_algorithm(DT, scheme, **HYPERBOLIC[scheme])
@@ -1725,7 +1740,9 @@ def test_simu__solver_solve_problem_type_solves_one_problem():
 def test_simu_solve_newton_accepts_a_zero_first_residual(recwarn):
     """An unloaded solve starts at equilibrium: the relative norm must not divide by zero."""
     mesh = _bar()
-    simu = simulations.Hyperelastic(mesh, models.hyperelastic.NeoHookean(2, K=1e3))
+    simu = simulations.Hyperelastic(
+        mesh, models.mechanics.hyperelastic.NeoHookean(2, K=1e3)
+    )
     nodes0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes0, [0, 0], simu.get_unknowns())
 
@@ -1982,7 +1999,7 @@ def _elastic_box(elem_type: ElemType, order: int | None = None) -> simulations.E
     mesh = element_mesh(3, elem_type, layers=2)
     if order is not None:
         mesh = mesh._with_function_space(ELASTIC, order)
-    return simulations.Elastic(mesh, models.elastic.Isotropic(3))
+    return simulations.Elastic(mesh, models.mechanics.elastic.Isotropic(3))
 
 
 def _load_vector(simu: simulations._Simu) -> np.ndarray:
@@ -2325,7 +2342,7 @@ def _box_simu(elem_type: ElemType) -> simulations.Elastic:
         mesh = domain.create_mesh_2d([], elem_type)
     else:
         mesh = domain.create_mesh_extrusion([], [0, 0, B], [2], elem_type)
-    material = models.elastic.Isotropic(mesh.dim, E, v, thickness=THICKNESS)
+    material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, thickness=THICKNESS)
     simu = simulations.Elastic(mesh, material)
     simu.solver = SolverType.SCIPY
     return simu
@@ -2580,7 +2597,7 @@ def _hexa27() -> simulations.Elastic:
         ElemType.HEXA27,
         is_organised=True,
     )
-    return simulations.Elastic(mesh, models.elastic.Isotropic(3, E, v))
+    return simulations.Elastic(mesh, models.mechanics.elastic.Isotropic(3, E, v))
 
 
 def test_simu__results_from_nodes_averages_node_values_over_each_element():

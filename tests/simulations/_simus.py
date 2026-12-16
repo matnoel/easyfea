@@ -22,7 +22,7 @@ LOADS = (10.0, 20.0, 30.0)
 
 def pulled_bar(mesh: Mesh, loads=LOADS, with_bcs: bool = False) -> simulations.Elastic:
     """Isotropic bar (E = 210000, v = 0.3, plane stress) under uniaxial σxx = `load`, its exact displacement injected and saved once per load; `with_bcs` also declares the clamp and pull, never solved."""
-    material = models.elastic.Isotropic(mesh.dim)
+    material = models.mechanics.elastic.Isotropic(mesh.dim)
     simu = simulations.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
@@ -62,7 +62,7 @@ def measure(mesh: Mesh) -> float:
 def he_at1_model() -> models.PhaseField:
     """2D He split, AT1, Gc = 1, l0 = 0.01."""
     return models.PhaseField(
-        models.elastic.Isotropic(2),
+        models.mechanics.elastic.Isotropic(2),
         "HE",
         "AT1",
         1,
@@ -101,7 +101,7 @@ def incompressible(
     mesh: Mesh, K: float = 1.0
 ) -> simulations.IncompressibleHyperelastic:
     """NeoHookean (`K` = μ/2) u/p simulation of `mesh`."""
-    material = models.hyperelastic.NeoHookean(mesh.dim, K)
+    material = models.mechanics.hyperelastic.NeoHookean(mesh.dim, K)
     return simulations.IncompressibleHyperelastic(mesh, material)
 
 

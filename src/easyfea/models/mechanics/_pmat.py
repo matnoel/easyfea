@@ -7,9 +7,9 @@
 
 import numpy as np
 
-from ..fem._kelvin_mandel import R2
-from ..fem.operators._utils import compute_einsum
-from ..utilities import _types
+from ...fem._kelvin_mandel import R2
+from ...fem.operators._utils import compute_einsum
+from ...utilities import _types
 
 
 def normalise_axes(

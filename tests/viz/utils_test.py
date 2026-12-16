@@ -84,7 +84,7 @@ def grid():
 @pytest.fixture
 def grid_simu(grid):
     """The 4 × 3 grid, its right side held at (0.2, 0.1) and pulled by a surface load along x."""
-    simu = simulations.Elastic(grid.copy(), models.elastic.Isotropic(2))
+    simu = simulations.Elastic(grid.copy(), models.mechanics.elastic.Isotropic(2))
     right = simu.mesh.get_nodes_where(lambda x, y, z: x == 4)
     simu.add_dirichlet(right, [0.2, 0.1], ["x", "y"])
     simu.add_surface_load(right, [3.0], ["x"])
@@ -117,7 +117,7 @@ def test_get_bc_vectors_sums_a_distributed_load_per_dof(grid_simu):
 
 
 def test_get_bc_vectors_leaves_a_null_condition_null(grid):
-    simu = simulations.Elastic(grid.copy(), models.elastic.Isotropic(2))
+    simu = simulations.Elastic(grid.copy(), models.mechanics.elastic.Isotropic(2))
     right = simu.mesh.get_nodes_where(lambda x, y, z: x == 4)
     simu.add_dirichlet(right, [0.0], ["y"])
 

@@ -50,10 +50,12 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    isot = models.elastic.Isotropic(dim, E=1, v=0.3)
+    isot = models.mechanics.elastic.Isotropic(dim, E=1, v=0.3)
     lmbda = isot.get_lambda()
     mu = isot.get_mu()
-    mat = models.hyperelastic.SaintVenantKirchhoff(dim, lmbda, mu, thickness=h)
+    mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(
+        dim, lmbda, mu, thickness=h
+    )
 
     simu = simulations.Hyperelastic(mesh, mat)
 

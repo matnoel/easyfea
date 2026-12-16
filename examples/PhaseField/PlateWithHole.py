@@ -122,7 +122,7 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Material
         # ----------------------------------------------
-        material = models.elastic.Isotropic(
+        material = models.mechanics.elastic.Isotropic(
             2, E, v, plane_stress=False, thickness=thickness
         )
         pfm = models.PhaseField(material, split, regu, Gc, l0, solver=solver)

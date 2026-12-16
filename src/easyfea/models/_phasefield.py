@@ -33,7 +33,7 @@ from ._utils import (
 # ----------------------------------------------
 # Elasticity
 # ----------------------------------------------
-from .elastic._laws import Isotropic, _Elastic
+from .mechanics.elastic._laws import Isotropic, _Elastic
 
 # ----------------------------------------------
 # Phase field

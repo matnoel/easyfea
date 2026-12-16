@@ -17,9 +17,11 @@ import numpy as np
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import BiLinearForm, Field, LinearForm
 from easyfea.geoms import Domain, Line
-from easyfea.models.inelastic import Plasticity
-from easyfea.models.inelastic.isotropic_hardening import Linear as LinearHardening
-from easyfea.models.inelastic.yield_surfaces import VonMises
+from easyfea.models.mechanics.inelastic import Plasticity
+from easyfea.models.mechanics.inelastic.isotropic_hardening import (
+    Linear as LinearHardening,
+)
+from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 from easyfea.utilities import mpi
 
 from tests._owned import owned_nodes
@@ -40,8 +42,8 @@ def order_mesh(order: int) -> Mesh:
     return mesh._with_function_space(simulations.Elastic.problem_type, order)
 
 
-def _steel() -> models.elastic.Isotropic:
-    return models.elastic.Isotropic(2, E=210e3, v=0.3)
+def _steel() -> models.mechanics.elastic.Isotropic:
+    return models.mechanics.elastic.Isotropic(2, E=210e3, v=0.3)
 
 
 def _plasticity() -> Plasticity:
@@ -63,7 +65,9 @@ def elastic() -> simulations.Elastic:
     mesh = _cracked_plate(ElemType.TRI6)
     group = mesh.group_elem
     E_e = np.where(mesh.coord[group.connect].mean(1)[:, 0] < 0.7, 70e3, 210e3)
-    simu = simulations.Elastic(mesh, models.elastic.Isotropic(2, E=E_e, v=0.3))
+    simu = simulations.Elastic(
+        mesh, models.mechanics.elastic.Isotropic(2, E=E_e, v=0.3)
+    )
     _clamped_and_pulled(simu, [1e-3, -2e-3], ["x", "y"])
     simu.solve()
     return simu
@@ -80,7 +84,8 @@ def _newmark() -> simulations.Elastic:
 
 def _newton() -> simulations.Hyperelastic:
     simu = simulations.Hyperelastic(
-        _cracked_plate(ElemType.TRI3), models.hyperelastic.NeoHookean(2, K=5e3)
+        _cracked_plate(ElemType.TRI3),
+        models.mechanics.hyperelastic.NeoHookean(2, K=5e3),
     )
     _clamped_and_pulled(simu, [0.4, 0.2], ["x", "y"])
     simu.solve()

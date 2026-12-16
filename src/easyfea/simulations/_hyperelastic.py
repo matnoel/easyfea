@@ -23,7 +23,7 @@ from ._utils import (
 )
 
 if TYPE_CHECKING:
-    from ..models.hyperelastic._laws import _Hyperelastic
+    from ..models.mechanics.hyperelastic._laws import _Hyperelastic
 
 # simu
 from ..fem import _GroupElem

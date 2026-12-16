@@ -6,7 +6,7 @@
 import numpy as np
 
 from easyfea.models import create_heterogeneous_array, Thermal
-from easyfea.models.elastic import Isotropic
+from easyfea.models.mechanics.elastic import Isotropic
 
 
 def test_i_model_dim_is_the_model_dimension():

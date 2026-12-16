@@ -15,7 +15,7 @@ from easyfea import ElemType, MatrixType
 from easyfea.fem import FeArray, Kinematics
 from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
 from easyfea.geoms import Domain, Line
-from easyfea.models.hyperelastic import (
+from easyfea.models.mechanics.hyperelastic import (
     AutoDiff,
     CiarletGeymonat,
     HolzapfelOgden,
@@ -28,7 +28,7 @@ from easyfea.models.hyperelastic import (
 
 from tests._numerics import mandel, rel_error
 
-from .._reference import F_3D, affine_kinematics, at_every_point
+from ..._reference import F_3D, affine_kinematics, at_every_point
 
 jax = pytest.importorskip("jax")
 jnp = jax.numpy

@@ -91,7 +91,7 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    elastic = models.elastic.Isotropic(dim, E=1, v=0.3, plane_stress=True)
+    elastic = models.mechanics.elastic.Isotropic(dim, E=1, v=0.3, plane_stress=True)
     mu = elastic.get_mu()
     lmbda = elastic.get_lambda()
 

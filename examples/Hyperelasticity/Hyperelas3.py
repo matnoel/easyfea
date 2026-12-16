@@ -60,8 +60,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    elas = models.elastic.Isotropic(dim, E=210000, v=0.25, plane_stress=True)
-    material = models.hyperelastic.SaintVenantKirchhoff(
+    elas = models.mechanics.elastic.Isotropic(dim, E=210000, v=0.25, plane_stress=True)
+    material = models.mechanics.hyperelastic.SaintVenantKirchhoff(
         dim, elas.get_lambda(), elas.get_mu(), thickness=thickness
     )
 

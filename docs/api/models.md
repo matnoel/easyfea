@@ -14,36 +14,39 @@ With this module, you can construct:
 
 (models-elastic)=
 
-- Linear elastic materials, such as {py:class}`~easyfea.models.elastic.Isotropic`,
-  {py:class}`~easyfea.models.elastic.TransverselyIsotropic`,
-  {py:class}`~easyfea.models.elastic.Orthotropic`, and
-  {py:class}`~easyfea.models.elastic.Anisotropic`, in
-  {py:class}`models.elastic <easyfea.models.elastic>`.
+- Linear elastic materials, such as
+  {py:class}`~easyfea.models.mechanics.elastic.Isotropic`,
+  {py:class}`~easyfea.models.mechanics.elastic.TransverselyIsotropic`,
+  {py:class}`~easyfea.models.mechanics.elastic.Orthotropic`, and
+  {py:class}`~easyfea.models.mechanics.elastic.Anisotropic`, in
+  {py:class}`models.mechanics.elastic <easyfea.models.mechanics.elastic>`.
 
 (models-hyperelastic)=
 
 - Nonlinear hyperelastic materials, such as
-  {py:class}`~easyfea.models.hyperelastic.NeoHookean`,
-  {py:class}`~easyfea.models.hyperelastic.CiarletGeymonat`,
-  {py:class}`~easyfea.models.hyperelastic.MooneyRivlin`,
-  {py:class}`~easyfea.models.hyperelastic.SaintVenantKirchhoff`, and
-  {py:class}`~easyfea.models.hyperelastic.HolzapfelOgden`, in
-  {py:class}`models.hyperelastic <easyfea.models.hyperelastic>`.
+  {py:class}`~easyfea.models.mechanics.hyperelastic.NeoHookean`,
+  {py:class}`~easyfea.models.mechanics.hyperelastic.CiarletGeymonat`,
+  {py:class}`~easyfea.models.mechanics.hyperelastic.MooneyRivlin`,
+  {py:class}`~easyfea.models.mechanics.hyperelastic.SaintVenantKirchhoff`, and
+  {py:class}`~easyfea.models.mechanics.hyperelastic.HolzapfelOgden`, in
+  {py:class}`models.mechanics.hyperelastic <easyfea.models.mechanics.hyperelastic>`.
 
 (models-inelastic)=
 
 - Small-strain materials whose stress depends on the *history* of strain — plasticity,
   viscoplasticity and viscoelasticity — as a
-  {py:class}`~easyfea.models.inelastic._Behavior`: one `update` and one `stress` written
-  at one 3D point, in `jax.numpy`, from which EasyFEA derives the tangent and handles
-  2D. Shipped: {py:class}`~easyfea.models.inelastic.Plasticity` on any surface from
-  {py:class}`~easyfea.models.inelastic.yield_surfaces` with any hardening from
-  {py:class}`~easyfea.models.inelastic.isotropic_hardening`,
-  {py:class}`~easyfea.models.inelastic.Norton`,
-  {py:class}`~easyfea.models.inelastic.Chaboche` and
-  {py:class}`~easyfea.models.inelastic.Maxwell`.
-  {py:class}`~easyfea.models.inelastic.MaterialPoint` drives one at a single point, with
-  no mesh and no solver. To write one, see {ref}`howto-models-inelastic-own`.
+  {py:class}`~easyfea.models.mechanics.inelastic._Behavior`: one `update` and one
+  `stress` written at one 3D point, in `jax.numpy`, from which EasyFEA derives the
+  tangent and handles 2D. Shipped:
+  {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` on any surface from
+  {py:class}`~easyfea.models.mechanics.inelastic.yield_surfaces` with any hardening from
+  {py:class}`~easyfea.models.mechanics.inelastic.isotropic_hardening`,
+  {py:class}`~easyfea.models.mechanics.inelastic.Norton`,
+  {py:class}`~easyfea.models.mechanics.inelastic.Chaboche` and
+  {py:class}`~easyfea.models.mechanics.inelastic.Maxwell`.
+  {py:class}`~easyfea.models.mechanics.inelastic.MaterialPoint` drives one at a single
+  point, with no mesh and no solver. To write one, see
+  {ref}`howto-models-inelastic-own`.
 
 (models-beam)=
 
@@ -63,14 +66,16 @@ With this module, you can construct:
 ```{eval-rst}
 .. automodule:: easyfea.models
     :imported-members:
-.. automodule:: easyfea.models.elastic
+.. automodule:: easyfea.models.mechanics
     :imported-members:
-.. automodule:: easyfea.models.hyperelastic
+.. automodule:: easyfea.models.mechanics.elastic
     :imported-members:
-.. automodule:: easyfea.models.inelastic
+.. automodule:: easyfea.models.mechanics.hyperelastic
     :imported-members:
-.. automodule:: easyfea.models.inelastic.yield_surfaces
-.. automodule:: easyfea.models.inelastic.isotropic_hardening
+.. automodule:: easyfea.models.mechanics.inelastic
+    :imported-members:
+.. automodule:: easyfea.models.mechanics.inelastic.yield_surfaces
+.. automodule:: easyfea.models.mechanics.inelastic.isotropic_hardening
 .. automodule:: easyfea.models.beam
     :imported-members:
 .. automodule:: easyfea.models.beam.formulations

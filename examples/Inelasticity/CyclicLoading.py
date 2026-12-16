@@ -32,7 +32,7 @@ sigma_y = 250.0  # MPa
 C_kin = 20000.0  # MPa, kinematic modulus
 gamma = 200.0  # ArmstrongFrederick recall
 
-elastic = models.elastic.Isotropic(3, E=E, v=v)
+elastic = models.mechanics.elastic.Isotropic(3, E=E, v=v)
 eps_y = sigma_y / E
 
 # two and a half cycles
@@ -63,20 +63,20 @@ class Laws(str, Enum):
 
 # Prager is Chaboche with no recall
 laws = {
-    Laws.Isotropic: models.inelastic.Plasticity(
+    Laws.Isotropic: models.mechanics.inelastic.Plasticity(
         elastic,
-        models.inelastic.yield_surfaces.VonMises(sigma_y),
-        models.inelastic.isotropic_hardening.Linear(C_kin),
+        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+        models.mechanics.inelastic.isotropic_hardening.Linear(C_kin),
     ),
-    Laws.Prager: models.inelastic.Chaboche(
+    Laws.Prager: models.mechanics.inelastic.Chaboche(
         elastic,
-        models.inelastic.yield_surfaces.VonMises(sigma_y),
+        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_kin,
         gamma=0.0,
     ),
-    Laws.ArmstrongFrederick: models.inelastic.Chaboche(
+    Laws.ArmstrongFrederick: models.mechanics.inelastic.Chaboche(
         elastic,
-        models.inelastic.yield_surfaces.VonMises(sigma_y),
+        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_kin,
         gamma=gamma,
     ),
@@ -94,7 +94,7 @@ def elastic_span(res) -> float:
 ax = viz.matplotlib.init_axes()
 runs = {}
 for label, law in laws.items():
-    res = models.inelastic.MaterialPoint(law).run(strain={"xx": path})
+    res = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": path})
     runs[label] = res
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], label=label, lw=1.2)
 

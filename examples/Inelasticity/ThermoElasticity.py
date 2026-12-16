@@ -25,7 +25,7 @@ from typing import NamedTuple
 
 from easyfea import ElemType, models, viz, simulations
 from easyfea.geoms import Point, Line, Contour
-from easyfea.models.inelastic import _Behavior, ONE
+from easyfea.models.mechanics.inelastic import _Behavior, ONE
 from easyfea.utilities import _params
 
 # ----------------------------------------------
@@ -81,7 +81,7 @@ class ThermoElastic(_Behavior):
 
     def __init__(
         self,
-        elastic: models.elastic.Isotropic,
+        elastic: models.mechanics.elastic.Isotropic,
         alpha: float,
     ):
         super().__init__(elastic)
@@ -96,7 +96,7 @@ class ThermoElastic(_Behavior):
 
 # plane strain
 material = ThermoElastic(
-    models.elastic.Isotropic(
+    models.mechanics.elastic.Isotropic(
         2,
         E=E,
         v=v,

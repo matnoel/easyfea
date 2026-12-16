@@ -48,7 +48,9 @@ if __name__ == "__main__":
     # model
     E = 210000  # MPa (Young's modulus)
     v = 0.25  # Poisson's ratio
-    material = models.elastic.Isotropic(dim, thickness=b, E=E, v=v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(
+        dim, thickness=b, E=E, v=v, plane_stress=True
+    )
 
     # load
     P = 800  # N

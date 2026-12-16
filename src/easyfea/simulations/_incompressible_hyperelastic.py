@@ -15,7 +15,7 @@ from ..fem import (
     operators,
     _GroupElem,
 )
-from ..models.hyperelastic._laws import _Hyperelastic
+from ..models.mechanics.hyperelastic._laws import _Hyperelastic
 from ..utilities import _types
 from ..solvers import Newton
 from .problem._problem_type import ProblemType

@@ -9,8 +9,8 @@ from typing import TYPE_CHECKING, Any, NamedTuple, Sequence
 import numpy as np
 
 from ..elastic._laws import _Elastic
-from ...fem._fearray import FeArray
-from ...utilities import _params
+from ....fem._fearray import FeArray
+from ....utilities import _params
 from ._behavior import ZERO_SCALAR, ZERO_TENSOR, _Behavior, newton
 from .isotropic_hardening import Hardening, Perfect
 from .yield_surfaces import Surface

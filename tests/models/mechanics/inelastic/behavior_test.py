@@ -15,8 +15,8 @@ import pytest
 
 from easyfea.fem import FeArray
 from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
-from easyfea.models.elastic import Anisotropic, Isotropic, _Elastic
-from easyfea.models.inelastic import (
+from easyfea.models.mechanics.elastic import Anisotropic, Isotropic, _Elastic
+from easyfea.models.mechanics.inelastic import (
     PointUpdate,
     ZERO_SCALAR,
     ZERO_TENSOR,
@@ -28,11 +28,13 @@ from easyfea.models.inelastic import (
     trace,
     compute_von_mises_stress,
 )
-from easyfea.models.inelastic.isotropic_hardening import Linear as LinearIsotropic
-from easyfea.models.inelastic.yield_surfaces import VonMises
+from easyfea.models.mechanics.inelastic.isotropic_hardening import (
+    Linear as LinearIsotropic,
+)
+from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 
 from tests._numerics import rel_error
-from .._reference import ALPHA, ThermoElastic, affine_kinematics, at_every_point
+from ..._reference import ALPHA, ThermoElastic, affine_kinematics, at_every_point
 
 jax = pytest.importorskip("jax")
 jnp = jax.numpy

@@ -105,9 +105,9 @@ nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
 bore = mesh.get_nodes_circle(Circle((0, 0), diam=2 * a))
 
 # perfectly plastic, as Hill assumes
-material = models.inelastic.Plasticity(
-    models.elastic.Isotropic(2, E=E, v=v, plane_stress=False),
-    models.inelastic.yield_surfaces.VonMises(sigma_y),
+material = models.mechanics.inelastic.Plasticity(
+    models.mechanics.elastic.Isotropic(2, E=E, v=v, plane_stress=False),
+    models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
 )
 
 

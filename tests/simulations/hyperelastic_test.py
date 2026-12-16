@@ -41,7 +41,7 @@ def _clamped_block(material=None) -> simulations.Hyperelastic:
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     if material is None:
-        material = models.hyperelastic.NeoHookean(2, K=5.0e4)
+        material = models.mechanics.hyperelastic.NeoHookean(2, K=5.0e4)
     simu = simulations.Hyperelastic(mesh, material, abs_tol=1e-4)
     simu.add_dirichlet(nodes_clamped, [0, 0], simu.get_unknowns())
     return simu
@@ -49,7 +49,7 @@ def _clamped_block(material=None) -> simulations.Hyperelastic:
 
 def _svk_bar(mesh: Mesh, strain: float = STRAIN) -> simulations.Hyperelastic:
     """Saint-Venant-Kirchhoff bar stretched along x alone (ux = strain·x), injected: never solved."""
-    material = models.hyperelastic.SaintVenantKirchhoff(mesh.dim, LMBDA, MU)
+    material = models.mechanics.hyperelastic.SaintVenantKirchhoff(mesh.dim, LMBDA, MU)
     simu = simulations.Hyperelastic(mesh, material)
     u = np.zeros((mesh.num_nodes, mesh.dim))
     u[:, 0] = strain * mesh.coord[:, 0]
@@ -89,10 +89,10 @@ def test_hyperelastic_autodiff_law_assembles_like_the_shipped_one():
         return K.toarray(), b
 
     K_autodiff, F_autodiff = assembled(
-        models.hyperelastic.AutoDiff(3, ciarlet_geymonat)
+        models.mechanics.hyperelastic.AutoDiff(3, ciarlet_geymonat)
     )
     K_shipped, F_shipped = assembled(
-        models.hyperelastic.CiarletGeymonat(3, K1=K1, K2=K2, K=K)
+        models.mechanics.hyperelastic.CiarletGeymonat(3, K1=K1, K2=K2, K=K)
     )
 
     assert rel_error(K_autodiff, K_shipped) < 1e-10
@@ -113,7 +113,7 @@ def test_hyperelastic_matrix_type_sets_the_rule_results_are_sampled_at():
 
 
 def test_hyperelastic_material_is_the_given_model():
-    material = models.hyperelastic.NeoHookean(2, K=1e3)
+    material = models.mechanics.hyperelastic.NeoHookean(2, K=1e3)
 
     assert _clamped_block(material).material is material
 
@@ -124,7 +124,7 @@ def test_hyperelastic_material_eta_enters_the_residual_once():
     rng = np.random.default_rng(4)
     domain = Domain((0, 0), (60.0, 10.0), 10.0)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-    material = models.hyperelastic.NeoHookean(2, K=5.0e4)
+    material = models.mechanics.hyperelastic.NeoHookean(2, K=5.0e4)
     material.eta = eta
     simu = simulations.Hyperelastic(mesh, material)
     simu.set_solver_hyperbolic_algorithm(0.05, time_schemes.hyperbolic.Midpoint)
@@ -230,7 +230,7 @@ def test_hyperelastic__compute_jacobian_of_a_stretch_is_the_volume_ratio(subtest
             )
     with subtests.test(mesh="P2 on TRI3"):
         mesh = bar_mesh("TRI3")._with_function_space(HYPERELASTIC, 2)
-        material = models.hyperelastic.SaintVenantKirchhoff(2, LMBDA, MU)
+        material = models.mechanics.hyperelastic.SaintVenantKirchhoff(2, LMBDA, MU)
         simu = simulations.Hyperelastic(mesh, material)
         coord = simu._get_function_space().coord
         u = np.zeros((coord.shape[0], 2))
@@ -274,7 +274,7 @@ def test_hyperelastic__compute_second_piola_kirchhoff_adds_the_active_stress():
     """At rest only the active stress tau·T⊗T remains, along the fiber x."""
     tau = 3.0
     mesh = bar_mesh("TRI3")
-    material = models.hyperelastic.SaintVenantKirchhoff(2, LMBDA, MU)
+    material = models.mechanics.hyperelastic.SaintVenantKirchhoff(2, LMBDA, MU)
     nq = mesh.group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
     fibers = np.zeros((mesh.num_elements, nq, 3))
     fibers[..., 0] = 1.0
@@ -300,7 +300,9 @@ def _stretched_box(elem_type: ElemType, order: int | None = None):
     mesh = element_mesh(3, elem_type, layers=2)
     if order is not None:
         mesh = mesh._with_function_space(HYPERELASTIC, order)
-    simu = simulations.Hyperelastic(mesh, models.hyperelastic.NeoHookean(3, K=1.0))
+    simu = simulations.Hyperelastic(
+        mesh, models.mechanics.hyperelastic.NeoHookean(3, K=1.0)
+    )
     inject_uneven_stretch(simu, 0.05)
     return simu
 
@@ -327,7 +329,9 @@ def test_hyperelastic_k_per_element_reaches_the_assembly(subtests):
     u = 0.1 * mesh.coord[:, :2].ravel() ** 2
 
     def tangent(K: float | np.ndarray) -> np.ndarray:
-        simu = simulations.Hyperelastic(mesh, models.hyperelastic.NeoHookean(2, K))
+        simu = simulations.Hyperelastic(
+            mesh, models.mechanics.hyperelastic.NeoHookean(2, K)
+        )
         return simu._assemble_solver_system(x={simu.problem_type: u})[0].toarray()
 
     with subtests.test("a uniform array is the scalar"):
@@ -353,10 +357,10 @@ def _affine_hyperelastic(mesh: Mesh, law) -> simulations.Hyperelastic:
 
 def test_hyperelastic_2d_plane_strain_results_are_the_3d_ones(subtests):
     laws = {
-        "SaintVenantKirchhoff": lambda dim: models.hyperelastic.SaintVenantKirchhoff(
-            dim, 1.2, 0.8
+        "SaintVenantKirchhoff": lambda dim: (
+            models.mechanics.hyperelastic.SaintVenantKirchhoff(dim, 1.2, 0.8)
         ),
-        "NeoHookean": lambda dim: models.hyperelastic.NeoHookean(dim, 0.8),
+        "NeoHookean": lambda dim: models.mechanics.hyperelastic.NeoHookean(dim, 0.8),
     }
     for name, law in laws.items():
         with subtests.test(name):

@@ -40,7 +40,7 @@ if __name__ == "__main__":
     # Simu
     # --------------------------------------------
 
-    model = models.elastic.Isotropic(3, E=210000, v=0.3)
+    model = models.mechanics.elastic.Isotropic(3, E=210000, v=0.3)
     simu = simulations.Elastic(mesh, model)
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

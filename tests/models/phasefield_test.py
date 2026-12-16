@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 
 from easyfea.fem import FeArray
-from easyfea.models.elastic import (
+from easyfea.models.mechanics.elastic import (
     _Elastic,
     Isotropic,
     TransverselyIsotropic,

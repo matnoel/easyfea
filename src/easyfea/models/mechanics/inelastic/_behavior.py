@@ -11,16 +11,16 @@ from typing import TYPE_CHECKING, Any, Callable, ClassVar, NamedTuple, TypeVar
 
 import numpy as np
 
-from .._utils import _IModel
+from ..._utils import _IModel
 from ..elastic._laws import _Elastic
-from ...fem._fearray import FeArray
-from ...fem import _kelvin_mandel
-from ...utilities import _params, Tic
-from ...utilities._observers import _IObserver, Observable
+from ....fem._fearray import FeArray
+from ....fem import _kelvin_mandel
+from ....utilities import _params, Tic
+from ....utilities._observers import _IObserver, Observable
 
 if TYPE_CHECKING:
     from jax import Array
-    from ...fem import Kinematics
+    from ....fem import Kinematics
     from jax.typing import ArrayLike
 
 X = TypeVar("X")
@@ -246,7 +246,7 @@ class _Behavior(_IModel, _IObserver):
     ) -> Callable:
         """``point`` lifted to every quadrature point, built once until :meth:`request_update`."""
         if name not in self.__dict__:
-            from .._autodiff import enable_x64, vmap_e_q
+            from ..._autodiff import enable_x64, vmap_e_q
 
             enable_x64()
             self.__dict__[name] = vmap_e_q(point, in_axes)

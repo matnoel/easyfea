@@ -39,7 +39,9 @@ if __name__ == "__main__":
     E = 210000  # MPa
     v = 0.3
 
-    elastic = models.elastic.Isotropic(dim, E, v, plane_stress=True, thickness=h)
+    elastic = models.mechanics.elastic.Isotropic(
+        dim, E, v, plane_stress=True, thickness=h
+    )
     lmbda = elastic.get_lambda()
     mu = elastic.get_mu()
 

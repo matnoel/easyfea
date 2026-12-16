@@ -37,7 +37,9 @@ if __name__ == "__main__":
     h = 13
 
     # model
-    elastic = models.elastic.Isotropic(dim, 210000, 0.3, plane_stress=True, thickness=h)
+    elastic = models.mechanics.elastic.Isotropic(
+        dim, 210000, 0.3, plane_stress=True, thickness=h
+    )
     lmbda = elastic.get_lambda()
     mu = elastic.get_mu()
     rho = 8100 * 1e-9

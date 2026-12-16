@@ -52,7 +52,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    material = models.elastic.Isotropic(dim, plane_stress=True, thickness=thickness)
+    material = models.mechanics.elastic.Isotropic(
+        dim, plane_stress=True, thickness=thickness
+    )
 
     simu = simulations.Elastic(mesh, material)
 

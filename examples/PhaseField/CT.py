@@ -164,7 +164,9 @@ if __name__ == "__main__":
     # Simu
     # ----------------------------------------------
 
-    mat = models.elastic.Isotropic(dim, thickness=thickness, plane_stress=True)
+    mat = models.mechanics.elastic.Isotropic(
+        dim, thickness=thickness, plane_stress=True
+    )
 
     pfm = models.PhaseField(mat, split, regu, Gc, l0)
 

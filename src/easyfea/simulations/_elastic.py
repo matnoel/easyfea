@@ -22,7 +22,7 @@ from ._utils import (
     get_strain_names,
     _concatenate,
 )
-from ..models.elastic._laws import _Elastic
+from ..models.mechanics.elastic._laws import _Elastic
 
 # simu
 from ._simu import _Simu, UnknownValues

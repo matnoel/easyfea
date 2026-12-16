@@ -77,8 +77,8 @@ nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L / 2)
 # Simulation
 # ----------------------------------------------
 # no yield surface: this never flows, it only relaxes
-material = models.inelastic.Maxwell(
-    models.elastic.Isotropic(
+material = models.mechanics.inelastic.Maxwell(
+    models.mechanics.elastic.Isotropic(
         2,
         E=E,
         v=v,

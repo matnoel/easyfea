@@ -223,7 +223,7 @@ if __name__ == "__main__":
     viz.matplotlib.plot(mesh, E * 1e-9, at_nodes=False, title="E [GPa]")
     viz.matplotlib.plot(mesh, v, at_nodes=False, title="v")
 
-    material = models.elastic.Isotropic(2, E, v, plane_stress=False)
+    material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=False)
 
     simu = simulations.Elastic(mesh, material)
 

@@ -765,8 +765,8 @@ class MixedElastic(simulations.Elastic):
         ]
 
 
-def _material(E: float = 210000.0) -> models.elastic.Isotropic:
-    return models.elastic.Isotropic(2, E=E, v=0.3, plane_stress=True)
+def _material(E: float = 210000.0) -> models.mechanics.elastic.Isotropic:
+    return models.mechanics.elastic.Isotropic(2, E=E, v=0.3, plane_stress=True)
 
 
 def _k(simu) -> np.ndarray:

@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, NamedTuple, Sequence
 import numpy as np
 
 from ..elastic._laws import _Elastic
-from ...utilities import _params
+from ....utilities import _params
 from ._behavior import ZERO_TENSOR, _Behavior
 
 if TYPE_CHECKING:

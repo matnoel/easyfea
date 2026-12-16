@@ -10,15 +10,15 @@ import numpy as np
 from typing import Callable
 
 # utilities
-from ...fem import FeArray, tensor_prod, normalize
-from ...fem import Kinematics
+from ....fem import FeArray, tensor_prod, normalize
+from ....fem import Kinematics
 
 # others
-from .._utils import _IModel
-from ...fem import _kelvin_mandel
-from ...fem._kelvin_mandel import matrix_to_vector, tensor_to_kelvin
-from ...fem._kinematics import _Kinematics3D
-from ...utilities import _params, _types
+from ..._utils import _IModel
+from ....fem import _kelvin_mandel
+from ....fem._kelvin_mandel import matrix_to_vector, tensor_to_kelvin
+from ....fem._kinematics import _Kinematics3D
+from ....utilities import _params, _types
 
 # ----------------------------------------------
 # Hyper Elastic
@@ -986,7 +986,7 @@ def create_hyperelastic_potential(
         as in :func:`~easyfea.models._autodiff.vmap_e_q`, over ``(C, *aux)``
     """
     # imported here so jax stays optional
-    from .._autodiff import vmap_e_q, kelvin_to_tensor
+    from ..._autodiff import vmap_e_q, kelvin_to_tensor
 
     # differentiated w.r.t. the 6 independent components of C, not its 9 entries
     def w_kelvin(vec, *aux):

@@ -12,17 +12,19 @@ from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import MatrixType
 from easyfea.solvers import Newton
 from easyfea.geoms import Domain
-from easyfea.models.elastic import Isotropic
-from easyfea.models.inelastic import (
+from easyfea.models.mechanics.elastic import Isotropic
+from easyfea.models.mechanics.inelastic import (
     _Behavior,
     MaterialPoint,
     Maxwell,
     Norton,
     Plasticity,
 )
-from easyfea.models.inelastic.isotropic_hardening import Linear as LinearHardening
-from easyfea.models.inelastic.isotropic_hardening import Perfect
-from easyfea.models.inelastic.yield_surfaces import VonMises
+from easyfea.models.mechanics.inelastic.isotropic_hardening import (
+    Linear as LinearHardening,
+)
+from easyfea.models.mechanics.inelastic.isotropic_hardening import Perfect
+from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 
 from tests._numerics import rel_error, nearest_rows
 from tests.models._reference import ALPHA, ThermoElastic
@@ -585,7 +587,7 @@ STRAIN = 1e-4  # below the plastic yield strain
 
 def _stretched_plastic(mesh: Mesh) -> simulations.Inelastic:
     """The bar's exact elastic displacement at STRAIN injected, nothing committed: never solved. Plane strain in 2D, since plane stress commits eps_zz."""
-    elastic = models.elastic.Isotropic(mesh.dim, E, nu, plane_stress=False)
+    elastic = models.mechanics.elastic.Isotropic(mesh.dim, E, nu, plane_stress=False)
     simu = simulations.Inelastic(mesh, _plastic(elastic))
     lateral = nu / (1 - nu) if mesh.dim == 2 else nu
     u = _reference.bar_displacement(
@@ -644,7 +646,7 @@ def _one_element(elem_type: ElemType) -> Mesh:
 
 def _past_yield(mesh: Mesh) -> simulations.Inelastic:
     """A unit square clamped at x=0, pulled past yield at x=1 in 3 saved steps."""
-    elastic = models.elastic.Isotropic(2, E, nu, plane_stress=False)
+    elastic = models.mechanics.elastic.Isotropic(2, E, nu, plane_stress=False)
     simu = simulations.Inelastic(mesh, _plastic(elastic))
     U = simulations.Inelastic.U
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)

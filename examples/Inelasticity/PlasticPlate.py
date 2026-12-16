@@ -57,10 +57,12 @@ nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L / 2)
 # ----------------------------------------------
 # Simulation
 # ----------------------------------------------
-material = models.inelastic.Plasticity(
-    models.elastic.Isotropic(2, E=E, v=v, plane_stress=True, thickness=thickness),
-    models.inelastic.yield_surfaces.VonMises(sigma_y),
-    models.inelastic.isotropic_hardening.Voce(120.0, 40.0),
+material = models.mechanics.inelastic.Plasticity(
+    models.mechanics.elastic.Isotropic(
+        2, E=E, v=v, plane_stress=True, thickness=thickness
+    ),
+    models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+    models.mechanics.inelastic.isotropic_hardening.Voce(120.0, 40.0),
 )
 
 simu = simulations.Inelastic(mesh, material)

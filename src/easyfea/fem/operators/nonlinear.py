@@ -14,7 +14,7 @@ from .._kinematics import Kinematics
 
 if TYPE_CHECKING:
     from .._group_elem import _GroupElem
-    from ...models.hyperelastic._laws import _Hyperelastic
+    from ...models.mechanics.hyperelastic._laws import _Hyperelastic
 
 
 # ----------------------------------------------------------------------------

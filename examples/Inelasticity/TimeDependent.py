@@ -33,7 +33,7 @@ E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
 Hm = 2000.0  # MPa, isotropic hardening
 
-elastic = models.elastic.Isotropic(3, E=E, v=v)
+elastic = models.mechanics.elastic.Isotropic(3, E=E, v=v)
 eps_y = sigma_y / E
 
 # hold a fixed strain and let time pass; the first sample is one step in, not at t = 0
@@ -65,12 +65,12 @@ chains = {
 
 ax = viz.matplotlib.init_axes()
 for label, branches in chains.items():
-    law = models.inelastic.Maxwell(
+    law = models.mechanics.inelastic.Maxwell(
         elastic, g=[g for g, _ in branches], tau=[t for _, t in branches]
     )
-    sig = models.inelastic.MaterialPoint(law).run(strain={"xx": hold}, dt=dt)["stress"][
-        :, 0
-    ]
+    sig = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": hold}, dt=dt)[
+        "stress"
+    ][:, 0]
     ax.plot(time, sig, label=label.value)
 
     # what is left once every branch has relaxed: the lone spring
@@ -107,17 +107,17 @@ rate_independent = (sigma_y + Hm * eps_0) / (1 + Hm / E)
 
 ax = viz.matplotlib.init_axes()
 for A in (1e-3, 1e-2, 1e-1):
-    law = models.inelastic.Norton(
+    law = models.mechanics.inelastic.Norton(
         elastic,
-        models.inelastic.yield_surfaces.VonMises(sigma_y),
-        models.inelastic.isotropic_hardening.Linear(Hm),
+        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+        models.mechanics.inelastic.isotropic_hardening.Linear(Hm),
         A=A,
         n=1.0,
         sigma_0=sigma_y,
     )
-    sig = models.inelastic.MaterialPoint(law).run(strain={"xx": hold}, dt=dt)["stress"][
-        :, 0
-    ]
+    sig = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": hold}, dt=dt)[
+        "stress"
+    ][:, 0]
     ax.plot(time, sig, label=f"Norton, $A$ = {A:g}")
     print(
         f"Norton A = {A:<6g} ends at {sig[-1]:7.3f}, rate-independent {rate_independent:7.3f}"
@@ -138,9 +138,9 @@ ax.grid(alpha=0.3)
 # Creep — the same law, holding the stress instead
 # ----------------------------------------------
 A = 1e-2
-law = models.inelastic.Norton(
+law = models.mechanics.inelastic.Norton(
     elastic,
-    models.inelastic.yield_surfaces.VonMises(sigma_y),
+    models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
     A=A,
     n=1.0,
     sigma_0=sigma_y,
@@ -151,7 +151,7 @@ for held in (1.2 * sigma_y, 1.4 * sigma_y):
     # yz is pinned only because one component must be strain-driven; it carries no stress
     # here, so the state stays uniaxial. Pinning yy instead would constrain the lateral
     # contraction and make it biaxial, which changes the answer.
-    res = models.inelastic.MaterialPoint(law).run(
+    res = models.mechanics.inelastic.MaterialPoint(law).run(
         strain={"yz": np.zeros(num_step)},
         stress={"xx": np.full(num_step, held)},
         dt=dt,

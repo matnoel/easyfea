@@ -98,7 +98,7 @@ def test_weak_forms_poisson2_converges_at_the_element_order(subtests, unit_squar
 
 def _elastic_forms(mesh: Mesh, rho: float = 0.0, damping: float = 0.0):
     """The linear elastic K, and with `rho` the mass M and Rayleigh C = damping·(K + M)."""
-    material = models.elastic.Isotropic(2, E, v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True)
     lmbda, mu = material.get_lambda(), material.get_mu()
     field = Field(mesh.group_elem, 2)
 

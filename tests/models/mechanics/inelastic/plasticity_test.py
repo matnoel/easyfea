@@ -10,12 +10,26 @@ import pytest
 from scipy.optimize import brentq
 
 from easyfea.fem._kelvin_mandel import INDEX
-from easyfea.models.elastic import Isotropic, Orthotropic
-from easyfea.models.inelastic import Chaboche, MaterialPoint, Norton, Plasticity
-from easyfea.models.inelastic.isotropic_hardening import Linear, Perfect, Swift, Voce
-from easyfea.models.inelastic.yield_surfaces import DruckerPrager, Hill, VonMises
+from easyfea.models.mechanics.elastic import Isotropic, Orthotropic
+from easyfea.models.mechanics.inelastic import (
+    Chaboche,
+    MaterialPoint,
+    Norton,
+    Plasticity,
+)
+from easyfea.models.mechanics.inelastic.isotropic_hardening import (
+    Linear,
+    Perfect,
+    Swift,
+    Voce,
+)
+from easyfea.models.mechanics.inelastic.yield_surfaces import (
+    DruckerPrager,
+    Hill,
+    VonMises,
+)
 
-from .._reference import affine_kinematics, assert_point_tangent_matches_fd
+from ..._reference import affine_kinematics, assert_point_tangent_matches_fd
 
 jax = pytest.importorskip("jax")
 jax.config.update("jax_enable_x64", True)

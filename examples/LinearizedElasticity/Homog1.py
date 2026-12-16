@@ -180,7 +180,7 @@ if __name__ == "__main__":
         E[elements_inclusion] = 50
         v[elements_inclusion] = 0.3
 
-    material = models.elastic.Isotropic(2, E, v, plane_stress=False)
+    material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=False)
 
     simu = simulations.Elastic(mesh, material)
 

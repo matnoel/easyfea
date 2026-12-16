@@ -44,7 +44,7 @@ def _simu(
     strain: float = STRAIN,
 ) -> simulations.PhaseField:
     """A bar pulled by `strain`, its exact displacement and a uniform damage `d` injected: never solved."""
-    material = models.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
     pfm = models.PhaseField(
         material,
         split,
@@ -115,7 +115,7 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
 
 def test_phase_field_rejects_a_model_that_is_not_a_phase_field(make_mesh_2d):
     with pytest.raises(AssertionError, match="phase field"):
-        simulations.PhaseField(make_mesh_2d(), models.elastic.Isotropic(2))
+        simulations.PhaseField(make_mesh_2d(), models.mechanics.elastic.Isotropic(2))
 
 
 def test_phase_field_uz_is_the_z_displacement(make_mesh_3d):
@@ -403,7 +403,7 @@ def _pulled_steps(
 
 
 def _two_groups() -> simulations.PhaseField:
-    material = models.elastic.Isotropic(2, E, v, plane_stress=True)
+    material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True)
     pfm = models.PhaseField(material, "BOURDIN", "AT2", GC, L0)
     return simulations.PhaseField(bar_mesh("QUAD4+TRI3"), pfm)
 
@@ -446,7 +446,7 @@ def test_phase_field_result_psip_between_steps_leaves_the_next_step_alone():
 def _affine_phasefield(
     mesh: Mesh, split: str, d: float = DAMAGE
 ) -> simulations.PhaseField:
-    material = models.elastic.Isotropic(mesh.dim, E, v, plane_stress=False)
+    material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=False)
     pfm = models.PhaseField(
         material,
         split,

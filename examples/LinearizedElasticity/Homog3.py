@@ -113,12 +113,12 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # elastic behavior of the beam
-    material_inclsuion = models.elastic.Isotropic(
+    material_inclsuion = models.mechanics.elastic.Isotropic(
         2, E=E, v=v, plane_stress=True, thickness=b
     )
     CMandel = material_inclsuion.C
 
-    material = models.elastic.Anisotropic(2, CMandel, False)
+    material = models.mechanics.elastic.Anisotropic(2, CMandel, False)
     test_c = np.linalg.norm(material_inclsuion.C - material.C) / np.linalg.norm(
         material_inclsuion.C
     )

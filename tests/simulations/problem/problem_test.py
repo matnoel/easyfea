@@ -21,7 +21,7 @@ D = simulations.PhaseField.D
 
 
 def elastic():
-    simu = simulations.Elastic(unit_square(), models.elastic.Isotropic(2))
+    simu = simulations.Elastic(unit_square(), models.mechanics.elastic.Isotropic(2))
     nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
     return simu, simu._Simu__get_problem()

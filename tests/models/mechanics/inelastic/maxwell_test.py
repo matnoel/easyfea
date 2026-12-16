@@ -8,10 +8,10 @@
 import numpy as np
 import pytest
 
-from easyfea.models.elastic import Isotropic
-from easyfea.models.inelastic import MaterialPoint, Maxwell
+from easyfea.models.mechanics.elastic import Isotropic
+from easyfea.models.mechanics.inelastic import MaterialPoint, Maxwell
 
-from .._reference import assert_point_tangent_matches_fd
+from ..._reference import assert_point_tangent_matches_fd
 
 jax = pytest.importorskip("jax")
 jax.config.update("jax_enable_x64", True)

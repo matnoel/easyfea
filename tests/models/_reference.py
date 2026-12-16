@@ -10,7 +10,7 @@ import numpy as np
 from easyfea import ElemType
 from easyfea.fem import Kinematics
 from easyfea.geoms import Domain
-from easyfea.models.inelastic import (
+from easyfea.models.mechanics.inelastic import (
     ONE,
     MaterialPoint,
     PointUpdate,

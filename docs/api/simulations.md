@@ -92,15 +92,16 @@ assemble $\Krm_T = \int \Brm^T \Crm_{alg} \Brm$ and the residual $-\int \Brm^T \
 solve, repeat.
 
 *Locally*, at every quadrature point, the material is a
-{py:class}`~easyfea.models.inelastic._Behavior`: one `Update(eps, z, dt)` written at one
-3D point in `jax.numpy`, returning the stress and the new internal state. EasyFEA lifts
-it to every quadrature point (`vmap`), derives $\Crm_{alg}$ by `jacfwd` through
-`Update`, pads plane strain, and under plane stress solves $\varepsilon_{zz}$ at each
-point so that $\sigma_{zz} = 0$, the tangent going through that solve too.
+{py:class}`~easyfea.models.mechanics.inelastic._Behavior`: one `Update(eps, z, dt)`
+written at one 3D point in `jax.numpy`, returning the stress and the new internal state.
+EasyFEA lifts it to every quadrature point (`vmap`), derives $\Crm_{alg}$ by `jacfwd`
+through `Update`, pads plane strain, and under plane stress solves $\varepsilon_{zz}$ at
+each point so that $\sigma_{zz} = 0$, the tangent going through that solve too.
 
-A return mapping is a {py:func}`~easyfea.models.inelastic.Newton` on the internal state
-increments, differentiable through its root, so the consistent tangent needs no
-hand-written Jacobian. {py:class}`~easyfea.models.inelastic.Plasticity` writes
+A return mapping is a {py:func}`~easyfea.models.mechanics.inelastic.Newton` on the
+internal state increments, differentiable through its root, so the consistent tangent
+needs no hand-written Jacobian.
+{py:class}`~easyfea.models.mechanics.inelastic.Plasticity` writes
 
 $$
 \begin{aligned}
@@ -109,11 +110,12 @@ r_f &= f(\Sig, R(p_n + \Delta p)) / \sigma_y
 \end{aligned}
 $$
 
-with $\Nrm$ from `jax.grad` of the surface; {py:class}`~easyfea.models.inelastic.Norton`
-subtracts the overstress its creep rate sustains from $r_f$, and
-{py:class}`~easyfea.models.inelastic.Chaboche` reads the surface at $\Sig - \Xrm$ and
-adds one row per back-stress. A point on the surface flows, so that it gets the loading
-tangent whatever the roundoff in $f$.
+with $\Nrm$ from `jax.grad` of the surface;
+{py:class}`~easyfea.models.mechanics.inelastic.Norton` subtracts the overstress its
+creep rate sustains from $r_f$, and
+{py:class}`~easyfea.models.mechanics.inelastic.Chaboche` reads the surface at
+$\Sig - \Xrm$ and adds one row per back-stress. A point on the surface flows, so that it
+gets the loading tangent whatever the roundoff in $f$.
 
 A converged {py:func}`~easyfea.simulations._Simu.solve` is a step: it commits the
 internal variables, which the next step integrates from and results read, the stress
@@ -178,7 +180,7 @@ mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 mesh_q2 = mesh._with_function_space(simulations.IncompressibleHyperelastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
-material = models.hyperelastic.NeoHookean(2, K=0.5)
+material = models.mechanics.hyperelastic.NeoHookean(2, K=0.5)
 simu = simulations.IncompressibleHyperelastic(mesh_q2, material)
 
 U = simulations.IncompressibleHyperelastic.U

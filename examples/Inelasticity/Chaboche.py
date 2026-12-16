@@ -33,10 +33,10 @@ from easyfea import viz, models
 # ----------------------------------------------
 E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
-elastic = models.elastic.Isotropic(3, E=E, v=v)
+elastic = models.mechanics.elastic.Isotropic(3, E=E, v=v)
 eps_y = sigma_y / E
 
-MP = models.inelastic.MaterialPoint
+MP = models.mechanics.inelastic.MaterialPoint
 
 # three components: fast knee, intermediate curvature, linear tail
 components = [
@@ -62,9 +62,9 @@ laws = {
 
 def make_behaviour(kinematic):
     C_X, gamma = zip(*kinematic)
-    return models.inelastic.Chaboche(
+    return models.mechanics.inelastic.Chaboche(
         elastic,
-        models.inelastic.yield_surfaces.VonMises(sigma_y),
+        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_X,
         gamma=gamma,
     )

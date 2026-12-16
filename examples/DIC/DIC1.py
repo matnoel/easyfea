@@ -87,7 +87,7 @@ if __name__ == "__main__":
     dic = DIC(mesh, img_ref, lr, verbosity=True)
 
     # Generate an elastic simulation to streamline the visualization of results.
-    simu = Elastic(mesh, models.elastic.Isotropic(2, E=1, v=0.3))
+    simu = Elastic(mesh, models.mechanics.elastic.Isotropic(2, E=1, v=0.3))
 
     for image in images[1:]:
         img_str = image.removeprefix(images_dir)

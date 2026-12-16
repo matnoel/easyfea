@@ -110,7 +110,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    material = models.elastic.Isotropic(
+    material = models.mechanics.elastic.Isotropic(
         dim, E=210000, v=0.25, plane_stress=True, thickness=thickness
     )
 
