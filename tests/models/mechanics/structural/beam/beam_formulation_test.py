@@ -16,9 +16,9 @@ from easyfea.models.mechanics.structural.beam import (
     _BeamFormulation,
 )
 
-from tests._checks import (
+from tests._checks import rel_error
+from tests.models.mechanics.structural.beam._checks import (
     BEAM_UNKNOWNS,
-    rel_error,
     selective_reduced_k_e,
 )
 

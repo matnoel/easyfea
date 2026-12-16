@@ -11,11 +11,11 @@ import numpy as np
 from easyfea.fem import ElemType, FeArray, MatrixType
 from easyfea.models.mechanics.structural.beam import Timoshenko
 
-from tests._checks import (
+from tests._checks import rel_error
+from tests.models.mechanics.structural.beam._checks import (
     BEAM_UNKNOWNS,
     beam_fields,
     integrate_bt_db,
-    rel_error,
     selective_reduced_k_e,
 )
 

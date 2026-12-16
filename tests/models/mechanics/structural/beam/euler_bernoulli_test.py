@@ -11,7 +11,7 @@ import numpy as np
 from easyfea.fem import ElemType, FeArray, MatrixType
 from easyfea.models.mechanics.structural.beam import EulerBernoulli
 
-from tests._checks import BEAM_UNKNOWNS, beam_fields
+from tests.models.mechanics.structural.beam._checks import BEAM_UNKNOWNS, beam_fields
 
 STRAIN_ROWS = {1: 1, 2: 3, 3: 6}
 

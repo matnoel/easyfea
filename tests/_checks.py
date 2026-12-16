@@ -15,8 +15,7 @@ import numpy as np
 from scipy import linalg, sparse
 from scipy.spatial import cKDTree
 
-from easyfea.fem import FeArray, Kinematics, MatrixType, Mesh, Quadrature, _GroupElem
-from easyfea.models.mechanics.inelastic import MaterialPoint, PointUpdate
+from easyfea.fem import FeArray, MatrixType, Mesh, Quadrature, _GroupElem
 from easyfea.utilities import mpi
 
 Field = Callable[[np.ndarray], np.ndarray]
@@ -805,180 +804,13 @@ def assembled(group_elem: _GroupElem, A_e: np.ndarray, size: int) -> np.ndarray:
 # --- material frames ---
 
 
-def random_frame(dim: int, lead: tuple) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Random rotations R (…lead, dim, dim) whose columns are the material axes, with the first two axes."""
-    rng = np.random.default_rng(dim + len(lead))
-    Q, _ = np.linalg.qr(rng.standard_normal((*lead, dim, dim)))
-    return Q, Q[..., :, 0], Q[..., :, 1]
-
-
-def random_symmetric(dim: int, lead: tuple) -> np.ndarray:
-    """A random symmetric (…lead, dim, dim) matrix."""
-    S = np.random.default_rng(1).standard_normal((*lead, dim, dim))
-    return S + np.swapaxes(S, -1, -2)
-
-
 # --- material points and affine kinematics ---
-
-# fully populated and non-symmetric, so no component of ε or F is trivially zero
-GRAD_U = np.array([[0.02, -0.01, 0.03], [0.015, -0.025, 0.01], [-0.02, 0.005, 0.04]])
-F_3D = np.eye(3) + GRAD_U
-"""F of the 3D affine kinematics."""
-
-
-class AffineKinematics(NamedTuple):
-    """Kinematics of an affine `u = ∇u·x`, with the ε (Kelvin-Mandel) and F (3×3) it must yield."""
-
-    kinematics: Kinematics
-    epsilon: np.ndarray
-    F: np.ndarray
-
-
-def at_every_point(actual, expected: np.ndarray) -> float:
-    """`rel_error` of a (ne, nq, ...) field against one point value; absolute where `expected` vanishes."""
-    actual = np.asarray(actual)
-    scale = None if np.any(expected) else 1.0
-    return rel_error(actual, np.broadcast_to(expected, actual.shape), scale)
-
-
-def assert_point_tangent_matches_fd(
-    point: MaterialPoint,
-    strain: np.ndarray,
-    internals: dict[str, np.ndarray] | None = None,
-    dt: float = 0.0,
-) -> PointUpdate:
-    """Asserts the tangent of `point.update` at `strain` is its stress derivative by `assert_tangent_matches_fd`; returns that update."""
-    update = point.update(strain, internals, dt)
-    assert_tangent_matches_fd(
-        lambda e: point.update(e, internals, dt).stress[None],
-        strain,
-        update.tangent[None],
-        np.arange(strain.size)[None],
-    )
-    return update
 
 
 # --- material frames: Voigt, Kelvin and rotations ---
 
 
-def voigt_scale(dim: int) -> np.ndarray:
-    """Kelvin = Voigt · outer(w, w): √2 on the shear rows."""
-    n = 3 if dim == 2 else 6
-    return np.array([1.0] * dim + [np.sqrt(2)] * (n - dim))
-
-
-def kelvin_of(c_voigt: np.ndarray) -> np.ndarray:
-    """The Kelvin–Mandel matrix of a (3, 3) or (6, 6) Voigt one."""
-    w = voigt_scale(2 if c_voigt.shape[-1] == 3 else 3)
-    return c_voigt * np.outer(w, w)
-
-
-def rotation(theta, phi) -> np.ndarray:
-    """Rz(theta) @ Rx(phi), with leading axes of theta."""
-    theta, phi = np.broadcast_arrays(theta, phi)
-    c, s = np.cos(theta), np.sin(theta)
-    cp, sp = np.cos(phi), np.sin(phi)
-    zero, one = np.zeros_like(theta), np.ones_like(theta)
-    Rz = np.stack([c, -s, zero, s, c, zero, zero, zero, one], -1)
-    Rx = np.stack([one, zero, zero, zero, cp, -sp, zero, sp, cp], -1)
-    shape = theta.shape + (3, 3)
-    return Rz.reshape(shape) @ Rx.reshape(shape)
-
-
-def von_mises(sigma) -> np.ndarray:
-    """√(3/2 s:s) of a (…, 6) Kelvin-Mandel `sigma`, s its deviator."""
-    sigma = np.asarray(sigma)
-    trace = sigma[..., :3].sum(-1, keepdims=True)
-    deviator = sigma - trace / 3 * np.array([1, 1, 1, 0, 0, 0])
-    return np.sqrt(1.5) * np.linalg.norm(deviator, axis=-1)
-
-
 # --- beam formulations ---
-
-TIMOSHENKO_STRAINS = {
-    1: [[(0, "dN", 1.0)]],
-    2: [[(0, "dN", 1.0)], [(2, "dN", 1.0)], [(1, "dN", 1.0), (2, "N", -1.0)]],
-    3: [
-        [(0, "dN", 1.0)],
-        [(3, "dN", 1.0)],
-        [(4, "dN", -1.0)],
-        [(5, "dN", 1.0)],
-        [(1, "dN", 1.0), (5, "N", -1.0)],
-        [(2, "dN", 1.0), (4, "N", 1.0)],
-    ],
-}
-"""Timoshenko strains as (unknown, N or dN, sign) terms: 1D [u'], 2D [u', rz', v' - rz], 3D [u', rx', -ry', rz', v' - rz, w' + ry]."""
-
-
-def integrate_bt_db(group_elem, B_e_q, D: np.ndarray, matrix_type) -> np.ndarray:
-    """``∫ Bᵀ D B`` at `matrix_type`'s points, (ne, n, n)."""
-    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
-    ne, nq = wj_e_q.shape
-    D_e_q = FeArray.broadcast(D, ne, nq, tensor_shape=D.shape)
-    return (wj_e_q * (B_e_q.T @ D_e_q @ B_e_q)).integrate()
-
-
-def selective_reduced_k_e(group_elem, D: np.ndarray, space_dim: int) -> np.ndarray:
-    """Local Timoshenko K with the strains taken straight from N and dN: bending rows at ``MatrixType.BEAM``, shear rows at ``MatrixType.BEAM_SHEAR``."""
-    strains = TIMOSHENKO_STRAINS[space_dim]
-    dpn = len(strains)
-    num_bending = {1: 1, 2: 2, 3: 4}[space_dim]
-    parts = {
-        MatrixType.BEAM: list(range(num_bending)),
-        MatrixType.BEAM_SHEAR: list(range(num_bending, dpn)),
-    }
-    size = dpn * group_elem.num_nodes_per_element
-    k_e = np.zeros((group_elem.num_elements, size, size))
-    for matrix_type, rows in parts.items():
-        if not rows:
-            continue
-        values = {
-            "N": group_elem.get_shape_functions(matrix_type)[np.newaxis, :, 0],
-            "dN": np.asarray(group_elem.get_shape_derivatives(matrix_type, 1))[:, :, 0],
-        }
-        nq = values["dN"].shape[1]
-        B_e_q = np.zeros((group_elem.num_elements, nq, len(rows), k_e.shape[-1]))
-        for r, row in enumerate(rows):
-            for unknown, name, sign in strains[row]:
-                B_e_q[:, :, r, unknown::dpn] += sign * values[name]
-        B_e_q = FeArray.asfearray(B_e_q)
-        k_e += integrate_bt_db(group_elem, B_e_q, D[np.ix_(rows, rows)], matrix_type)
-    return k_e
-
-
-BEAM_UNKNOWNS = {1: ["x"], 2: ["x", "y", "rz"], 3: ["x", "y", "z", "rx", "ry", "rz"]}
-
-
-def beam_fields(space_dim: int) -> list[tuple[str, int | None, dict]]:
-    """(name, strained row or None, {unknown: function of x}) of each rigid body motion and constant strain state."""
-    if space_dim == 1:
-        return [
-            ("x translation", None, {"x": np.ones_like}),
-            ("constant ux'", 0, {"x": lambda x: x}),
-        ]
-    elif space_dim == 2:
-        return [
-            ("x translation", None, {"x": np.ones_like}),
-            ("y translation", None, {"y": np.ones_like}),
-            ("z rotation", None, {"y": lambda x: x, "rz": np.ones_like}),
-            ("constant ux'", 0, {"x": lambda x: x}),
-            ("constant rz'", 1, {"y": lambda x: x**2 / 2, "rz": lambda x: x}),
-            ("constant gy", 2, {"y": lambda x: x}),
-        ]
-    return [
-        ("x translation", None, {"x": np.ones_like}),
-        ("y translation", None, {"y": np.ones_like}),
-        ("z translation", None, {"z": np.ones_like}),
-        ("x rotation", None, {"rx": np.ones_like}),
-        ("y rotation", None, {"z": lambda x: -x, "ry": np.ones_like}),
-        ("z rotation", None, {"y": lambda x: x, "rz": np.ones_like}),
-        ("constant ux'", 0, {"x": lambda x: x}),
-        ("constant rx'", 1, {"rx": lambda x: x}),
-        ("constant ry'", 2, {"z": lambda x: x**2 / 2, "ry": lambda x: -x}),
-        ("constant rz'", 3, {"y": lambda x: x**2 / 2, "rz": lambda x: x}),
-        ("constant gy", 4, {"y": lambda x: x}),
-        ("constant gz", 5, {"z": lambda x: x}),
-    ]
 
 
 # --- saved meshes and simulation state ---

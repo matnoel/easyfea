@@ -31,7 +31,8 @@ from easyfea.models.mechanics.inelastic.isotropic_hardening import (
 from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 from easyfea.utilities import Event
 
-from tests._checks import at_every_point, rel_error
+from tests._checks import rel_error
+from tests.models.mechanics._checks import at_every_point
 
 from .conftest import ALPHA, C, E, EPS, NU
 

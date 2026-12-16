@@ -16,7 +16,7 @@ from easyfea.models.mechanics.elastic import (
     _Elastic,
 )
 
-from tests._checks import rotation
+from tests.models.mechanics.elastic._checks import rotation
 
 NE = 4
 """Elements of a heterogeneous modulus or of per-element axes."""

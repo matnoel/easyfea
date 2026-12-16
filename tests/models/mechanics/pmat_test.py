@@ -9,13 +9,8 @@ import pytest
 
 from easyfea.models.mechanics import apply_pmat, get_pmat
 
-from tests._checks import (
-    isotropic_stiffness,
-    mandel,
-    random_frame,
-    random_symmetric,
-    rel_error,
-)
+from tests._checks import isotropic_stiffness, mandel, rel_error
+from tests.models.mechanics._checks import random_frame, random_symmetric
 
 LEADS = [(), (4,), (4, 3)]
 

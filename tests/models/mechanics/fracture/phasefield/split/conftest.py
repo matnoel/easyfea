@@ -12,7 +12,7 @@ from easyfea.fem import FeArray
 from easyfea.fem._kelvin_mandel import IDX
 from easyfea.models.mechanics.fracture import phasefield
 
-from tests._checks import AffineKinematics
+from tests.models._checks import AffineKinematics
 
 
 @pytest.fixture

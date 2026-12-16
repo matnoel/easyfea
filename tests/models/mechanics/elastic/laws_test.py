@@ -17,7 +17,8 @@ from easyfea.models.mechanics.elastic import (
     _Elastic,
 )
 
-from tests._checks import kelvin_of, rel_error, voigt_scale
+from tests._checks import rel_error
+from tests.models.mechanics.elastic._checks import kelvin_of, voigt_scale
 
 from .conftest import NE, TI
 

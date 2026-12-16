@@ -24,7 +24,9 @@ from easyfea.models.mechanics.hyperelastic import (
     create_hyperelastic_potential,
 )
 
-from tests._checks import F_3D, at_every_point, mandel, rel_error, von_mises
+from tests._checks import mandel, rel_error
+from tests.models.mechanics._checks import at_every_point
+from tests.models.mechanics.hyperelastic._checks import F_3D, von_mises
 
 from .conftest import (
     F_PLANE,

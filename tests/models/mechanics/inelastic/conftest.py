@@ -31,7 +31,8 @@ from easyfea.models.mechanics.inelastic.isotropic_hardening import (
 )
 from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 
-from tests._checks import AffineKinematics, assert_point_tangent_matches_fd
+from tests.models._checks import AffineKinematics
+from tests.models.mechanics.inelastic._checks import assert_point_tangent_matches_fd
 
 E, NU = 210000.0, 0.3
 EPS = np.array([1e-3, -2e-4, 3e-4, 1e-4, -5e-5, 2e-4])
@@ -195,7 +196,8 @@ def assert_tangent() -> Callable[..., None]:
 @pytest.fixture(scope="module")
 def plane(jax, construct_mesh: Callable[..., Mesh]) -> Callable[[bool], tuple]:
     """`plane(plane_stress)`: a 2D Plasticity flowing under the affine kinematics of the 2D `GRAD_U`, with those kinematics and its committed state; computed once per module."""
-    from tests._checks import GRAD_U, affine, mandel
+    from tests._checks import affine, mandel
+    from tests.models._checks import GRAD_U
 
     cache: dict = {}
 

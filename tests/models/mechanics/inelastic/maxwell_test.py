@@ -10,7 +10,7 @@ import pytest
 
 from easyfea.models.mechanics.inelastic import MaterialPoint, Maxwell
 
-from tests._checks import assert_point_tangent_matches_fd
+from tests.models.mechanics.inelastic._checks import assert_point_tangent_matches_fd
 
 from .conftest import C, EPS
 

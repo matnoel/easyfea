@@ -11,7 +11,8 @@ import pytest
 from easyfea import ElemType, Mesh
 from easyfea.fem import Kinematics
 
-from tests._checks import GRAD_U, AffineKinematics, affine, mandel
+from tests._checks import affine, mandel
+from tests.models._checks import GRAD_U, AffineKinematics
 
 
 @pytest.fixture
