@@ -10,7 +10,7 @@ ______________________________________________________________________
 
 ## Read and set the solver
 
-`simu.solver` returns the {py:class}`~easyfea.solvers.SolverType` in use, and setting it
+{py:attr}`~easyfea.simulations._Simu.solver` returns the {py:class}`~easyfea.solvers.SolverType` in use, and setting it
 replaces the solver:
 
 ```{eval-rst}
@@ -64,7 +64,7 @@ ______________________________________________________________________
 ## Pitfalls
 
 ```{warning}
-- **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls back to `SCIPY`; nothing warns. Print `simu.solver` to see what you got.
+- **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls back to `SCIPY`; nothing warns. Print {py:attr}`~easyfea.simulations._Simu.solver` to see what you got.
 - **Under MPI**, `petsc4py` is required (the constructor raises `ModuleNotFoundError` without it) and setting any other solver raises `ValueError`.
 - **Setting an unknown solver does not raise.** `simu.solver = "FOO"` prints a red message and leaves the previous solver in place.
 - **Saddle points need a direct solver.** With Lagrange constraints (for example beam connections) or a zero on the diagonal, an iterative solver raises `ValueError`.

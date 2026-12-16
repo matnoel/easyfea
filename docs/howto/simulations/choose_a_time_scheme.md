@@ -4,7 +4,7 @@
 
 Set the time integration of a transient {py:class}`~easyfea.simulations._Simu`: the algorithm, the time step `dt`, and the state it starts from.
 
-A new simulation is elliptic (static) by default: `solve()` returns the static solution, and `simu.time_scheme` shows the scheme in use.
+A new simulation is elliptic (static) by default: {py:meth}`~easyfea.simulations._Simu.solve` returns the static solution, and {py:attr}`~easyfea.simulations._Simu.time_scheme` shows the scheme in use.
 
 ______________________________________________________________________
 
@@ -18,7 +18,7 @@ ______________________________________________________________________
 | Parabolic  | $\Krm \, \urm + \Crm \, \vrm = \Frm$                                    | {py:meth}`~easyfea.simulations._Simu.set_solver_parabolic_algorithm`  |
 | Hyperbolic | $\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm$                     | {py:meth}`~easyfea.simulations._Simu.set_solver_hyperbolic_algorithm` |
 
-Once a parabolic or hyperbolic scheme is set, each `solve()` advances the simulation by one step `dt`; call `save_iter()` to keep it.
+Once a parabolic or hyperbolic scheme is set, each {py:meth}`~easyfea.simulations._Simu.solve` advances the simulation by one step `dt`; call {py:meth}`~easyfea.simulations._Simu.save_iter` to keep it.
 
 ______________________________________________________________________
 
@@ -36,7 +36,7 @@ ______________________________________________________________________
 ## Hyperbolic schemes
 
 {py:meth}`~easyfea.simulations._Simu.set_solver_hyperbolic_algorithm` takes a class of
-`easyfea.simulations.time_schemes.hyperbolic`, imported with `from easyfea.simulations import time_schemes`:
+{py:mod}`easyfea.simulations.time_schemes.hyperbolic`, imported with `from easyfea.simulations import time_schemes`:
 
 - {py:class}`~easyfea.simulations.time_schemes.hyperbolic.Newmark`: the default, average acceleration, second order; `beta` must be positive.
 - {py:class}`~easyfea.simulations.time_schemes.hyperbolic.HHT`: Newmark with numerical damping of the high frequencies, `alpha` in [0, 1/3] (0 is Newmark).
@@ -66,7 +66,7 @@ ______________________________________________________________________
 
 ```{warning}
 - **EasyFEA does not store the time.** The simulation only keeps the state of the step; you track the time yourself (`t += dt`) in your loop.
-- **Bad values raise `AssertionError`.** `dt <= 0`, `beta <= 0` (`Newmark`), `alpha` outside ]0, 1] (parabolic) or [0, 1/3] (`HHT`). A `scheme` that is not a `time_schemes.hyperbolic` class raises `TypeError`.
+- **Bad values raise `AssertionError`.** `dt <= 0`, `beta <= 0` ({py:class}`~easyfea.simulations.time_schemes.hyperbolic.Newmark`), `alpha` outside ]0, 1] (parabolic) or [0, 1/3] ({py:class}`~easyfea.simulations.time_schemes.hyperbolic.HHT`). A `scheme` that is not a {py:mod}`~easyfea.simulations.time_schemes.hyperbolic` class raises `TypeError`.
 - **`rho` defaults to 1.** Set it in the units of `E` and `dt`; the mass term and the heat capacity both scale with it.
 ```
 

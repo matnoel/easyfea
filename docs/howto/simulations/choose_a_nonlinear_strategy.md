@@ -4,7 +4,7 @@
 
 Set how a {py:class}`~easyfea.simulations._Simu` iterates on a nonlinear problem, and when it decides it has converged.
 
-`Hyperelastic`, `IncompressibleHyperelastic` and `Inelastic` already come with a strategy, so most scripts only tune its tolerances.
+{py:class}`~easyfea.simulations.mechanics.Hyperelastic`, {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` and {py:class}`~easyfea.simulations.mechanics.Inelastic` already come with a strategy, so most scripts only tune its tolerances.
 
 ______________________________________________________________________
 
@@ -24,7 +24,7 @@ Its options are keyword arguments:
 - `max_iter` (default `20`): iterations before giving up.
 - `verbosity` (default `True`): print the relative norm at each iteration.
 
-The three tolerances must lie in `]0, 1[`. The nonlinear simulations take the tolerances and `max_iter` in their constructor and build the `Newton` for you; any other simulation is given one.
+The three tolerances must lie in `]0, 1[`. The nonlinear simulations take the tolerances and `max_iter` in their constructor and build the {py:class}`~easyfea.solvers.Newton` for you; any other simulation is given one.
 
 ______________________________________________________________________
 
@@ -90,8 +90,8 @@ Running out of `max_iter` raises {py:class}`~easyfea.solvers.NotConvergedError`;
 - **Loosen `abs_tol`** if the residual is already small in your units.
 
 ```{warning}
-- **Bounds and Newton do not mix.** A phase-field simulation with `Irreversibility.BOUND_CONSTRAIN` cannot use a nonlinear strategy: `solve()` raises `NotImplementedError`. Use `HISTORY` or `HISTORY_DAMAGE`.
-- **`NotConvergedError` is an `AssertionError`.** An `except AssertionError` around a solve catches it, and anything else asserting.
+- **Bounds and Newton do not mix.** A phase-field simulation with `Irreversibility.BOUND_CONSTRAIN` cannot use a nonlinear strategy: {py:meth}`~easyfea.simulations._Simu.solve` raises `NotImplementedError`. Use `HISTORY` or `HISTORY_DAMAGE`.
+- **{py:class}`~easyfea.solvers.NotConvergedError` is an `AssertionError`.** An `except AssertionError` around a solve catches it, and anything else asserting.
 - **The simulation's `verbosity` does not silence Newton.** Pass `Newton(verbosity=False)`.
 - **A strategy needs a displacement time scheme.** One that solves for the velocity or acceleration raises an `AssertionError`.
 ```

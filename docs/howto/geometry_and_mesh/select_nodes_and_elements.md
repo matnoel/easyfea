@@ -27,8 +27,9 @@ and return the union.
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_tags` / {py:meth}`~easyfea.fem.Mesh.get_elements_tags` | the nodes or elements of one or several tags |
 | {py:meth}`~easyfea.fem.Mesh.get_elements_nodes` | the elements built on a set of nodes |
 
-A function space that adds nodes needs `problem_type=`; see
-{ref}`howto-add-boundary-conditions-check-selection`.
+```{seealso}
+A function space that adds nodes needs `problem_type=`: {ref}`howto-add-boundary-conditions-check-selection`.
+```
 
 ## Minimal example
 
@@ -63,7 +64,7 @@ A function space that adds nodes needs `problem_type=`; see
 
 ## Nodes by condition
 
-`get_nodes_where` calls `func(x, y, z)` with the coordinate arrays of the nodes and
+{py:meth}`~easyfea.fem.Mesh.get_nodes_where` calls `func(x, y, z)` with the coordinate arrays of the nodes and
 needs a boolean array back. Combine tests with `&` and `|`, not `and` and `or`. In a
 2D mesh `z` is zero.
 
@@ -90,8 +91,9 @@ elements are those of the mesh's highest dimension.
     print(mesh.get_nodes_tags("L0", "L1").size, mesh.get_elements_tags("S0").size)
 ```
 
-For per-region material parameters, use the elements of a tag as shown in
-{ref}`howto-set-heterogeneous-parameters`.
+```{seealso}
+For per-region material parameters, use the elements of a tag: {ref}`howto-set-heterogeneous-parameters`.
+```
 
 ## Elements from nodes
 
@@ -121,10 +123,10 @@ For per-region material parameters, use the elements of a tag as shown in
 ```{warning}
 - **Floats**: `get_nodes_where(lambda x, y, z: x == 0.7)` returns an empty array if no
   node sits exactly at `0.7`. Use a range, or a geometry selector.
-- **Nothing matches**: the selectors return an empty integer array; `get_nodes_tags`
-  and `get_elements_tags` raise `KeyError` for an unknown tag. Check the size before
+- **Nothing matches**: the selectors return an empty integer array; {py:meth}`~easyfea.fem.Mesh.get_nodes_tags`
+  and {py:meth}`~easyfea.fem.Mesh.get_elements_tags` raise `KeyError` for an unknown tag. Check the size before
   applying a condition.
-- **Not a boolean**: `get_nodes_where` with a function that returns numbers prints
+- **Not a boolean**: {py:meth}`~easyfea.fem.Mesh.get_nodes_where` with a function that returns numbers prints
   `The function must return a Boolean.` and returns `None`.
 - **Order**: the returned indices are not guaranteed sorted (point, line, domain,
   circle and tag selectors go through a set); use `np.sort` if needed.
