@@ -92,5 +92,6 @@ if __name__ == "__main__":
         1,
         plot_mesh=True,
         at_nodes=True,
+        clim=(0, 1),
     ).show()
     viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()
