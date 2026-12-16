@@ -17,11 +17,7 @@ from scipy import sparse
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import GroupElemFactory, operators
 from easyfea.geoms import Circle
-from easyfea.models.mechanics.inelastic import ONE, Maxwell, Plasticity, _Behavior
-from easyfea.models.mechanics.inelastic.isotropic_hardening import (
-    Linear as LinearHardening,
-)
-from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
+from easyfea.models.mechanics import inelastic
 from easyfea.simulations import _Simu
 
 from tests._checks import bar_displacement, nearest_rows, node_dofs
@@ -377,7 +373,7 @@ ALPHA = 1e-5
 """Thermal expansion of `_ThermoElastic`."""
 
 
-class _Linear(_Behavior):
+class _Linear(inelastic._Behavior):
     """Linear elasticity written as a behavior: no internal variable."""
 
     def update(self, eps, z, dt, **external):
@@ -387,7 +383,7 @@ class _Linear(_Behavior):
         return self.C @ eps
 
 
-class _ThermoElastic(_Behavior):
+class _ThermoElastic(inelastic._Behavior):
     """Reads the temperature change T."""
 
     class Externals(NamedTuple):
@@ -397,7 +393,7 @@ class _ThermoElastic(_Behavior):
         return self.stress(eps, z, T=T), z
 
     def stress(self, eps, z, T):
-        return self.C @ (eps - ALPHA * T * ONE)
+        return self.C @ (eps - ALPHA * T * inelastic.ONE)
 
 
 @pytest.fixture
@@ -471,13 +467,17 @@ def block(construct_mesh) -> Mesh:
 
 
 @pytest.fixture
-def plastic() -> Callable[..., Plasticity]:
+def plastic() -> Callable[..., inelastic.Plasticity]:
     """`plastic(elastic=None)`: von Mises plasticity (yield 250, linear hardening 2000) of `elastic` (default isotropic, E = 210e3, v = 0.3)."""
 
-    def make(elastic=None) -> Plasticity:
+    def make(elastic=None) -> inelastic.Plasticity:
         if elastic is None:
             elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
-        return Plasticity(elastic, VonMises(250.0), LinearHardening(2000.0))
+        return inelastic.Plasticity(
+            elastic,
+            inelastic.yield_surfaces.VonMises(250.0),
+            inelastic.isotropic_hardening.Linear(2000.0),
+        )
 
     return make
 
@@ -491,7 +491,9 @@ def relaxed_plate(
     def make():
         plate = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         elastic = models.mechanics.elastic.Isotropic(E=E, v=v, is_plane_strain=False)
-        simu = make_inelastic(plate, Maxwell(elastic, [0.3, 0.2], [1.0, 10.0]))
+        simu = make_inelastic(
+            plate, inelastic.Maxwell(elastic, [0.3, 0.2], [1.0, 10.0])
+        )
         simu.dt = 0.5
         for _ in range(2):
             commit_step(simu, 1 / 120, save=True)

@@ -11,18 +11,8 @@ import pytest
 from easyfea import ElemType, models, simulations
 from easyfea.fem import MatrixType
 from easyfea.solvers import Newton
+from easyfea.models.mechanics import inelastic
 from easyfea.models.mechanics.elastic import Isotropic
-from easyfea.models.mechanics.inelastic import (
-    MaterialPoint,
-    Maxwell,
-    Norton,
-    Plasticity,
-)
-from easyfea.models.mechanics.inelastic.isotropic_hardening import (
-    Linear as LinearHardening,
-)
-from easyfea.models.mechanics.inelastic.isotropic_hardening import Perfect
-from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 from easyfea.utilities import mpi
 
 from tests import _ranks
@@ -148,7 +138,9 @@ def test_Inelastic_dt(
         def r(n):
             return 1 - g.sum() + g @ (1 + DT / tau) ** -n
 
-        behavior = Maxwell(Isotropic(E=E, v=nu, is_plane_strain=False), G, TAU)
+        behavior = inelastic.Maxwell(
+            Isotropic(E=E, v=nu, is_plane_strain=False), G, TAU
+        )
         simu = make_inelastic(plate, behavior)
         simu.dt = DT
         for _ in range(nstep):
@@ -160,10 +152,10 @@ def test_Inelastic_dt(
             assert np.allclose(sxx[n], expected, rtol=1e-10, atol=1e-8)
 
     with subtests.test("relaxes a Norton behavior"):
-        behavior = Norton(
+        behavior = inelastic.Norton(
             ELASTIC,
-            VonMises(SIGMA_Y),
-            LinearHardening(HM),
+            inelastic.yield_surfaces.VonMises(SIGMA_Y),
+            inelastic.isotropic_hardening.Linear(HM),
             A=1e-2,
             n=1.0,
             sigma_0=SIGMA_Y,
@@ -348,13 +340,13 @@ def test_Inelastic_get_list_term(
     with subtests.test("a second step under the same load relaxes one more dt"):
         # viscous: one more dt of relaxation, as at a material point
         eps_xx = 1e-3
-        viscous = make_inelastic(block, Maxwell(ELASTIC, 0.5, 1.0))
+        viscous = make_inelastic(block, inelastic.Maxwell(ELASTIC, 0.5, 1.0))
         viscous.dt = DT
         sxx = []
         for _ in range(2):
             commit_step(viscous, eps_xx)
             sxx.append(viscous.get_result("Sxx", at_nodes=False))
-        ref = MaterialPoint(Maxwell(ELASTIC, 0.5, 1.0)).run(
+        ref = inelastic.MaterialPoint(inelastic.Maxwell(ELASTIC, 0.5, 1.0)).run(
             strain={"xx": np.full(2, eps_xx), "yy": np.zeros(2), "zz": np.zeros(2)},
             dt=DT,
         )
@@ -627,7 +619,14 @@ def test_Inelastic__get_result(
 
     def plastic_simu(mesh, plane_stress: bool):
         elastic = Isotropic(E=E, v=nu, is_plane_strain=not plane_stress)
-        return make_inelastic(mesh, Plasticity(elastic, VonMises(200.0), Perfect()))
+        return make_inelastic(
+            mesh,
+            inelastic.Plasticity(
+                elastic,
+                inelastic.yield_surfaces.VonMises(200.0),
+                inelastic.isotropic_hardening.Perfect(),
+            ),
+        )
 
     def step_to(simu, grad, ezz=0.0):
         """One step to the in-plane gradient `grad`, uniform in the plane, and to `ezz` along z in 3D, committed with no solve."""

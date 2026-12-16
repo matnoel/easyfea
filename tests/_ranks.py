@@ -18,12 +18,8 @@ from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import Field
 from easyfea.fem.operators import bilinear, linear
 from easyfea.simulations import ProblemType, Term
+from easyfea.models.mechanics import inelastic
 from easyfea.geoms import Domain, Line
-from easyfea.models.mechanics.inelastic import Plasticity
-from easyfea.models.mechanics.inelastic.isotropic_hardening import (
-    Linear as LinearHardening,
-)
-from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 from easyfea.utilities import mpi
 
 from tests._checks import owned_nodes
@@ -47,8 +43,12 @@ def _steel() -> models.mechanics.elastic.Isotropic:
     return models.mechanics.elastic.Isotropic(E=210e3, v=0.3)
 
 
-def _plasticity() -> Plasticity:
-    return Plasticity(_steel(), VonMises(250.0), LinearHardening(2000.0))
+def _plasticity() -> inelastic.Plasticity:
+    return inelastic.Plasticity(
+        _steel(),
+        inelastic.yield_surfaces.VonMises(250.0),
+        inelastic.isotropic_hardening.Linear(2000.0),
+    )
 
 
 def _clamped_and_pulled(simu, pull: list[float], unknowns: list[str]):
