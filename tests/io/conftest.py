@@ -89,5 +89,9 @@ def translations() -> Callable[[Mesh], list[np.ndarray]]:
 
 
 @pytest.fixture
-def bar_simus(bar_simu, bar_simu_3d) -> list[simulations.mechanics.Elastic]:
-    return [bar_simu, bar_simu_3d]
+def elastic_p2(construct_mesh) -> simulations.mechanics.Elastic:
+    """Elastic simulation of a TRI3 mesh whose displacement space is P2: the space holds more nodes than the mesh."""
+    problem_type = simulations.mechanics.Elastic.problem_type
+    mesh = construct_mesh(ElemType.TRI3, num_cells=(2, 1))
+    mesh = mesh._with_function_space(problem_type, 2)
+    return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic())
