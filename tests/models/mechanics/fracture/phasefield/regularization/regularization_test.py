@@ -27,8 +27,8 @@ D = FeArray.asfearray(np.array([[0.0, 0.25, 1.0]]))
 def test_at1_is_the_linear_crack_density():
     at1 = AT1()
     assert isinstance(at1, _Regularization)
-    assert at1.c_w == 8 / 3
-    assert rel_error(at1.compute_w(D), D) < TOL
+    assert at1.cw == 8 / 3
+    assert rel_error(at1.compute_crack_density(D), D) < TOL
     assert rel_error(at1.get_reaction(PSI, GC, L0), 2 * PSI) < TOL
     expected_source = np.maximum(2 * PSI - 3 * GC / (8 * L0), 0.0)
     assert rel_error(at1.get_source(PSI, GC, L0), expected_source) < TOL
@@ -37,15 +37,15 @@ def test_at1_is_the_linear_crack_density():
 def test_at2_is_the_quadratic_crack_density():
     at2 = AT2()
     assert isinstance(at2, _Regularization)
-    assert at2.c_w == 2
-    assert rel_error(at2.compute_w(D), D**2) < TOL
+    assert at2.cw == 2
+    assert rel_error(at2.compute_crack_density(D), D**2) < TOL
     assert rel_error(at2.get_reaction(PSI, GC, L0), 2 * PSI + GC / L0) < TOL
     assert rel_error(at2.get_source(PSI, GC, L0), 2 * PSI) < TOL
 
 
 def test_regularization_diffusion_is_two_gc_l0_over_c_w():
-    assert np.isclose(2 * GC * L0 / AT1().c_w, 3 / 4 * GC * L0)
-    assert np.isclose(2 * GC * L0 / AT2().c_w, GC * L0)
+    assert np.isclose(2 * GC * L0 / AT1().cw, 3 / 4 * GC * L0)
+    assert np.isclose(2 * GC * L0 / AT2().cw, GC * L0)
 
 
 def test_regularizations_print_compare_and_pickle():

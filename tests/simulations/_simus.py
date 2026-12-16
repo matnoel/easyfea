@@ -65,11 +65,10 @@ def measure(mesh: Mesh) -> float:
 def he_at1_model() -> models.mechanics.fracture.phasefield.PhaseField:
     """2D He split, AT1, Gc = 1, l0 = 0.01."""
     return models.mechanics.fracture.phasefield.PhaseField(
-        models.mechanics.elastic.Isotropic(),
-        "HE",
-        "AT1",
         1,
         0.01,
+        split=models.mechanics.fracture.phasefield.split.He(),
+        regularization=models.mechanics.fracture.phasefield.regularization.AT1(),
     )
 
 
@@ -88,7 +87,7 @@ def coupled_phasefield(
     if mesh is None:
         domain = Domain((0, 0), (1, 1), 0.5)
         mesh = domain.create_mesh_2d([], ElemType.TRI3)
-    return Coupled(mesh, he_at1_model())
+    return Coupled(mesh, models.mechanics.elastic.Isotropic(), he_at1_model())
 
 
 def coupling(group_elem, *field_groups) -> np.ndarray:

@@ -12,15 +12,15 @@ from ......utilities import _types
 
 
 class _Regularization(ABC):
-    """The crack density function w(d), its scale c_w, and the damage reaction and source it gives."""
+    """The crack density function w(d), its scale cw, and the damage reaction and source it gives."""
 
     @property
     @abstractmethod
-    def c_w(self) -> float:
+    def cw(self) -> float:
         """Scaling parameter for accurate dissipation of crack energy."""
 
     @abstractmethod
-    def compute_w(self, d: FeArray) -> FeArray:
+    def compute_crack_density(self, d: FeArray) -> FeArray:
         """The crack density function w(d)."""
 
     def get_reaction(self, psip: FeArray, Gc: float | _types.FloatArray, l0: float):
@@ -47,13 +47,13 @@ def broadcast_gc(Gc: float | _types.FloatArray, psip: FeArray) -> FeArray | floa
 
 
 class AT1(_Regularization):
-    """The linear crack density w(d) = d, c_w = 8/3."""
+    """The linear crack density w(d) = d, cw = 8/3."""
 
     @property
-    def c_w(self) -> float:
+    def cw(self) -> float:
         return 8 / 3
 
-    def compute_w(self, d: FeArray) -> FeArray:
+    def compute_crack_density(self, d: FeArray) -> FeArray:
         return FeArray.asfearray(d)
 
     def get_reaction(
@@ -71,13 +71,13 @@ class AT1(_Regularization):
 
 
 class AT2(_Regularization):
-    """The quadratic crack density w(d) = d^2, c_w = 2."""
+    """The quadratic crack density w(d) = d^2, cw = 2."""
 
     @property
-    def c_w(self) -> float:
+    def cw(self) -> float:
         return 2
 
-    def compute_w(self, d: FeArray) -> FeArray:
+    def compute_crack_density(self, d: FeArray) -> FeArray:
         return FeArray.asfearray(d**2)
 
     def get_reaction(

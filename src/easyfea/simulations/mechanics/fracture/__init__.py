@@ -5,4 +5,4 @@
 
 """Fracture simulations: phase-field damage."""
 
-from ._phasefield import PhaseField
+from ._phasefield import Irreversibility, PhaseField, SplitState

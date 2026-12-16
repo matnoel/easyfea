@@ -139,14 +139,13 @@ def _exact(simu) -> None:
 def _phasefield(folder: str = "") -> simulations.mechanics.fracture.PhaseField:
     """Pulled until the damage grows around the crack, in one step, saved."""
     pfm = models.mechanics.fracture.phasefield.PhaseField(
-        _steel(),
-        "MIEHE",
-        "AT2",
         2.7,
         0.1,
+        split=models.mechanics.fracture.phasefield.split.Miehe(),
+        regularization=models.mechanics.fracture.phasefield.regularization.AT2(),
     )
     simu = simulations.mechanics.fracture.PhaseField(
-        _cracked_plate(ElemType.TRI3), pfm, folder
+        _cracked_plate(ElemType.TRI3), _steel(), pfm, folder=folder
     )
     _exact(simu)
     _clamped_and_pulled(simu, [8e-3], ["x"])

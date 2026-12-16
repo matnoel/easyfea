@@ -3,6 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+from enum import Enum
 import os
 import numpy as np
 
@@ -12,10 +13,12 @@ from ....utilities import mpi
 
 # fem
 from ....fem import Mesh, MatrixType, FeArray, Kinematics, operators, _GroupElem
-from ....fem._kelvin_mandel import expand_vector
+from ....fem._kelvin_mandel import IDX, INDEX, expand_vector
 
 # models
+from ....models.mechanics.elastic._laws import Isotropic, _Elastic
 from ....models.mechanics.fracture import phasefield
+from ....models.mechanics.fracture.phasefield import split as splits
 from ..._utils import (
     get_result_strain_or_stress_field,
     get_stress_names,
@@ -26,6 +29,26 @@ from ..._utils import (
 from ..._simu import _Simu, SolverType, UnknownValues
 from ...problem._terms import Term
 from ...problem._problem_type import ProblemType
+
+
+class Irreversibility(str, Enum):
+    """How the simulation enforces crack irreversibility."""
+
+    HISTORY = "HISTORY"
+    HISTORY_DAMAGE = "HISTORY_DAMAGE"
+    BOUND_CONSTRAIN = "BOUND_CONSTRAIN"
+
+    def __str__(self) -> str:
+        return self.value
+
+
+class SplitState(str, Enum):
+    """The iterate the split is evaluated on in the staggered scheme."""
+
+    PREVIOUS = "PREVIOUS"
+
+    def __str__(self) -> str:
+        return self.value
 
 
 class PhaseField(_Simu):
@@ -85,6 +108,9 @@ class PhaseField(_Simu):
     problem_types = (U, D)
     dict_dofs_values_names = {U: ("displacement",), D: ("damage",)}
 
+    material: _Elastic = _params.ObservedParameter(_Elastic)
+    """the elastic material"""
+
     phase_field_model: phasefield.PhaseField = _params.ObservedParameter(
         phasefield.PhaseField
     )
@@ -96,10 +122,13 @@ class PhaseField(_Simu):
     def __init__(
         self,
         mesh: Mesh,
-        model: phasefield.PhaseField,
+        material: _Elastic,
+        phase_field_model: phasefield.PhaseField,
+        *,
+        irreversibility: Irreversibility = Irreversibility.HISTORY,
+        split_state: SplitState = SplitState.PREVIOUS,
         folder: str = "",
         verbosity=False,
-        *,
         thickness: float = 1.0,
     ):
         """Creates a damage simulation.
@@ -108,8 +137,14 @@ class PhaseField(_Simu):
         ----------
         mesh : Mesh
             The mesh used.
-        model : PhaseField
-            The model used.
+        material : _Elastic
+            The elastic material.
+        phase_field_model : phasefield.PhaseField
+            The damage model used.
+        irreversibility : Irreversibility, optional
+            how the simulation enforces crack irreversibility, by default HISTORY.
+        split_state : SplitState, optional
+            the iterate the split is evaluated on, by default PREVIOUS.
         folder : str, optional
             save folder, by default "".
         verbosity : bool, optional
@@ -118,8 +153,14 @@ class PhaseField(_Simu):
             out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
-        self.phase_field_model = model
+        self.material = material
+        self.phase_field_model = phase_field_model
+        self.__check_irreversibility(irreversibility)
+        self.__irreversibility = irreversibility
+        self.__check_split_state(split_state)
+        self.__split_state = split_state
         super().__init__(mesh, folder, verbosity, thickness)
+        self.phase_field_model.split.check(self.material)
 
         self.__resume_loading = ""
         self.__resume_iter = ""
@@ -133,6 +174,40 @@ class PhaseField(_Simu):
             "petsc",
             self.U,
         )
+
+    @staticmethod
+    def __check_irreversibility(value) -> None:
+        if not isinstance(value, Irreversibility):
+            raise TypeError(
+                f"irreversibility must be an Irreversibility, got {value!r}"
+            )
+
+    @property
+    def irreversibility(self) -> Irreversibility:
+        """how the simulation enforces crack irreversibility"""
+        return self.__irreversibility
+
+    @irreversibility.setter
+    def irreversibility(self, value: Irreversibility) -> None:
+        self.__check_irreversibility(value)
+        self.__irreversibility = value
+        self.request_update()
+
+    @staticmethod
+    def __check_split_state(value) -> None:
+        if not isinstance(value, SplitState):
+            raise TypeError(f"split_state must be a SplitState, got {value!r}")
+
+    @property
+    def split_state(self) -> SplitState:
+        """the iterate the split is evaluated on"""
+        return self.__split_state
+
+    @split_state.setter
+    def split_state(self, value: SplitState) -> None:
+        self.__check_split_state(value)
+        self.__split_state = value
+        self.request_update()
 
     def get_results_node_fields_element_fields(
         self, details=False
@@ -159,8 +234,7 @@ class PhaseField(_Simu):
         self, problem_type: ProblemType
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         if problem_type == self.D:
-            solver = self.phase_field_model.solver
-            if solver == phasefield.PhaseField.SolverType.BOUND_CONSTRAIN:
+            if self.irreversibility == Irreversibility.BOUND_CONSTRAIN:
                 lb = self.damage
                 lb[np.where(lb >= 1)] = 1 - np.finfo(float).eps
                 ub = np.ones(lb.shape)
@@ -226,8 +300,8 @@ class PhaseField(_Simu):
         converged = False
         d_tn = self.damage
 
-        solver = self.phase_field_model.solver
-        if solver == phasefield.PhaseField.SolverType.BOUND_CONSTRAIN:
+        irreversibility = self.irreversibility
+        if irreversibility == Irreversibility.BOUND_CONSTRAIN:
             if mpi.SIZE > 1:
                 raise NotImplementedError(
                     "BOUND_CONSTRAIN bounds the damage with lsq_linear, which is serial: use HISTORY or HISTORY_DAMAGE under MPI."
@@ -312,15 +386,16 @@ class PhaseField(_Simu):
             else:
                 converged = conv_iter <= tol_conv
 
-        solver_types = phasefield.PhaseField.SolverType
-
-        if solver == solver_types.HISTORY_DAMAGE:
+        if irreversibility == Irreversibility.HISTORY_DAMAGE:
             d_tn_and_d_new = np.zeros((d_new.shape[0], 2))
             d_tn_and_d_new[:, 0] = d_tn
             d_tn_and_d_new[:, 1] = d_new
             d_new = np.max(d_tn_and_d_new, 1)
 
-        elif solver not in [solver_types.HISTORY, solver_types.BOUND_CONSTRAIN]:
+        elif irreversibility not in [
+            Irreversibility.HISTORY,
+            Irreversibility.BOUND_CONSTRAIN,
+        ]:
             raise Exception("Unknown phase field solver.")
 
         time_iter = tic.tac("Resolution phase field", "Phase Field iteration", False)
@@ -365,7 +440,9 @@ class PhaseField(_Simu):
             self._get_node_values(self.U),
             matrix_type,
         )
-        c_e_q = phase_field_model.compute_c(kinematics, self._get_node_values(self.D))
+        c_e_q = phase_field_model.compute_c(
+            self.material, kinematics, self._get_node_values(self.D)
+        )
 
         tic = Tic()
 
@@ -406,14 +483,14 @@ class PhaseField(_Simu):
         )
 
         # Compute the elastic energy densities.
-        psip_e_q, _ = phase_field_model.compute_psi(kinematics)
+        psip_e_q, _ = phase_field_model.compute_psi(self.material, kinematics)
 
         return psip_e_q
 
     def __compute_driving_energy(self, group_elem: _GroupElem) -> FeArray:
         """Damage driving energy on `group_elem` of the displacement's space: psi^+, with the History solver its running max with the committed history field H."""
         psip_e_q = self.__compute_psi_plus(group_elem)
-        if self.phase_field_model.solver != phasefield.PhaseField.SolverType.HISTORY:
+        if self.irreversibility != Irreversibility.HISTORY:
             return psip_e_q
         # none before the first solve, nor on a new mesh's groups
         H_e_q = self._state.dict_internals.get(group_elem.elem_type, {}).get("H")
@@ -435,7 +512,7 @@ class PhaseField(_Simu):
 
     def _compute_trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """The history field H per group of the displacement's space, with the History solver."""
-        if self.phase_field_model.solver != phasefield.PhaseField.SolverType.HISTORY:
+        if self.irreversibility != Irreversibility.HISTORY:
             return {}
         return {
             group_elem: {"H": self.__compute_driving_energy(group_elem)}
@@ -456,13 +533,18 @@ class PhaseField(_Simu):
 
         tic = Tic()
 
+        dim = self.mesh.dim
+        A = np.eye(dim) if pfm.A is None else pfm.A
+        if np.shape(A) != (dim, dim):
+            raise ValueError(
+                f"A must be a ({dim}, {dim}) array on a {dim}D mesh, got {np.shape(A)}."
+            )
+
         matrix_type = self.__history_matrix_type
         reaction_e = operators.bilinear.uv(
             group_elem, pfm.get_reaction(psip_e_q), matrix_type=matrix_type
         )
-        diffusion_e = operators.bilinear.grad_u_a_grad_v(
-            group_elem, np.eye(self.mesh.dim) if pfm.A is None else pfm.A, pfm.k
-        )
+        diffusion_e = operators.bilinear.grad_u_a_grad_v(group_elem, A, pfm.k)
         source_e = operators.linear.v(
             group_elem, pfm.get_source(psip_e_q), matrix_type=matrix_type
         )
@@ -510,8 +592,8 @@ class PhaseField(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.phase_field_model, self.mesh.dim),
-            *get_strain_names(self.phase_field_model, self.mesh.dim),
+            *get_stress_names(self, self.mesh.dim),
+            *get_strain_names(self, self.mesh.dim),
             "psip",
             "psi_crack",
             "strain_energy",
@@ -537,12 +619,12 @@ class PhaseField(_Simu):
             )
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_stress_names(self.phase_field_model, self.mesh.dim):
+        elif result in get_stress_names(self, self.mesh.dim):
             # damaged stress, group by group
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_strain_names(self.phase_field_model, self.mesh.dim):
+        elif result in get_strain_names(self, self.mesh.dim):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )
@@ -601,30 +683,108 @@ class PhaseField(_Simu):
 
         return psi_ext
 
+    @property
+    def __z_is_symmetry_axis(self) -> bool:
+        """z is normal to a symmetry plane of C3: in-plane ε and εzz never shear the thickness."""
+        C3 = self.material.get_stiffness(3)
+        shears = [INDEX["yz"], INDEX["xz"]]
+        coupling = C3[..., shears, :][..., [*IDX[2], INDEX["zz"]]]
+        return bool(np.all(np.abs(coupling) <= 1e-12 * np.abs(C3).max()))
+
+    @property
+    def has_sigma3d(self) -> bool:
+        """σzz is defined: plane strain only for Bourdin, Miehe, Zhang (z a symmetry axis) and MieheStress (ν ≥ 0)."""
+        material = self.material
+        if not material.is_plane_strain:
+            return True
+        if not material.has_sigma3d:
+            return False
+        split = self.phase_field_model.split
+        if isinstance(split, splits.Zhang):
+            return self.__z_is_symmetry_axis
+        if isinstance(split, splits.MieheStress) and isinstance(material, Isotropic):
+            return bool(np.all(np.asarray(material.v) >= 0))
+        return isinstance(split, (splits.Bourdin, splits.Miehe))
+
+    @property
+    def has_epsilon3d(self) -> bool:
+        """εzz is defined: plane stress only for Bourdin and Zhang (z a symmetry axis)."""
+        if self.material.is_plane_strain:
+            return True
+        split = self.phase_field_model.split
+        if isinstance(split, splits.Zhang):
+            return self.__z_is_symmetry_axis
+        return isinstance(split, splits.Bourdin)
+
     def _compute_epsilon(self) -> dict[_GroupElem, FeArray]:
         """Strain (ne, nq, 6) per group, εzz 0 where undefined."""
-        model = self.phase_field_model
+        material = self.material
         u = self._get_node_values(self.U)
+        plane_stress = self.mesh.dim == 2 and not material.is_plane_strain
         return {
-            group_elem: model.compute_epsilon_3d(Kinematics(group_elem, u))
-            if model.has_epsilon3d
-            else Kinematics(group_elem, u).compute_epsilon_3d()
+            group_elem: (
+                material.compute_epsilon_3d(Kinematics(group_elem, u))
+                if plane_stress and self.has_epsilon3d
+                else Kinematics(group_elem, u).compute_epsilon_3d()
+            )
             for group_elem in self._get_list_group_elem(self.U)
         }
 
     def _compute_sigma(self) -> dict[_GroupElem, FeArray]:
         """Damaged stress ``g(d)·σ⁺ + σ⁻`` (ne, nq, 6) per group, σzz 0 where undefined."""
-        model = self.phase_field_model
+        material = self.material
+        split = self.phase_field_model.split
         u = self._get_node_values(self.U)
         d = self._get_node_values(self.D)
-        return {
-            group_elem: model.compute_sigma_3d(Kinematics(group_elem, u), d)
-            if model.has_sigma3d
-            else expand_vector(
-                model.compute_sigma(Kinematics(group_elem, u), d), self.mesh.dim
-            )
-            for group_elem in self._get_list_group_elem(self.U)
-        }
+        result = {}
+        for group_elem in self._get_list_group_elem(self.U):
+            kinematics = Kinematics(group_elem, u)
+            sigma_e_q = self.phase_field_model.compute_sigma(material, kinematics, d)
+            sigma6_e_q = expand_vector(sigma_e_q, self.mesh.dim)
+            if self.mesh.dim == 2 and material.is_plane_strain and self.has_sigma3d:
+                sigma6_e_q[..., INDEX["zz"]] = self.__compute_sigma_zz(
+                    group_elem, kinematics, sigma_e_q, split
+                )
+            result[group_elem] = sigma6_e_q
+        return result
+
+    def __compute_sigma_zz(
+        self,
+        group_elem: _GroupElem,
+        kinematics: Kinematics,
+        sigma_e_q: FeArray,
+        split: splits._Split,
+    ) -> FeArray:
+        """The zz of the damaged stress under plane strain, today's rule per split."""
+        material = self.material
+        d = self._get_node_values(self.D)
+        g_e_q = self.phase_field_model.get_degradation(kinematics, d)
+
+        if isinstance(split, splits.Bourdin):
+            return g_e_q * material.compute_sigma_3d(kinematics)[..., INDEX["zz"]]
+
+        def degrade(x):
+            return g_e_q * np.maximum(x, 0) + np.minimum(x, 0)
+
+        if isinstance(split, splits.Zhang):
+            return degrade(material.compute_sigma_3d(kinematics)[..., INDEX["zz"]])
+
+        assert isinstance(material, Isotropic)
+        ne, nq, num_strains = sigma_e_q.shape
+        lamb = FeArray.broadcast_coef(material.get_lambda(), ne, nq)
+        if isinstance(split, splits.Miehe):
+            epsilon_e_q = kinematics.compute_epsilon()
+            return lamb * degrade(epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
+
+        # MieheStress: g·ε⁺ + ε⁻, whose zz is 0 for ν ≥ 0
+        S_e_q = FeArray.broadcast(
+            material.get_compliance(2),
+            ne,
+            nq,
+            tensor_shape=(num_strains, num_strains),
+        )
+        epsilon_e_q = S_e_q @ sigma_e_q
+        return lamb * (epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
 
     def set_results_bc_summary(self, config: str):
         assert isinstance(config, str)
@@ -786,7 +946,7 @@ class PhaseField(_Simu):
             name += "_optimMesh"
 
         if solver != "HISTORY" and solver != "":
-            assert solver in phasefield.PhaseField.get_solvers()
+            assert solver in [str(member) for member in Irreversibility]
             name += "_" + solver
 
         if tol_conv < 1:
