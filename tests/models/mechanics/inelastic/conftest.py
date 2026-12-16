@@ -29,7 +29,7 @@ from easyfea.models.mechanics.inelastic.isotropic_hardening import (
     Linear as LinearHardening,
     Perfect,
 )
-from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
+from easyfea.models.mechanics.inelastic.yield_surface import VonMises
 
 from tests.models._checks import AffineKinematics
 from tests.models.mechanics.inelastic._checks import assert_point_tangent_matches_fd

@@ -13,7 +13,7 @@ from ....fem._fearray import FeArray
 from ....utilities import _params
 from ._behavior import ZERO_SCALAR, ZERO_TENSOR, _Behavior, newton
 from .isotropic_hardening import Hardening, Perfect
-from .yield_surfaces import Surface
+from .yield_surface import Surface
 
 if TYPE_CHECKING:
     from jax import Array

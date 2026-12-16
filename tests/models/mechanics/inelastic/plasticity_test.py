@@ -24,7 +24,7 @@ from easyfea.models.mechanics.inelastic.isotropic_hardening import (
     Swift,
     Voce,
 )
-from easyfea.models.mechanics.inelastic.yield_surfaces import (
+from easyfea.models.mechanics.inelastic.yield_surface import (
     DruckerPrager,
     Hill,
     VonMises,

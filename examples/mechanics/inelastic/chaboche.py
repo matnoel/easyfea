@@ -45,7 +45,7 @@ def make_behaviour(kinematic):
     C_X, gamma = zip(*kinematic)
     return inelastic.Chaboche(
         elastic,
-        inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.yield_surface.VonMises(sigma_y),
         C_X=C_X,
         gamma=gamma,
     )

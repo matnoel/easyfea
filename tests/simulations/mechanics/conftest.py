@@ -475,7 +475,7 @@ def plastic() -> Callable[..., inelastic.Plasticity]:
             elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
         return inelastic.Plasticity(
             elastic,
-            inelastic.yield_surfaces.VonMises(250.0),
+            inelastic.yield_surface.VonMises(250.0),
             inelastic.isotropic_hardening.Linear(2000.0),
         )
 

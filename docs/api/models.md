@@ -39,7 +39,7 @@ With this module, you can construct:
   `stress` written at one 3D point, in `jax.numpy`, from which EasyFEA derives the
   tangent and handles 2D. Shipped:
   {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` on any surface from
-  {py:class}`~easyfea.models.mechanics.inelastic.yield_surfaces` with any hardening from
+  {py:class}`~easyfea.models.mechanics.inelastic.yield_surface` with any hardening from
   {py:class}`~easyfea.models.mechanics.inelastic.isotropic_hardening`,
   {py:class}`~easyfea.models.mechanics.inelastic.Norton`,
   {py:class}`~easyfea.models.mechanics.inelastic.Chaboche` and
@@ -76,7 +76,7 @@ With this module, you can construct:
     :imported-members:
 .. automodule:: easyfea.models.mechanics.inelastic
     :imported-members:
-.. automodule:: easyfea.models.mechanics.inelastic.yield_surfaces
+.. automodule:: easyfea.models.mechanics.inelastic.yield_surface
 .. automodule:: easyfea.models.mechanics.inelastic.isotropic_hardening
 .. automodule:: easyfea.models.mechanics.structural
     :imported-members:

@@ -28,7 +28,7 @@ from easyfea.models.mechanics.inelastic import (
 from easyfea.models.mechanics.inelastic.isotropic_hardening import (
     Linear as LinearIsotropic,
 )
-from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
+from easyfea.models.mechanics.inelastic.yield_surface import VonMises
 from easyfea.utilities import Event
 
 from tests._checks import rel_error

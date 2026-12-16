@@ -91,7 +91,7 @@ bore = mesh.get_nodes_circle(Circle((0, 0), diam=2 * a))
 # perfectly plastic, as Hill assumes
 material = inelastic.Plasticity(
     elastic.Isotropic(E=E, v=v),
-    inelastic.yield_surfaces.VonMises(sigma_y),
+    inelastic.yield_surface.VonMises(sigma_y),
 )
 
 

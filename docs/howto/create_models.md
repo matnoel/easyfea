@@ -169,7 +169,7 @@ from easyfea import models
 # plasticity: any surface from Yield, any hardening from IsotropicHardening
 mat = models.mechanics.inelastic.Plasticity(
     models.mechanics.elastic.Isotropic(E=210e3, v=0.3, is_plane_strain=False),
-    models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y=250.0),
+    models.mechanics.inelastic.yield_surface.VonMises(sigma_y=250.0),
     models.mechanics.inelastic.isotropic_hardening.Voce(Q=100.0, b=10.0),
 )
 
@@ -245,7 +245,7 @@ class LinearHardening(_Behavior):
 ```
 
 This one matches {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` with
-{py:class}`~easyfea.models.mechanics.inelastic.yield_surfaces.VonMises` and
+{py:class}`~easyfea.models.mechanics.inelastic.yield_surface.VonMises` and
 {py:class}`~easyfea.models.mechanics.inelastic.isotropic_hardening.Linear` to roundoff.
 
 - **Check it at one point** with

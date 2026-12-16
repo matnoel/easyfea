@@ -18,6 +18,6 @@ from ._behavior import (
     ZERO_SCALAR,
 )
 from . import isotropic_hardening
-from . import yield_surfaces
+from . import yield_surface
 from ._maxwell import Maxwell
 from ._plasticity import Plasticity, Norton, Chaboche

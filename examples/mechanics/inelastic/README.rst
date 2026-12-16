@@ -22,7 +22,7 @@ The shipped ones:
     * - Behavior
       - What it models
     * - :py:class:`~easyfea.models.mechanics.inelastic.Plasticity`
-      - plasticity, on any surface from :py:mod:`~easyfea.models.mechanics.inelastic.yield_surfaces` (von Mises,
+      - plasticity, on any surface from :py:mod:`~easyfea.models.mechanics.inelastic.yield_surface` (von Mises,
         Hill, Drucker-Prager) with any hardening from
         :py:mod:`~easyfea.models.mechanics.inelastic.isotropic_hardening` (linear, Voce, Swift)
     * - :py:class:`~easyfea.models.mechanics.inelastic.Norton`

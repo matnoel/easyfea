@@ -91,7 +91,7 @@ ax = viz.matplotlib.init_axes()
 for A in (1e-3, 1e-2, 1e-1):
     law = inelastic.Norton(
         elastic,
-        inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.yield_surface.VonMises(sigma_y),
         inelastic.isotropic_hardening.Linear(Hm),
         A=A,
         n=1.0,
@@ -120,7 +120,7 @@ ax.grid(alpha=0.3)
 A = 1e-2
 law = inelastic.Norton(
     elastic,
-    inelastic.yield_surfaces.VonMises(sigma_y),
+    inelastic.yield_surface.VonMises(sigma_y),
     A=A,
     n=1.0,
     sigma_0=sigma_y,

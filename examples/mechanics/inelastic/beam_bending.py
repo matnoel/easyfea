@@ -76,7 +76,7 @@ y_mid = y_mid[order]
 # perfectly plastic
 material = inelastic.Plasticity(
     elastic.Isotropic(E=E, v=v, is_plane_strain=False),
-    inelastic.yield_surfaces.VonMises(sigma_y),
+    inelastic.yield_surface.VonMises(sigma_y),
 )
 simu = simulations.mechanics.Inelastic(mesh, material, thickness=w)
 

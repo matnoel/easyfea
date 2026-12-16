@@ -51,18 +51,18 @@ path = np.concatenate(
 laws = {
     "isotropic": inelastic.Plasticity(
         elastic,
-        inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.yield_surface.VonMises(sigma_y),
         inelastic.isotropic_hardening.Linear(C_kin),
     ),
     "kinematic (Prager)": inelastic.Chaboche(
         elastic,
-        inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.yield_surface.VonMises(sigma_y),
         C_X=C_kin,
         gamma=0.0,
     ),
     "kinematic (ArmstrongFrederick)": inelastic.Chaboche(
         elastic,
-        inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.yield_surface.VonMises(sigma_y),
         C_X=C_kin,
         gamma=gamma,
     ),

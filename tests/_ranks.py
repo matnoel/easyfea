@@ -46,7 +46,7 @@ def _steel() -> models.mechanics.elastic.Isotropic:
 def _plasticity() -> inelastic.Plasticity:
     return inelastic.Plasticity(
         _steel(),
-        inelastic.yield_surfaces.VonMises(250.0),
+        inelastic.yield_surface.VonMises(250.0),
         inelastic.isotropic_hardening.Linear(2000.0),
     )
 

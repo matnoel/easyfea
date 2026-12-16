@@ -71,7 +71,7 @@ top = np.where(np.isclose(y, y.max()))[0]
 # ----------------------------------------------
 material = inelastic.Plasticity(
     elastic.Isotropic(E=E, v=v),
-    inelastic.yield_surfaces.VonMises(sigma_y),
+    inelastic.yield_surface.VonMises(sigma_y),
     inelastic.isotropic_hardening.Voce(Q, b),
 )
 simu = simulations.mechanics.Inelastic(mesh, material)

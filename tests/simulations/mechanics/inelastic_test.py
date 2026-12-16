@@ -154,7 +154,7 @@ def test_Inelastic_dt(
     with subtests.test("relaxes a Norton behavior"):
         behavior = inelastic.Norton(
             ELASTIC,
-            inelastic.yield_surfaces.VonMises(SIGMA_Y),
+            inelastic.yield_surface.VonMises(SIGMA_Y),
             inelastic.isotropic_hardening.Linear(HM),
             A=1e-2,
             n=1.0,
@@ -623,7 +623,7 @@ def test_Inelastic__get_result(
             mesh,
             inelastic.Plasticity(
                 elastic,
-                inelastic.yield_surfaces.VonMises(200.0),
+                inelastic.yield_surface.VonMises(200.0),
                 inelastic.isotropic_hardening.Perfect(),
             ),
         )

@@ -76,7 +76,7 @@ ax = viz.matplotlib.init_axes()
 worst = 0.0
 for i, (label, (hardening, R)) in enumerate(hardenings.items()):
     law = inelastic.Plasticity(
-        elastic, inelastic.yield_surfaces.VonMises(sigma_y), hardening
+        elastic, inelastic.yield_surface.VonMises(sigma_y), hardening
     )
     res = inelastic.MaterialPoint(law).run(strain={"xx": path})
     eps, sig = res["strain"][:, 0], res["stress"][:, 0]
@@ -115,11 +115,9 @@ hill_y = sigma_y / np.sqrt(G + Hh)
 
 
 surfaces = {
-    "von Mises": inelastic.yield_surfaces.VonMises(sigma_y),
-    r"Drucker-Prager $\eta$ = 0.2": inelastic.yield_surfaces.DruckerPrager(
-        sigma_y, 0.2
-    ),
-    "Hill (anisotropic)": inelastic.yield_surfaces.Hill(
+    "von Mises": inelastic.yield_surface.VonMises(sigma_y),
+    r"Drucker-Prager $\eta$ = 0.2": inelastic.yield_surface.DruckerPrager(sigma_y, 0.2),
+    "Hill (anisotropic)": inelastic.yield_surface.Hill(
         sigma_y, F=F, G=G, H=Hh, L=Lh, M=M, N=N
     ),
 }

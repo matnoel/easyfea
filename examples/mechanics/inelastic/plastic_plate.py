@@ -57,7 +57,7 @@ nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L / 2)
 # ----------------------------------------------
 material = inelastic.Plasticity(
     elastic.Isotropic(E=E, v=v, is_plane_strain=False),
-    inelastic.yield_surfaces.VonMises(sigma_y),
+    inelastic.yield_surface.VonMises(sigma_y),
     inelastic.isotropic_hardening.Voce(120.0, 40.0),
 )
 
