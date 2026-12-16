@@ -107,7 +107,7 @@ ______________________________________________________________________
 | Apply loads and constraints              | {ref}`howto-boundary-conditions` |
 | Import an external mesh file             | {ref}`howto-import-mesh`         |
 | Visualize and export results             | {ref}`howto-postprocess`         |
-| Understand what happens inside `Solve()` | {ref}`howto-pipeline`            |
+| Understand what happens inside `solve()` | {ref}`howto-pipeline`            |
 
 For the full list of available simulations and API details, see the
 {doc}`examples </examples/index>` and {doc}`API reference </api/index>`.

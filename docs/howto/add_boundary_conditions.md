@@ -337,7 +337,7 @@ it:
 
     nodes = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y >= H / 2))
     mesh.set_tag(nodes, "clamped")
-    viz.matplotlib.plot_tags(mesh, title="Set_Tag")
+    viz.matplotlib.plot_tags(mesh, title="set_tag")
 
     simu.reset_bc()
     nodes_clamped = mesh.get_nodes_tags("clamped")

@@ -6,7 +6,7 @@ The **solve pipeline** is the internal call chain executed each time
 {py:meth}`~easyfea.simulations._Simu.solve` is called. Every
 {py:class}`~easyfea.simulations._Simu` in the {py:mod}`easyfea.simulations` namespace
 runs the same pipeline, which lives in {py:class}`easyfea.simulations._Simu`. This guide
-traces it from the moment you call `Solve()` to the moment the solution is stored, aimed
+traces it from the moment you call `solve()` to the moment the solution is stored, aimed
 at advanced or curious users who want to understand the internals without reading the
 full source.
 
@@ -267,14 +267,14 @@ You could start by debugging the {ref}`hello_world` example.
 
 ## EasyFEA beyond forward solves
 
-The FEM infrastructure — `group_elem.Get_*` functions, `FeArray` arithmetic,
+The FEM infrastructure — `group_elem.get_*` functions, `FeArray` arithmetic,
 quadrature-point integration — is not restricted to `_Simu` subclasses. You can use it
 directly to evaluate arbitrary integrals or construct custom operators over a mesh.
 
 {py:class}`~easyfea.inverse.dic.DIC` (Digital Image Correlation) is the canonical
 example: it is a full analysis class built on the same mesh and integration machinery,
 but it never solves a linear system in the traditional sense. Instead it assembles
-correlation operators directly from `mesh.Get_*` functions and minimises a correlation
+correlation operators directly from `mesh.get_*` functions and minimises a correlation
 functional. See {doc}`../examples/inverse/dic/index` for worked examples.
 
 This means EasyFEA can serve as a general-purpose FEM toolkit for any computation that

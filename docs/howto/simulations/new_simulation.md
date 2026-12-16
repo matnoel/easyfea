@@ -403,7 +403,7 @@ are weighted into the time scheme, and
 {ref}`easyfea-examples-hyperelasticity` for the corresponding examples.
 ```
 
-#### The `group_elem.Get_*` interface
+#### The `group_elem.get_*` interface
 
 Writing an operator of your own — the integration hands it one `group_elem` at a time —
 means reading its integration data through three functions, each taking a
