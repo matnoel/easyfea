@@ -213,6 +213,7 @@ sphinx_gallery_conf = {
         "../examples/mechanics/structural",
         "../examples/mechanics/fracture",
         "../examples/inverse",
+        "../examples/scalar",
     ],
     "gallery_dirs": [
         "examples",
@@ -220,6 +221,7 @@ sphinx_gallery_conf = {
         "examples/mechanics/structural",
         "examples/mechanics/fracture",
         "examples/inverse",
+        "examples/scalar",
     ],
     "abort_on_example_error": True,
     "image_scrapers": (DynamicScraper(), "matplotlib", gltf_gallery.GLTFScraper()),

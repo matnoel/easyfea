@@ -4,17 +4,17 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Thermal3
-========
+heat3
+=====
 
-Transient thermal simulation.
+Transient heat simulation.
 """
 
 # sphinx_gallery_thumbnail_number = -1
 
 import numpy as np
 
-from easyfea import terminal, paths, models, ElemType, simulations, viz
+from easyfea import paths, terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Domain, Point
 
 if __name__ == "__main__":

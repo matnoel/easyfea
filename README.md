@@ -33,7 +33,7 @@ analysis that you can conduct using EasyFEA:
     frictionless `penalty` contact against a rigid obstacle
 06. [Euler-Bernoulli and Timoshenko beam simulations](https://easyfea.readthedocs.io/en/stable/examples/mechanics/structural/beam/index.html):
     `static` and `dynamic`.
-07. [Thermal simulations](https://easyfea.readthedocs.io/en/stable/examples/Thermal/index.html):
+07. [Heat simulations](https://easyfea.readthedocs.io/en/stable/examples/scalar/heat/index.html):
     `static` and `transient`.
 08. [Phase-field damage simulations for quasi-static brittle fracture](https://easyfea.readthedocs.io/en/stable/examples/mechanics/fracture/phasefield/index.html):
     advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and

@@ -4,15 +4,13 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Thermal2
-========
+heat1
+=====
 
-Transient thermal simulation.
+Static heat simulation.
 """
 
-# sphinx_gallery_thumbnail_number = -1
-
-from easyfea import terminal, paths, models, ElemType, simulations, viz
+from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
@@ -21,20 +19,10 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Configuration
     # ----------------------------------------------
-    dim = 3  # Set the simulation dimension (2D or 3D)
-
-    # outputs
-    folder = paths.get_results_dir() + f"{dim}D"
-    make_movie = True
-    result = "heat"
+    dim = 2  # Set the simulation dimension (2D or 3D)
 
     # geom
     a = 1
-
-    # load
-    tmax = 0.5
-    N = 20
-    dt = tmax / N
 
     # ----------------------------------------------
     # Mesh
@@ -64,26 +52,11 @@ if __name__ == "__main__":
     simu.add_dirichlet(nodes_x0, [0], ["t"])
     simu.add_dirichlet(nodes_xa, [40], ["t"])
 
-    # Set the parabolic algorithm for the solver
-    simu.set_solver_parabolic_algorithm(alpha=0.5, dt=dt)
-
-    t = -dt  # init time
-    while t < tmax:
-        t += dt
-
-        simu.solve()
-        simu.save_iter()
-
-        print(f"{t:.3f} s", end="\r")
+    simu.solve()
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
     print(simu)
 
-    viz.pyvista.plot(simu, result, plot_mesh=True, at_nodes=True).show()
-
-    if make_movie:
-        viz.pyvista.create_movie_simu(
-            simu, result, folder, f"{result}.gif", plot_mesh=True
-        )
+    viz.pyvista.plot(simu, "heat", plot_mesh=True, at_nodes=True).show()

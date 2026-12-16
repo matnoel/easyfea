@@ -14,7 +14,7 @@ analysis that you can conduct using EasyFEA:
    `hyperelasticity`, small-strain `inelasticity` (`plasticity`, `viscoplasticity`,
    `viscoelasticity`), `modal` analysis, `mesh optimization`, `structural` beams
    (Euler-Bernoulli and Timoshenko) and phase-field `fracture`.
-2. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
+2. {doc}`Heat simulations <examples/scalar/heat/index>`: `static` and `transient`.
 3. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
    `dynamic` for `linear` or `non-linear` problems.
 4. {doc}`Digital Image Correlation (DIC) analyses <examples/inverse/dic/index>`.

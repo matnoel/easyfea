@@ -289,8 +289,8 @@ list_item = [
         {"results": ["displacement"], **use_mesh},
     ),
     Item(
-        "Thermal/Thermal2.py",
-        "Transient thermal simulation.",
+        "scalar/heat/heat2.py",
+        "Transient heat simulation.",
         ["simu"],
         plot_simu,
         {"results": ["heat"], **use_mesh},
