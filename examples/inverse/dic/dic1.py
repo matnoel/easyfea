@@ -5,7 +5,7 @@
 
 
 """
-DIC1
+dic1
 ====
 
 Performs digital image correlation analyses on images obtained experimentally in this scientific article: https://univ-eiffel.hal.science/hal-05115523.
@@ -16,19 +16,21 @@ Further implementation details are available in my `PhD thesis <https://hal.univ
 """
 
 import os
+
 # sphinx_gallery_thumbnail_number = -2
 
 import matplotlib.pyplot as plt
-from PIL import Image  # matplotlib dependency
 import numpy as np
+from PIL import Image  # matplotlib dependency
 
-from easyfea import viz, paths, models
-from easyfea.simulations.mechanics import Elastic
-from easyfea.inverse.dic import DIC
+from easyfea import paths, models, simulations, viz
 from easyfea.geoms import Circle, Domain
+from easyfea.inverse import dic
 
 
-def plot(simu: Elastic, result: str, img=None, title="", plot_mesh=True):
+def plot(
+    simu: simulations.mechanics.Elastic, result: str, img=None, title="", plot_mesh=True
+):
     ax = viz.matplotlib.init_axes()
     if img is not None:
         ax.imshow(img, cmap="gray")
@@ -71,7 +73,7 @@ if __name__ == "__main__":
     contour = Domain((x0, y0), (x1, y1), mesh_size)
     viz.matplotlib.plot_geoms(contour, ax=ax)
 
-    x_c, y_c, radius = DIC.get_circle(img_ref, 30.0, [(150, 350), (350, 500)])
+    x_c, y_c, radius = dic.DIC.get_circle(img_ref, 30.0, [(150, 350), (350, 500)])
     circle = Circle((x_c, y_c), 2 * radius, mesh_size)
     viz.matplotlib.plot_geoms(circle, ax=ax)
 
@@ -85,10 +87,10 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     lr = int(np.sqrt(0.25) * 8 * mesh_size) if use_regularization else 0
-    dic = DIC(mesh, img_ref, lr, verbosity=True)
+    dic_simu = dic.DIC(mesh, img_ref, lr, verbosity=True)
 
     # Generate an elastic simulation to streamline the visualization of results.
-    simu = Elastic(
+    simu = simulations.mechanics.Elastic(
         mesh,
         models.mechanics.elastic.Isotropic(E=1, v=0.3, is_plane_strain=False),
     )
@@ -98,7 +100,7 @@ if __name__ == "__main__":
         print(f"\n {img_str}")
         img = np.asarray(Image.open(image), dtype=int)
 
-        u = dic.solve(img)
+        u = dic_simu.solve(img)
 
         simu._set_dofs_values(simu.problem_type, u * img_scale)
         simu.save_iter()

@@ -18,7 +18,7 @@ New to EasyFEA? Start with the :ref:`HelloWorld` script described in the :ref:`b
       - Static and transient thermal simulations.
     * - :ref:`WeakForms <easyfea-examples-weak-forms>`
       - Static, transient, and dynamic simulations (linear & nonlinear).
-    * - :ref:`DIC <easyfea-examples-dic>`
-      - Digital Image Correlation analyses.
+    * - :ref:`Inverse <easyfea-examples-inverse>`
+      - Inverse problems: Digital Image Correlation (DIC) analyses.
     * - :ref:`Meshes <easyfea-examples-meshes>`
       - Mesh creation examples (2D and 3D geometries).

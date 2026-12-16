@@ -17,7 +17,7 @@ analysis that you can conduct using EasyFEA:
 2. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
 3. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
    `dynamic` for `linear` or `non-linear` problems.
-4. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
+4. {doc}`Digital Image Correlation (DIC) analyses <examples/inverse/dic/index>`.
 5. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
 6. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
 

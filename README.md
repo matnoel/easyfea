@@ -40,7 +40,7 @@ analysis that you can conduct using EasyFEA:
     `anisotropic` materials.
 09. [Weak forms simulations](https://easyfea.readthedocs.io/en/stable/examples/WeakForms/index.html):
     `static` and `dynamic` for `linear` or `non-linear` problems.
-10. [Digital Image Correlation (DIC) analyses](https://easyfea.readthedocs.io/en/stable/examples/DIC/index.html).
+10. [Digital Image Correlation (DIC) analyses](https://easyfea.readthedocs.io/en/stable/examples/inverse/dic/index.html).
 11. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
 12. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
 
