@@ -97,6 +97,15 @@ test of its own: it is tested through the names that use it.
    module's file. A member a simulation overrides is tested in that simulation's file
    (`test_heat_assemble` in `tests/simulations/scalar/heat_test.py`).
 
+   A behaviour belongs to the test of the member it exercises. The class's own test
+   covers only what constructing it does; it never collects its members' behaviours:
+
+   ```python
+   def test_custom(...): ...            # construction, what __init__ checks
+   def test_custom_thickness(...): ...  # every thickness behaviour, as subtests
+   def test_custom_solve(...): ...      # every solve behaviour, as subtests
+   ```
+
 2. **Behaviours are subtests inside that test.** Set up once, then give each behaviour
    its own `with subtests.test(...)` block. Each block passes or fails on its own, so
    one failure never hides the others:
@@ -158,7 +167,8 @@ test of its own: it is tested through the names that use it.
      ```python
      @functools.cache
      def _plate_with_hole() -> Mesh:
-         return Domain((0, 0), (4, 4), 1).create_mesh_2d([Circle((2, 2), 1, 1)])
+         contour = Domain((0, 0), (4, 4), 1)
+         return contour.create_mesh_2d([Circle((2, 2), 1, 1)])
 
 
      @pytest.fixture
