@@ -986,3 +986,74 @@ def beam_fields(space_dim: int) -> list[tuple[str, int | None, dict]]:
         ("constant gy", 4, {"y": lambda x: x}),
         ("constant gz", 5, {"z": lambda x: x}),
     ]
+
+
+# --- saved meshes and simulation state ---
+
+
+def assert_same_mesh(mesh1: Mesh, mesh2: Mesh) -> None:
+    """Same element and node counts, same length, area and volume."""
+    assert mesh1.num_elements == mesh2.num_elements
+    assert mesh1.num_nodes == mesh2.num_nodes
+    if mesh1.dim >= 1:
+        assert rel_error(mesh1.length, mesh2.length) < 1e-12
+    if mesh1.dim >= 2:
+        assert rel_error(mesh1.area, mesh2.area) < 1e-12
+    if mesh1.dim >= 3:
+        assert rel_error(mesh1.volume, mesh2.volume) < 1e-12
+
+
+def tag_names(mesh: Mesh) -> list[str]:
+    """Sorted names of the node tags of every group."""
+    return sorted(
+        {
+            tag
+            for group_elem in mesh.dict_group_elem.values()
+            for tag in group_elem.node_tags
+        }
+    )
+
+
+def assert_same_tags(mesh1: Mesh, mesh2: Mesh) -> None:
+    """Every tag comes back holding the same nodes, and the main group's tags the same elements."""
+    tags = tag_names(mesh1)
+    assert tags == tag_names(mesh2), "tag names differ"
+    for tag in tags:
+        assert np.array_equal(
+            np.sort(mesh1.get_nodes_tags(tag)), np.sort(mesh2.get_nodes_tags(tag))
+        ), f"nodes of {tag} differ"
+    for tag in mesh1.group_elem.element_tags:
+        assert np.array_equal(
+            np.sort(mesh1.get_elements_tags(tag)), np.sort(mesh2.get_elements_tags(tag))
+        ), f"elements of {tag} differ"
+
+
+def every_result(simu) -> dict[tuple[str, bool], np.ndarray]:
+    """Every available result of `simu`, at nodes and elements."""
+    return {
+        (result, node_values): np.asarray(simu.get_result(result, node_values))
+        for result in simu.get_results_available()
+        for node_values in (True, False)
+    }
+
+
+def live_state(simu) -> dict[tuple, np.ndarray]:
+    """u, v, a of every problem and every result of `simu`, at nodes and elements."""
+    state = {
+        (problem_type, role): np.copy(get(problem_type))
+        for problem_type in simu.problem_types
+        for role, get in (
+            ("u", simu._get_u),
+            ("v", simu._get_v),
+            ("a", simu._get_a),
+        )
+    }
+    state.update(every_result(simu))
+    return state
+
+
+def assert_same_state(actual: dict, expected: dict) -> None:
+    """`live_state` unchanged, NaN included."""
+    assert actual.keys() == expected.keys()
+    for key, value in expected.items():
+        assert np.array_equal(actual[key], value, equal_nan=True), key
