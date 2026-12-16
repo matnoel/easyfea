@@ -22,3 +22,5 @@ New to EasyFEA? Start with the :ref:`HelloWorld` script described in the :ref:`b
       - Inverse problems: Digital Image Correlation (DIC) analyses.
     * - :ref:`Meshes <easyfea-examples-meshes>`
       - Mesh creation examples (2D and 3D geometries).
+    * - :ref:`Machine learning <easyfea-examples-machine-learning>`
+      - Clustering with ``scikit-learn`` (k-means).
