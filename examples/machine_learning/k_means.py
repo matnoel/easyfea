@@ -12,6 +12,12 @@ KMeans using scikit-learn according to https://www.youtube.com/watch?v=i-gxm_ofj
 
 import matplotlib.pyplot as plt
 import numpy as np
+
+try:
+    import sklearn  # noqa: F401
+except ModuleNotFoundError as err:
+    raise Exception("sklearn must be installed!") from err
+
 from sklearn.cluster import KMeans
 from sklearn.datasets import make_blobs
 from sklearn.metrics import silhouette_score
