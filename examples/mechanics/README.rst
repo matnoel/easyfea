@@ -9,3 +9,4 @@ Solid and structural mechanics simulations.
    :maxdepth: 1
 
    elastic/index
+   mesh_optimization/index

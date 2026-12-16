@@ -4,8 +4,8 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-MeshOptim3
-==========
+mesh_optim3
+===========
 
 Mesh optimization using the ZZ1 criterion for a letter weigher.
 """
@@ -15,20 +15,11 @@ Mesh optimization using the ZZ1 criterion for a letter weigher.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    ElemType,
-    Mesh,
-    simulations,
-    io,
-)
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType, Mesh
 from easyfea.geoms import Point, Points
 from easyfea.fem import assemble_projector, optimize_mesh
 
-from MeshOptim1 import zz1_error
+from mesh_optim1 import zz1_error
 
 if __name__ == "__main__":
     terminal.clear()
@@ -67,10 +58,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    if dim == 2:
-        elem_type = ElemType.TRI3
-    else:
-        elem_type = ElemType.TETRA4
+    elem_type = ElemType.TRI3 if dim == 2 else ElemType.TETRA4
     mesh_size = r / 3
 
     pt1 = Point()
@@ -87,24 +75,16 @@ if __name__ == "__main__":
     p1 = Point(L / 2 - opening_width / 2, e2, r=r)
     p2 = Point(L / 2 - opening_width / 2 + 2 * r, e2, r=r)
     p3 = Point(L / 2 - opening_width / 2 + 2 * r, e2 + r)
-    p4 = p3.copy()
-    p4.mirror((L / 2, (h1 - e1) / 2), (1, 0))
-    p5 = p2.copy()
-    p5.mirror((L / 2, (h1 - e1) / 2), (1, 0))
-    p6 = p1.copy()
-    p6.mirror((L / 2, (h1 - e1) / 2), (1, 0))
-    p7 = p6.copy()
-    p7.mirror((L / 2, (h1 - e1) / 2), (0, 1))
-    p8 = p5.copy()
-    p8.mirror((L / 2, (h1 - e1) / 2), (0, 1))
-    p9 = p4.copy()
-    p9.mirror((L / 2, (h1 - e1) / 2), (0, 1))
-    p10 = p3.copy()
-    p10.mirror((L / 2, (h1 - e1) / 2), (0, 1))
-    p11 = p2.copy()
-    p11.mirror((L / 2, (h1 - e1) / 2), (0, 1))
-    p12 = p1.copy()
-    p12.mirror((L / 2, (h1 - e1) / 2), (0, 1))
+    center = (L / 2, (h1 - e1) / 2)
+    p4 = p3.mirror(center, (1, 0), copy=True)
+    p5 = p2.mirror(center, (1, 0), copy=True)
+    p6 = p1.mirror(center, (1, 0), copy=True)
+    p7 = p6.mirror(center, (0, 1), copy=True)
+    p8 = p5.mirror(center, (0, 1), copy=True)
+    p9 = p4.mirror(center, (0, 1), copy=True)
+    p10 = p3.mirror(center, (0, 1), copy=True)
+    p11 = p2.mirror(center, (0, 1), copy=True)
+    p12 = p1.mirror(center, (0, 1), copy=True)
 
     inclusion = Points(
         [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], mesh_size, is_filled=False
@@ -116,11 +96,15 @@ if __name__ == "__main__":
     def do_mesh(refine_geom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.create_mesh_2d(inclusions, elem_type, [], [refine_geom])
-        else:
-            return points.create_mesh_extrusion(
-                inclusions, [0, 0, b], [], elem_type, [], [refine_geom]
+            return points.create_mesh_2d(
+                inclusions, elem_type=elem_type, refine_geoms=[refine_geom]
             )
+        return points.create_mesh_extrusion(
+            inclusions,
+            extrude=[0, 0, b],
+            elem_type=elem_type,
+            refine_geoms=[refine_geom],
+        )
 
     # Construct the initial mesh
     mesh = do_mesh()
@@ -130,7 +114,9 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(
-        E=210000, v=0.3, is_plane_strain=False
+        E=210000,
+        v=0.3,
+        is_plane_strain=False,
     )
     simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
     simu.rho = 8100 * 1e-9
@@ -146,7 +132,10 @@ if __name__ == "__main__":
         # do the simulation
         simu.reset_bc()
         simu.add_dirichlet(
-            nodes_Fixed, [0] * dim, simu.get_unknowns(), description="Fixed"
+            nodes_Fixed,
+            [0] * dim,
+            simu.get_unknowns(),
+            description="Fixed",
         )
         simu.add_surface_load(nodes_Load, [-surf_load], ["y"])
 
@@ -165,7 +154,12 @@ if __name__ == "__main__":
     # Plot
     # ----------------------------------------------
     viz.pyvista.plot_mesh(mesh).show()
-    viz.pyvista.plot(simu, zz1_error(simu)[1], at_nodes=False, num_colors=11).show()
+    viz.pyvista.plot(
+        simu,
+        zz1_error(simu)[1],
+        at_nodes=False,
+        num_colors=11,
+    ).show()
 
     if plot_proj:
         simu.set_iter(0)
@@ -181,12 +175,24 @@ if __name__ == "__main__":
             u_proj[:, d] = proj @ u0[:, d]
 
         ax = viz.matplotlib.plot(
-            mesh0, np.linalg.norm(u0, axis=1), plot_mesh=True, title="u0"
+            mesh0,
+            np.linalg.norm(u0, axis=1),
+            plot_mesh=True,
+            title="u0",
         )
-        ax.plot(*mesh1.coord[:, :dim].T, ls="", marker="+", c="k", label="new nodes")
+        ax.plot(
+            *mesh1.coord[:, :dim].T,
+            ls="",
+            marker="+",
+            c="k",
+            label="new nodes",
+        )
         ax.legend()
         viz.matplotlib.plot(
-            mesh1, np.linalg.norm(u_proj, axis=1), plot_mesh=True, title="uProj"
+            mesh1,
+            np.linalg.norm(u_proj, axis=1),
+            plot_mesh=True,
+            title="uProj",
         )
 
     if make_paraview:

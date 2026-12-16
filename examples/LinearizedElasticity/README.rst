@@ -3,4 +3,4 @@
 Linearized elastic simulations
 ==============================
 
-Contains examples for ``homogenization``, ``modal`` and ``mesh optimization``.
+Contains examples for ``homogenization`` and ``modal``.

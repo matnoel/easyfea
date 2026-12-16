@@ -4,8 +4,8 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-MeshOptim2
-==========
+mesh_optim2
+===========
 
 Mesh optimization with the ZZ1 criterion for a bending part.
 """
@@ -15,20 +15,11 @@ Mesh optimization with the ZZ1 criterion for a bending part.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    ElemType,
-    Mesh,
-    simulations,
-    io,
-)
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType, Mesh
 from easyfea.geoms import Point, Points
 from easyfea.fem import assemble_projector, optimize_mesh
 
-from MeshOptim1 import zz1_error
+from mesh_optim1 import zz1_error
 
 if __name__ == "__main__":
     terminal.clear()
@@ -66,10 +57,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    if dim == 2:
-        elem_type = ElemType.TRI3
-    else:
-        elem_type = ElemType.TETRA4
+    elem_type = ElemType.TRI3 if dim == 2 else ElemType.TETRA4
     mesh_size = h / 10
 
     pt1 = Point()
@@ -96,11 +84,15 @@ if __name__ == "__main__":
     def do_mesh(refine_geom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.create_mesh_2d(inclusions, elem_type, [], [refine_geom])
-        else:
-            return points.create_mesh_extrusion(
-                inclusions, [0, 0, b], [], elem_type, [], [refine_geom]
+            return points.create_mesh_2d(
+                inclusions, elem_type=elem_type, refine_geoms=[refine_geom]
             )
+        return points.create_mesh_extrusion(
+            inclusions,
+            extrude=[0, 0, b],
+            elem_type=elem_type,
+            refine_geoms=[refine_geom],
+        )
 
     # Construct the initial mesh
     mesh = do_mesh()
@@ -161,12 +153,24 @@ if __name__ == "__main__":
             u_proj[:, d] = proj @ u0[:, d]
 
         ax = viz.matplotlib.plot(
-            mesh0, np.linalg.norm(u0, axis=1), plot_mesh=True, title="u0"
+            mesh0,
+            np.linalg.norm(u0, axis=1),
+            plot_mesh=True,
+            title="u0",
         )
-        ax.plot(*mesh1.coord[:, :dim].T, ls="", marker="+", c="k", label="new nodes")
+        ax.plot(
+            *mesh1.coord[:, :dim].T,
+            ls="",
+            marker="+",
+            c="k",
+            label="new nodes",
+        )
         ax.legend()
         viz.matplotlib.plot(
-            mesh1, np.linalg.norm(u_proj, axis=1), plot_mesh=True, title="uProj"
+            mesh1,
+            np.linalg.norm(u_proj, axis=1),
+            plot_mesh=True,
+            title="uProj",
         )
 
     if make_paraview:

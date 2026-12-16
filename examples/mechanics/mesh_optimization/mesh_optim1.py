@@ -4,8 +4,8 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-MeshOptim1
-==========
+mesh_optim1
+===========
 
 Mesh optimization using the ZZ1 criterion for a bending bracket.
 """
@@ -15,43 +15,35 @@ Mesh optimization using the ZZ1 criterion for a bending bracket.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
+from easyfea import paths, terminal, models, simulations, io, viz
+from easyfea.geoms import Point, Points
+from easyfea.fem import (
     ElemType,
     Mesh,
-    simulations,
-    io,
     MatrixType,
+    assemble_projector,
+    optimize_mesh,
 )
-from easyfea.geoms import Point, Points
-from easyfea.fem import assemble_projector, Kinematics, optimize_mesh
 
 
 def zz1_error(simu: simulations.mechanics.Elastic) -> tuple[float, np.ndarray]:
     """ZZ1 error, globally and per element: the strain energy of the raw stress against the node-smoothed one [F. Pled, Vers une stratégie robuste ... ingénierie mécanique, p. 20-21]."""
-    mesh, material = simu.mesh, simu.material
-    thickness = simu.thickness
-    list_kinematics = [
-        Kinematics(group_elem, simu.displacement, MatrixType.RIGI)
-        for group_elem in mesh.get_list_group_elem(simu.mesh.dim)
-    ]
-    list_Sigma = [material.compute_sigma(kinematics) for kinematics in list_kinematics]
+    mesh = simu.mesh
+    dict_sigma = simu._compute_sigma()
+    dict_epsilon = simu._compute_epsilon()
     # element stresses averaged at the nodes
     sigma_n = mesh.get_node_values(
-        np.concatenate([np.mean(sigma, 1) for sigma in list_Sigma])
+        np.concatenate([np.mean(sigma, 1) for sigma in dict_sigma.values()])
     )
-    list_W_e, list_Ws_e = [], []
-    for kinematics, sigma in zip(list_kinematics, list_Sigma):
-        group_elem = kinematics.group_elem
-        wJ = thickness * group_elem.get_weighted_jacobian(MatrixType.RIGI)
-        epsilon = kinematics.compute_epsilon()
+    W_e, Ws_e = [], []
+    for group_elem, sigma in dict_sigma.items():
+        epsilon = dict_epsilon[group_elem]
+        wJ = simu.thickness * group_elem.get_weighted_jacobian(MatrixType.RIGI)
         sigma_s = group_elem.interpolate_at_quadrature_points(sigma_n)
-        list_W_e.append((wJ * (0.5 * sigma @ epsilon)).integrate())
-        list_Ws_e.append((wJ * (0.5 * sigma_s @ epsilon)).integrate())
-    W_e, Ws_e = np.concatenate(list_W_e), np.concatenate(list_Ws_e)
+        W_e.append((wJ * (0.5 * sigma @ epsilon)).integrate())
+        Ws_e.append((wJ * (0.5 * sigma_s @ epsilon)).integrate())
+    W_e = np.concatenate(W_e)
+    Ws_e = np.concatenate(Ws_e)
     W = W_e.sum()
     return float(abs(W - Ws_e.sum()) / W), np.abs(Ws_e - W_e) / W
 
@@ -90,10 +82,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    if dim == 2:
-        elem_type = ElemType.TRI3
-    else:
-        elem_type = ElemType.TETRA4
+    elem_type = ElemType.TRI3 if dim == 2 else ElemType.TETRA4
     N = 2
 
     pt1 = Point(is_open=True, r=-10)
@@ -102,7 +91,6 @@ if __name__ == "__main__":
     pt4 = Point(x=h, y=h, r=10)
     pt5 = Point(x=h, y=L)
     pt6 = Point(y=L)
-    pt7 = Point(x=h, y=h)
 
     points = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / N)
 
@@ -111,11 +99,14 @@ if __name__ == "__main__":
     def do_mesh(refine_geom=None) -> Mesh:
         """Function used to generate the mesh."""
         if dim == 2:
-            return points.create_mesh_2d([], elem_type, [], [refine_geom])
-        else:
-            return points.create_mesh_extrusion(
-                [], [0, 0, b], [], elem_type, [], [refine_geom]
+            return points.create_mesh_2d(
+                elem_type=elem_type, refine_geoms=[refine_geom]
             )
+        return points.create_mesh_extrusion(
+            extrude=[0, 0, b],
+            elem_type=elem_type,
+            refine_geoms=[refine_geom],
+        )
 
     # Construct the initial mesh
     mesh = do_mesh()
@@ -141,7 +132,10 @@ if __name__ == "__main__":
         # do the simulation
         simu.reset_bc()
         simu.add_dirichlet(
-            nodes_Fixed, [0] * dim, simu.get_unknowns(), description="Fixed"
+            nodes_Fixed,
+            [0] * dim,
+            simu.get_unknowns(),
+            description="Fixed",
         )
         simu.add_surface_load(nodes_Load, [-surf_load], ["y"])
 
@@ -160,7 +154,12 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
     viz.pyvista.plot_mesh(mesh).show()
-    viz.pyvista.plot(simu, zz1_error(simu)[1], at_nodes=False, num_colors=11).show()
+    viz.pyvista.plot(
+        simu,
+        zz1_error(simu)[1],
+        at_nodes=False,
+        num_colors=11,
+    ).show()
 
     if plot_proj:
         simu.set_iter(0)
@@ -176,12 +175,24 @@ if __name__ == "__main__":
             u_proj[:, d] = proj @ u0[:, d]
 
         ax = viz.matplotlib.plot(
-            mesh0, np.linalg.norm(u0, axis=1), plot_mesh=True, title="u0"
+            mesh0,
+            np.linalg.norm(u0, axis=1),
+            plot_mesh=True,
+            title="u0",
         )
-        ax.plot(*mesh1.coord[:, :dim].T, ls="", marker="+", c="k", label="new nodes")
+        ax.plot(
+            *mesh1.coord[:, :dim].T,
+            ls="",
+            marker="+",
+            c="k",
+            label="new nodes",
+        )
         ax.legend()
         viz.matplotlib.plot(
-            mesh1, np.linalg.norm(u_proj, axis=1), plot_mesh=True, title="uProj"
+            mesh1,
+            np.linalg.norm(u_proj, axis=1),
+            plot_mesh=True,
+            title="uProj",
         )
 
     if make_paraview:

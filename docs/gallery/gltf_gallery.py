@@ -218,7 +218,7 @@ list_item = [
         plot_homog,
     ),
     Item(
-        "LinearizedElasticity/MeshOptim1.py",
+        "mechanics/mesh_optimization/mesh_optim1.py",
         "Mesh optimization using the ZZ1 criterion for a bending bracket.",
         ["simu"],
         plot_simu,
