@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh
-from easyfea.fem import GroupElemFactory, _GroupElem
+from easyfea.fem import BoundaryCondition, GroupElemFactory, _GroupElem
 from easyfea.geoms import Circle, Domain, Line
 
 from tests._checks import AFFINE_MAPS
@@ -26,6 +26,25 @@ def grid(construct_mesh: Callable[..., Mesh]) -> Mesh:
 def slab(construct_mesh: Callable[..., Mesh]) -> Mesh:
     """The 4 × 3 × 2 HEXA8 box of unit cells, once per module: mutate only a `slab.copy()`."""
     return construct_mesh(ElemType.HEXA8, num_cells=(4, 3, 2))
+
+
+@pytest.fixture(scope="session")
+def boundary_condition() -> Callable[..., BoundaryCondition]:
+    """`boundary_condition(problem_type="elastic", value=1.0)`: x and z of nodes 0 and 2 among the unknowns x, y, z, described as "clamped"."""
+
+    def create(problem_type: str = "elastic", value: float = 1.0) -> BoundaryCondition:
+        nodes = np.array([0, 2])
+        dofs = BoundaryCondition.get_dofs_nodes(["x", "y", "z"], nodes, ["x", "z"])
+        return BoundaryCondition(
+            problem_type,
+            nodes,
+            dofs,
+            ["x", "z"],
+            np.full(dofs.size, value),
+            "clamped",
+        )
+
+    return create
 
 
 # --- one group of elements ---
