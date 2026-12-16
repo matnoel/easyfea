@@ -41,16 +41,6 @@ class Irreversibility(str, Enum):
         return self.value
 
 
-class SplitState(str, Enum):
-    """The iterate the split is evaluated on in the staggered scheme."""
-
-    PREVIOUS = "PREVIOUS"
-    """``split.compute`` on the previous iterate: cp and cm are frozen, and cp:e = sp makes the converged state the equilibrium."""
-
-    def __str__(self) -> str:
-        return self.value
-
-
 class PhaseField(_Simu):
     r"""Phase-field damage simulation for quasi-static brittle fracture.
 
@@ -126,7 +116,6 @@ class PhaseField(_Simu):
         phase_field_model: phasefield.PhaseField,
         *,
         irreversibility: Irreversibility = Irreversibility.HISTORY,
-        split_state: SplitState = SplitState.PREVIOUS,
         folder: str = "",
         verbosity=False,
         thickness: float = 1.0,
@@ -143,8 +132,6 @@ class PhaseField(_Simu):
             The damage model used.
         irreversibility : Irreversibility, optional
             how the simulation enforces crack irreversibility, by default HISTORY.
-        split_state : SplitState, optional
-            the iterate the split is evaluated on, by default PREVIOUS.
         folder : str, optional
             save folder, by default "".
         verbosity : bool, optional
@@ -157,8 +144,6 @@ class PhaseField(_Simu):
         self.phase_field_model = phase_field_model
         self.__check_irreversibility(irreversibility)
         self.__irreversibility = irreversibility
-        self.__check_split_state(split_state)
-        self.__split_state = split_state
         super().__init__(mesh, folder, verbosity, thickness)
         self.phase_field_model.split.check(self.material)
 
@@ -191,22 +176,6 @@ class PhaseField(_Simu):
     def irreversibility(self, value: Irreversibility) -> None:
         self.__check_irreversibility(value)
         self.__irreversibility = value
-        self.request_update()
-
-    @staticmethod
-    def __check_split_state(value) -> None:
-        if not isinstance(value, SplitState):
-            raise TypeError(f"split_state must be a SplitState, got {value!r}")
-
-    @property
-    def split_state(self) -> SplitState:
-        """the iterate the split is evaluated on"""
-        return self.__split_state
-
-    @split_state.setter
-    def split_state(self, value: SplitState) -> None:
-        self.__check_split_state(value)
-        self.__split_state = value
         self.request_update()
 
     def get_results_node_fields_element_fields(

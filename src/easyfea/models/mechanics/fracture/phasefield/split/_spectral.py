@@ -79,9 +79,9 @@ class _Spectral(_InPlaneSplit):
 
     cp and cm are not yet the tangents d sp/de and d sm/de: they lack the
     (dP+/de)^T:(C eps+) term of the derivative of the spectral projectors (9.x, with
-    ``SplitState.CURRENT``). That term vanishes on e, so cp:e = sp and cm:e = sm hold
-    exactly, and the staggered scheme under ``SplitState.PREVIOUS`` is unaffected;
-    ``_check_contract`` fails on the tangent until then.
+    the split evaluated on the current iterate). That term vanishes on e, so cp:e = sp
+    and cm:e = sm hold exactly, and the frozen-stiffness staggered scheme is
+    unaffected; ``_check_contract`` fails on the tangent until then.
     """
 
     _default_options = {"degrade_cross_terms": True}

@@ -11,7 +11,7 @@ import pytest
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import FeArray
 from easyfea.models.mechanics.fracture import phasefield
-from easyfea.simulations.mechanics.fracture import Irreversibility, SplitState
+from easyfea.simulations.mechanics.fracture import Irreversibility
 from easyfea.simulations._utils import _concatenate
 from easyfea.solvers import Newton
 
@@ -214,7 +214,6 @@ def test_phase_field_holds_the_given_material_and_model(make_mesh_2d):
     assert simu.phase_field_model is pfm
     assert simu.material is material
     assert simu.irreversibility is Irreversibility.HISTORY
-    assert simu.split_state is SplitState.PREVIOUS
 
 
 CHANGES = {
