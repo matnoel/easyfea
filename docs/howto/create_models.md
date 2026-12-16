@@ -56,7 +56,6 @@ One isotropic plane (T, R) with a distinct longitudinal direction `L`:
 from easyfea import models
 
 mat = models.mechanics.elastic.TransverselyIsotropic(
-    dim=2,
     El=12000,    # longitudinal Young's modulus
     Et=800,      # transverse Young's modulus
     Gl=500,      # longitudinal shear modulus
@@ -76,7 +75,6 @@ Poisson ratio:
 from easyfea import models
 
 mat = models.mechanics.elastic.Orthotropic(
-    dim=3,
     E1=12000, E2=800, E3=500,
     G23=200, G13=300, G12=400,
     v23=0.3, v13=0.25, v12=0.4,
@@ -97,7 +95,7 @@ from easyfea import models
 C_material = np.eye(6) * 210000  # example — replace with your actual matrix
 P = models.mechanics.get_pmat(np.array([1.0, 1.0, 0.0]), np.array([-1.0, 1.0, 0.0]))
 C = models.mechanics.apply_pmat(P, C_material)
-mat = models.mechanics.elastic.Anisotropic(dim=3, C=C, use_voigt_notation=False)
+mat = models.mechanics.elastic.Anisotropic(C, use_voigt_notation=False)
 ```
 
 `mat.set_c(C, use_voigt_notation)` changes it afterwards; `mat.C` is read-only.
@@ -119,7 +117,7 @@ mat = models.mechanics.hyperelastic.NeoHookean(K=100000)
 ```python
 from easyfea import models
 
-mat = models.mechanics.hyperelastic.MooneyRivlin(dim=2, K1=80000, K2=20000, K=0.0)
+mat = models.mechanics.hyperelastic.MooneyRivlin(K1=80000, K2=20000, K=0.0)
 ```
 
 ### {py:class}`~easyfea.models.mechanics.hyperelastic.SaintVenantKirchhoff`
@@ -131,7 +129,7 @@ E, nu = 210000.0, 0.3
 lmbda = E * nu / ((1 + nu) * (1 - 2 * nu))
 mu    = E / (2 * (1 + nu))
 
-mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(dim=3, lmbda=lmbda, mu=mu)
+mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(lmbda=lmbda, mu=mu)
 ```
 
 ### {py:class}`~easyfea.models.mechanics.hyperelastic.HolzapfelOgden`
@@ -143,7 +141,6 @@ import numpy as np
 from easyfea import models
 
 mat = models.mechanics.hyperelastic.HolzapfelOgden(
-    dim=3,
     C0=0.059, C1=8.0, C2=0.0,
     C3=18.6, C4=16.5, C5=0.0,
     C6=0.0, C7=0.0,
@@ -345,7 +342,7 @@ ______________________________________________________________________
 from easyfea import models
 from easyfea.models.mechanics.fracture import phasefield as pf
 
-mat_elas = models.mechanics.elastic.Isotropic(dim=2, E=210000, v=0.3)
+mat_elas = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
 
 mat = pf.PhaseField(
     material=mat_elas,
