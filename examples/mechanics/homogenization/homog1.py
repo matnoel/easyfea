@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Homog1
+homog1
 ======
 
 Conduct homogenization using an example outlined in `Computational Homogenization of Heterogeneous Materials with Finite Elements <https://doi.org/10.1007/978-3-030-18383-7>`_.
@@ -18,39 +18,40 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import LineCollection
 import numpy as np
 
-from easyfea import terminal, viz, models, ElemType, simulations
-from easyfea.geoms import Points, Circle
-from easyfea.fem import LagrangeCondition, FeArray, MatrixType
+from easyfea import terminal, models, simulations, viz, ElemType
+from easyfea.geoms import Circle, Points
+from easyfea.fem import FeArray, LagrangeCondition, MatrixType
 
 
 def compute_ukl(
     simu: simulations.mechanics.Elastic,
-    nodes_kubc: np.ndarray,
     e_kl: np.ndarray,
+    nodes_kubc: np.ndarray | None = None,
     paired_nodes: np.ndarray | None = None,
     plt_sol=False,
-    use_mean0=False,
 ):
+    """Solves the fluctuation problem for the macroscopic strain e_kl.
+
+    The rigid body motion is removed when the periodic pairs are the only
+    constraints.
+    """
     simu.reset_bc()
     mesh = simu.mesh
     coord = mesh.coord
 
-    use_pbc = paired_nodes is not None
+    directions = simu.get_unknowns()
+    dim = len(directions)
 
-    def func_ux(x, y, z):
-        return e_kl.dot([x, y])[0]
+    if nodes_kubc is not None:
+        # imposed displacement e_kl · [x, y, z] along each direction
+        funcs = [lambda x, y, z, d=d: e_kl.dot([x, y, z][:dim])[d] for d in range(dim)]
+        simu.add_dirichlet(nodes_kubc, funcs, directions)
 
-    def func_uy(x, y, z):
-        return e_kl.dot([x, y])[1]
-
-    directions = ["x", "y"]
-    simu.add_dirichlet(nodes_kubc, [func_ux, func_uy], directions)
-
-    if use_pbc:
+    if paired_nodes is not None:
         for n0, n1 in paired_nodes:
             nodes = np.array([n0, n1])
 
-            delta = (coord[n0] - coord[n1])[:2]
+            delta = (coord[n0] - coord[n1])[:dim]
             values = e_kl @ delta
 
             for d, direction in enumerate(directions):
@@ -66,9 +67,10 @@ def compute_ukl(
                 )
                 simu._add_bc_lagrange(condition)
 
-    if use_mean0:
+    if paired_nodes is not None and nodes_kubc is None:
+        # remove rigid body motion
         nodes = mesh.nodes
-        vect = np.ones(mesh.num_nodes) * 1 / mesh.num_nodes
+        vect = np.full(mesh.num_nodes, 1 / mesh.num_nodes)
         for direction in directions:
             # sum d_i / nn = 0
             dofs = simu.get_nodes_dofs(nodes, [direction])
@@ -87,12 +89,11 @@ def compute_ukl(
     simu.save_iter()
 
     if plt_sol:
-        viz.matplotlib.plot(simu, "ux", deform_factor=0.3)
-        viz.matplotlib.plot(simu, "uy", deform_factor=0.3)
-
-        viz.matplotlib.plot(simu, "Sxx", deform_factor=0.3)
-        viz.matplotlib.plot(simu, "Syy", deform_factor=0.3)
-        viz.matplotlib.plot(simu, "Sxy", deform_factor=0.3)
+        for result in ["ux", "uy", "Sxx", "Syy", "Sxy"]:
+            if dim == 2:
+                viz.matplotlib.plot(simu, result, deform_factor=0.3)
+            else:
+                viz.pyvista.plot(simu, result, deform_factor=0.3).show()
 
     return ukl
 
@@ -125,6 +126,28 @@ def plot_paired_nodes(mesh, corners: np.ndarray) -> np.ndarray:
     return paired_nodes
 
 
+def compute_homogenized_elasticity(
+    mesh, material, list_u: list[np.ndarray], volume: float
+) -> np.ndarray:
+    """Effective elasticity tensor from the fluctuation fields u_kl."""
+    matrix_type = MatrixType.MASS
+    u_e = np.stack([mesh.locate_sol(u) for u in list_u], axis=-1)  # (ne, npe·dim, n)
+
+    wj_e_q = mesh.group_elem.get_weighted_jacobian(matrix_type)
+    B_e_q = mesh.group_elem.get_strain_matrix(matrix_type)
+
+    ne, nq, num_strains, _ = B_e_q.shape
+    u_e_q = FeArray.from_element_values(u_e, nq)
+    C_Mat = FeArray.broadcast(
+        material.get_stiffness(mesh.dim),
+        ne,
+        nq,
+        tensor_shape=(num_strains, num_strains),
+    )
+
+    return (wj_e_q * C_Mat @ B_e_q @ u_e_q).sum((0, 1)) / volume
+
+
 if __name__ == "__main__":
     terminal.clear()
 
@@ -144,16 +167,14 @@ if __name__ == "__main__":
     p1 = (1 / 2, -1 / 2)
     p2 = (1 / 2, 1 / 2)
     p3 = (-1 / 2, 1 / 2)
-    pts = [p0, p1, p2, p3]
-    contour = Points(pts, mesh_size)
-    area = (p1[0] - p0[0]) * (p2[1] - p1[1])
+    contour = Points([p0, p1, p2, p3], mesh_size)
 
     # inclusion
     f = 0.4
-    r = 1 * np.sqrt(f / np.pi)
+    r = np.sqrt(f / np.pi)
     inclusion = Circle((0, 0), 2 * r, mesh_size, is_filled=True)
 
-    mesh = contour.create_mesh_2d([inclusion], ElemType.TRI6)
+    mesh = contour.create_mesh_2d([inclusion], elem_type=ElemType.TRI6)
 
     viz.matplotlib.plot_mesh(mesh, title="RVE")
 
@@ -170,8 +191,8 @@ if __name__ == "__main__":
     elements_inclusion = mesh.get_elements_tags(["S1"])
     elements_matrix = mesh.get_elements_tags(["S0"])
 
-    E = np.zeros_like(mesh.group_elem.elements, dtype=float)
-    v = np.zeros_like(mesh.group_elem.elements, dtype=float)
+    E = np.zeros(mesh.num_elements)
+    v = np.zeros(mesh.num_elements)
 
     E[elements_matrix] = 1  # MPa
     v[elements_matrix] = 0.45
@@ -195,31 +216,16 @@ if __name__ == "__main__":
     E22 = np.array([[0, 0], [0, 1]])
     E12 = np.array([[0, 1 / r2], [1 / r2, 0]])
 
-    u11 = compute_ukl(simu, nodes_kubc, E11, paired_nodes)
-    u22 = compute_ukl(simu, nodes_kubc, E22, paired_nodes)
-    u12 = compute_ukl(simu, nodes_kubc, E12, paired_nodes, True)
+    u11 = compute_ukl(simu, E11, nodes_kubc, paired_nodes)
+    u22 = compute_ukl(simu, E22, nodes_kubc, paired_nodes)
+    u12 = compute_ukl(simu, E12, nodes_kubc, paired_nodes, True)
 
-    matrix_type = MatrixType.MASS
-    u_e = np.stack(
-        [mesh.locate_sol(u) for u in (u11, u22, u12)],
-        axis=-1,
-    )  # (ne, npe·dim, 3)
-
-    # ----------------------------------------------
-    # Effective elasticity tensor (C_hom)
-    # ----------------------------------------------
-    wj_e_q = mesh.group_elem.get_weighted_jacobian(matrix_type)
-    B_e_q = mesh.group_elem.get_strain_matrix(matrix_type)
-
-    ne, nq, num_strains, _ = B_e_q.shape
-    u_e_q = FeArray.from_element_values(u_e, nq)
-    C_Mat = FeArray.broadcast(
-        material.get_stiffness(2), ne, nq, tensor_shape=(num_strains, num_strains)
+    C_hom = compute_homogenized_elasticity(
+        mesh,
+        material,
+        [u11, u22, u12],
+        mesh.area,
     )
-
-    C_hom = (wj_e_q * C_Mat @ B_e_q @ u_e_q).sum((0, 1)) / area
-
-    # viz.matplotlib.plot_boundary_conditions(simu)
 
     print(f"f = {f}")
     print(f"c1111 = {C_hom[0, 0]}")

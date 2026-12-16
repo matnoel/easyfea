@@ -13,9 +13,7 @@ New to EasyFEA? Start with the :ref:`HelloWorld` script described in the :ref:`b
     * - paths
       - Description
     * - :ref:`Mechanics <easyfea-examples-mechanics>`
-      - Elastic simulations, mesh optimization, modal analysis (the other mechanics galleries follow).
-    * - :ref:`LinearizedElasticity <easyfea-examples-linearized-elasticity>`
-      - Homogenization.
+      - Solid and structural mechanics: elasticity, homogenization, modal analysis, mesh optimization (the other mechanics galleries follow).
     * - :ref:`Hyperelasticity <easyfea-examples-hyperelasticity>`
       - Nonlinear hyperelastic static and dynamic simulations.
     * - :ref:`Inelasticity <easyfea-examples-inelasticity>`

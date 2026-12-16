@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Homog2
+homog2
 ======
 
 Perform homogenization on several RVE.
@@ -15,11 +15,10 @@ Perform homogenization on several RVE.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, ElemType, simulations
-from easyfea.geoms import Point, Points, Line
-from easyfea.fem import FeArray, MatrixType
+from easyfea import terminal, models, simulations, viz, ElemType
+from easyfea.geoms import Line, Point, Points
 
-from Homog1 import compute_ukl, plot_paired_nodes
+from homog1 import compute_homogenized_elasticity, compute_ukl, plot_paired_nodes
 
 if __name__ == "__main__":
     terminal.clear()
@@ -73,7 +72,9 @@ if __name__ == "__main__":
         p9 = Point(0, -(R - r))
         p10 = Point(cos_phi * (R - r), -sin_phi * (R - r))
         p11 = Point(cos_phi * (R - r), sin_phi * (R - r))
-        inclusions = [Points([p6, p7, p8, p9, p10, p11], s / N, not hollow_inclusion)]
+        inclusions = [
+            Points([p6, p7, p8, p9, p10, p11], s / N, is_filled=not hollow_inclusion)
+        ]
 
     elif geom == "D2":
         a = 1  # width
@@ -95,12 +96,11 @@ if __name__ == "__main__":
         p5 = p1 + [e, e]
         p6 = p2 + [-e, e]
         p7 = p3 + [-e, -e]
-        inclusions = [Points([p4, p5, p6, p7], mesh_size, hollow_inclusion)]
+        inclusions = [Points([p4, p5, p6, p7], mesh_size, is_filled=hollow_inclusion)]
 
     elif geom == "D6":
         a = 1  # height
         b = 2  # width
-        c = np.sqrt(a**2 + b**2)
 
         e = b / 10  # thickness
         l1 = b / 2
@@ -163,21 +163,18 @@ if __name__ == "__main__":
             ]
         )
 
+        points = [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13]
         rotate_points = []
         ax = viz.matplotlib.init_axes()
-        for p, point in enumerate(
-            [p0, p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12, p13]
-        ):
-            assert isinstance(point, Point)
-
+        for i, point in enumerate(points):
             new_coord = rot @ point.coord
 
             ax.scatter(*new_coord[:2], c="black")
-            ax.text(*new_coord[:2], f"p{p}", c="black")
+            ax.text(*new_coord[:2], f"p{i}", c="black")
 
             rotate_points.append(Point(*new_coord))
 
-        corners = [rotate_points[p] for p in [0, 1, 4, 5, 7, 8, 11, 12]]
+        corners = [rotate_points[i] for i in [0, 1, 4, 5, 7, 8, 11, 12]]
 
         hollow_inclusion = True  # dont change
 
@@ -186,22 +183,15 @@ if __name__ == "__main__":
         inclusions = []
 
     else:
-        raise Exception("Unknown geom")
+        raise ValueError(f"Unknown geom {geom}")
 
-    mesh = contour.create_mesh_2d(inclusions, elem_type)
+    mesh = contour.create_mesh_2d(inclusions, elem_type=elem_type)
 
     viz.matplotlib.plot_mesh(mesh, title="RVE")
-    # viz.matplotlib.plot_tags(mesh)
-
-    nodes_matrix = mesh.get_nodes_tags(["S0"])
-    elements_matrix = mesh.get_elements_nodes(nodes_matrix)
 
     if not hollow_inclusion:
         nodes_inclusion = mesh.get_nodes_tags(["S1"])
         elements_inclusion = mesh.get_elements_nodes(nodes_inclusion)
-
-    num_corners = len(corners)
-    num_edges = num_corners // 2
 
     if use_pbc:
         nodes_kubc = mesh.get_nodes_point(corners)
@@ -235,29 +225,11 @@ if __name__ == "__main__":
     E22 = np.array([[0, 0], [0, 1]])
     E12 = np.array([[0, 1 / r2], [1 / r2, 0]])
 
-    u11 = compute_ukl(simu, nodes_kubc, E11, paired_nodes)
-    u22 = compute_ukl(simu, nodes_kubc, E22, paired_nodes)
-    u12 = compute_ukl(simu, nodes_kubc, E12, paired_nodes, True)
+    u11 = compute_ukl(simu, E11, nodes_kubc, paired_nodes)
+    u22 = compute_ukl(simu, E22, nodes_kubc, paired_nodes)
+    u12 = compute_ukl(simu, E12, nodes_kubc, paired_nodes, True)
 
-    matrix_type = MatrixType.MASS
-    u_e = np.stack(
-        [mesh.locate_sol(u) for u in (u11, u22, u12)],
-        axis=-1,
-    )  # (ne, npe·dim, 3)
-
-    # ----------------------------------------------
-    # Effective elasticity tensor (C_hom)
-    # ----------------------------------------------
-    wj_e_q = mesh.group_elem.get_weighted_jacobian(matrix_type)
-    B_e_q = mesh.group_elem.get_strain_matrix(matrix_type)
-
-    ne, nq, num_strains, _ = B_e_q.shape
-    u_e_q = FeArray.from_element_values(u_e, nq)
-    C_Mat = FeArray.broadcast(
-        material.get_stiffness(2), ne, nq, tensor_shape=(num_strains, num_strains)
-    )
-
-    C_hom = (wj_e_q * C_Mat @ B_e_q @ u_e_q).sum((0, 1)) / area
+    C_hom = compute_homogenized_elasticity(mesh, material, [u11, u22, u12], area)
 
     print(f"c1111 = {C_hom[0, 0]}")
     print(f"c1122 = {C_hom[0, 1]}")

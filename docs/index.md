@@ -9,8 +9,8 @@ abstracting complex PDE formulations. It is flexible and supports a range of lin
 nonlinear simulations with minimal setup. You will find below the finite element
 analysis that you can conduct using EasyFEA:
 
-01. {doc}`Linear elastic simulations <examples/LinearizedElasticity/index>`: `static`,
-    `dynamic`, `homogenization` and `mesh optimization`.
+01. {doc}`Solid mechanics simulations <examples/mechanics/index>`: `static` and
+    `dynamic` elasticity, `homogenization`, `modal` analysis and `mesh optimization`.
 02. {doc}`Hyperelastic simulations <examples/Hyperelasticity/index>`: `compressible`
     (`static` and `dynamic`) and `incompressible` (`static`) in the `Lagrangian`
     framework.

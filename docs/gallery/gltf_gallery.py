@@ -200,19 +200,19 @@ list_item = [
         },
     ),
     Item(
-        "LinearizedElasticity/Homog1.py",
+        "mechanics/homogenization/homog1.py",
         "Conduct homogenization using an example outlined in Computational Homogenization of Heterogeneous Materials with Finite Elements.",
         ["simu"],
         plot_homog,
     ),
     Item(
-        "LinearizedElasticity/Homog4.py",
+        "mechanics/homogenization/homog4.py",
         "Conduct 3d homogenization on a simple RVE.",
         ["simu"],
         plot_homog,
     ),
     Item(
-        "LinearizedElasticity/Homog5.py",
+        "mechanics/homogenization/homog5.py",
         "Conduct 3d homogenization on a periodic mesh generated with microgen",
         ["simu"],
         plot_homog,

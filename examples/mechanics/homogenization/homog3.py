@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Homog3
+homog3
 ======
 
 Conduct full-field homogenization.
@@ -15,10 +15,9 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, geoms, ElemType, simulations
-from easyfea.fem import FeArray, MatrixType
+from easyfea import terminal, geoms, models, simulations, viz, ElemType
 
-from Homog1 import compute_ukl, plot_paired_nodes
+from homog1 import compute_homogenized_elasticity, compute_ukl, plot_paired_nodes
 
 if __name__ == "__main__":
     terminal.clear()
@@ -59,13 +58,11 @@ if __name__ == "__main__":
     pt3 = geoms.Point(L, h)
     pt4 = geoms.Point(0, h)
 
-    domain = geoms.Domain(pt1, pt2, mesh_size)
-
     inclusions = []
     for i in range(num_x):
-        x = c_l + c_l * (2 * i)
+        x = c_l * (2 * i + 1)
         for j in range(num_y):
-            y = c_h + c_h * (2 * j)
+            y = c_h * (2 * j + 1)
 
             ptd1 = geoms.Point(x - c_l / 2, y - c_h / 2)
             ptd2 = geoms.Point(x + c_l / 2, y + c_h / 2)
@@ -74,15 +71,13 @@ if __name__ == "__main__":
 
             inclusions.append(inclusion)
 
-    inclusion = geoms.Domain(ptd1, ptd2, mesh_size)
-
     points = geoms.Points([pt1, pt2, pt3, pt4], mesh_size)
 
     # mesh with inclusions
-    mesh_inclusions = points.create_mesh_2d(inclusions, elem_type)
+    mesh_inclusions = points.create_mesh_2d(inclusions, elem_type=elem_type)
 
     # mesh without inclusions
-    mesh = points.create_mesh_2d([], elem_type)
+    mesh = points.create_mesh_2d(elem_type=elem_type)
 
     pt_i1 = geoms.Point(-c_l, -c_h)
     pt_i2 = geoms.Point(c_l, -c_h)
@@ -91,17 +86,13 @@ if __name__ == "__main__":
 
     points_i = geoms.Points([pt_i1, pt_i2, pt_i3, pt_i4], mesh_size / 4)
 
-    mesh_rve = points_i.create_mesh_2d(
-        [
-            geoms.Domain(
-                geoms.Point(-c_l / 2, -c_h / 2),
-                geoms.Point(c_l / 2, c_h / 2),
-                mesh_size / 4,
-                is_filled,
-            )
-        ],
-        elem_type,
+    inclusion_rve = geoms.Domain(
+        geoms.Point(-c_l / 2, -c_h / 2),
+        geoms.Point(c_l / 2, c_h / 2),
+        mesh_size / 4,
+        is_filled,
     )
+    mesh_rve = points_i.create_mesh_2d([inclusion_rve], elem_type=elem_type)
     area = 4 * c_l * c_h
 
     viz.matplotlib.plot_mesh(mesh_inclusions, title="non hom")
@@ -113,25 +104,24 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # elastic behavior of the beam
-    material_inclsuion = models.mechanics.elastic.Isotropic(
+    material_inclusion = models.mechanics.elastic.Isotropic(
         E=E, v=v, is_plane_strain=False
     )
-    CMandel = material_inclsuion.get_stiffness(2)
+    C_inclusion = material_inclusion.get_stiffness(2)
 
-    material = models.mechanics.elastic.Anisotropic(CMandel, False)
-    C_inclusion = material_inclsuion.get_stiffness(2)
-    test_c = np.linalg.norm(C_inclusion - material.get_stiffness(2)) / np.linalg.norm(
-        C_inclusion
-    )
-    assert test_c < 1e-12, "the matrices are different"
+    material = models.mechanics.elastic.Anisotropic(C_inclusion, False)
+    relative_error = np.linalg.norm(
+        C_inclusion - material.get_stiffness(2)
+    ) / np.linalg.norm(C_inclusion)
+    assert relative_error < 1e-12, "the matrices are different"
 
     # ----------------------------------------------
     # Homogenization
     # ----------------------------------------------
     simu_inclusions = simulations.mechanics.Elastic(
-        mesh_inclusions, material_inclsuion, thickness=b
+        mesh_inclusions, material_inclusion, thickness=b
     )
-    simu_ver = simulations.mechanics.Elastic(mesh_rve, material_inclsuion, thickness=b)
+    simu_rve = simulations.mechanics.Elastic(mesh_rve, material_inclusion, thickness=b)
     simu = simulations.mechanics.Elastic(mesh, material)
 
     r2 = np.sqrt(2)
@@ -146,23 +136,13 @@ if __name__ == "__main__":
         nodes_kubc = mesh_rve.get_nodes_tags(["L0", "L1", "L2", "L3"])
         paired_nodes = None
 
-    u11 = compute_ukl(simu_ver, nodes_kubc, E11, paired_nodes)
-    u22 = compute_ukl(simu_ver, nodes_kubc, E22, paired_nodes)
-    u12 = compute_ukl(simu_ver, nodes_kubc, E12, paired_nodes, True)
+    u11 = compute_ukl(simu_rve, E11, nodes_kubc, paired_nodes)
+    u22 = compute_ukl(simu_rve, E22, nodes_kubc, paired_nodes)
+    u12 = compute_ukl(simu_rve, E12, nodes_kubc, paired_nodes, True)
 
-    matrix_type = MatrixType.MASS
-    u_e = np.stack(
-        [mesh_rve.locate_sol(u) for u in (u11, u22, u12)], axis=-1
-    )  # (ne, npe·dim, 3)
-
-    group_elem = mesh_rve.group_elem
-    wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
-    B_e_q = group_elem.get_strain_matrix(matrix_type)
-    u_e_q = FeArray.from_element_values(u_e, B_e_q.shape[1])
-
-    C_hom = (wj_e_q * CMandel @ B_e_q @ u_e_q).sum((0, 1)) / area
-
-    # print(np.linalg.eigvals(C_hom))
+    C_hom = compute_homogenized_elasticity(
+        mesh_rve, material_inclusion, [u11, u22, u12], area
+    )
 
     # ----------------------------------------------
     # Comparison
@@ -177,26 +157,20 @@ if __name__ == "__main__":
 
         simu.solve()
 
-        # viz.matplotlib.plot_boundary_conditions(simu)
         viz.matplotlib.plot(simu, "uy", title=f"{title} uy")
-        # viz.matplotlib.plot(simu, "Eyy")
 
-        print(
-            f"{title}: dy = {np.max(simu.get_result('uy')[simu.mesh.get_nodes_point(geoms.Point(L, 0))]):.3f}"
-        )
+        nodes = simu.mesh.get_nodes_point(geoms.Point(L, 0))
+        print(f"{title}: dy = {np.max(simu.get_result('uy')[nodes]):.3f}")
 
     simulation(simu_inclusions, "inclusions")
     simulation(simu, "non hom")
 
     test_sym = np.linalg.norm(C_hom.T - C_hom) / np.linalg.norm(C_hom)
 
-    if test_sym >= 1e-12 and test_sym <= 1e-3:
+    if 1e-12 <= test_sym <= 1e-3:
         C_hom = 1 / 2 * (C_hom.T + C_hom)
 
     material.set_stiffness(C_hom, False)
     simulation(simu, "hom")
-
-    # ax = viz.matplotlib.plot(simu, "uy")
-    # viz.matplotlib.plot(simuInclusions, "uy", ax=ax)
 
     plt.show()
