@@ -9,10 +9,11 @@ from typing import Callable, Sequence
 import numpy as np
 import pytest
 
-from easyfea import ElemType, Mesh
+from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import BoundaryCondition, GroupElemFactory, _GroupElem
 from easyfea.geoms import Circle, Domain, Line
 
+from tests import _ranks
 from tests._checks import AFFINE_MAPS
 
 
@@ -45,6 +46,26 @@ def boundary_condition() -> Callable[..., BoundaryCondition]:
         )
 
     return create
+
+
+# --- a small simulation, for the names that need one ---
+
+
+@pytest.fixture(scope="session")
+def elastic_on() -> Callable[[Mesh], simulations.mechanics.Elastic]:
+    """`elastic_on(mesh)`: an isotropic `Elastic` simulation on `mesh`, with no condition."""
+
+    def create(mesh: Mesh) -> simulations.mechanics.Elastic:
+        return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic())
+
+    return create
+
+
+@pytest.fixture
+def plate_p2() -> tuple:
+    """The cracked TRI3 plate with a P2 space, partitioned over the ranks: (mesh, space)."""
+    mesh = _ranks.order_mesh(2)
+    return mesh, mesh._get_function_space(simulations.mechanics.Elastic.problem_type)
 
 
 # --- one group of elements ---
