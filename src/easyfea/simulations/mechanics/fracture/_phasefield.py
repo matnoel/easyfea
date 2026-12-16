@@ -510,8 +510,8 @@ class PhaseField(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.phase_field_model),
-            *get_strain_names(self.phase_field_model),
+            *get_stress_names(self.phase_field_model, self.dim),
+            *get_strain_names(self.phase_field_model, self.dim),
             "psip",
             "psi_crack",
             "strain_energy",
@@ -537,12 +537,12 @@ class PhaseField(_Simu):
             )
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_stress_names(self.phase_field_model):
+        elif result in get_stress_names(self.phase_field_model, self.dim):
             # damaged stress, group by group
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_strain_names(self.phase_field_model):
+        elif result in get_strain_names(self.phase_field_model, self.dim):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )

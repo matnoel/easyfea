@@ -612,7 +612,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def _check_dim_mesh_material(self) -> None:
         """Checks that the material dim matches the mesh dim."""
-        dim = self.__model.dim
+        dim = getattr(self.__model, "dim", self.__mesh.dim)
         assert dim == self.__mesh.dim and dim == self.__mesh.in_dim, (
             "Material and mesh must share the same dimensions and belong to the same space."
         )
@@ -695,7 +695,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.folder = folder
 
-        self.__dim: int = model.dim
+        self.__dim: int = getattr(model, "dim", mesh.dim)
         """Simulation dimension."""
 
         self.__list_results = []

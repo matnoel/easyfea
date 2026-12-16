@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-from abc import ABC, abstractmethod
+from abc import ABC
 from functools import cached_property
 
 # utilities
@@ -22,15 +22,8 @@ import numpy as np
 class _IModel(Observable, Updatable, ABC):
     """Model interface."""
 
-    @property
-    @abstractmethod
-    def dim(self) -> int:
-        """model dimension"""
-
-    @property
-    @abstractmethod
-    def thickness(self) -> float:
-        """thickness used in the model"""
+    thickness: float
+    """Typing only, no abstract member: the simulation reads it until simu-container."""
 
     def request_update(self, value=True):
         super().request_update(value)
@@ -57,9 +50,6 @@ class _IModel(Observable, Updatable, ABC):
                     and name in self.__dict__
                 ):
                     parameters[name] = getattr(self, name)
-        if self.dim == 3:
-            parameters.pop("thickness", None)
-            parameters.pop("plane_stress", None)
         return parameters
 
     def __str__(self) -> str:

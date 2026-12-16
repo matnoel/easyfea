@@ -45,8 +45,14 @@ def test_i_model__get_parameters_in_declaration_order():
     }
 
 
-def test_i_model__get_parameters_drops_the_2d_ones_in_3d():
-    assert list(Isotropic(3)._get_parameters()) == ["dim", "E", "v"]
+def test_i_model__get_parameters_keeps_the_2d_ones_in_3d():
+    assert list(Isotropic(3)._get_parameters()) == [
+        "dim",
+        "thickness",
+        "plane_stress",
+        "E",
+        "v",
+    ]
 
 
 def test_i_model_need_update_clears_what_was_cached():

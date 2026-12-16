@@ -212,8 +212,8 @@ class Inelastic(_Simu):
     def get_results_available(self) -> list[str]:
         results = [
             *super().get_results_available(),
-            *get_stress_names(self.material),
-            *get_strain_names(self.material),
+            *get_stress_names(self.material, self.dim),
+            *get_strain_names(self.material, self.dim),
         ]
         # scalar internal variables are plottable
         results.extend(self.__get_scalar_states())
@@ -236,11 +236,11 @@ class Inelastic(_Simu):
             )
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_stress_names(self.material):
+        elif result in get_stress_names(self.material, self.dim):
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_strain_names(self.material):
+        elif result in get_strain_names(self.material, self.dim):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )

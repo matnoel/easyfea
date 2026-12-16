@@ -91,6 +91,32 @@ def _elastic_bar(
     return simu
 
 
+class _DimlessIsotropic(models.mechanics.elastic.Isotropic):
+    """An elastic law that does not say its dimension."""
+
+    @property
+    def dim(self) -> int:
+        raise AttributeError("dim")
+
+    @dim.setter
+    def dim(self, value: int) -> None:
+        pass
+
+
+def test_simu_dim_is_the_mesh_one_for_a_model_without_dim():
+    mesh = _bar()
+    material = _DimlessIsotropic(mesh.dim, E, v, plane_stress=True)
+
+    simu = simulations.mechanics.Elastic(mesh, material)
+
+    assert not hasattr(material, "dim")
+    assert simu.dim == mesh.dim
+
+
+def test_simu_dim_is_the_model_one_when_it_has_one():
+    assert simulations.scalar.Heat(_bar(), models.scalar.Heat(1.0)).dim == 1
+
+
 def _hyperelastic(dynamic: bool) -> simulations.mechanics.Hyperelastic:
     material = models.mechanics.hyperelastic.NeoHookean(2, K=5e4)
     simu = simulations.mechanics.Hyperelastic(_bar(), material)

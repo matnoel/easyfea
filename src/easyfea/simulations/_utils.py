@@ -91,9 +91,6 @@ class _HasZz(Protocol):
     """A model that says whether its out-of-plane stress and strain are defined."""
 
     @property
-    def dim(self) -> int: ...
-
-    @property
     def has_sigma3d(self) -> bool: ...
 
     @property
@@ -109,14 +106,14 @@ def __get_names(prefix: str, dim: int, tensor: str, has_zz: bool) -> list[str]:
     return [*(prefix + c for c in components), f"{prefix}vm", tensor]
 
 
-def get_stress_names(model: _HasZz, tensor: str = "stress") -> list[str]:
-    """Stress results of ``model``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``has_sigma3d``, only ``Sxx``, ``Syy``, ``Sxy``."""
-    return __get_names("S", model.dim, tensor, model.has_sigma3d)
+def get_stress_names(model: _HasZz, dim: int, tensor: str = "stress") -> list[str]:
+    """Stress results of ``model`` in ``dim``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``has_sigma3d``, only ``Sxx``, ``Syy``, ``Sxy``."""
+    return __get_names("S", dim, tensor, model.has_sigma3d)
 
 
-def get_strain_names(model: _HasZz, tensor: str = "strain") -> list[str]:
+def get_strain_names(model: _HasZz, dim: int, tensor: str = "strain") -> list[str]:
     """Strain results of ``model``, as `stress_names`; ``Evm`` is the von Mises formula on ε, √(3/2 e:e), not the equivalent strain √(2/3 e:e)."""
-    return __get_names("E", model.dim, tensor, model.has_epsilon3d)
+    return __get_names("E", dim, tensor, model.has_epsilon3d)
 
 
 def get_result_strain_or_stress_field(

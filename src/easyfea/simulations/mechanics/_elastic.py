@@ -160,8 +160,8 @@ class Elastic(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material),
-            *get_strain_names(self.material),
+            *get_stress_names(self.material, self.dim),
+            *get_strain_names(self.material, self.dim),
             "strain_energy",
             "strain_energy_e",
         ]
@@ -169,9 +169,9 @@ class Elastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material):
+        if result in get_stress_names(self.material, self.dim):
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
-        elif result in get_strain_names(self.material):
+        elif result in get_strain_names(self.material, self.dim):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )

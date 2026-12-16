@@ -233,8 +233,8 @@ class Hyperelastic(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material, "piola_kirchhoff"),
-            *get_strain_names(self.material, "green_lagrange"),
+            *get_stress_names(self.material, self.dim, "piola_kirchhoff"),
+            *get_strain_names(self.material, self.dim, "green_lagrange"),
             "strain_energy",
             "strain_energy_e",
             "J",
@@ -243,10 +243,10 @@ class Hyperelastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material, "piola_kirchhoff"):
+        if result in get_stress_names(self.material, self.dim, "piola_kirchhoff"):
             field = self._compute_second_piola_kirchhoff()
             values_e = get_result_strain_or_stress_field(field, result)
-        elif result in get_strain_names(self.material, "green_lagrange"):
+        elif result in get_strain_names(self.material, self.dim, "green_lagrange"):
             field = self._compute_green_lagrange()
             values_e = get_result_strain_or_stress_field(field, result)
         elif result == "strain_energy":

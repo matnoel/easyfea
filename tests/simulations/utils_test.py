@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from easyfea.simulations import load_pickle, save_pickle
+from easyfea.simulations._utils import get_strain_names, get_stress_names
 
 
 def test_save_pickle_writes_folder_filename_pickle(tmp_path):
@@ -33,3 +34,29 @@ def test_load_pickle_restores_what_save_pickle_wrote(tmp_path):
 def test_load_pickle_rejects_a_missing_file(tmp_path):
     with pytest.raises(AssertionError, match="does not exist"):
         load_pickle(str(tmp_path), "missing")
+
+
+class _Zz:
+    def __init__(self, has_zz: bool):
+        self.has_sigma3d = has_zz
+        self.has_epsilon3d = has_zz
+
+
+def test_get_stress_names_are_given_by_the_dimension():
+    assert get_stress_names(_Zz(False), 2) == ["Sxx", "Syy", "Sxy"]
+    assert get_stress_names(_Zz(True), 2) == [
+        "Sxx",
+        "Syy",
+        "Szz",
+        "Sxy",
+        "Svm",
+        "stress",
+    ]
+    assert get_stress_names(_Zz(False), 3, "piola_kirchhoff")[-1] == "piola_kirchhoff"
+    assert len(get_stress_names(_Zz(False), 3)) == 8
+
+
+def test_get_strain_names_are_given_by_the_dimension():
+    assert get_strain_names(_Zz(False), 2) == ["Exx", "Eyy", "Exy"]
+    assert get_strain_names(_Zz(True), 2)[2] == "Ezz"
+    assert get_strain_names(_Zz(False), 3, "green_lagrange")[-1] == "green_lagrange"
