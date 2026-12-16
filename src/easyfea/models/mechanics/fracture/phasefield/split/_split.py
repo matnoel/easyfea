@@ -35,14 +35,20 @@ class SplitResponse(NamedTuple):
     cp: FeArray
     cm: FeArray
 
+    @classmethod
+    def from_stiffnesses(cls, e: FeArray, cp: FeArray, cm: FeArray) -> "SplitResponse":
+        """The secant response of the stiffnesses cp and cm: sp = cp:e, sm = cm:e, psip = 1/2 e:sp, psim = 1/2 e:sm, all FeArray.
 
-def build_response(e: FeArray, cp: FeArray, cm: FeArray) -> SplitResponse:
-    """The response of the stiffnesses cp and cm: their stresses cp:e and cm:e and energies 1/2 e:(cp:e), 1/2 e:(cm:e)."""
-    sp = cp @ e
-    sm = cm @ e
-    psip = 0.5 * (e @ sp)
-    psim = 0.5 * (e @ sm)
-    return SplitResponse(psip, psim, sp, sm, cp, cm)
+        This is what compute_frozen must return, cp:e = sp. A split whose exact tangent is
+        not its secant builds its SplitResponse directly.
+        """
+        cp = FeArray.asfearray(cp)
+        cm = FeArray.asfearray(cm)
+        sp = FeArray.asfearray(cp @ e)
+        sm = FeArray.asfearray(cm @ e)
+        psip = FeArray.asfearray(0.5 * (e @ sp))
+        psim = FeArray.asfearray(0.5 * (e @ sm))
+        return cls(psip, psim, sp, sm, cp, cm)
 
 
 class _Split(ABC):
@@ -68,6 +74,40 @@ class _Split(ABC):
         """Raise ``TypeError`` for a law the split cannot handle; accepts any law by default."""
         return None
 
+    @staticmethod
+    def _check_kelvin_6(e: FeArray) -> None:
+        """Raises ``ValueError`` unless ``e`` is a Kelvin-Mandel 6 vector."""
+        if e.shape[-1] != 6:
+            raise ValueError(
+                f"e must be a Kelvin-Mandel 6 vector, got {e.shape[-1]} components."
+            )
+
+    @staticmethod
+    def _broadcast(value, e: FeArray, *, tensor_shape: tuple[int, ...] = ()) -> FeArray:
+        """``value`` held at the points of ``e``, (ne, nq, *tensor_shape)."""
+        return FeArray.broadcast(value, *e.shape[:2], tensor_shape=tensor_shape)
+
+    @staticmethod
+    def _broadcast_coef(value: float | _types.FloatArray, e: FeArray):
+        """A modulus at the points of ``e``: a uniform value stays a float, a heterogeneous one is (ne, nq)."""
+        return FeArray.broadcast_coef(value, *e.shape[:2])
+
+    @classmethod
+    def _get_stiffness(cls, law: _Elastic, e: FeArray, dim: int) -> FeArray:
+        """The law's stiffness in ``dim`` at the points of ``e``, (ne, nq, n, n)."""
+        num_strains = e.shape[-1]
+        return cls._broadcast(
+            law.get_stiffness(dim), e, tensor_shape=(num_strains, num_strains)
+        )
+
+    @classmethod
+    def _get_compliance(cls, law: _Elastic, e: FeArray, dim: int) -> FeArray:
+        """The law's compliance in ``dim`` at the points of ``e``, (ne, nq, n, n)."""
+        num_strains = e.shape[-1]
+        return cls._broadcast(
+            law.get_compliance(dim), e, tensor_shape=(num_strains, num_strains)
+        )
+
     def _get_options(self) -> dict[str, object]:
         return {
             key: value
@@ -90,50 +130,24 @@ class _Split(ABC):
 
 
 class _InPlaneSplit(_Split):
-    """A split that computes on the 2D in-plane strain (3 components) with the reduced stiffness and compliance, keeping the numbers of the 9.0.0 phase-field model.
+    """A split computed by one code path for the 2D in-plane strain (3 components) and for 3D, keeping the numbers of the 9.0.0 phase-field model.
 
     The phase-field model calls :meth:`_compute_in_plane` on a 2D mesh and expands the
     result to Kelvin-Mandel 6. This private path is deleted by the 9.x engine.
     """
 
     @abstractmethod
+    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
+        """The split on the Kelvin-Mandel ``dim`` strain ``e`` (3 in-plane, 6 in 3D)."""
+
+    def compute(self, law: _Elastic, e: FeArray) -> SplitResponse:
+        self._check_kelvin_6(e)
+        self.check(law)
+        return self._compute(law, e, 3)
+
     def _compute_in_plane(self, law: _Elastic, e: FeArray) -> SplitResponse:
         """The split on the in-plane Kelvin-Mandel 3 strain ``e``, shape (ne, nq, 3)."""
-
-
-# ----------------------------------------------
-# Shared helpers
-# ----------------------------------------------
-
-
-def get_stiffness(law: _Elastic, e: FeArray, dim: int) -> FeArray:
-    """The law's stiffness in ``dim`` at the points of ``e``, (ne, nq, n, n)."""
-    num_strains = e.shape[-1]
-    return FeArray.broadcast(
-        law.get_stiffness(dim),
-        *e.shape[:2],
-        tensor_shape=(num_strains, num_strains),
-    )
-
-
-def get_compliance(law: _Elastic, e: FeArray, dim: int) -> FeArray:
-    """The law's compliance in ``dim`` at the points of ``e``, (ne, nq, n, n)."""
-    num_strains = e.shape[-1]
-    return FeArray.broadcast(
-        law.get_compliance(dim),
-        *e.shape[:2],
-        tensor_shape=(num_strains, num_strains),
-    )
-
-
-def broadcast_coef(value: float | _types.FloatArray, e: FeArray):
-    """A modulus at the points of ``e``: a uniform value stays a float, a heterogeneous one is (ne, nq)."""
-    return FeArray.broadcast_coef(value, *e.shape[:2])
-
-
-def check_kelvin_6(e: FeArray) -> None:
-    """Raises ``ValueError`` unless ``e`` is a Kelvin-Mandel 6 vector."""
-    if e.shape[-1] != 6:
-        raise ValueError(
-            f"e must be a Kelvin-Mandel 6 vector, got {e.shape[-1]} components."
-        )
+        if e.shape[-1] != 3:
+            raise ValueError("e must be a Kelvin-Mandel 3 vector in 2D.")
+        self.check(law)
+        return self._compute(law, e, 2)

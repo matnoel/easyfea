@@ -10,14 +10,7 @@ from ......fem._kelvin_mandel import compute_spectral_projectors
 
 from ....elastic._laws import _Elastic
 
-from ._split import (
-    SplitResponse,
-    _InPlaneSplit,
-    build_response,
-    check_kelvin_6,
-    get_compliance,
-    get_stiffness,
-)
+from ._split import SplitResponse, _InPlaneSplit
 
 
 class He(_InPlaneSplit):
@@ -28,12 +21,11 @@ class He(_InPlaneSplit):
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
         sqrtC, inv_sqrtC = law.get_sqrt_stiffness_compliance(dim)
-        C = get_stiffness(law, e, dim)
+        C = self._get_stiffness(law, e, dim)
 
-        sqrtC = FeArray.broadcast(sqrtC, *e.shape[:2], tensor_shape=sqrtC.shape[-2:])
-        inv_sqrtC = FeArray.broadcast(
-            inv_sqrtC, *e.shape[:2], tensor_shape=inv_sqrtC.shape[-2:]
-        )
+        tensor_shape = sqrtC.shape[-2:]
+        sqrtC = self._broadcast(sqrtC, e, tensor_shape=tensor_shape)
+        inv_sqrtC = self._broadcast(inv_sqrtC, e, tensor_shape=tensor_shape)
 
         epsilont = sqrtC @ e
         projPt, projMt = compute_spectral_projectors(epsilont)
@@ -43,16 +35,7 @@ class He(_InPlaneSplit):
 
         cp = C @ projP
         cm = C @ projM
-        return build_response(e, FeArray.asfearray(cp), FeArray.asfearray(cm))
-
-    def compute(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        check_kelvin_6(e)
-        return self._compute(law, e, 3)
-
-    def _compute_in_plane(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        if e.shape[-1] != 3:
-            raise ValueError("e must be a Kelvin-Mandel 3 vector in 2D.")
-        return self._compute(law, e, 2)
+        return SplitResponse.from_stiffnesses(e, cp, cm)
 
 
 class Zhang(_InPlaneSplit):
@@ -63,21 +46,12 @@ class Zhang(_InPlaneSplit):
     """
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        C = get_stiffness(law, e, dim)
+        C = self._get_stiffness(law, e, dim)
         sigma = C @ e
         projP, projM = compute_spectral_projectors(sigma)
         cp = projP @ C
         cm = projM @ C
-        return build_response(e, FeArray.asfearray(cp), FeArray.asfearray(cm))
-
-    def compute(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        check_kelvin_6(e)
-        return self._compute(law, e, 3)
-
-    def _compute_in_plane(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        if e.shape[-1] != 3:
-            raise ValueError("e must be a Kelvin-Mandel 3 vector in 2D.")
-        return self._compute(law, e, 2)
+        return SplitResponse.from_stiffnesses(e, cp, cm)
 
 
 class _Spectral(_InPlaneSplit):
@@ -98,13 +72,8 @@ class _Spectral(_InPlaneSplit):
         )
 
     def compute_frozen(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        check_kelvin_6(e)
+        self._check_kelvin_6(e)
         return self._compute(law, e, 3)
-
-    def _compute_in_plane(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        if e.shape[-1] != 3:
-            raise ValueError("e must be a Kelvin-Mandel 3 vector in 2D.")
-        return self._compute(law, e, 2)
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
         raise NotImplementedError
@@ -114,7 +83,7 @@ class SpectralStrain(_Spectral):
     """The spectral split of the strain (the former ``ANISOT_STRAIN`` / ``ANISOT_STRAIN_NO_CROSS``)."""
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        C = get_stiffness(law, e, dim)
+        C = self._get_stiffness(law, e, dim)
         projP, projM = compute_spectral_projectors(e)
 
         projPTC = projP.T @ C
@@ -132,21 +101,21 @@ class SpectralStrain(_Spectral):
             cp = Cpp
             cm = Cmm + Cpm + Cmp
 
-        return build_response(e, FeArray.asfearray(cp), FeArray.asfearray(cm))
+        return SplitResponse.from_stiffnesses(e, cp, cm)
 
 
 class SpectralStress(_Spectral):
     """The spectral split of the stress (the former ``ANISOT_STRESS`` / ``ANISOT_STRESS_NO_CROSS``)."""
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        C = get_stiffness(law, e, dim)
+        C = self._get_stiffness(law, e, dim)
         sigma = C @ e
         projP, projM = compute_spectral_projectors(sigma)
 
         Cp = projP @ C
         Cm = projM @ C
 
-        S = get_compliance(law, e, dim)
+        S = self._get_compliance(law, e, dim)
 
         ps = Cp.T @ S
         ms = Cm.T @ S
@@ -163,4 +132,4 @@ class SpectralStress(_Spectral):
             cp = Cpp
             cm = Cmm + Cpm + Cmp
 
-        return build_response(e, FeArray.asfearray(cp), FeArray.asfearray(cm))
+        return SplitResponse.from_stiffnesses(e, cp, cm)

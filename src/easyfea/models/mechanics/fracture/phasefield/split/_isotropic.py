@@ -5,8 +5,6 @@
 
 """Isotropic energy splits: Bourdin, Amor, Miehe and MieheStress."""
 
-from abc import abstractmethod
-
 import numpy as np
 
 from ......fem import FeArray
@@ -19,37 +17,11 @@ from ......utilities import _types
 
 from ....elastic._laws import Isotropic, _Elastic
 
-from ._split import (
-    SplitResponse,
-    _InPlaneSplit,
-    broadcast_coef,
-    build_response,
-    check_kelvin_6,
-    get_stiffness,
-)
+from ._split import SplitResponse, _InPlaneSplit
 
 
-class _BuiltinSplit(_InPlaneSplit):
-    """A built-in split with one code path shared by the in-plane and the 3D computation, selected by ``dim``."""
-
-    @abstractmethod
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        """The split on the Kelvin-Mandel ``dim`` strain ``e`` (3 in-plane, 6 in 3D)."""
-
-    def compute(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        check_kelvin_6(e)
-        self.check(law)
-        return self._compute(law, e, 3)
-
-    def _compute_in_plane(self, law: _Elastic, e: FeArray) -> SplitResponse:
-        if e.shape[-1] != 3:
-            raise ValueError("e must be a Kelvin-Mandel 3 vector in 2D.")
-        self.check(law)
-        return self._compute(law, e, 2)
-
-
-class _IsotropicSplit(_BuiltinSplit):
-    """A built-in split implemented for isotropic laws only."""
+class _IsotropicSplit(_InPlaneSplit):
+    """A split implemented for isotropic laws only."""
 
     def check(self, law: _Elastic) -> None:
         self._check_isotropic(law)
@@ -70,16 +42,16 @@ class _IsotropicSplit(_BuiltinSplit):
         return lamb, lamb + law.get_mu()
 
 
-class Bourdin(_BuiltinSplit):
+class Bourdin(_InPlaneSplit):
     """[Bourdin 2000] DOI : 10.1016/S0022-5096(99)00028-9
 
     The whole undamaged energy is tensile: psi+ = psi0, psi- = 0; any law.
     """
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        cp = get_stiffness(law, e, dim)
+        cp = self._get_stiffness(law, e, dim)
         cm = FeArray.zeros(*cp.shape)
-        return build_response(e, cp, cm)
+        return SplitResponse.from_stiffnesses(e, cp, cm)
 
 
 class Amor(_IsotropicSplit):
@@ -94,13 +66,13 @@ class Amor(_IsotropicSplit):
 
         ixi = compute_ixi(dim)
 
-        mu = broadcast_coef(law.get_mu(), e)
+        mu = self._broadcast_coef(law.get_mu(), e)
         _, bulk = self._get_lambda_bulk(law, dim)
-        bulk = broadcast_coef(bulk, e)
+        bulk = self._broadcast_coef(bulk, e)
 
         cp = bulk * (rp * ixi) + 2 * mu * (np.eye(ixi.shape[0]) - 1 / dim * ixi)
         cm = bulk * (rm * ixi)
-        return build_response(e, cp, cm)
+        return SplitResponse.from_stiffnesses(e, cp, cm)
 
 
 class Miehe(_IsotropicSplit):
@@ -116,13 +88,13 @@ class Miehe(_IsotropicSplit):
 
         ixi = compute_ixi(dim)
 
-        mu = broadcast_coef(law.get_mu(), e)
+        mu = self._broadcast_coef(law.get_mu(), e)
         lamb, _ = self._get_lambda_bulk(law, dim)
-        lamb = broadcast_coef(lamb, e)
+        lamb = self._broadcast_coef(lamb, e)
 
         cp = lamb * (rp * ixi) + 2 * mu * projP
         cm = lamb * (rm * ixi) + 2 * mu * projM
-        return build_response(e, cp, cm)
+        return SplitResponse.from_stiffnesses(e, cp, cm)
 
 
 class MieheStress(_IsotropicSplit):
@@ -133,7 +105,7 @@ class MieheStress(_IsotropicSplit):
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
         law = self._check_isotropic(law)
-        C = get_stiffness(law, e, dim)
+        C = self._get_stiffness(law, e, dim)
         sigma = C @ e
 
         projP, projM = compute_spectral_projectors(sigma)
@@ -142,9 +114,9 @@ class MieheStress(_IsotropicSplit):
 
         ixi = compute_ixi(dim)
 
-        E = broadcast_coef(law.E, e)
-        v = broadcast_coef(law.v, e)
-        mu = broadcast_coef(law.get_mu(), e)
+        E = self._broadcast_coef(law.E, e)
+        v = self._broadcast_coef(law.v, e)
+        mu = self._broadcast_coef(law.get_mu(), e)
 
         if dim == 2:
             if not law.is_plane_strain:
@@ -162,4 +134,4 @@ class MieheStress(_IsotropicSplit):
 
         cp = C.T @ sP @ C
         cm = C.T @ sM @ C
-        return build_response(e, cp, cm)
+        return SplitResponse.from_stiffnesses(e, cp, cm)
