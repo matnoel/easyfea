@@ -28,3 +28,5 @@ pipeline
 inelastic_derivation
 incompressible_hyperelastic
 ```
+
+The mesh and integration machinery also serves beyond forward solves, in the {doc}`DIC </examples/inverse/dic/index>` and {doc}`machine learning </examples/machine_learning/index>` examples.
