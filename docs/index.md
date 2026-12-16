@@ -9,25 +9,23 @@ abstracting complex PDE formulations. It is flexible and supports a range of lin
 nonlinear simulations with minimal setup. You will find below the finite element
 analysis that you can conduct using EasyFEA:
 
-01. {doc}`Solid mechanics simulations <examples/mechanics/index>`: `static` and
-    `dynamic` elasticity, `contact`, `homogenization`, `hyperelasticity`, `modal`
-    analysis and `mesh optimization`.
-02. {doc}`Inelastic simulations <examples/Inelasticity/index>`: small-strain
-    `plasticity`, `viscoplasticity` and `viscoelasticity`, from shipped behaviors or one
-    written at a single point in `jax.numpy`.
-03. {doc}`Cardiac elasto-dynamics <examples/CardiacElastoDynamics/index>`: passive +
-    active hyperelastic `mono-ventricular` left-ventricle benchmark.
-04. {doc}`Euler-Bernoulli and Timoshenko beam simulations <examples/Beam/index>`:
-    `static` and `dynamic`.
-05. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
-06. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
-    advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
-    `anisotropic` materials.
-07. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
-    `dynamic` for `linear` or `non-linear` problems.
-08. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
-09. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
-10. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
+1. {doc}`Solid mechanics simulations <examples/mechanics/index>`: `static` and `dynamic`
+   elasticity, `cardiac elasto-dynamics`, `contact`, `homogenization`,
+   `hyperelasticity`, `modal` analysis and `mesh optimization`.
+2. {doc}`Inelastic simulations <examples/Inelasticity/index>`: small-strain
+   `plasticity`, `viscoplasticity` and `viscoelasticity`, from shipped behaviors or one
+   written at a single point in `jax.numpy`.
+3. {doc}`Euler-Bernoulli and Timoshenko beam simulations <examples/Beam/index>`:
+   `static` and `dynamic`.
+4. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
+5. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
+   advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
+   `anisotropic` materials.
+6. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
+   `dynamic` for `linear` or `non-linear` problems.
+7. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
+8. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
+9. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
 
 📸 Explore the interactive **{doc}`gallery <gallery/index>`** to visualize simulation
 results.

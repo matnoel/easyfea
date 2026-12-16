@@ -4,8 +4,8 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-BiVentricular
-=============
+bi_ventricular
+==============
 
 Passive + active hyperelastic simulation of an bi-ventricular model.
 
@@ -15,7 +15,7 @@ Reproduces *Benchmark 2: biventricular mechanics* (§4) of the cardiac elastodyn
 
 The ``mesh.xdmf`` / ``mesh.h5`` / ``data.vtk`` are available in the `cardiac_benchmark_toolkit <https://github.com/Reidmen/cardiac_benchmark_toolkit>`_.
 
-This script is not run in the Sphinx gallery because it takes too long to complete and would blow up the documentation build — this large 3D, non-linear, transient problem is solver-bound and slow for *both* configurations, the bottleneck being the default direct linear solver. To markedly cut the solve time it is recommended to run either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python BiVentricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver.
+This script is not run in the Sphinx gallery because it takes too long to complete and would blow up the documentation build — this large 3D, non-linear, transient problem is solver-bound and slow for *both* configurations, the bottleneck being the default direct linear solver. To markedly cut the solve time it is recommended to run either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python bi_ventricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver.
 """
 
 from enum import Enum
@@ -23,17 +23,11 @@ from enum import Enum
 import numpy as np
 
 
-from easyfea import terminal, viz, paths, MatrixType, simulations
+from easyfea import paths, terminal, simulations, viz, MatrixType
 
-from utils import (
-    RESULTS_DIR,
-    DATA_DIR,
-    get_biventricular,
-    get_material,
-    BiVentricle,
-    get_stresses,
-    get_pressures,
-)
+from load import get_pressures, get_stresses
+from mesh import DATA_DIR, RESULTS_DIR, get_biventricular_mesh
+from simu import BiVentricle, get_material
 
 
 class Config(str, Enum):
@@ -51,14 +45,14 @@ if __name__ == "__main__":
 
     use_coarse_config = True
 
-    mesh_name = "biventricularCoarse" if use_coarse_config else "biventricularFine"
+    mesh_name = "biventricular_coarse" if use_coarse_config else "biventricular_fine"
 
     config = Config.A
 
     matrix_type = MatrixType.RIGI
     # matrix_type = MatrixType.MASS
 
-    get_results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
+    results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
 
     do_simu = True
     plot_graph = False
@@ -86,7 +80,7 @@ if __name__ == "__main__":
         times, alpha_pre=1, alpha_mid=10, sig_pre=3000, sig_mid=4000
     )
 
-    get_results_dir += f"_dt{dt}_{matrix_type}"
+    results_dir = paths.join(results_dir, f"_dt{dt}_{matrix_type}")
 
     if plot_graph:
         ax = viz.matplotlib.init_axes()
@@ -95,7 +89,7 @@ if __name__ == "__main__":
         ax.set_ylabel(r"$\tau(t)$ [Pa]")
         ax.plot(times, stresses)
         name = "active_pressure"
-        viz.matplotlib.save_fig(get_results_dir, name)
+        viz.matplotlib.save_fig(results_dir, name)
 
         ax = viz.matplotlib.init_axes()
         ax.set_xlabel(r"$t$ [s]")
@@ -110,14 +104,14 @@ if __name__ == "__main__":
         ax2.tick_params(axis="y", labelcolor="red")
         ax2.set_ylabel(r"Right ventricle $p(t)$ [Pa]", color="red")
         name = "pressure"
-        viz.matplotlib.save_fig(get_results_dir, name)
+        viz.matplotlib.save_fig(results_dir, name)
 
     if do_simu:
         # ----------------------------------------------
         # Mesh, fibers and sheets
         # ----------------------------------------------
 
-        mesh, fibers_e_q, sheets_e_q = get_biventricular(
+        mesh, fibers_e_q, sheets_e_q = get_biventricular_mesh(
             paths.join(DATA_DIR, mesh_name),
             matrix_type=matrix_type,
             plot_mesh=False,
@@ -155,7 +149,7 @@ if __name__ == "__main__":
             material,
             dt,
             matrix_type=matrix_type,
-            folder=get_results_dir,
+            folder=results_dir,
         )
 
         for t in times:
@@ -166,15 +160,15 @@ if __name__ == "__main__":
             simu.solve()
             simu.save_iter()
 
-        simu.save(get_results_dir)
+        simu.save(results_dir)
 
     else:
-        simu = simulations.load_simu(get_results_dir)
+        simu = simulations.load_simu(results_dir)
 
     simu._gather()
 
     num_iterations = simu.num_iterations
-    if plot_particles or save_particles and simu.is_gathered:
+    if (plot_particles or save_particles) and simu.is_gathered:
         coords = [
             (0.025, 0.03, 0),
             (0, 0.03, 0),
@@ -209,7 +203,7 @@ if __name__ == "__main__":
 
         width, height = ax.figure.get_size_inches()
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
-        viz.matplotlib.save_fig(get_results_dir, "particles")
+        viz.matplotlib.save_fig(results_dir, "particles")
 
     if save_particles and simu.is_gathered:
         # per-iteration deformed volume
@@ -239,20 +233,25 @@ if __name__ == "__main__":
             },
             "volume": volumes,
         }
-        simulations.save_pickle(dict_particles, get_results_dir, "particles")
+        simulations.save_pickle(dict_particles, results_dir, "particles")
 
     if make_movie:
-        values = [simu.get_result("ux", iter=i) for i in range(simu.num_iterations)]
-        clim = (np.min(values), np.max(values))
+        norm_values = [
+            simu.get_result("displacement_norm", iter=i)
+            for i in range(simu.num_iterations)
+        ]
+        clim = (np.min(norm_values), np.max(norm_values))
         viz.pyvista.create_movie_simu(
             simu,
-            "ux",
-            get_results_dir,
-            "ux.gif",
+            "displacement_norm",
+            results_dir,
+            "displacement_norm.gif",
             num_samples=20,
             deform_factor=1.0,
             clim=clim,
-            plot_mesh=True,
+            camera_position=((1, -0.5, 1), (0, 0, 0), (1, 0, 0)),
+            clip_axis=(1, -0.5, 1),
+            plot_mesh=False,
         )
 
     viz.matplotlib.plt.show()

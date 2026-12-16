@@ -4,8 +4,8 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-MonoVentricular
-===============
+mono_ventricular
+================
 
 Passive + active hyperelastic simulation of an ellipsoidal left-ventricle model.
 
@@ -13,32 +13,26 @@ Combines a ``Holzapfel-Ogden`` orthotropic law (fiber + sheet directions), an ``
 
 Reproduces *Benchmark 1: monoventricular mechanics* (§3) of the cardiac elastodynamics benchmark published in Comput. Methods Appl. Mech. Engrg.: https://www.sciencedirect.com/science/article/pii/S0045782524007394
 
-The ``mesh.msh`` / ``fiber.vtu`` / ``sheet.vtu`` files read for ``fiber_source="vtu"`` are generated beforehand with the `cardiac_benchmark_toolkit <https://github.com/Reidmen/cardiac_benchmark_toolkit>`_ — see the module docstring of ``utils.py`` for the exact procedure. (``fiber_source="analytic"`` builds the fibers/sheets directly in EasyFEA and needs no external data.)
+The ``mesh.msh`` / ``fiber.vtu`` / ``sheet.vtu`` files read for ``fiber_source="vtu"`` are generated beforehand with the `cardiac_benchmark_toolkit <https://github.com/Reidmen/cardiac_benchmark_toolkit>`_ — see the module docstring of ``mesh.py`` for the exact procedure. (``fiber_source="analytic"`` builds the fibers/sheets directly in EasyFEA and needs no external data.)
 
-With ``use_coarse_config=False`` this becomes a large 3D, non-linear, transient problem for which the default direct solver is slow. In that case it is recommended to run it either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python MonoVentricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver — both markedly cut the solve time. The default ``use_coarse_config=True`` is light enough to run as-is.
+With ``use_coarse_config=False`` this becomes a large 3D, non-linear, transient problem for which the default direct solver is slow. In that case it is recommended to run it either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python mono_ventricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver — both markedly cut the solve time. The default ``use_coarse_config=True`` is light enough to run as-is.
 """
 
 from enum import Enum
 
 import numpy as np
 
-from easyfea import terminal, viz, paths, MatrixType, simulations
+from easyfea import paths, terminal, simulations, viz, MatrixType
 
-from utils import (
-    RESULTS_DIR,
-    DATA_DIR,
-    get_config_ellipsoid,
-    get_material,
-    MonoVentricle,
-    get_stresses,
-    get_pressures,
-)
+from load import get_pressures, get_stresses
+from mesh import DATA_DIR, RESULTS_DIR, get_ellipsoid_mesh
+from simu import MonoVentricle, get_material
 
 
 class Config(str, Enum):
-    step_0a = "step0A"  # active_stress
-    step_0b = "step0B"  # pressure
-    step1 = "step1"  # active_stress + pressure
+    STEP0A = "STEP0A"  # active_stress
+    STEP0B = "STEP0B"  # pressure
+    STEP1 = "STEP1"  # active_stress + pressure
 
 
 if __name__ == "__main__":
@@ -52,7 +46,7 @@ if __name__ == "__main__":
 
     mesh_name = "ellipsoid0.03" if use_coarse_config else "ellipsoid0.005"
 
-    config = Config.step1
+    config = Config.STEP1
 
     fiber_source = "analytic"
     # fiber_source = "vtu"
@@ -64,7 +58,7 @@ if __name__ == "__main__":
     order = 1
     # order = 2  # P2 displacement on the TETRA4 geometry
 
-    get_results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
+    results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
 
     do_simu = True
     plot_graph = False
@@ -83,7 +77,10 @@ if __name__ == "__main__":
     stresses = get_stresses(times)
     pressures = get_pressures(times)
 
-    get_results_dir += f"_dt{dt}_{fiber_source}_{matrix_type}_P{order}"
+    results_dir = paths.join(
+        results_dir,
+        f"dt{dt}_{fiber_source}_{matrix_type}_P{order}",
+    )
 
     if plot_graph:
         ax = viz.matplotlib.init_axes()
@@ -92,7 +89,7 @@ if __name__ == "__main__":
         ax.set_ylabel(r"$\tau(t)$ [Pa]")
         ax.plot(times, stresses)
         name = "active_pressure"
-        viz.matplotlib.save_fig(get_results_dir, name)
+        viz.matplotlib.save_fig(results_dir, name)
 
         ax = viz.matplotlib.init_axes()
         ax.grid()
@@ -100,11 +97,11 @@ if __name__ == "__main__":
         ax.set_ylabel(r"$p(t)$ [Pa]")
         ax.plot(times, pressures)
         name = "pressure"
-        viz.matplotlib.save_fig(get_results_dir, name)
+        viz.matplotlib.save_fig(results_dir, name)
 
-    if config is Config.step_0b:
+    if config is Config.STEP0B:
         stresses *= 0
-    if config is Config.step_0a:
+    if config is Config.STEP0A:
         pressures *= 0
 
     if do_simu:
@@ -112,7 +109,7 @@ if __name__ == "__main__":
         # Mesh, fibers and sheets
         # ----------------------------------------------
 
-        mesh, fibers_e_q, sheets_e_q = get_config_ellipsoid(
+        mesh, fibers_e_q, sheets_e_q = get_ellipsoid_mesh(
             paths.join(DATA_DIR, mesh_name),
             matrix_type=matrix_type,
             fiber_source=fiber_source,
@@ -148,7 +145,7 @@ if __name__ == "__main__":
             material,
             dt,
             matrix_type=matrix_type,
-            folder=get_results_dir,
+            folder=results_dir,
         )
 
         for t in times:
@@ -158,18 +155,18 @@ if __name__ == "__main__":
             simu.solve()
             simu.save_iter()
 
-        simu.save(get_results_dir)
+        simu.save(results_dir)
 
     else:
-        simu = simulations.load_simu(get_results_dir)
+        simu = simulations.load_simu(results_dir)
 
     simu._gather()
 
-    if plot_particles and simu.is_gathered:
+    num_iterations = simu.num_iterations
+    if (plot_particles or save_particles) and simu.is_gathered:
         coords = [(0.025, 0.03, 0), (0, 0.03, 0)]
         eval_coords = np.array(coords)
 
-        num_iterations = simu.num_iterations
         values = np.empty((num_iterations, len(coords), 3))
         for i in range(num_iterations):
             simu.set_iter(i)
@@ -178,6 +175,8 @@ if __name__ == "__main__":
             )
 
         times = times[:num_iterations]
+
+    if plot_particles and simu.is_gathered:
         axs = viz.matplotlib.plt.subplots(3, 2, sharex=True)[1]
 
         for p, (particle, coord) in enumerate(zip(["p0", "p1"], coords)):
@@ -197,7 +196,7 @@ if __name__ == "__main__":
 
         width, height = ax.figure.get_size_inches()
         ax.figure.set_size_inches(width * 1.5, height * 2.5)
-        viz.matplotlib.save_fig(get_results_dir, "particles")
+        viz.matplotlib.save_fig(results_dir, "particles")
 
     if save_particles and simu.is_gathered:
         # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
@@ -227,19 +226,23 @@ if __name__ == "__main__":
             },
             "volume": volumes,
         }
-        simulations.save_pickle(dict_particles, get_results_dir, "particles")
+        simulations.save_pickle(dict_particles, results_dir, "particles")
 
     if make_movie:
-        values = [simu.get_result("ux", iter=i) for i in range(simu.num_iterations)]
-        clim = (np.min(values), np.max(values))
+        norm_values = [
+            simu.get_result("displacement_norm", iter=i)
+            for i in range(simu.num_iterations)
+        ]
+        clim = (np.min(norm_values), np.max(norm_values))
         viz.pyvista.create_movie_simu(
             simu,
-            "ux",
-            get_results_dir,
-            "ux.gif",
+            "displacement_norm",
+            results_dir,
+            "displacement_norm.gif",
             num_samples=20,
             deform_factor=1.0,
             clim=clim,
+            camera_position=((1, -0.5, 1), (0, 0, 0), (1, 0, 0)),
             plot_mesh=True,
         )
 

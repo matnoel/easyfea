@@ -214,7 +214,7 @@ sphinx_gallery_conf = {
     "download_all_examples": False,
     "remove_config_comments": True,
     "filename_pattern": r".*\.py",
-    "ignore_pattern": r"__init__\.py|utils\.py|BiVentricular\.py",
+    "ignore_pattern": r"__init__\.py|bi_ventricular\.py",
     "within_subsection_order": file_name_sort_key,
     "reset_modules": (reset_easyfea,),
     "line_numbers": True,

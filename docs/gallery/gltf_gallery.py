@@ -176,7 +176,7 @@ list_item = [
         plot_optim_topo,
     ),
     Item(
-        "CardiacElastoDynamics/MonoVentricular.py",
+        "mechanics/cardiac/mono_ventricular.py",
         "Passive + active hyperelastic simulation of an ellipsoidal left-ventricle model.",
         ["simu"],
         plot_simu,

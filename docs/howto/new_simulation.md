@@ -105,7 +105,7 @@ When a built-in simulation already covers most of your physics, subclass it and 
 {py:meth}`~easyfea.simulations._Simu.get_list_term`. The list is rebuilt at every
 assembly, so a value that changes between steps is a parameter of the subclass, read
 there. As in the cardiac examples'
-[utils.py](https://github.com/matnoel/EasyFEA/blob/main/examples/CardiacElastoDynamics/utils.py),
+[simu.py](https://github.com/matnoel/EasyFEA/blob/main/examples/mechanics/cardiac/simu.py),
 a {py:class}`~easyfea.simulations.mechanics.Hyperelastic` plus a surface spring and a
 follower pressure:
 
