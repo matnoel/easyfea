@@ -8,12 +8,15 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from easyfea import ElemType, Mesh, Mesher
-from easyfea.fem import FeArray
+from easyfea import ElemType, Mesh, Mesher, SolverType, models, simulations
+from easyfea.fem import Field, FeArray, operators
 from easyfea.geoms import Points
-from easyfea.simulations import ProblemType, _Simu
+from easyfea.simulations import ProblemType, Term, _Simu
 from easyfea.simulations import _iterations
 from easyfea.simulations._state import _SimuState
+from easyfea.solvers import Backend, Newton
+from easyfea.simulations.problem import Problem
+from easyfea.utilities import _params, mpi
 
 FlagsReassembly = Callable[[_Simu, Callable[[], None]], None]
 
@@ -126,3 +129,183 @@ def append_iteration(iteration_state) -> Callable[..., None]:
         _iterations.append(entries, iteration_state(value), scalars, folder, None)
 
     return append
+
+
+# ----------------------------------------------
+# The simulations of `simu_test.py` and `custom_test.py`
+# ----------------------------------------------
+
+E, v = 210e3, 0.3
+UD = 1e-3
+"""Young's modulus, Poisson's ratio and the pull of `simu`."""
+
+
+@pytest.fixture
+def elastic_of(construct_mesh) -> Callable[..., simulations.mechanics.Elastic]:
+    """`elastic_of(*elem_types, num_cells=1, order=None, thickness=1.0, folder="")`: an isotropic (E = 210e3, v = 0.3, plane stress) `Elastic` on `construct_mesh(*elem_types, num_cells)`, P`order` u if given, solved with scipy, no condition."""
+
+    def make(
+        *elem_types: ElemType,
+        num_cells=1,
+        order: int | None = None,
+        thickness: float = 1.0,
+        folder: str = "",
+    ) -> simulations.mechanics.Elastic:
+        mesh = construct_mesh(*elem_types, num_cells=num_cells)
+        if order is not None:
+            mesh = mesh._with_function_space(
+                simulations.mechanics.Elastic.problem_type, order
+            )
+        material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
+        simu = simulations.mechanics.Elastic(
+            mesh, material, thickness=thickness, folder=folder
+        )
+        if mpi.SIZE == 1:
+            simu.solver = SolverType.SCIPY
+        return simu
+
+    return make
+
+
+@pytest.fixture
+def simu(elastic_of) -> simulations.mechanics.Elastic:
+    """The bar [0, 4] × [0, 1] of 4 QUAD4, E = 210e3, v = 0.3, plane stress: rollers on x = 0 and y = 0, ux = 1e-3 at x = 4. Unsolved; its exact displacement is the affine one of `bar_displacement`."""
+    simu = elastic_of(ElemType.QUAD4, num_cells=(4, 1))
+    mesh = simu.mesh
+    for unknown, select in (
+        ("x", lambda x, y, z: x == 0),
+        ("y", lambda x, y, z: y == 0),
+    ):
+        simu.add_dirichlet(mesh.get_nodes_where(select), [0], [unknown])
+    nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 4)
+    simu.add_dirichlet(nodes_pulled, [UD], ["x"])
+    return simu
+
+
+U_FIELD, P_FIELD = ProblemType("u"), ProblemType("p")
+
+
+@operators.bilinear.form
+def _viscous(u, v, *, mu):
+    return mu * u.grad.ddot(v.grad)
+
+
+@operators.bilinear.form
+def _pressure(p, v):
+    return -(p * v.div)
+
+
+@operators.bilinear.form
+def _mass_balance(u, q):
+    return q * u.div
+
+
+@pytest.fixture
+def custom() -> type[simulations.Custom]:
+    """The `Custom` constructor: `custom_test.py` has it under test, with its own fields and terms."""
+    return simulations.Custom
+
+
+@pytest.fixture
+def stokes(construct_mesh) -> simulations.Custom:
+    """Stokes (mu = 2) on the channel [0, 2] × [0, 2] of 2 × 2 TRI6, u (2 dofs, P2) and p (1 dof, P1) as one monolithic problem, solved with scipy, no condition."""
+    mesh = construct_mesh(ElemType.TRI6, num_cells=2)
+    u, p = Field(U_FIELD, 2), Field(P_FIELD, 1, order=1)
+    terms = [
+        Term("K", _viscous, u=u, v=u, mu=2.0),
+        Term("K", _pressure, p=p, v=u),
+        Term("K", _mass_balance, u=u, q=p),
+    ]
+    simu = simulations.Custom(mesh, [u, p], terms)
+    if mpi.SIZE == 1:
+        simu.solver = SolverType.SCIPY
+    return simu
+
+
+class _ThermoElastic(_Simu):
+    """A user simulation declaring a heat model and an elastic material."""
+
+    U = ProblemType("thermoelastic")
+    problem_types = (U,)
+    dict_dofs_values_names = {U: ("heat",)}
+
+    material = _params.ObservedParameter(models.mechanics.elastic._Elastic)
+    heat_model = _params.ObservedParameter(models.scalar.Heat)
+
+    def __init__(self, mesh, material, heat_model):
+        self.material = material
+        self.heat_model = heat_model
+        super().__init__(mesh)
+
+    def get_unknowns(self, problem_type=None) -> list[str]:
+        return ["t"]
+
+    def get_list_term(self, x, problem_type=None):
+        return [
+            Term(
+                "K",
+                operators.bilinear.grad_u_grad_v,
+                coef=self.heat_model.k,
+                is_constant=True,
+            )
+        ]
+
+    def get_results_node_fields_element_fields(self, details=False):
+        return ["heat"], []
+
+
+class _Poisson(_Simu):
+    """A user simulation with no model at all."""
+
+    U = ProblemType("poisson")
+    problem_types = (U,)
+    dict_dofs_values_names = {U: ("u",)}
+
+    def get_unknowns(self, problem_type=None) -> list[str]:
+        return ["u"]
+
+    def get_list_term(self, x, problem_type=None):
+        return [Term("K", operators.bilinear.grad_u_grad_v, coef=1.0, is_constant=True)]
+
+    def get_results_node_fields_element_fields(self, details=False):
+        return ["u"], []
+
+
+@pytest.fixture
+def thermo_elastic(construct_mesh) -> _ThermoElastic:
+    """A user `_Simu` on the bar [0, 4] × [0, 1], with an `Isotropic` material and a `Heat` model (k = c = 1)."""
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+    material = models.mechanics.elastic.Isotropic(E, v)
+    return _ThermoElastic(mesh, material, models.scalar.Heat(1.0, 1.0))
+
+
+@pytest.fixture
+def poisson(construct_mesh) -> _Poisson:
+    """A user `_Simu` with no model on the bar [0, 4] × [0, 1], scipy, unconstrained."""
+    simu = _Poisson(construct_mesh(ElemType.QUAD4, num_cells=(4, 1)))
+    if mpi.SIZE == 1:
+        simu.solver = SolverType.SCIPY
+    return simu
+
+
+class _RecordingNewton:
+    """Newton recording the fields of each problem it solves, and its last x and norms."""
+
+    def __init__(self) -> None:
+        self.newton = Newton()
+        self.fields: list[tuple[str, ...]] = []
+        self.x = np.empty(0)
+        self.norms: list[float] = []
+
+    def __call__(
+        self, problem: Problem, backend: Backend, x0: np.ndarray
+    ) -> tuple[np.ndarray, list[float]]:
+        self.fields.append(problem.problem_types)
+        self.x, self.norms = self.newton(problem, backend, x0)
+        return self.x, self.norms
+
+
+@pytest.fixture
+def recording_newton() -> _RecordingNewton:
+    """A nonlinear strategy that is Newton and records the fields of each problem it solves."""
+    return _RecordingNewton()
