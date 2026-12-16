@@ -199,7 +199,14 @@ simulation per case.
    - **No import of another test package**: its fixtures reach a test by name, and its
      builders stay in it.
 
-   - **Two helper modules, no more.** `tests/_checks.py` holds plain functions that
-     compute or assert and build no mesh and no simulation (`rel_error`, tangent checks,
-     closed forms); `tests/_ranks.py` holds the MPI children, which a child process
-     imports.
+   - **Plain functions in `_checks.py`, fixtures in `conftest.py`.** A `_checks.py`
+     holds plain functions that compute or assert and build no mesh and no simulation
+     (`rel_error`, tangent checks, closed forms, the readers of a written file); a
+     fixture goes in a `conftest.py`. A helper lives in the lowest `_checks.py` that all
+     its callers can reach: it starts next to the tests that call it
+     (`tests/io/_checks.py` for the file readers,
+     `tests/simulations/mechanics/structural/_checks.py` for the beam closed forms) and
+     moves up one level only when a second folder needs it. `tests/_checks.py` holds
+     only what two top-level packages use (`rel_error`, `owned_nodes`). A `_checks.py`
+     imports from a `_checks.py` above it, never from a sibling or a child.
+     `tests/_ranks.py` holds the MPI children, which a child process imports.
