@@ -14,22 +14,20 @@ import easyfea
 from easyfea import viz
 
 
-def _run(code: str) -> str:
-    result = subprocess.run(
-        [sys.executable, "-c", code], capture_output=True, text=True, check=True
-    )
-    return result.stdout.strip()
-
-
-def test_importing_easyfea_imports_neither_matplotlib_nor_pyvista():
+def test_importing_easyfea_imports_neither_matplotlib_nor_pyvista(subtests):
     code = (
         "import sys, easyfea\n"
         "print(sorted(m for m in sys.modules if m.split('.')[0] in ('matplotlib', 'pyvista')))"
     )
-    assert _run(code) == "[]"
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
+
+    with subtests.test("imports neither matplotlib nor pyvista"):
+        assert result.stdout.strip() == "[]"
 
 
-def test_viz_does_not_import_its_backends_until_a_viewer_is_used():
+def test_viz_does_not_import_its_backends_until_a_viewer_is_used(subtests):
     code = (
         "import sys\n"
         "from easyfea import viz\n"
@@ -37,14 +35,22 @@ def test_viz_does_not_import_its_backends_until_a_viewer_is_used():
         "viz.matplotlib\n"
         "print(before, 'matplotlib' in sys.modules)"
     )
-    assert _run(code) == "[] True"
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True
+    )
+
+    with subtests.test("no backend before a viewer is used, matplotlib after"):
+        assert result.stdout.strip() == "[] True"
 
 
-def test_viewers_resolve_through_viz():
-    assert viz.matplotlib.__name__ == "easyfea.viz.matplotlib"
-    assert viz.pyvista.__name__ == "easyfea.viz.pyvista"
-    assert easyfea.viz is viz
-    assert {"matplotlib", "pyvista"} <= set(dir(viz))
+def test_viewers_resolve_through_viz(subtests):
+    with subtests.test("matplotlib and pyvista are the viz submodules"):
+        assert viz.matplotlib.__name__ == "easyfea.viz.matplotlib"
+        assert viz.pyvista.__name__ == "easyfea.viz.pyvista"
+        assert easyfea.viz is viz
+
+    with subtests.test("are listed by dir"):
+        assert {"matplotlib", "pyvista"} <= set(dir(viz))
 
 
 def test_unknown_viewer_raises_attribute_error():
