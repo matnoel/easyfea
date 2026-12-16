@@ -54,7 +54,7 @@ def test_unknown_viewer_raises_attribute_error():
 
 def test_the_root_exports_subpackages_and_core_types(subtests):
     names = (
-        "geoms io models simulations solvers time_schemes viz "
+        "formulations geoms io models simulations solvers time_schemes viz "
         "terminal paths mpi Tic Mesh Mesher ElemType MatrixType SolverType"
     ).split()
     for name in names:
