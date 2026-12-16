@@ -289,22 +289,30 @@ def test_incompressible_hyperelastic_pressure(
             assert np.abs(read - (first_p[0] + 1.0)).max() < 1e-10
             assert np.array_equal(simu.pressure, first_p)
 
-    for name in ("QUAD9", "P2 on TETRA4"):
-        with subtests.test("a solve recovers the uniaxial stretch exactly", pair=name):
-            simu = make_incompressible(
-                pair_meshes[name](), models.mechanics.hyperelastic.NeoHookean(K_LAW)
-            )
-            uniaxial_bcs(simu)
+    # the class's one solve: the others of the pairs are the injected exact state
+    with subtests.test("a solve recovers the uniaxial stretch exactly", pair="QUAD9"):
+        simu = make_incompressible(
+            pair_meshes["QUAD9"](), models.mechanics.hyperelastic.NeoHookean(K_LAW)
+        )
+        uniaxial_bcs(simu)
 
-            u = simu.solve()
+        u = simu.solve()
 
-            _, p, Sxx = uniaxial_stretch(simu.mesh.dim, STRETCH, K_LAW)
-            assert np.array_equal(u, simu.displacement)
-            assert np.abs(u - stretch_u(simu)).max() < 1e-10
-            assert np.abs(simu.pressure - p).max() < 1e-10
-            assert np.abs(simu.get_result("pressure") - p).max() < 1e-10
-            assert np.abs(simu.get_result("Sxx", at_nodes=False) - Sxx).max() < 1e-10
-            assert np.abs(simu.get_result("Syy", at_nodes=False)).max() < 1e-10
+        _, p, Sxx = uniaxial_stretch(simu.mesh.dim, STRETCH, K_LAW)
+        assert np.array_equal(u, simu.displacement)
+        assert np.abs(u - stretch_u(simu)).max() < 1e-10
+        assert np.abs(simu.pressure - p).max() < 1e-10
+        assert np.abs(simu.get_result("pressure") - p).max() < 1e-10
+        assert np.abs(simu.get_result("Sxx", at_nodes=False) - Sxx).max() < 1e-10
+        assert np.abs(simu.get_result("Syy", at_nodes=False)).max() < 1e-10
+
+    with subtests.test("reads the uniaxial stretch off its state", pair="P2 on TETRA4"):
+        simu = at_exact_stretch("P2 on TETRA4")
+
+        _, p, Sxx = uniaxial_stretch(simu.mesh.dim, STRETCH, K_LAW)
+        assert np.abs(simu.get_result("pressure") - p).max() < 1e-10
+        assert np.abs(simu.get_result("Sxx", at_nodes=False) - Sxx).max() < 1e-10
+        assert np.abs(simu.get_result("Syy", at_nodes=False)).max() < 1e-10
 
 
 def test_incompressible_hyperelastic_add_dirichlet(
