@@ -392,23 +392,6 @@ class Beam(_Simu):
             )
         return terms
 
-    def __compute_mass(self) -> FeArray:
-        """rho · area · wJ at the mass rule's points of every element."""
-        mesh = self.mesh
-        wj_e_q = mesh.group_elem.get_weighted_jacobian(MatrixType.MASS)
-        rho_e_q = FeArray.broadcast_coef(self.rho, *wj_e_q.shape)
-        area_e_q = FeArray.zeros(*wj_e_q.shape[:2])
-        for beam in self._structure.list_beam:
-            area_e_q[mesh.get_elements_tags(beam.name)] = beam.area
-        return rho_e_q * area_e_q * wj_e_q
-
-    def __sum_owned(self, values_e: np.ndarray) -> np.ndarray:
-        """Sum of `values_e` over the elements, each counted once over the ranks; collective."""
-        group_elem = self.mesh.group_elem
-        return mpi.sum_owned(
-            values_e, group_elem._element_owners, group_elem.rank, self.mesh.comm
-        )
-
     def get_results_available(self) -> list[str]:
         options = super().get_results_available()
         dpn = self.get_num_dofs_per_node(self.problem_type)
