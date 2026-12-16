@@ -37,7 +37,7 @@ leaves zz undefined (a 2D-only stiffness under plane strain, some phase-field sp
 zz, vm and the whole tensor are not offered.
 
 A scalar or vector field can then be retrieved as a NumPy array via
-{py:meth}`~easyfea.simulations._Simu.result`:
+{py:meth}`~easyfea.simulations._Simu.get_result`:
 
 ```python
 uy  = simu.get_result("uy")                        # nodal values, shape (nn,)

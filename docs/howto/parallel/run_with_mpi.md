@@ -94,9 +94,9 @@ The parallel execution proceeds as follows for each solve:
    holds the values of its own nodes, owned and ghost, and no others.
 
 Each element group ({py:class}`~easyfea.fem._GroupElem`) stores its partition: the
-global id and owner rank of each element (`_global_elements`, `_element_owners`) and the
-rank's nodes with their owners (`_global_nodes`, `_node_owners`). The mesh stores
-nothing and derives `mesh.global_nodes`, `mesh.is_partitioned` and `mesh.comm` from its
+global id and owner rank of each element ({py:attr}`~easyfea.fem._GroupElem._global_elements`, {py:attr}`~easyfea.fem._GroupElem._element_owners`) and the
+rank's nodes with their owners ({py:attr}`~easyfea.fem._GroupElem._global_nodes`, {py:attr}`~easyfea.fem._GroupElem._node_owners`). The mesh stores
+nothing and derives {py:attr}`~easyfea.fem.Mesh.global_nodes`, {py:attr}`~easyfea.fem.Mesh.is_partitioned` and {py:attr}`~easyfea.fem.Mesh.comm` from its
 groups. A pickled or saved mesh loads detached: `is_partitioned` False, `comm` None.
 
 ### Iteration saving
@@ -104,13 +104,13 @@ groups. A pickled or saved mesh loads detached: `is_partitioned` False, `comm` N
 {py:meth}`~easyfea.simulations._Simu.save_iter` stores only the primary unknowns per
 iteration (e.g. displacement for elastic simulations, displacement and damage for
 phase-field). Derived quantities such as stress and strain are not stored — they are
-recomputed on demand by `Result()`.
+recomputed on demand by {py:meth}`~easyfea.simulations._Simu.get_result`.
 
 An iteration is its rank's local state: the rank's numbering, ghost rows included. The
 partition stays in the mesh: each rank writes its mesh to
 `Rank{r}/Meshes/mesh{k}.pickle` when it becomes current, never in `save_iter`, and an
 iteration names the mesh it was solved on. Reading an iteration back
-({py:meth}`~easyfea.simulations._Simu.set_iter`, `Result(..., iter=i)`) on the same
+({py:meth}`~easyfea.simulations._Simu.set_iter`, `get_result(..., iter=i)`) on the same
 number of ranks gives each rank its own state. Serially, a run saved over N ranks is
 assembled into the whole from its N rank meshes; on another rank count it raises.
 
@@ -139,7 +139,7 @@ Iteration results will then be saved in `path/to/folder/Rank{r}/Results` as
 the iterations kept in memory. Under `mpirun` on as many ranks,
 {py:func}`~easyfea.simulations.load_simu` gives each rank its partition back, so a run
 resumes where it was saved; on another rank count it raises. Serially, it reads every
-`Rank{r}/` folder and returns the whole simulation: `Result`, `set_iter`, Matplotlib and
+`Rank{r}/` folder and returns the whole simulation: `get_result`, {py:meth}`~easyfea.simulations._Simu.set_iter`, Matplotlib and
 PyVista work on the whole mesh, e.g. on a laptop after a cluster run.
 
 ### Phase-field convergence
@@ -185,7 +185,7 @@ The solve is handled for you, but **anything your script computes itself is
 partition-local until you reduce it**. A `.sum()` over elements, a `.min()` over
 quadrature points, a `.max()` over a node tag: each returns this rank's share, silently
 and without error. {py:mod}`easyfea.utilities.mpi` (`from easyfea import mpi`) provides
-the reductions over the mesh's communicator `mesh.comm`, which is `None` when the rank
+the reductions over the mesh's communicator {py:attr}`~easyfea.fem.Mesh.comm`, which is `None` when the rank
 holds the mesh whole (serial, gathered, loaded) and then nothing is reduced, so the
 script is written once and runs under any number of ranks:
 
@@ -200,7 +200,7 @@ Two traps worth knowing:
 
 - **Ghost elements are counted twice.** A sum over elements must run over the *owned*
   ones only, or every partition-boundary element contributes from both its ranks.
-  `mesh._get_owned_part()` selects them; `group_elem._global_elements` maps local rows
+  {py:meth}`~easyfea.fem.Mesh._get_owned_part` selects them; {py:attr}`~easyfea.fem._GroupElem._global_elements` maps local rows
   to global indices. A `min` or `max` needs no such care — a duplicate cannot change an
   extremum.
 - **A signed sum must be reduced before it is rectified.** `abs(local.sum())` reduced is
@@ -215,7 +215,7 @@ energy = simu.compute_energy("K", u) + simu.compute_energy("M", v)
 force = simu.compute_resultant(dofs_upper)   # not np.sum(simu.compute_reaction(dofs_upper))
 ```
 
-Reductions that are not a scalar operation go through `mpi.allgather` — reduce locally
+Reductions that are not a scalar operation go through {py:func}`~easyfea.utilities.mpi.allgather` — reduce locally
 first, then gather one candidate per rank, never the raw data:
 
 ```python
@@ -241,7 +241,7 @@ if RANK == 0:
 Rank 0 receives the current state placed by global id: u, v, a of each problem, the
 internal and nodal external variables, the heterogeneous parameters (one value per
 element) and the iterations kept in memory; it then runs as a serial simulation.
-`set_iter` reads every saved iteration whole, assembled from the `Rank{r}/Meshes/` and
+{py:meth}`~easyfea.simulations._Simu.set_iter` reads every saved iteration whole, assembled from the `Rank{r}/Meshes/` and
 `Rank{r}/Results/` files, so `create_movie_simu` works after `_Gather`.
 
 Explicit calls to {py:meth}`~easyfea.simulations._Simu._gather` are only necessary for
@@ -266,7 +266,7 @@ io.paraview.save_simu(simu, folder, num_samples=200)
 Do **not** call {py:meth}`~easyfea.simulations._Simu._gather` before {py:func}`~easyfea.io.paraview.save_simu` in MPI mode.
 After `_Gather`, rank 0 holds the full global mesh while other ranks still hold their partitions.
 {py:func}`~easyfea.io.paraview.save_simu` would then write the full mesh once (rank 0) and each partition again (other ranks), producing duplicate elements and corrupted fields in ParaView.
-{py:func}`~easyfea.io.paraview.save_simu` raises an exception if `simu.is_gathered` is `True` to prevent this.
+{py:func}`~easyfea.io.paraview.save_simu` raises an exception if {py:attr}`~easyfea.simulations._Simu.is_gathered` is `True` to prevent this.
 ```
 
 ______________________________________________________________________

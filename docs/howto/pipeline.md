@@ -27,7 +27,7 @@ one system $[\urm \mid p \mid \dots]$ (a single field by default, `[u | p]` for
 {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic`). For each of them
 {py:meth}`~easyfea.simulations._Simu.solve` runs four steps:
 
-1. **Integrate** — the simulation's {py:class}`~easyfea.simulations.Term` objects
+1. **Integrate** — the simulation's `Term` objects
    (`get_list_term`) are integrated over the mesh groups into **contributions**: one
    element array per term, group and slot, kept unsummed.
 2. **Assemble** — the contributions are summed straight into the system matrix
@@ -53,8 +53,8 @@ ______________________________________________________________________
 ### Terms and contributions
 
 Each {py:class}`~easyfea.simulations._Simu` implements `get_list_term`, which returns a
-list of {py:class}`~easyfea.simulations.Term`: an **operator**, the fields it couples
-and a scale. {py:func}`~easyfea.simulations.integrate_terms` evaluates each operator on
+list of `Term`: an **operator**, the fields it couples
+and a scale. `integrate_terms` evaluates each operator on
 every mesh group and returns one **contribution** per slot it fills:
 
 | Slot | Element array                                          | Reaches                             |
@@ -90,7 +90,7 @@ contribution is a non-linear term's own internal force, as described
 {ref}`below <howto-pipeline-nonlinear-operators>`.
 
 The separate global matrices remain available for post-processing:
-{py:meth}`~easyfea.simulations._Simu.assembly` returns $\Krm, \Crm, \Mrm, \Frm$ of a
+{py:meth}`~easyfea.simulations._Simu.assemble` returns $\Krm, \Crm, \Mrm, \Frm$ of a
 problem, built on each call and never read by a solve.
 
 ### Constraints
@@ -170,7 +170,7 @@ terms, giving the tangent **and** the residual at the new iterate, and a reader 
 the solve integrates again at the committed state. A linear problem keeps its
 contributions and $\Arm$ until a change marks them stale or the time-scheme coefficients
 change. The iterate reaches them as the trial solution,
-{py:data}`~easyfea.simulations.UnknownValues`: a dict of each field's value, passed to
+`UnknownValues`: a dict of each field's value, passed to
 {py:meth}`~easyfea.simulations._Simu.get_list_term` — the solved fields at `x`, the
 others committed. {py:meth}`~easyfea.simulations._Simu._get_trial_fields_at_t` evaluates
 a field of it at the time scheme's point, as node values, the layout the operators read.

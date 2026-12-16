@@ -5,7 +5,7 @@
 Add terms to a built-in simulation by subclassing it, instead of writing a new one from scratch.
 
 When a built-in simulation already covers most of your physics, subclass it and add
-{py:class}`~easyfea.simulations.Term` objects to
+`Term` objects to
 {py:meth}`~easyfea.simulations._Simu.get_list_term`. The list is rebuilt at every
 assembly, so a value that changes between steps is a parameter of the subclass, read
 there. As in the cardiac examples'
@@ -56,8 +56,12 @@ for t in times:
     _ = simu.solve()
 ```
 
+```{seealso}
 Ready-made operators live in {py:mod}`easyfea.fem.operators` (`Bilinear`, `Linear`,
-`NonLinear`) — see {ref}`fem-operators`. The contact example extends
+`NonLinear`): {ref}`fem-operators`.
+```
+
+The contact example extends
 {py:class}`~easyfea.simulations.mechanics.Elastic` the same way:
 
 ```python

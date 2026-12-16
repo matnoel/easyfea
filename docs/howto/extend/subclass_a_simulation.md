@@ -12,7 +12,7 @@ good starting point; consult
 for implementation details.
 
 The complete interface to implement (abstract unless marked optional;
-`get_num_dofs_per_node` defaults to the number of unknowns):
+{py:meth}`~easyfea.simulations._Simu.get_num_dofs_per_node` defaults to the number of unknowns):
 
 ```python
 import numpy as np
@@ -76,8 +76,8 @@ problem_types = (U,)
 dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 ```
 
-`save_iter` stores the roles the algorithm integrates (u when elliptic, u and v when
-parabolic, u, v and a when hyperbolic) and `set_iter` restores them, a role not saved as
+{py:meth}`~easyfea.simulations._Simu.save_iter` stores the roles the algorithm integrates (u when elliptic, u and v when
+parabolic, u, v and a when hyperbolic) and {py:meth}`~easyfea.simulations._Simu.set_iter` restores them, a role not saved as
 zero: neither is yours to write. A problem without time derivatives declares u alone,
 e.g. `{U: ("displacement",), P: ("pressure",)}`. The names are the keys of
 `simu._get_dict_results(i)`, and the base results: each name the scheme integrates, then
@@ -88,7 +88,7 @@ carries several dofs. A component is `<role><unknown>` by default;
 
 ## Internal and external variables
 
-A simulation whose state is more than its dof fields declares it, and `_Simu` saves,
+A simulation whose state is more than its dof fields declares it, and {py:class}`~easyfea.simulations._Simu` saves,
 restores and commits it:
 
 ```python
@@ -108,39 +108,39 @@ def _external_names(self) -> tuple[str, ...]:
     return ("T",)
 ```
 
-At the end of a converged `Solve`, `_commit_internal_and_external_states()` makes the
+At the end of a converged {py:meth}`~easyfea.simulations._Simu.solve`, {py:meth}`~easyfea.simulations._Simu._commit_internal_and_external_states` makes the
 trial internal variables and the external variables set the committed
 `self._state.dict_internals` (keyed by `ElemType`) and `dict_solved_externals`, which
-the next solve integrates from and results read; a `Solve` override calls
-`_commit_internal_and_external_states()` once converged. `save_iter` stores the
+the next solve integrates from and results read; a `solve` override calls
+`_commit_internal_and_external_states()` once converged. {py:meth}`~easyfea.simulations._Simu.save_iter` stores the
 committed ones, by kind, beside the dof fields and the scalars
 (`simu._get_dict_results(i)` shows them as `internal/<elem_type>/<name>` and
-`external/<name>`), `set_iter` restores copies and drops every problem's contributions.
+`external/<name>`), {py:meth}`~easyfea.simulations._Simu.set_iter` restores copies and drops every problem's contributions.
 
 Key the internal variables by the groups of the default problem's space, on which
 `set_iter` restores them. {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`
-is the full example: beside the `_compute_trial_internals` above, its staggered `Solve`
+is the full example: beside the `_compute_trial_internals` above, its staggered `solve`
 records its loop with `_iter_record(...)`, stored by the next `save_iter` and restored
 by `set_iter`, and calls `_commit_internal_and_external_states()` once converged.
 
 The scalars of a saved iteration (the record, `index_mesh`) are written with it and kept
-in memory too: `get_results_iter_summary` reads them with `_get_results_scalars(i)`,
+in memory too: {py:meth}`~easyfea.simulations._Simu.get_results_iter_summary` reads them with `_get_results_scalars(i)`,
 which opens no result file; PhaseField records `damage_max` for its summary.
 
 ## Reading a past iteration
 
-`_Result` reads the current state only. `Result` checks the name and, given `iter`,
-reads inside `_iter_visit()`: `set_iter` moves the simulation, and on exit every
+`_get_result` reads the current state only. {py:meth}`~easyfea.simulations._Simu.get_result` checks the name and, given `iter`,
+reads inside {py:meth}`~easyfea.simulations._Simu._iter_visit`: {py:meth}`~easyfea.simulations._Simu.set_iter` moves the simulation, and on exit every
 attribute is bound back to what it was. Rebind any state the subclass derives
 (`self.__K = ...`), never write it in place: an in-place write outlives the read.
 
 ## Implementing `get_list_term`
 
-`get_list_term` is the only method where you provide physics-specific data: it returns
-the list of {py:class}`~easyfea.simulations.Term` objects that make up the local matrix
-system, at the trial solution `x` ({py:data}`~easyfea.simulations.UnknownValues`: each
+{py:meth}`~easyfea.simulations._Simu.get_list_term` is the only method where you provide physics-specific data: it returns
+the list of `Term` objects that make up the local matrix
+system, at the trial solution `x` (`UnknownValues`: each
 field's value, the iterate during a Newton solve, the committed state otherwise). From
-the element-level matrices they produce, `_Simu` automatically:
+the element-level matrices they produce, {py:class}`~easyfea.simulations._Simu` automatically:
 
 1. assembles the global sparse system $\Krm$, $\Crm$, $\Mrm$, $\Frm$,
 2. applies boundary conditions,
@@ -150,13 +150,13 @@ the element-level matrices they produce, `_Simu` automatically:
    $\vrm$ and $\arm$ are the velocity and acceleration computed by the time scheme).
 
 **Your only responsibility is to declare the right terms.** Everything else is handled
-by `_Simu` internally.
+by {py:class}`~easyfea.simulations._Simu` internally.
 
 ```{seealso}
 - {ref}`howto-pipeline`
 ```
 
-A {py:class}`~easyfea.simulations.Term` names one {ref}`operator <fem-operators>` and,
+A `Term` names one {ref}`operator <fem-operators>` and,
 with a string of slot letters, where each array it returns belongs — one letter per
 array:
 
@@ -171,15 +171,15 @@ array:
 So `Term("K", op)` is a stiffness, `Term("KR", op)` an operator returning a tangent
 *and* an internal force, `Term("KF", op)` a tangent and a load.
 
-{py:func}`~easyfea.simulations.integrate_terms` takes care of the rest: contributions
-**accumulate** when several terms target one element group, the 2D `thickness` is
+`integrate_terms` takes care of the rest: contributions
+**accumulate** when several terms target one element group, the 2D {py:attr}`~easyfea.simulations._Simu.thickness` is
 applied once, and a term filling a **single** slot also gets its residual —
 $-\Krm_e \urm_t$, $-\Crm_e \vrm_t$, $-\Mrm_e \arm_t$ — contracted for it, since one slot
 means the contribution is linear in that field. Add `is_constant=True` when a
 contribution does not depend on the solution: it is then built once and reused across
 Newton iterations and time steps, until one of its arguments changes. So a constant term
 must get everything it reads through its arguments — a plain operator such as
-`bilinear.uv` with `coef=self.rho`, never a bound method, which `Term` refuses.
+{py:func}`~easyfea.fem.operators.bilinear.uv` with `coef=self.rho`, never a bound method, which `Term` refuses.
 
 To inspect what it built, filter its flat list of contributions, one per term, element
 group and slot, unsummed:
@@ -317,7 +317,7 @@ Declare only the terms the formulation actually has: a parabolic problem
 ```
 
 ```{note}
-Implementing `get_list_term` requires familiarity with FEM
+Implementing {py:meth}`~easyfea.simulations._Simu.get_list_term` requires familiarity with FEM
 formulations.  For most new physics, the form-term approach described above
 is simpler and should be preferred.
 ```

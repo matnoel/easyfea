@@ -51,8 +51,8 @@ In 3D, `viz.pyvista.plot(mesh, E, at_nodes=False)` plots the same.
 
 When the mesh's main dimension has several element groups (e.g. QUAD8 + TRI6, HEXA27 +
 PRISM18), an array fits one group only, and built-in simulations take a single model.
-One way to do it, among others: build one model per group, then override `get_list_term`
-to restrict one {py:class}`~easyfea.simulations.Term` to each group with `group_elem=`
+One way to do it, among others: build one model per group, then override {py:meth}`~easyfea.simulations._Simu.get_list_term`
+to restrict one `Term` to each group with `group_elem=`
 (see {ref}`howto-extend-a-simulation`). Three points:
 
 - the per-group dispatch happens in `get_list_term`, nowhere else;

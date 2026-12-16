@@ -68,17 +68,17 @@ This one matches {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` with
   {py:class}`~easyfea.models.mechanics.inelastic.MaterialPoint`, no mesh and no solver:
   `MaterialPoint(LinearHardening(Isotropic(3, E=210e3, v=0.3), 250.0, 1e3)).run(strain={"xx": path})`,
   with a 3D elastic model.
-- **Parameters** are plain attributes: after changing one, call `request_update()` to
+- **Parameters** are plain attributes: after changing one, call {py:meth}`~easyfea.models.mechanics.inelastic._Behavior.request_update` to
   rebuild the kernel; modifying the elastic model does it for you.
 - **External variables**, such as a temperature, are declared like the internal ones, as
   the fields of a `NamedTuple` `Externals`, and read as keywords by `update` and
   `stress`. They have no defaults: a reference value, such as the temperature at which
   there is no thermal strain, is a parameter. The simulation sets them with
-  {py:func}`~easyfea.simulations._Simu.set_external` (see
+  {py:meth}`~easyfea.simulations._Simu.set_external` (see
   {ref}`sphx_glr_examples_mechanics_inelastic_thermo_elasticity.py`).
 - **An internal state sized by the instance**, such as one strain per Maxwell branch:
   override
-  {py:func}`~easyfea.models.mechanics.inelastic._Behavior.create_virgin_internals`.
+  {py:meth}`~easyfea.models.mechanics.inelastic._Behavior.create_virgin_internals`.
 
 ```{seealso}
 - {ref}`simulations-inelastic` — how the simulation drives a behavior

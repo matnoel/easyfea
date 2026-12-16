@@ -31,8 +31,9 @@ ______________________________________________________________________
 
 ### Rectangle / box (`Domain`)
 
-`Domain` is defined by two opposite corners and is always axis-aligned, so it can only
-be rotated by a multiple of 90 deg. Use `Points` with four corners to place a
+{py:class}`~easyfea.geoms.Domain` is defined by two opposite corners and is always
+axis-aligned, so it can only be rotated by a multiple of 90 deg. Use
+{py:class}`~easyfea.geoms.Points` with four corners to place a
 quadrilateral at an angle.
 
 ```{eval-rst}
@@ -137,7 +138,7 @@ ______________________________________________________________________
 
 ### Add fillets at corners
 
-Assign a fillet radius `r` on individual `Point` objects. Positive `r` rounds the corner
+Assign a fillet radius `r` on individual {py:class}`~easyfea.geoms.Point` objects. Positive `r` rounds the corner
 outward; negative `r` rounds it inward:
 
 ```{eval-rst}
@@ -162,7 +163,8 @@ outward; negative `r` rounds it inward:
 
 ### Composite contour (`Contour`)
 
-Assemble a closed loop from any mix of `Line`, `CircleArc`, and `Points`:
+Assemble a closed loop from any mix of {py:class}`~easyfea.geoms.Line`, {py:class}`~easyfea.geoms.CircleArc`, and
+{py:class}`~easyfea.geoms.Points`:
 
 ```{eval-rst}
 .. jupyter-execute::

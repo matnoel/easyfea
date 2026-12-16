@@ -6,8 +6,8 @@ A **mesh** is a discrete representation of the continuous simulation domain / ge
 Meshes are produced by {py:class}`~easyfea.fem.Mesher` (which wraps
 [Gmsh](https://gmsh.info/)) and are accessible in the {py:mod}`easyfea.fem` module.
 
-```{note}
-To import an existing mesh file instead of creating one from scratch, see
+```{seealso}
+To import an existing mesh file instead of creating one from scratch:
 {ref}`howto-import-mesh`.
 ```
 
@@ -20,7 +20,7 @@ ______________________________________________________________________
 ## Geometry objects
 
 Mesh generation relies on manipulating the geometric objects listed below, which are
-available in the {py:class}`easyfea.geoms` namespace:
+available in the {py:mod}`easyfea.geoms` namespace:
 
 | Class                                | Description                                                     |
 | ------------------------------------ | --------------------------------------------------------------- |

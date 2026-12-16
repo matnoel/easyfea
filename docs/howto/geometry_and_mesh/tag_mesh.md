@@ -56,7 +56,8 @@ Both viewers take the same options:
 | `bounds`             | fixed view box `(xmin, xmax, ymin, ymax, zmin, zmax)`                                      |
 | `title`, `show_grid` | title and grid                                                                             |
 
-`viz.matplotlib` also takes `ax` and `folder`, `viz.pyvista` `plotter`.
+{py:mod}`~easyfea.viz.matplotlib` also takes `ax` and `folder`, {py:mod}`~easyfea.viz.pyvista`
+`plotter`.
 
 Each element group holds the tags of its own dimension:
 

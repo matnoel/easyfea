@@ -72,7 +72,8 @@ Two things to know about a selection made with `problem_type=`:
 
 With P2 on TRI3 an edge stays straight, so its mid-edge node lies on the chord, not on
 the circle, and a test on the radius misses it. So when a space adds nodes,
-`get_nodes_where`, `get_nodes_circle` and `get_nodes_cylinder` with `problem_type=` also
+{py:meth}`~easyfea.fem.Mesh.get_nodes_where`, {py:meth}`~easyfea.fem.Mesh.get_nodes_circle` and
+{py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` with `problem_type=` also
 take every node of a boundary edge or face whose vertices are all selected. On a
 partitioned mesh these calls are then collective under MPI: make them on every rank.
 
@@ -150,4 +151,4 @@ These do not support another order:
 {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` needs one order for both
 fields: give `simulations.mechanics.fracture.PhaseField.U` and
 `simulations.mechanics.fracture.PhaseField.D` the same, or
-{py:func}`~easyfea.simulations.mechanics.fracture.PhaseField.solve` raises.
+{py:meth}`~easyfea.simulations.mechanics.fracture.PhaseField.solve` raises.

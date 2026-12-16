@@ -163,7 +163,8 @@ center of the mesh:
 Applies a **normal** pressure of given magnitude on a boundary surface. Its sign follows
 the orientation of the boundary, not the material: a positive magnitude pushes into the
 material on some boundaries and pulls on others, and it can differ between 2D and 3D.
-Check the direction with `plot_boundary_conditions`, and flip the sign if needed.
+Check the direction with
+{py:func}`~easyfea.viz.matplotlib.plot_boundary_conditions`, and flip the sign if needed.
 
 On a hole in the plate, where a negative magnitude pushes into the material:
 

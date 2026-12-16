@@ -82,7 +82,7 @@ ______________________________________________________________________
 ## From a meshio-compatible format
 
 ```{note}
-The meshio-based formats (`io.gmsh`, `io.medit`) require the `io` optional dependency:
+The meshio-based formats ({py:mod}`~easyfea.io.gmsh`, {py:mod}`~easyfea.io.medit`) require the `io` optional dependency:
 
 ~~~bash
 pip install easyfea[io]
