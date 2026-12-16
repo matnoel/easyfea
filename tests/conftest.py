@@ -101,39 +101,6 @@ def make_mesh_2d() -> MakeMesh2D:
     return _make_mesh_2d
 
 
-def _unit_square(
-    mesh_size: float = 1 / 3,
-    elem_type: ElemType = ElemType.QUAD4,
-    is_organised: bool = True,
-    x0: float = 0.0,
-) -> Mesh:
-    contour = Points([(x0, 0), (x0 + 1, 0), (x0 + 1, 1), (x0, 1)], mesh_size)
-    return contour.create_mesh_2d([], elem_type, is_organised=is_organised)
-
-
-@pytest.fixture(scope="session")
-def unit_square() -> MakeMesh2D:
-    """Factory: the square [x0, x0 + 1] × [0, 1], an organised QUAD4 mesh by default."""
-    return _unit_square
-
-
-def _unit_box(elem_type: ElemType, z0: float = 0.0) -> Mesh:
-    contour = Domain((0, 0, z0), (1, 1, z0), 0.5)
-    return contour.create_mesh_extrusion(
-        [],
-        (0, 0, 1),
-        [2],
-        elem_type,
-        is_organised=True,
-    )
-
-
-@pytest.fixture(scope="session")
-def unit_box() -> MakeMesh3D:
-    """Factory: the box [0, 1]² × [z0, z0 + 1] of 2 × 2 × 2 cells, one interior node."""
-    return _unit_box
-
-
 @pytest.fixture
 def make_mesh_3d() -> MakeMesh3D:
     """Factory: build an extruded 3D mesh."""

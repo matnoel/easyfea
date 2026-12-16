@@ -27,24 +27,3 @@ def grid_mesh(elem_type: ElemType = ElemType.QUAD4) -> Mesh:
     """4 × 3 rectangle of unit cells."""
     contour = Domain((0, 0), (4, 3), 1.0)
     return contour.create_mesh_2d([], elem_type, is_organised=True)
-
-
-def slab_mesh() -> Mesh:
-    """4 × 3 × 2 box of unit HEXA8 cells."""
-    contour = Domain((0, 0), (4, 3), 1.0)
-    return contour.create_mesh_extrusion(
-        [],
-        (0, 0, 2),
-        [2],
-        ElemType.HEXA8,
-        is_organised=True,
-    )
-
-
-def quads_beside_tris(quad: ElemType, tri: ElemType) -> Mesh:
-    """Organised quads on [0, 1]², unorganised triangles on [1, 2] × [0, 1], one group each."""
-    left = Domain((0, 0), (1, 1), 0.25)
-    right = Domain((1, 0), (2, 1), 0.25)
-    quads = left.create_mesh_2d([], quad, is_organised=True)
-    tris = right.create_mesh_2d([], tri)
-    return Mesh.merge([quads, tris])
