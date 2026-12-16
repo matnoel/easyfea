@@ -209,6 +209,43 @@ def _simulations(tests: Path) -> list[str]:
     return issues
 
 
+def _imported(tests: Path, file: Path, node: ast.stmt) -> list[Path]:
+    """The modules or packages under `tests/` that an import reaches."""
+    if isinstance(node, ast.Import):
+        modules = [alias.name.split(".") for alias in node.names]
+        return [tests.parent.joinpath(*m) for m in modules if m[0] == tests.name]
+    if not isinstance(node, ast.ImportFrom):
+        return []
+    parts = (node.module or "").split(".") if node.module else []
+    if node.level:
+        base = file.parents[node.level - 1]
+    elif parts[:1] == [tests.name]:
+        base = tests.parent
+    else:
+        return []
+    module = base.joinpath(*parts)
+    targets = (
+        module / alias.name
+        if (module / f"{alias.name}.py").exists() or (module / alias.name).is_dir()
+        else module
+        for alias in node.names
+    )
+    return list(dict.fromkeys(targets))
+
+
+def _foreign_imports(tests: Path) -> list[str]:
+    """Rule 5: an import, in `tests/`, of a module of a test package that is not the file's own or one it sits in."""
+    issues = []
+    for file in _python_files(tests):
+        for node in ast.walk(_tree(file)):
+            for target in _imported(tests, file, node):
+                package = target if target.is_dir() else target.parent
+                if not file.parent.is_relative_to(package):
+                    what = target.relative_to(tests).as_posix()
+                    issues.append(_at(tests, file, node.lineno, f"imports {what}"))
+    return issues
+
+
 def _write(root: Path, files: dict[str, str]) -> Path:
     for path, text in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
@@ -351,4 +388,38 @@ def test_the_walk_reports_simulations(tmp_path):
         "tests/a/y_test.py:11  Heat",
         "tests/a/y_test.py:12  Mine",
         "tests/a/y_test.py:13  Yours",
+    ]
+
+
+def test_no_import_of_another_test_package():
+    issues = _foreign_imports(TESTS)
+    assert not issues, f"\n{len(issues)} offenders\n" + "\n".join(issues)
+
+
+def test_the_walk_reports_foreign_imports(tmp_path):
+    tests = _write(
+        tmp_path,
+        {
+            "tests/_checks.py": "",
+            "tests/a/__init__.py": "",
+            "tests/a/_builders.py": "",
+            "tests/a/b/__init__.py": "",
+            "tests/a/b/conftest.py": "",
+            "tests/a/b/x_test.py": (
+                "import os\n"
+                "from tests._checks import rel_error\n"
+                "from .. import _builders\n"
+                "from tests.a._builders import mesh\n"
+            ),
+            "tests/c/y_test.py": (
+                "from tests.a import _builders\n"
+                "import tests.a.b.conftest\n"
+                "from ..a.b.conftest import heat, beam\n"
+            ),
+        },
+    )
+    assert _foreign_imports(tests) == [
+        "tests/c/y_test.py:1  imports a/_builders",
+        "tests/c/y_test.py:2  imports a/b/conftest",
+        "tests/c/y_test.py:3  imports a/b/conftest",
     ]
