@@ -175,23 +175,23 @@ from easyfea.geoms import Domain
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.create_mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
-mesh_p2 = mesh._with_function_space(simulations.Elastic.U, 2)
+mesh_p2 = mesh._with_function_space(simulations.mechanics.Elastic.U, 2)
 
-material = models.elastic.Isotropic(2, E=210000, v=0.3)
-simu = simulations.Elastic(mesh_p2, material)
+material = models.mechanics.elastic.Isotropic(2, E=210000, v=0.3)
+simu = simulations.mechanics.Elastic(mesh_p2, material)
 ```
 
 The space belongs to one field. The displacement is one problem type in every
-simulation: `simulations.Inelastic.U` is `simulations.Elastic.U`. Other fields have
-their own, such as `simulations.Thermal.T`: a space set for `T` leaves the displacement
-isoparametric, without an error.
+simulation: `simulations.mechanics.Inelastic.U` is `simulations.mechanics.Elastic.U`.
+Other fields have their own, such as `simulations.scalar.Heat.T`: a space set for `T`
+leaves the displacement isoparametric, without an error.
 
 ### Select the nodes of a field
 
 On a non-isoparametric space, pass `problem_type=` to the `nodes_*` functions:
 
 ```python
-U = simulations.Elastic.U
+U = simulations.mechanics.Elastic.U
 nodes_clamped = mesh_p2.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
 simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 ```
@@ -206,7 +206,7 @@ prints a warning. The figures select `x <= 0.5` both ways:
     from easyfea import viz, ElemType, simulations
     from easyfea.geoms import Domain
 
-    U = simulations.Elastic.U
+    U = simulations.mechanics.Elastic.U
     domain = Domain((0, 0), (1, 1), mesh_size=0.25)
     mesh = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     mesh_u = mesh._get_function_space(U).get_mesh()
@@ -257,7 +257,7 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
         mesh_size,
     ).get_contour()
 
-    U = simulations.Elastic.U
+    U = simulations.mechanics.Elastic.U
     mesh = contour.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
 
     mesh_u = mesh._get_function_space(U).get_mesh()
@@ -301,11 +301,12 @@ The geometry does not change, which sets the limits on a curved boundary:
 
 These do not support another order:
 
-| Feature                                                          | With a non-isoparametric displacement    |
-| ---------------------------------------------------------------- | ---------------------------------------- |
-| {py:class}`~easyfea.simulations.Beam`                            | raises at construction                   |
-| External variables of {py:class}`~easyfea.simulations.Inelastic` | raises: they are set on the mesh's nodes |
+| Feature                                                                    | With a non-isoparametric displacement    |
+| -------------------------------------------------------------------------- | ---------------------------------------- |
+| {py:class}`~easyfea.simulations.mechanics.structural.Beam`                 | raises at construction                   |
+| External variables of {py:class}`~easyfea.simulations.mechanics.Inelastic` | raises: they are set on the mesh's nodes |
 
-{py:class}`~easyfea.simulations.PhaseField` needs one order for both fields: give
-`simulations.PhaseField.U` and `simulations.PhaseField.D` the same, or
-{py:func}`~easyfea.simulations.PhaseField.solve` raises.
+{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` needs one order for both
+fields: give `simulations.mechanics.fracture.PhaseField.U` and
+`simulations.mechanics.fracture.PhaseField.D` the same, or
+{py:func}`~easyfea.simulations.mechanics.fracture.PhaseField.solve` raises.

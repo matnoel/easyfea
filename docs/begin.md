@@ -49,8 +49,8 @@ domain:
 
 ______________________________________________________________________
 
-Next, define a linear {py:class}`~easyfea.models.elastic.Isotropic` material and set up
-the {py:class}`~easyfea.simulations.Elastic` simulation:
+Next, define a linear {py:class}`~easyfea.models.mechanics.elastic.Isotropic` material
+and set up the {py:class}`~easyfea.simulations.mechanics.Elastic` simulation:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -62,9 +62,9 @@ the {py:class}`~easyfea.simulations.Elastic` simulation:
     v = 0.3
     F = -800  # N
 
-    mat = models.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
+    mat = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
 
-    simu = simulations.Elastic(mesh, mat)
+    simu = simulations.mechanics.Elastic(mesh, mat)
 ```
 
 ______________________________________________________________________

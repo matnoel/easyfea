@@ -4,9 +4,8 @@
 
 **MPI parallelism** distributes the mesh and linear system across multiple processes to
 accelerate large simulations. Every {py:class}`~easyfea.simulations._Simu` in the
-{py:mod}`easyfea.simulations` namespace (except {py:class}`~easyfea.simulations.DIC`)
-supports it — no changes to your script are required. It is built on
-[`mpi4py`](https://mpi4py.readthedocs.io) and
+{py:mod}`easyfea.simulations` namespace supports it — no changes to your script are
+required. It is built on [`mpi4py`](https://mpi4py.readthedocs.io) and
 [`petsc4py`](https://petsc4py.readthedocs.io): when running with more than one rank,
 EasyFEA partitions the mesh at the element level with [gmsh](https://gmsh.info/),
 assembles the distributed linear system, and solves it with [PETSc](https://petsc.org).
@@ -137,7 +136,8 @@ from mpi4py import MPI
 
 comm = MPI.COMM_WORLD
 for E in list_E[comm.Get_rank() :: comm.Get_size()]:
-    simu = simulations.Elastic(mesh, models.elastic.Isotropic(3, E=E, v=0.3))
+    mat = models.mechanics.elastic.Isotropic(3, E=E, v=0.3)
+    simu = simulations.mechanics.Elastic(mesh, mat)
     ...
     simu.save(f"results/E{E}")
 ```
@@ -199,7 +199,7 @@ prevent memory issues, provide a folder at construction time or set it afterward
 
 ```python
 # at construction time
-simu = simulations.Elastic(mesh, mat, folder="path/to/folder")
+simu = simulations.mechanics.Elastic(mesh, mat, folder="path/to/folder")
 
 # or after construction
 simu.folder = "path/to/folder"
@@ -352,12 +352,12 @@ ______________________________________________________________________
 - **Serial-only solvers.** Setting any solver other than `petsc` raises in MPI mode.
   `petsc4py` is the only supported solver when `SIZE > 1`.
 
-- **Beam simulations.** {py:class}`~easyfea.simulations.Beam` simulations are not
-  supported in MPI mode: the section properties of a
-  {py:class}`~easyfea.models.beam.Isotropic` beam are computed serially, and a
-  partitioned section raises `NotImplementedError`.
+- **Beam simulations.** {py:class}`~easyfea.simulations.mechanics.structural.Beam`
+  simulations are not supported in MPI mode: the section properties of a
+  {py:class}`~easyfea.models.mechanics.structural.beam.Isotropic` beam are computed
+  serially, and a partitioned section raises `NotImplementedError`.
 
-- **DIC analyses.** {py:class}`~easyfea.simulations.DIC` analyses are not yet supported
+- **DIC analyses.** {py:class}`~easyfea.inverse.dic.DIC` analyses are not yet supported
   in MPI mode.
 
 - **Topology optimisation.** The mesh-independence sensitivity filter (Sigmund, 1998)

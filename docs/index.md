@@ -23,7 +23,7 @@ analysis that you can conduct using EasyFEA:
     against a rigid obstacle.
 06. {doc}`Euler-Bernoulli and Timoshenko beam simulations <examples/Beam/index>`:
     `static` and `dynamic`.
-07. {doc}`Thermal simulations <examples/Thermal/index>`: `static` and `transient`.
+07. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
 08. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
     advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
     `anisotropic` materials.

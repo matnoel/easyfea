@@ -12,13 +12,12 @@ simulation classes that cover the vast majority of common problems:
 
 | Class | Physics |
 |---|---|
-| {py:class}`~easyfea.simulations.Elastic` | Linear elasticity (static, dynamic, contact) |
-| {py:class}`~easyfea.simulations.Thermal` | Heat conduction (static, transient) |
-| {py:class}`~easyfea.simulations.PhaseField` | Phase-field brittle fracture |
-| {py:class}`~easyfea.simulations.Beam` | Euler–Bernoulli and Timoshenko beams |
-| {py:class}`~easyfea.simulations.DIC` | Digital Image Correlation |
-| {py:class}`~easyfea.simulations.Hyperelastic` | Hyperelasticity (static, dynamic) |
-| {py:class}`~easyfea.simulations.IncompressibleHyperelastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
+| {py:class}`~easyfea.simulations.mechanics.Elastic` | Linear elasticity (static, dynamic, contact) |
+| {py:class}`~easyfea.simulations.scalar.Heat` | Heat conduction (static, transient) |
+| {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` | Phase-field brittle fracture |
+| {py:class}`~easyfea.simulations.mechanics.structural.Beam` | Euler–Bernoulli and Timoshenko beams |
+| {py:class}`~easyfea.simulations.mechanics.Hyperelastic` | Hyperelasticity (static, dynamic) |
+| {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
 
 If your physics is not listed above, consider
 [opening an issue](https://github.com/matnoel/EasyFEA/issues) to propose it
@@ -46,9 +45,9 @@ EasyFEA supports multi-physics problems such as phase-field fracture simulations
 couple an elastic sub-problem with a damage sub-problem via a staggered algorithm: each
 sub-problem is solved in turn with the other held fixed, and the two are iterated to
 convergence within each load step. This pattern is already implemented in
-{py:class}`~easyfea.simulations.PhaseField`. Monolithic coupling—assembling all physics
-into a single global system—is not currently implemented, but there is no fundamental
-limitation preventing it.
+{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`. Monolithic
+coupling—assembling all physics into a single global system—is not currently
+implemented, but there is no fundamental limitation preventing it.
 
 ```{note}
 {py:class}`~easyfea.simulations.WeakForms` is still evolving. Contributions
@@ -107,8 +106,8 @@ When a built-in simulation already covers most of your physics, subclass it and 
 so a value that changes between steps is a parameter of the subclass, read there. As in
 the cardiac examples'
 [utils.py](https://github.com/matnoel/EasyFEA/blob/main/examples/CardiacElastoDynamics/utils.py),
-a {py:class}`~easyfea.simulations.Hyperelastic` plus a surface spring and a follower
-pressure:
+a {py:class}`~easyfea.simulations.mechanics.Hyperelastic` plus a surface spring and a
+follower pressure:
 
 ```python
 from easyfea import MatrixType, simulations
@@ -116,7 +115,7 @@ from easyfea.simulations import ProblemType, Term, UnknownValues
 from easyfea.fem import operators
 from easyfea.utilities import _params
 
-class Ventricle(simulations.Hyperelastic):
+class Ventricle(simulations.mechanics.Hyperelastic):
 
     pressure = _params.ScalarParameter()   # a write marks the matrices outdated
 
@@ -155,12 +154,12 @@ for t in times:
 
 Ready-made operators live in {py:mod}`easyfea.fem.operators` (`Bilinear`, `Linear`,
 `NonLinear`) — see {ref}`fem-operators`. The contact example extends
-{py:class}`~easyfea.simulations.Elastic` the same way:
+{py:class}`~easyfea.simulations.mechanics.Elastic` the same way:
 
 ```python
 from easyfea.solvers import Newton
 
-class RigidContact(simulations.Elastic):
+class RigidContact(simulations.mechanics.Elastic):
 
     penalty = _params.ScalarParameter()
 
@@ -197,9 +196,9 @@ ______________________________________________________________________
 
 If your problem requires custom assembly logic that cannot be expressed as a weak form,
 subclass {py:class}`~easyfea.simulations._Simu` directly.
-{py:class}`~easyfea.simulations.Thermal` is the simplest existing subclass and is a good
-starting point; consult
-[\_thermal.py](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_thermal.py)
+{py:class}`~easyfea.simulations.scalar.Heat` is the simplest existing subclass and is a
+good starting point; consult
+[\_heat.py](https://github.com/matnoel/EasyFEA/blob/main/src/easyfea/simulations/scalar/_heat.py)
 for implementation details.
 
 The complete interface to implement (abstract unless marked optional;
@@ -307,10 +306,10 @@ committed ones, by kind, beside the dof fields and the scalars
 `external/<name>`), `set_iter` restores copies and drops every problem's contributions.
 
 Key the internal variables by the groups of the default problem's space, on which
-`set_iter` restores them. {py:class}`~easyfea.simulations.PhaseField` is the full
-example: beside the `_compute_trial_internals` above, its staggered `Solve` records its
-loop with `_iter_record(...)`, stored by the next `save_iter` and restored by
-`set_iter`, and calls `_commit_internal_and_external_states()` once converged.
+`set_iter` restores them. {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`
+is the full example: beside the `_compute_trial_internals` above, its staggered `Solve`
+records its loop with `_iter_record(...)`, stored by the next `save_iter` and restored
+by `set_iter`, and calls `_commit_internal_and_external_states()` once converged.
 
 The scalars of a saved iteration (the record, `index_mesh`) are written with it and kept
 in memory too: `get_results_iter_summary` reads them with `_get_results_scalars(i)`,
@@ -395,7 +394,7 @@ otherwise; `contribution.coef` (thickness times the term's scale) is not applied
 ```{warning}
 A **non-linear** problem needs no special handling here: put the tangent in `K`
 and the internal force in `R`, and the residual follows. See
-[`Hyperelastic.get_terms`](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_hyperelastic.py)
+[`Hyperelastic.get_terms`](https://github.com/matnoel/EasyFEA/blob/main/src/easyfea/simulations/mechanics/_hyperelastic.py)
 for a worked finite-deformation example,
 {ref}`howto-pipeline-nonlinear-operators` for how the tangent and damping terms
 are weighted into the time scheme, and
@@ -441,7 +440,7 @@ and `pg` quadrature points simultaneously. **No Python loops** are needed. Inter
 quantities such as `jacobian_e_q` are computed once and cached on the group element
 object via a cache decorator, so repeated calls are free.
 
-#### Example: thermal stiffness and capacity matrices
+#### Example: heat stiffness and capacity matrices
 
 The following example assembles both the conductivity matrix $K_t$
 ($\int_\Omega k \, \nabla t \cdot \nabla \delta t \, \dO$ — a $\nabla N \nabla N$ form)
@@ -450,14 +449,14 @@ $N N$ form).
 
 Both forms already exist in {py:mod}`~easyfea.fem.operators.bilinear`, so neither the
 quadrature nor the quadrature-point summation has to be written by hand — this is
-essentially all of {py:class}`~easyfea.simulations.Thermal`'s assembly:
+essentially all of {py:class}`~easyfea.simulations.scalar.Heat`'s assembly:
 
 ```python
 from easyfea.fem import operators
 from easyfea.simulations import Term
 
 def get_terms(self, x, problem_type=None):
-    model = self.thermal_model
+    model = self.heat_model
 
     return [
         # conductivity — ∫ k ∇t·∇δt dΩ  (∇N·∇N form)
@@ -467,14 +466,14 @@ def get_terms(self, x, problem_type=None):
     ]
 ```
 
-No mass term: the thermal problem has no inertia. No load term either — volumetric
-sources are applied as Neumann boundary conditions. For structural dynamics you would
-add `Term("M", operators.bilinear.uv, coef=self.rho, num_dofs_per_node=self.dim)`.
+No mass term: the heat problem has no inertia. No load term either — volumetric sources
+are applied as Neumann boundary conditions. For structural dynamics you would add
+`Term("M", operators.bilinear.uv, coef=self.rho, num_dofs_per_node=self.dim)`.
 
 ```{warning}
 Neither term passes `dim=`, so each is integrated over the groups of the mesh's own
 dimension. Do not pass `dim=self.dim`: that is the *field* dimension (dofs per node,
-`1` for a thermal problem), not the mesh dimension, so it would silently assemble over
+`1` for a heat problem), not the mesh dimension, so it would silently assemble over
 the `SEG2` boundary edges of a 2D mesh instead of its `QUAD4` cells.
 ```
 

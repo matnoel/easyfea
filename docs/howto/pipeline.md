@@ -24,7 +24,7 @@ ______________________________________________________________________
 
 A simulation solves one or several **problems**: each is its fields solved together as
 one system $[\urm \mid p \mid \dots]$ (a single field by default, `[u | p]` for
-{py:class}`~easyfea.simulations.IncompressibleHyperelastic`). For each of them
+{py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic`). For each of them
 {py:meth}`~easyfea.simulations._Simu.solve` runs four steps:
 
 1. **Integrate** — the simulation's {py:class}`~easyfea.simulations.Term` objects
@@ -199,8 +199,8 @@ Three criteria, any one of which is enough:
 | `rel_norm < rel_tol`     | `1e-10` | residual relative to the step's first |
 | `norm_delta_u < inc_tol` | `1e-11` | the correction has stopped moving     |
 
-The defaults are {py:class}`~easyfea.simulations.Hyperelastic`'s and are set per
-simulation. `abs_tol` compares a force in the model's own units, so it is
+The defaults are {py:class}`~easyfea.simulations.mechanics.Hyperelastic`'s and are set
+per simulation. `abs_tol` compares a force in the model's own units, so it is
 scale-dependent: on a large or stiff model it may never fire and `rel_tol` does the
 work. `inc_tol` is the backstop for a residual that stalls on a round-off floor.
 Exhausting `max_iter` raises {py:class}`~easyfea.solvers.NotConvergedError`, an
@@ -271,7 +271,7 @@ The FEM infrastructure — `group_elem.Get_*` functions, `FeArray` arithmetic,
 quadrature-point integration — is not restricted to `_Simu` subclasses. You can use it
 directly to evaluate arbitrary integrals or construct custom operators over a mesh.
 
-{py:class}`~easyfea.simulations.DIC` (Digital Image Correlation) is the canonical
+{py:class}`~easyfea.inverse.dic.DIC` (Digital Image Correlation) is the canonical
 example: it is a full analysis class built on the same mesh and integration machinery,
 but it never solves a linear system in the traditional sense. Instead it assembles
 correlation operators directly from `mesh.Get_*` functions and minimises a correlation

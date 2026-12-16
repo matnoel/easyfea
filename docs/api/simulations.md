@@ -101,7 +101,7 @@ EasyFEA lifts it to every quadrature point (`vmap`), derives $\Crm_{alg}$ by `ja
 through `Update`, pads plane strain, and under plane stress solves $\varepsilon_{zz}$ at
 each point so that $\sigma_{zz} = 0$, the tangent going through that solve too.
 
-A return mapping is a {py:func}`~easyfea.models.mechanics.inelastic.Newton` on the
+A return mapping is a {py:func}`~easyfea.models.mechanics.inelastic.newton` on the
 internal state increments, differentiable through its root, so the consistent tangent
 needs no hand-written Jacobian.
 {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` writes

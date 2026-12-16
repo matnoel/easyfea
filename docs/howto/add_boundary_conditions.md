@@ -20,7 +20,7 @@ Each simulation exposes the DOF names it solves for via
 | Elastic 2D      | `['x', 'y']`                                             |
 | Elastic 3D      | `['x', 'y', 'z']`                                        |
 | Hyperelastic 2D | `['x', 'y']`                                             |
-| Thermal         | `['t']`                                                  |
+| Heat            | `['t']`                                                  |
 | Beam (planar)   | `['x', 'y', 'rz']`                                       |
 | PhaseField      | `['x', 'y']` for elastic sub-problem, `['d']` for damage |
 
@@ -67,8 +67,8 @@ points out of the material, and ends there otherwise. A zero value is a marker:
     L, H = 2.0, 1.0
     domain = Domain((0, 0), (L, H), mesh_size=0.25)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-    material = models.elastic.Isotropic(2)
-    simu = simulations.Elastic(mesh, material)
+    material = models.mechanics.elastic.Isotropic(2)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_right = mesh.get_nodes_where(lambda x, y, z: x == L)
@@ -78,15 +78,15 @@ points out of the material, and ends there otherwise. A zero value is a marker:
 ```
 
 A scalar unknown has no direction, so it stays a marker whatever its value, here 100 °C
-on the top of a thermal simulation:
+on the top of a heat simulation:
 
 ```{eval-rst}
 .. jupyter-execute::
 
     nodes_top = mesh.get_nodes_where(lambda x, y, z: y == H)
-    simu_thermal = simulations.Thermal(mesh, models.Thermal(k=1.0, c=1.0))
-    simu_thermal.add_dirichlet(nodes_top, [100.0], ["t"])
-    viz.matplotlib.plot_boundary_conditions(simu_thermal, title="temperature")
+    simu_heat = simulations.scalar.Heat(mesh, models.scalar.Heat(k=1.0, c=1.0))
+    simu_heat.add_dirichlet(nodes_top, [100.0], ["t"])
+    viz.matplotlib.plot_boundary_conditions(simu_heat, title="temperature")
 ```
 
 ______________________________________________________________________
@@ -172,7 +172,7 @@ On a hole in the plate, where a negative magnitude pushes into the material:
 
     hole = Circle(Point(L / 2, H / 2), H / 2, mesh_size=0.1)
     mesh_hole = domain.create_mesh_2d([hole], ElemType.TRI3)
-    simu_hole = simulations.Elastic(mesh_hole, material)
+    simu_hole = simulations.mechanics.Elastic(mesh_hole, material)
     nodes_hole = mesh_hole.get_nodes_circle(hole)
     simu_hole.add_pressure_load(nodes_hole, magnitude=-1e6)
     viz.matplotlib.plot_boundary_conditions(simu_hole, title="add_pressure_load")
@@ -226,17 +226,17 @@ the mid-edge nodes of the end sides, whose two vertices are selected (see
     from easyfea import viz, ElemType, models, simulations
     from easyfea.geoms import Domain
 
-    U = simulations.Elastic.U
+    U = simulations.mechanics.Elastic.U
     domain = Domain((0, 0), (3, 1), mesh_size=1.0)
     mesh = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
-    material = models.elastic.Isotropic(2)
+    material = models.mechanics.elastic.Isotropic(2)
 
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
     nodes = mesh.get_nodes_where(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="one call", plot_legend=False)
 
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
     nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == 0, problem_type=U)
     nodes_top = mesh.get_nodes_where(lambda x, y, z: y == 1, problem_type=U)
     simu.add_dirichlet(nodes_bottom, [0, 0], ["x", "y"])
@@ -316,7 +316,7 @@ non-isoparametric space, `problem_type=` returns the field's nodes on them.
 ```{eval-rst}
 .. jupyter-execute::
 
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
     nodes_left = mesh.get_nodes_tags("L3")
     nodes_rollers = mesh.get_nodes_tags("L0", "L2")
     nodes_right = mesh.get_nodes_tags("L1")

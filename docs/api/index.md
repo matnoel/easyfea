@@ -15,6 +15,7 @@ experienced users and developers.
 
     fem
     geoms
+    inverse
     models
     simulations
     utilities
