@@ -141,8 +141,8 @@ class Beam(_Simu):
 
     @property
     def in_dim(self) -> int:
-        dim = self._structure.dim
-        if dim in [1, 2]:
+        space_dim = self._structure.space_dim
+        if space_dim in [1, 2]:
             return 2
         else:
             return 3
@@ -169,7 +169,7 @@ class Beam(_Simu):
         if problem_type is None:
             problem_type = self.problem_type
 
-        if self._structure.dim == 1:
+        if self._structure.space_dim == 1:
             super().add_line_load(nodes, values, unknowns, problem_type, description)
             return
 
@@ -240,7 +240,7 @@ class Beam(_Simu):
         )
         for formulation, elems in structure.get_formulations(group_elem).items():
             values_e_q = formulation.get_shape_functions(
-                group_elem, frame_e, structure.dim
+                group_elem, frame_e, structure.space_dim
             )
             N_e_q[elems] = values_e_q[elems]
         return N_e_q
@@ -297,11 +297,11 @@ class Beam(_Simu):
             unknowns = [""]
         beam_model = self._structure
 
-        if beam_model.dim == 1:
+        if beam_model.space_dim == 1:
             return
-        elif beam_model.dim == 2:
+        elif beam_model.space_dim == 2:
             unknowns = ["x", "y"]
-        elif beam_model.dim == 3:
+        elif beam_model.space_dim == 3:
             free = set(unknowns)
             unknowns = ["x", "y", "z"] + [
                 r for r in ["rx", "ry", "rz"] if r not in free
@@ -466,7 +466,7 @@ class Beam(_Simu):
 
         elif result in ["N", "Mx", "My", "Mz", "Ty", "Tz"]:
             forces_e = np.asarray(self._compute_internal_forces()).mean(1)
-            values_e = forces_e[:, _FORCES[self._structure.dim].index(result)]
+            values_e = forces_e[:, _FORCES[self._structure.space_dim].index(result)]
             return self._get_results_from_elements(values_e, at_nodes)
 
         elif result in ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy"]:
@@ -480,7 +480,7 @@ class Beam(_Simu):
 
         elif result in _STRAINS[3]:
             epsilon_e = np.asarray(self._compute_epsilon()).mean(1)
-            values_e = epsilon_e[:, _STRAINS[self._structure.dim].index(result)]
+            values_e = epsilon_e[:, _STRAINS[self._structure.space_dim].index(result)]
             return self._get_results_from_elements(values_e, at_nodes)
 
         elif result == "strain":
@@ -514,22 +514,22 @@ class Beam(_Simu):
         # "Beam2D : ["ux","uy","rz""fx", "fy", "cz"]
         # "Beam3D" : ["ux", "uy", "uz", "rx", "ry", "rz" "fx","fy","fz","cx","cy"]
 
-        dim = self._structure.dim
+        space_dim = self._structure.space_dim
 
         if "ux" in result or "fx" in result:
             return 0
-        elif ("uy" in result or "fy" in result) and dim >= 2:
+        elif ("uy" in result or "fy" in result) and space_dim >= 2:
             return 1
-        elif ("uz" in result or "fz" in result) and dim == 3:
+        elif ("uz" in result or "fz" in result) and space_dim == 3:
             return 2
-        elif ("rx" in result or "cx" in result) and dim == 3:
+        elif ("rx" in result or "cx" in result) and space_dim == 3:
             return 3
-        elif ("ry" in result or "cy" in result) and dim == 3:
+        elif ("ry" in result or "cy" in result) and space_dim == 3:
             return 4
-        elif ("rz" in result or "cz" in result) and dim >= 2:
-            if dim == 2:
+        elif ("rz" in result or "cz" in result) and space_dim >= 2:
+            if space_dim == 2:
                 return 2
-            elif dim == 3:
+            elif space_dim == 3:
                 return 5
             else:
                 raise ValueError("result error")
@@ -563,12 +563,12 @@ class Beam(_Simu):
         summary += f"\n\nUx max = {dx.max():.2e}"  # type: ignore [union-attr]
         summary += f"\nUx min = {dx.min():.2e}"  # type: ignore [union-attr]
 
-        if self._structure.dim > 1:
+        if self._structure.space_dim > 1:
             dy = self.get_result("uy", at_nodes=True)
             summary += f"\n\nUy max = {dy.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUy min = {dy.min():.2e}"  # type: ignore [union-attr]
 
-        if self._structure.dim == 3:
+        if self._structure.space_dim == 3:
             dz = self.get_result("uz", at_nodes=True)
             summary += f"\n\nUz max = {dz.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUz min = {dz.min():.2e}"  # type: ignore [union-attr]

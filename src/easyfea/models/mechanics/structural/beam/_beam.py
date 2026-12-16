@@ -50,8 +50,9 @@ class _Beam(_IModel, _IObserver):
     """the beam element; editable, the next solve uses it"""
 
     @property
-    def dim(self):
-        return self.__dim
+    def space_dim(self) -> int:
+        """dimension of the space the structure lives in: 1 for a bar, 2 for a plane frame, 3 for a space frame."""
+        return self.__space_dim
 
     @property
     def area(self) -> float:
@@ -82,18 +83,17 @@ class _Beam(_IModel, _IObserver):
 
     def __init__(
         self,
-        dim: int,
         line: Line,
         section: "Mesh",
         y_axis: _types.Coords = (0, 1, 0),
+        *,
+        space_dim: int,
         formulation: _BeamFormulation | None = None,
     ):
         """Creates a beam.
 
         Parameters
         ----------
-        dim : int
-            ceam dimension (1D, 2D or 3D)
         line : Line
             line characterizing the neutral fiber.
         section : Mesh
@@ -102,14 +102,19 @@ class _Beam(_IModel, _IObserver):
             The cross-section will automatically be centered on its center of gravity.
         y_axis: _types.Coords, optional
             vertical cross-beam axis, by default (0,1,0)
+        space_dim : int
+            dimension of the space the structure lives in (1, 2 or 3)
         formulation : _BeamFormulation, optional
             beam element, by default a new EulerBernoulli
         """
 
+        if space_dim not in (1, 2, 3):
+            raise ValueError(f"space_dim must be 1, 2 or 3, not {space_dim}.")
+
         _Beam.__num_beams += 1
         self.__name = f"beam{_Beam.__num_beams}"
 
-        self.__dim: int = dim
+        self.__space_dim: int = space_dim
         self.__line: Line = line
 
         self.section = section
@@ -200,13 +205,13 @@ class _Beam(_IModel, _IObserver):
         1D -> [u1, . . . , un]\n
         2D -> [u1, v1, rz1, . . ., un, vn, rzn]\n
         3D -> [u1, v1, w1, rx1, ry1, rz1, . . ., u2, v2, w2, rx2, ry2, rz2]"""
-        if self.__dim == 1:
+        if self.__space_dim == 1:
             return 1  # u
-        elif self.__dim == 2:
+        elif self.__space_dim == 2:
             return 3  # u v rz
-        elif self.__dim == 3:
+        elif self.__space_dim == 3:
             return 6  # u v w rx ry rz
-        return self.__dim
+        return self.__space_dim
 
     @abstractmethod
     def get_stiffness_matrix(self) -> _types.FloatArray:
@@ -230,20 +235,19 @@ class Isotropic(_Beam):
 
     def __init__(
         self,
-        dim: int,
         line: Line,
         section: "Mesh",
         E: float,
         v: float,
         y_axis: _types.Coords = (0, 1, 0),
+        *,
+        space_dim: int,
         formulation: _BeamFormulation | None = None,
     ):
         """Creates an isotropic elastic beam.
 
         Parameters
         ----------
-        dim : int
-            Beam dimension (1D, 2D or 3D)
         line : Line
             Line characterizing the neutral fiber.
         section : Mesh
@@ -254,17 +258,19 @@ class Isotropic(_Beam):
             Poisson's ratio
         y_axis: _types.Coords, optional
             vertical cross-beam axis, by default (0,1,0)
+        space_dim : int
+            dimension of the space the structure lives in (1, 2 or 3)
         formulation : _BeamFormulation, optional
             beam element, by default a new EulerBernoulli
         """
 
         _Beam.__init__(
             self,
-            dim,
             line,
             section,
             y_axis,
-            formulation,
+            space_dim=space_dim,
+            formulation=formulation,
         )
 
         self.E = E
@@ -282,13 +288,13 @@ class Isotropic(_Beam):
         return self.E / (2 * (1 + self.v))
 
     def get_stiffness_matrix(self) -> _types.FloatArray:
-        dim = self.dim
+        space_dim = self.space_dim
         A = self.area
         E = self.E
         mu = self.mu
-        if dim == 1:
+        if space_dim == 1:
             return np.diag([E * A])
-        elif dim == 2:
+        elif space_dim == 2:
             return np.diag([E * A, E * self.Iz, self.ky * mu * A])
         return np.diag(
             [
@@ -302,16 +308,16 @@ class Isotropic(_Beam):
         )
 
     def get_mass_matrix(self) -> _types.FloatArray:
-        dim = self.dim
+        space_dim = self.space_dim
         A = self.area
 
-        if dim == 1:
+        if space_dim == 1:
             # u = [u1, . . . , un]
             M = np.diag([A])
-        elif dim == 2:
+        elif space_dim == 2:
             # u = [u1, v1, rz1, . . . , un, vn, rzn]
             M = np.diag([A, A, 0])
-        elif dim == 3:
+        elif space_dim == 3:
             # u = [u1, v1, w1, rx1, ry1 rz1, . . . , un, vn, wn, rxn, ryn rzn]
             M = np.diag([A, A, A, 0, 0, 0])
 
@@ -322,13 +328,13 @@ class _BeamStructure(_IModel):
     """The beams of a `simulations.mechanics.structural.Beam`, which builds it: the one model a simulation takes."""
 
     @property
-    def dim(self) -> int:
-        """model dimensions  \n
-        1D -> tension compression \n
-        2D -> tension compression + bending + flexion \n
-        3D -> all
+    def space_dim(self) -> int:
+        """dimension of the space the structure lives in  \n
+        1 -> tension compression \n
+        2 -> tension compression + bending + flexion \n
+        3 -> all
         """
-        return self.__dim
+        return self.__space_dim
 
     def __str__(self) -> str:
         return "\n\n".join(str(beam) for beam in self.__list_beam)
@@ -347,10 +353,12 @@ class _BeamStructure(_IModel):
             Beam list
         """
 
-        dims = [beam.dim for beam in list_beam]
-        assert len(set(dims)) == 1, "The structure must use identical beams dimensions."
+        space_dims = [beam.space_dim for beam in list_beam]
+        assert len(set(space_dims)) == 1, (
+            "The structure must use identical beams space_dim."
+        )
 
-        self.__dim: int = dims[0]
+        self.__space_dim: int = space_dims[0]
 
         self.__list_beam: list[_Beam] = list_beam
 
@@ -376,7 +384,7 @@ class _BeamStructure(_IModel):
 
     def get_unknowns(self) -> list[str]:
         """Unknowns per node."""
-        return _BeamFormulation.UNKNOWNS[self.__dim]
+        return _BeamFormulation.UNKNOWNS[self.__space_dim]
 
     def get_formulations(
         self, group_elem: "_GroupElem"
@@ -430,7 +438,7 @@ class _BeamStructure(_IModel):
         epsilon_e_q = FeArray.zeros(*u_e_q.shape[:2], self.__dof_n)
         for formulation, elems in self.get_formulations(group_elem).items():
             B_e_q = formulation.get_strain_matrix(
-                group_elem, frame_e, self.dim, kinematics.matrix_type
+                group_elem, frame_e, self.space_dim, kinematics.matrix_type
             )
             epsilon_e_q[elems] = (B_e_q @ u_e_q)[elems]
         return epsilon_e_q
@@ -457,7 +465,7 @@ class _BeamStructure(_IModel):
         ne = group_elem.num_elements
         nq = group_elem.get_quadrature(kinematics.matrix_type).num_quadrature_points
 
-        dim = self.dim
+        space_dim = self.space_dim
 
         internal_forces_e_q = self.compute_internal_forces(kinematics)
 
@@ -479,11 +487,11 @@ class _BeamStructure(_IModel):
 
         N_e_q = internal_forces_e_q[:, :, 0]
 
-        if dim == 1:
+        if space_dim == 1:
             # [Sxx]
             sigma_e_q = np.zeros((ne, nq, 1))
             sigma_e_q[:, :, 0] = N_e_q / S_e_q  # Sxx = N/S
-        elif dim == 2:
+        elif space_dim == 2:
             # [Sxx, Syy, Sxy]
             # [Sxx, 0, 0] for euler bernouilli
             sigma_e_q = np.zeros((ne, nq, 3))
@@ -495,7 +503,7 @@ class _BeamStructure(_IModel):
             sigma_e_q[:, :, 1] = 0
 
             sigma_e_q[:, :, 2] = 0
-        elif dim == 3:
+        elif space_dim == 3:
             # [Sxx, Syy, Szz, Syz, Sxz, Sxy]
             sigma_e_q = np.zeros((ne, nq, 6))
 

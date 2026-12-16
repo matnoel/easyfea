@@ -83,7 +83,11 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     beam = models.mechanics.structural.beam.Isotropic(
-        2, Line(Point(-L / 2), Point(L / 2), L / 10), mesh_section, E, v
+        Line(Point(-L / 2), Point(L / 2), L / 10),
+        mesh_section,
+        E,
+        v,
+        space_dim=2,
     )
 
     list_beam = [beam]

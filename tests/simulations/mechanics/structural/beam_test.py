@@ -51,11 +51,11 @@ def _beam(
     """A straight beam along x in `length / 10` elements, with a node at `load_point`."""
     line = Line((0, 0), (length, 0), length / 10)
     beam = models.mechanics.structural.beam.Isotropic(
-        beam_dim,
         line,
         _section(),
         E,
         v,
+        space_dim=beam_dim,
         formulation=formulation,
     )
     beam.ky = beam.kz = KAPPA
@@ -299,11 +299,11 @@ def test_beam_slender_timoshenko_cantilever_on_a_tri6_section():
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
     section = _section(elem_type=ElemType.TRI6)
     beam = models.mechanics.structural.beam.Isotropic(
-        2,
         line,
         section,
         E,
         v,
+        space_dim=2,
         formulation=Timoshenko(),
     )
     kGA = _kGA(E, B * H, beam.ky)
@@ -334,11 +334,11 @@ def test_beam_axial_bar_under_tip_force_and_own_weight(subtests):
         for beam_dim in (1, 2, 3):
             with subtests.test(elem_type=str(elem_type), beam_dim=beam_dim):
                 beam = models.mechanics.structural.beam.Isotropic(
-                    beam_dim,
                     line,
                     _section(b, h),
                     E_steel,
                     v,
+                    space_dim=beam_dim,
                 )
                 list_beam = [beam]
                 mesh = Mesher().create_mesh_beams(list_beam, elem_type=elem_type)
@@ -402,11 +402,11 @@ def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
     line2 = Line((length, 0), (length, length), length / 10)
     list_beam = [
         models.mechanics.structural.beam.Isotropic(
-            2,
             line,
             section,
             E_steel,
             v,
+            space_dim=2,
             formulation=formulation,
         )
         for line in (line1, line2)
@@ -458,11 +458,11 @@ def test_beam_a_beam_change_flags_reassembly(subtests, assert_change_flags_reass
             with subtests.test(change=name, beam=which):
                 list_beam = [
                     models.mechanics.structural.beam.Isotropic(
-                        2,
                         line,
                         section,
                         210e9,
                         v=0.1,
+                        space_dim=2,
                     )
                     for line in lines
                 ]
@@ -498,7 +498,9 @@ def test_beam_formulation_switch_regroups_the_beams(subtests):
 
 def test_beam_accepts_a_beam_or_a_list_of_beams():
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
-    beam = models.mechanics.structural.beam.Isotropic(2, line, _section(), E, v)
+    beam = models.mechanics.structural.beam.Isotropic(
+        line, _section(), E, v, space_dim=2
+    )
     list_beam = [beam]
     mesh = Mesher().create_mesh_beams(list_beam)
 
@@ -511,11 +513,11 @@ def test_beam_accepts_a_beam_or_a_list_of_beams():
 def test_beam_rejects_a_non_isoparametric_space():
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
     beam = models.mechanics.structural.beam.Isotropic(
-        2,
         line,
         _section(),
         E,
         v,
+        space_dim=2,
     )
     mesh = Mesher().create_mesh_beams([beam], ElemType.SEG2)
     mesh_p2 = mesh._with_function_space(simulations.mechanics.structural.Beam.U, 2)
@@ -554,7 +556,7 @@ def test_beam_add_line_load_on_an_inclined_beam_sums_to_the_load_times_the_lengt
     line = Line((0, 0), (L_EB * np.cos(angle), L_EB * np.sin(angle)), L_EB / 10)
     for formulation in (EulerBernoulli(), Timoshenko()):
         beam = models.mechanics.structural.beam.Isotropic(
-            2, line, _section(), E, v, formulation=formulation
+            line, _section(), E, v, space_dim=2, formulation=formulation
         )
         list_beam = [beam]
         mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
@@ -652,11 +654,11 @@ def _two_beams(
     lines = [Line((0, 0), (a, 0), a / 10), Line((a, 0), (2 * a, 0), a / 10)]
     list_beam = [
         models.mechanics.structural.beam.Isotropic(
-            beam_dim,
             line,
             _section(),
             E,
             v,
+            space_dim=beam_dim,
             formulation=formulation,
         )
         for line, formulation in zip(lines, formulations)
@@ -810,7 +812,9 @@ def test_beam__compute_sigma_bending_stress_follows_the_moment():
 
 def test_beam_is_serial_only(monkeypatch):
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
-    beam = models.mechanics.structural.beam.Isotropic(2, line, _section(), E, v)
+    beam = models.mechanics.structural.beam.Isotropic(
+        line, _section(), E, v, space_dim=2
+    )
     mesh = Mesher().create_mesh_beams([beam])
 
     monkeypatch.setattr("easyfea.utilities.mpi.SIZE", 2)

@@ -156,11 +156,11 @@ def _beam(
     domain = Domain((-0.5, -0.5), (0.5, 0.5))
     section = domain.create_mesh_2d()
     beam = models.mechanics.structural.beam.Isotropic(
-        dim,
         line,
         section,
         210e3,
         0.3,
+        space_dim=dim,
         formulation=formulation,
     )
     list_beam = [beam]

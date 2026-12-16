@@ -50,11 +50,11 @@ if __name__ == "__main__":
     p2 = (L, 0)
     line = Line(p1, p2, mesh_size)
     beam = models.mechanics.structural.beam.Isotropic(
-        beam_dim,
         line,
         section,
         E,
         v,
+        space_dim=beam_dim,
         formulation=formulation,
     )
 

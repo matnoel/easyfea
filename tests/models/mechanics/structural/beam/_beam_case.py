@@ -40,11 +40,11 @@ class Beam:
         axis = np.array([np.cos(np.radians(angle)), np.sin(np.radians(angle))])
         line = Line((0, 0), tuple(L * axis), L / 4)
         self.beam = models.mechanics.structural.beam.Isotropic(
-            space_dim,
             line,
             section,
             E,
             v,
+            space_dim=space_dim,
             formulation=formulation,
         )
         self.beam.ky = self.beam.kz = 5 / 6
@@ -235,7 +235,7 @@ def _two_elements(elem_type: ElemType):
     lines = [Line((0, 0), (1, 0), 1.0), Line((1, 0), (3.5, 0), 2.5)]
     list_beam = [
         models.mechanics.structural.beam.Isotropic(
-            1, line, section, E, v, formulation=EulerBernoulli()
+            line, section, E, v, space_dim=1, formulation=EulerBernoulli()
         )
         for line in lines
     ]

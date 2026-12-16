@@ -61,11 +61,11 @@ if __name__ == "__main__":
 
     list_beam = [
         models.mechanics.structural.beam.Isotropic(
-            beam_dim,
             line,
             section,
             E,
             v,
+            space_dim=beam_dim,
         )
         for line in lines
     ]

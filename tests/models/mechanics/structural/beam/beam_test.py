@@ -29,17 +29,19 @@ def _rectangle(x0: float = 0.0):
     return rectangle.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
-def _beam(dim: int = 3, line: Line | None = None, section=None, **kwargs) -> Isotropic:
+def _beam(
+    space_dim: int = 3, line: Line | None = None, section=None, **kwargs
+) -> Isotropic:
     if line is None:
         line = Line((0, 0), (L, 0), L / 4)
     if section is None:
         section = _rectangle()
     return Isotropic(
-        dim,
         line,
         section,
         E,
         v,
+        space_dim=space_dim,
         **kwargs,
     )
 
@@ -196,6 +198,23 @@ def test_beam_dof_n_per_dimension():
     assert {dim: _beam(dim).num_dofs_per_node for dim in DOF_N} == DOF_N
 
 
+def test_beam_space_dim_is_required_keyword_only_and_1_2_or_3():
+    line = Line((0, 0), (L, 0), L / 4)
+    section = _rectangle()
+
+    with pytest.raises(TypeError):
+        Isotropic(line, section, E, v)  # type: ignore [call-arg]
+    with pytest.raises(TypeError):
+        Isotropic(line, section, E, v, 2)  # type: ignore [call-arg]
+
+    for space_dim in (0, 4, -1):
+        with pytest.raises(ValueError, match="space_dim"):
+            Isotropic(line, section, E, v, space_dim=space_dim)
+    for space_dim in (1, 2, 3):
+        beam = Isotropic(line, section, E, v, space_dim=space_dim)
+        assert beam.space_dim == space_dim
+
+
 def _d(dim: int) -> list[float]:
     A, Iy, Iz = B * H, H * B**3 / 12, B * H**3 / 12
     mu = E / (2 * (1 + v))
@@ -311,11 +330,11 @@ def test_isotropic_rejects_unphysical_moduli(subtests):
         with subtests.test(E=E_, v=v_):
             with pytest.raises(AssertionError):
                 Isotropic(
-                    3,
                     line,
                     section,
                     E_,
                     v_,
+                    space_dim=3,
                 )
 
 
@@ -326,11 +345,11 @@ def test_isotropic_rejects_heterogeneous_moduli(subtests):
         with subtests.test(field=name):
             with pytest.raises(AssertionError, match="scalar"):
                 Isotropic(
-                    2,
                     line,
                     section,
                     E_,
                     v_,
+                    space_dim=2,
                 )
 
 
@@ -368,7 +387,7 @@ def test_beam_structure_dof_n_is_the_beams_one():
 
 
 def test_beam_structure_rejects_mixed_dimensions():
-    with pytest.raises(AssertionError, match="identical beams dimensions"):
+    with pytest.raises(AssertionError, match="identical beams space_dim"):
         _BeamStructure([_beam(2), _beam(3)])
 
 
