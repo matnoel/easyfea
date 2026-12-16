@@ -50,20 +50,20 @@ class Beam:
         self.beam.ky = self.beam.kz = 5 / 6
         mesh = Mesher().create_mesh_beams([self.beam], elem_type=elem_type)
         self.space_dim = space_dim
-        self.groupElem = mesh.group_elem
+        self.group_elem = mesh.group_elem
         self.x = mesh.coord[:, :2] @ axis
-        self.frame_e = get_frame(self.groupElem, self.beam.y_axis)
+        self.frame_e = get_frame(self.group_elem, self.beam.y_axis)
 
     def k_e(self) -> np.ndarray:
         formulation = self.beam.formulation
         return formulation.compute_element_stiffness(
-            self.groupElem, self.beam.get_stiffness_matrix(), self.frame_e
+            self.group_elem, self.beam.get_stiffness_matrix(), self.frame_e
         )
 
     def m_e(self, rho: float) -> np.ndarray:
         formulation = self.beam.formulation
         M = self.beam.get_mass_matrix()
-        return formulation.compute_element_mass(self.groupElem, M, self.frame_e, rho)
+        return formulation.compute_element_mass(self.group_elem, M, self.frame_e, rho)
 
     def field(self, **components) -> np.ndarray:
         """Nodal dofs, each named component in the beam's frame a function of the abscissa x."""
@@ -84,7 +84,7 @@ class Beam:
         return values.ravel()
 
     def energy(self, k_e: np.ndarray, u: np.ndarray) -> float:
-        return quadratic_form(self.groupElem, k_e, u)
+        return quadratic_form(self.group_elem, k_e, u)
 
 
 BEAMS = {
@@ -105,7 +105,7 @@ def _forces(
     beam: Beam, u: np.ndarray, matrix_type: MatrixType = MatrixType.BEAM
 ) -> np.ndarray:
     """The formulation's internal forces (ne, nq, dpn) of the nodal field `u`, at `matrix_type`'s rule."""
-    group_elem = beam.groupElem
+    group_elem = beam.group_elem
     nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
     u_e_q = FeArray.from_element_values(
         group_elem.locate_sol(u, len(_BeamFormulation.UNKNOWNS[beam.space_dim])), nq
@@ -155,17 +155,17 @@ def _integrate_bt_db(group_elem, B_e_q, D: np.ndarray, matrix_type) -> np.ndarra
 def _get_selective_reduced_k_e(group_elem, D: np.ndarray, space_dim: int) -> np.ndarray:
     """Local Timoshenko K with the strains taken straight from N and dN: bending rows at ``MatrixType.BEAM``, shear rows at ``MatrixType.BEAM_SHEAR``."""
     strains = _TIMOSHENKO_STRAINS[space_dim]
-    dof_n = len(strains)
+    dpn = len(strains)
     num_bending = {1: 1, 2: 2, 3: 4}[space_dim]
     parts = {
         MatrixType.BEAM: list(range(num_bending)),
-        MatrixType.BEAM_SHEAR: list(range(num_bending, dof_n)),
+        MatrixType.BEAM_SHEAR: list(range(num_bending, dpn)),
     }
     k_e = np.zeros(
         (
             group_elem.num_elements,
-            dof_n * group_elem.num_nodes_per_element,
-            dof_n * group_elem.num_nodes_per_element,
+            dpn * group_elem.num_nodes_per_element,
+            dpn * group_elem.num_nodes_per_element,
         )
     )
     for matrix_type, rows in parts.items():
@@ -179,7 +179,7 @@ def _get_selective_reduced_k_e(group_elem, D: np.ndarray, space_dim: int) -> np.
         B_e_q = np.zeros((group_elem.num_elements, nq, len(rows), k_e.shape[-1]))
         for r, row in enumerate(rows):
             for unknown, name, sign in strains[row]:
-                B_e_q[:, :, r, unknown::dof_n] += sign * values[name]
+                B_e_q[:, :, r, unknown::dpn] += sign * values[name]
         B_e_q = FeArray.asfearray(B_e_q)
         k_e += _integrate_bt_db(group_elem, B_e_q, D[np.ix_(rows, rows)], matrix_type)
     return k_e

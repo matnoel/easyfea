@@ -3,6 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+import pickle
 from typing import Callable, NamedTuple
 
 import numpy as np
@@ -508,6 +509,17 @@ def test_beam_accepts_a_beam_or_a_list_of_beams():
         simu = simulations.mechanics.structural.Beam(mesh, given)
 
         assert simu.list_beam == list_beam
+
+
+def test_a_beam_simulation_with_instantiated_formulations_pickles():
+    simu = _beam(ElemType.SEG3, 2, L_EB, formulation=Timoshenko())
+    _cantilever(simu, L_EB)
+    simu.solve()
+
+    loaded = pickle.loads(pickle.dumps(simu))
+
+    assert isinstance(loaded.list_beam[0].formulation, Timoshenko)
+    assert np.allclose(loaded.displacement, simu.displacement)
 
 
 def test_beam_rejects_a_non_isoparametric_space():

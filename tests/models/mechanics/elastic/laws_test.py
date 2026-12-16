@@ -501,14 +501,15 @@ def test_isotropic_c_is_the_closed_form(subtests):
                 assert rel_error(C, expected) <= 1e-12
 
 
-def test_elastic__material_c_is_c_in_the_material_frame(subtests):
+def test_elastic__local_stiffness_is_c_in_the_material_frame(subtests):
     for law in (TransverselyIsotropic, Orthotropic):
         with subtests.test(law=law.__name__):
             material = _law(law, "out-of-plane")
             aligned = _law(law)
 
             assert (
-                rel_error(material._get_material_c(), aligned.get_stiffness(3)) <= 1e-12
+                rel_error(material._get_local_stiffness(), aligned.get_stiffness(3))
+                <= 1e-12
             )
 
 

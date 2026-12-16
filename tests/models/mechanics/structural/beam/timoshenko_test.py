@@ -41,7 +41,7 @@ def test_timoshenko_compute_element_stiffness_is_the_selective_reduced_k(subtest
                 beam = _timoshenko(space_dim, elem_type)
                 D = beam.beam.get_stiffness_matrix()
 
-                expected = _get_selective_reduced_k_e(beam.groupElem, D, space_dim)
+                expected = _get_selective_reduced_k_e(beam.group_elem, D, space_dim)
 
                 assert rel_error(beam.k_e(), expected) < 1e-12
 
@@ -51,7 +51,7 @@ def test_timoshenko_b_gives_the_selective_reduced_k_at_any_exact_rule(subtests):
     for elem_type in ElemType.get_list_elem_type(1):
         for space_dim in (1, 2, 3):
             beam = _timoshenko(space_dim, elem_type)
-            group_elem = beam.groupElem
+            group_elem = beam.group_elem
             D = beam.beam.get_stiffness_matrix()
             expected = _get_selective_reduced_k_e(group_elem, D, space_dim)
             rules = (MatrixType.BEAM_SHEAR, MatrixType.MASS, MatrixType.BEAM)

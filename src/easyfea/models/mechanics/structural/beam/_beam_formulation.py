@@ -113,7 +113,7 @@ class _BeamFormulation(Observable, ABC):
         elements: _types.IntArray | None = None,
     ) -> np.ndarray:
         """``∫ Bᵀ D B`` on global dofs (ne, n, n), 0 outside `elements`; `D_e` (dpn, dpn) or per element, `frame_e` (ne, 3, 3)."""
-        space_dim = _DIMS[np.shape(D_e)[-1]]
+        space_dim = _SPACE_DIM_FROM_DOF_N[np.shape(D_e)[-1]]
         B_e_q = self.get_local_strain_matrix(group_elem, space_dim, MatrixType.BEAM)
         return _integrate(
             group_elem,
@@ -134,7 +134,7 @@ class _BeamFormulation(Observable, ABC):
         elements: _types.IntArray | None = None,
     ) -> np.ndarray:
         """``∫ ρ Nᵀ M N`` on global dofs (ne, n, n), 0 outside `elements`; `M_e` in the local frame."""
-        space_dim = _DIMS[np.shape(M_e)[-1]]
+        space_dim = _SPACE_DIM_FROM_DOF_N[np.shape(M_e)[-1]]
         N_e_q = self.get_local_shape_functions(group_elem, space_dim, MatrixType.BEAM)
         return _integrate(
             group_elem,
@@ -158,7 +158,7 @@ class _BeamFormulation(Observable, ABC):
 
         Where B's shear rows are identically zero (Euler-Bernoulli), ``Ty = -dMz/dx`` and ``Tz = -dMy/dx``: the moment at the rule's points is fitted with a Legendre polynomial of degree nq-1, then differentiated; raises ``ValueError`` if nq < 2.
         """
-        space_dim = _DIMS[np.shape(D_e)[-1]]
+        space_dim = _SPACE_DIM_FROM_DOF_N[np.shape(D_e)[-1]]
         B_e_q = self.get_strain_matrix(group_elem, frame_e, space_dim, matrix_type)
         ne, nq, num_rows = B_e_q.shape[:3]
         D_e_q = FeArray.broadcast(D_e, ne, nq, tensor_shape=(num_rows, num_rows))
@@ -186,7 +186,10 @@ class _BeamFormulation(Observable, ABC):
         return type(self).__name__
 
 
-_DIMS = {len(unknowns): dim for dim, unknowns in _BeamFormulation.UNKNOWNS.items()}
+_SPACE_DIM_FROM_DOF_N = {
+    len(unknowns): space_dim
+    for space_dim, unknowns in _BeamFormulation.UNKNOWNS.items()
+}
 """beam space dimension from the size of its ``D`` (= unknowns per node)"""
 
 

@@ -38,7 +38,7 @@ class _Elastic(_IModel, ABC):
     """a 2D mesh leaves out the strain εzz (plane strain) rather than the stress σzz (plane stress), ignored in 3D"""
 
     @abstractmethod
-    def _get_material_c(self) -> _types.FloatArray:
+    def _get_local_stiffness(self) -> _types.FloatArray:
         """Kelvin–Mandel C in the material frame, (…, 6, 6); Anisotropic may give a 2D-only (…, 3, 3)."""
 
     # Model
@@ -50,7 +50,7 @@ class _Elastic(_IModel, ABC):
     @cached_property
     def __is_2d_only(self) -> bool:
         """C is a 2D-only (…, 3, 3) matrix."""
-        return np.shape(self._get_material_c())[-2:] == (3, 3)
+        return np.shape(self._get_local_stiffness())[-2:] == (3, 3)
 
     @cached_property
     def __c3(self) -> _types.FloatArray | None:
@@ -58,7 +58,7 @@ class _Elastic(_IModel, ABC):
         if self.__is_2d_only:
             return None
         P = _pmat.get_pmat(*self._get_axes())
-        return _pmat.apply_pmat(P, np.asarray(self._get_material_c(), dtype=float))
+        return _pmat.apply_pmat(P, np.asarray(self._get_local_stiffness(), dtype=float))
 
     @cached_property
     def __c2(self) -> _types.FloatArray:
@@ -69,7 +69,7 @@ class _Elastic(_IModel, ABC):
                 raise ValueError(
                     "A (3, 3) C is 2D only, with no plane stress: give a (6, 6) C."
                 )
-            return np.asarray(self._get_material_c(), dtype=float)
+            return np.asarray(self._get_local_stiffness(), dtype=float)
         if self.is_plane_strain:
             C2 = _kelvin_mandel.reduce_matrix(C3, 2)
         else:
@@ -136,7 +136,7 @@ class _Elastic(_IModel, ABC):
 
     @property
     def is_heterogeneous(self) -> bool:
-        return np.ndim(self._get_material_c()) > 2
+        return np.ndim(self._get_local_stiffness()) > 2
 
     def compute_sigma(self, kinematics: "Kinematics") -> FeArray:
         """Stress ``σ = C : ε`` in Kelvin-Mandel form, shape (ne, nq, 3 or 6)."""
@@ -296,7 +296,7 @@ class Isotropic(_Elastic):
 
         return bulk
 
-    def _get_material_c(self) -> _types.FloatArray:
+    def _get_local_stiffness(self) -> _types.FloatArray:
         lmbda = self.get_lambda()
         mu = self.get_mu()
         return create_heterogeneous_array(
@@ -423,7 +423,7 @@ class TransverselyIsotropic(_Elastic):
     def _get_axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
         return self.axis_l, self.axis_t
 
-    def _get_material_c(self) -> _types.FloatArray:
+    def _get_local_stiffness(self) -> _types.FloatArray:
         # axes (l, t, r) = (1, 2, 3)
         El = self.El
         vl = self.vl
@@ -577,7 +577,7 @@ class Orthotropic(_Elastic):
     def _get_axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:
         return self.axis_1, self.axis_2
 
-    def _get_material_c(self) -> _types.FloatArray:
+    def _get_local_stiffness(self) -> _types.FloatArray:
         E1, E2, E3, v23, v13, v12 = (
             self.E1,
             self.E2,
@@ -655,7 +655,7 @@ class Orthotropic(_Elastic):
             tensor_prods(a, a, b, b) + tensor_prods(b, b, a, a)
         )
 
-        C = self._get_material_c()
+        C = self._get_local_stiffness()
         ij = [(0, 0), (1, 1), (2, 2), (3, 3), (4, 4), (5, 5), (1, 2), (0, 2), (0, 1)]
         ci = [C[..., i, j] for i, j in ij]
         Ei = [E11, E22, E33, E44, E55, E66, E23, E13, E12]
@@ -672,7 +672,7 @@ class Anisotropic(_Elastic):
 
     def __str__(self) -> str:
         text = super().__str__()
-        text += f"\nC = {_format_parameter(self._get_material_c())}"
+        text += f"\nC = {_format_parameter(self._get_local_stiffness())}"
         return text
 
     def __init__(
@@ -708,7 +708,7 @@ class Anisotropic(_Elastic):
         self.__C = _kelvin_mandel.from_voigt(C) if use_voigt_notation else C.copy()
         self.request_update()
 
-    def _get_material_c(self) -> _types.FloatArray:
+    def _get_local_stiffness(self) -> _types.FloatArray:
         return self.__C
 
     def compute_walpole_decomposition(

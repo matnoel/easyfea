@@ -11,6 +11,7 @@ from easyfea.geoms import Circle, Domain, Line
 from easyfea import models, simulations
 from easyfea.models.mechanics.structural.beam import Isotropic
 from easyfea.models.mechanics.structural.beam._beam import _BeamStructure
+from easyfea.utilities import Event
 from easyfea.models.mechanics.structural.beam import (
     EulerBernoulli,
     Timoshenko,
@@ -80,11 +81,12 @@ def _axial(structure, x, a: float) -> np.ndarray:
 
 
 def test_beam_prints_its_name_and_section_properties():
-    beam = _beam()
+    beam = _beam(2, formulation=Timoshenko())
     text = str(beam)
 
     assert text.startswith(beam.name)
     assert all(f"\n{name} = " in text for name in ("area", "Iz", "Iy", "J"))
+    assert "\nformulation = Timoshenko" in text
 
 
 def test_beam_area_is_b_h():
@@ -184,6 +186,15 @@ def test_a_formulation_swap_makes_the_beam_and_its_simulation_need_an_update():
     assert beam.needs_update and simu.needs_update
 
 
+def test_a_formulation_update_event_flags_the_beam():
+    beam = _beam()
+    beam.request_update(False)
+
+    beam._update(beam.formulation, Event.MODEL_MODIFIED)
+
+    assert beam.needs_update
+
+
 def test_beam_name_is_unique():
     first, second = _beam(), _beam()
 
@@ -204,6 +215,8 @@ def test_beam_space_dim_is_required_keyword_only_and_1_2_or_3():
 
     with pytest.raises(TypeError):
         Isotropic(line, section, E, v)  # type: ignore [call-arg]
+    with pytest.raises(TypeError):
+        Isotropic(2, line, section, E, v)  # type: ignore [call-arg]
     with pytest.raises(TypeError):
         Isotropic(line, section, E, v, 2)  # type: ignore [call-arg]
 

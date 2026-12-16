@@ -19,6 +19,7 @@ from tests._numerics import rel_error
 from ._beam_case import (
     BEAMS,
     E,
+    L,
     UNKNOWNS,
     Beam,
     _beam,
@@ -103,7 +104,7 @@ def test_compute_element_stiffness_and_mass_of_an_inclined_beam(subtests):
             lateral = beam.field(v=np.ones_like)
 
             assert rel_error(beam.energy(beam.k_e(), u), expected) < 1e-9
-            mass = rho * beam.beam.area * beam.beam.line.length
+            mass = rho * beam.beam.area * L
             assert rel_error(beam.energy(beam.m_e(rho), lateral), mass) < 1e-12
 
 
@@ -112,7 +113,7 @@ def test_compute_element_mass_of_a_translation_is_the_beam_mass(subtests):
         with subtests.test(beam=name):
             beam = _beam(name)
             rho = 7.8
-            mass = rho * beam.beam.area * beam.beam.line.length
+            mass = rho * beam.beam.area * L
 
             m_e = beam.m_e(rho)
 

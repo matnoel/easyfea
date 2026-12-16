@@ -6,6 +6,7 @@
 """Timoshenko beam element: Lagrange unknowns, assumed shear strain."""
 
 from functools import cache
+from typing import TYPE_CHECKING
 
 import numpy as np
 from numpy.polynomial import legendre
@@ -14,6 +15,9 @@ from .....fem import ElemType, FeArray, MatrixType
 from .....fem._group_elem import GroupElemFactory
 from .....utilities import _types
 from ._beam_formulation import _BeamFormulation, _get_dofs
+
+if TYPE_CHECKING:
+    from .....fem import _GroupElem
 
 
 class Timoshenko(_BeamFormulation):
@@ -24,7 +28,7 @@ class Timoshenko(_BeamFormulation):
 
     def get_local_shape_functions(
         self,
-        group_elem,
+        group_elem: "_GroupElem",
         space_dim: int,
         matrix_type: MatrixType,
     ) -> FeArray:
@@ -32,7 +36,7 @@ class Timoshenko(_BeamFormulation):
 
     def get_local_strain_matrix(
         self,
-        group_elem,
+        group_elem: "_GroupElem",
         space_dim: int,
         matrix_type: MatrixType,
     ) -> FeArray:
