@@ -1028,6 +1028,11 @@ def assert_same_tags(mesh1: Mesh, mesh2: Mesh) -> None:
         ), f"elements of {tag} differ"
 
 
+def boundary_area(mesh: Mesh) -> float:
+    """Total area of the surface groups of a 3D mesh."""
+    return sum(group_elem.area for group_elem in mesh.get_list_group_elem(2))
+
+
 def every_result(simu) -> dict[tuple[str, bool], np.ndarray]:
     """Every available result of `simu`, at nodes and elements."""
     return {
@@ -1102,3 +1107,24 @@ def read_vizir_solution(
     lines = Path(path).read_text(encoding="utf-8").splitlines()
     start = lines.index(keyword) + 1 + num_header
     return np.loadtxt(lines[start : start + num_rows], ndmin=2)
+
+
+def read_gltf_accessor(gltf, index: int) -> np.ndarray:
+    """The (count, components) array the accessor `index` of a loaded glTF points at."""
+    from easyfea.io.gltf import Component
+
+    accessor = gltf.accessors[index]
+    buffer_view = gltf.bufferViews[accessor.bufferView]
+    data = gltf.binary_blob()[
+        buffer_view.byteOffset : buffer_view.byteOffset + buffer_view.byteLength
+    ]
+    dtype = np.float32 if accessor.componentType == Component.FLOAT else np.uint32
+    return np.frombuffer(data, dtype=dtype).reshape(accessor.count, -1)
+
+
+def read_usd_points(stage, prim_path: str, time) -> np.ndarray:
+    """The points of the mesh prim `prim_path` of a USD stage at `time`."""
+    from pxr import UsdGeom
+
+    mesh = UsdGeom.Mesh(stage.GetPrimAtPath(prim_path))
+    return np.asarray(mesh.GetPointsAttr().Get(time))
