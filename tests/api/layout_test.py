@@ -3,8 +3,13 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""The tests follow the source: `src/easyfea/<pkg>/_x.py` is tested by `tests/<pkg>/x_test.py`, and every test file tests a module."""
+"""The tests follow the source: `src/easyfea/<pkg>/_x.py` is tested by `tests/<pkg>/x_test.py`, and every test file tests a module.
 
+The layout rules (#82) read `tests/` with `ast` and report `tests/<file>:<line>  <what>`. They have no offender list: they fail until the migration fixes the offenders. `tests/api/` checks the tree, not the library, so the rules skip it.
+"""
+
+import ast
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -52,6 +57,48 @@ def _issues(src: Path, tests: Path) -> list[str]:
     return issues
 
 
+@cache
+def _tree(file: Path) -> ast.Module:
+    return ast.parse(file.read_text(), filename=str(file))
+
+
+def _python_files(tests: Path) -> list[Path]:
+    return sorted(
+        file
+        for file in tests.rglob("*.py")
+        if "__pycache__" not in file.parts and file.relative_to(tests).parts[0] != "api"
+    )
+
+
+def _test_files(tests: Path) -> list[Path]:
+    return [file for file in _python_files(tests) if file.name.endswith("_test.py")]
+
+
+def _at(tests: Path, file: Path, line: int, what: str) -> str:
+    return f"tests/{file.relative_to(tests).as_posix()}:{line}  {what}"
+
+
+def _non_tests(tests: Path) -> list[str]:
+    """Rule 1: a top-level function other than `test_*`, or a class, in a test file."""
+    issues = []
+    for file in _test_files(tests):
+        body = _tree(file).body
+        for node in body + [n for i in body if isinstance(i, ast.If) for n in i.body]:
+            is_def = isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            if isinstance(node, ast.ClassDef) or (
+                is_def and not node.name.startswith("test_")
+            ):
+                issues.append(_at(tests, file, node.lineno, node.name))
+    return issues
+
+
+def _write(root: Path, files: dict[str, str]) -> Path:
+    for path, text in files.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text)
+    return root / "tests"
+
+
 def test_tests_follow_the_source():
     issues = _issues(SRC, TESTS)
     assert not issues, "\n" + "\n".join(issues)
@@ -81,4 +128,25 @@ def test_the_walk_reports_missing_and_orphans(tmp_path):
     assert issues == [
         "MISSING tests/a/y_test.py  for src/easyfea/a/_y.py",
         "ORPHAN  tests/a/old_test.py  mirrors no module",
+    ]
+
+
+def test_test_files_define_only_tests():
+    issues = _non_tests(TESTS)
+    assert not issues, f"\n{len(issues)} offenders\n" + "\n".join(issues)
+
+
+def test_the_walk_reports_non_tests(tmp_path):
+    tests = _write(
+        tmp_path,
+        {
+            "tests/a/x_test.py": "def test_x():\n    def inner(): ...\n",
+            "tests/a/y_test.py": "def _mesh(): ...\n\n\nclass Load: ...\n",
+            "tests/a/conftest.py": "def mesh(): ...\n",
+            "tests/api/z_test.py": "def _issues(): ...\n",
+        },
+    )
+    assert _non_tests(tests) == [
+        "tests/a/y_test.py:1  _mesh",
+        "tests/a/y_test.py:4  Load",
     ]
