@@ -27,7 +27,6 @@ from easyfea import (
     time_schemes,
 )
 from easyfea.fem import Field, LagrangeCondition, load_mesh
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain, Line
 from easyfea.simulations import integrate_terms
 from easyfea.simulations.problem import Problem
@@ -83,7 +82,7 @@ def _elastic_bar(
     dynamic: bool = False, mesh: Mesh | None = None
 ) -> simulations.mechanics.Elastic:
     mesh = _bar() if mesh is None else mesh
-    material = models.mechanics.elastic.Isotropic(E, v, formulation=PlaneStress())
+    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
     simu = simulations.mechanics.Elastic(mesh, material)
     simu.solver = SolverType.SCIPY
     if dynamic:
@@ -94,7 +93,7 @@ def _elastic_bar(
 
 def test_simu_dim_is_the_mesh_one_for_a_model_without_dim():
     mesh = _bar()
-    material = models.mechanics.elastic.Isotropic(E, v, formulation=PlaneStress())
+    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
 
     simu = simulations.mechanics.Elastic(mesh, material)
 
@@ -1229,6 +1228,70 @@ def test_simu_dim_is_the_model_dimension():
     assert _elastic_bar().dim == 2
     assert _heat_simu().dim == 1
     assert _beam(3).dim == 3
+
+
+def test_simu_thickness_defaults_to_one():
+    assert _elastic_bar().thickness == 1.0
+
+
+def test_simu_thickness_is_ignored_on_a_3d_mesh():
+    simu = simulations.mechanics.Elastic(
+        _box(), models.mechanics.elastic.Isotropic(), thickness=3.0
+    )
+    assert simu.thickness == 1.0
+    simu.thickness = 5.0
+    assert simu.thickness == 1.0
+
+
+def _loaded_bar(thickness: float) -> simulations.mechanics.Elastic:
+    """The bar clamped at x=0 under an edge load at x=L."""
+    material = models.mechanics.elastic.Isotropic(E, v)
+    simu = simulations.mechanics.Elastic(_bar(), material, thickness=thickness)
+    simu.solver = SolverType.SCIPY
+    nodes_clamped = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
+    simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
+    simu.add_surface_load(_end_face(simu), [7.0], ["y"])
+    return simu
+
+
+def test_simu_doubling_the_thickness_doubles_the_stiffness_and_the_edge_load():
+    thin, thick = _loaded_bar(1.0), _loaded_bar(2.0)
+
+    assert (
+        rel_error(thick.assemble()[0].toarray(), 2 * thin.assemble()[0].toarray())
+        < 1e-12
+    )
+    assert (
+        rel_error(thick.get_bc_vector_neumann(), 2 * thin.get_bc_vector_neumann())
+        < 1e-12
+    )
+    assert rel_error(thick.solve(), thin.solve()) < 1e-8
+
+
+def test_simu_a_thickness_write_needs_an_update():
+    simu = _elastic_bar()
+    simu.assemble()
+    assert not simu.needs_update
+
+    simu.thickness = 2.0
+
+    assert simu.thickness == 2.0
+    assert simu.needs_update
+
+
+def test_simu_a_non_positive_thickness_raises(subtests):
+    for value in (0.0, -1.0):
+        with subtests.test(value=value):
+            with pytest.raises(AssertionError):
+                simulations.mechanics.Elastic(
+                    _bar(), models.mechanics.elastic.Isotropic(), thickness=value
+                )
+            simu = _elastic_bar()
+            simu.assemble()
+            with pytest.raises(AssertionError):
+                simu.thickness = value
+            assert simu.thickness == 1.0
+            assert not simu.needs_update
 
 
 def test_simu_thickness_scales_only_plane_problems():

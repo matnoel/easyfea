@@ -34,7 +34,6 @@ from ...._utils import (
 # Elasticity
 # ----------------------------------------------
 from ...elastic._laws import Isotropic, _Elastic
-from .....formulations.mechanics import PlaneStress
 
 # ----------------------------------------------
 # Phase field
@@ -359,7 +358,7 @@ class PhaseField(_IModel):
     def has_sigma3d(self) -> bool:
         """σzz is defined: plane strain only for Bourdin, Miehe, Zhang (z a symmetry axis) and Stress (ν ≥ 0)."""
         material = self.__material
-        if isinstance(material.formulation, PlaneStress):
+        if not material.is_plane_strain:
             return True
         if not material.has_sigma3d:
             return False
@@ -372,7 +371,7 @@ class PhaseField(_IModel):
     @property
     def has_epsilon3d(self) -> bool:
         """εzz is defined: plane stress only for Bourdin and Zhang (z a symmetry axis)."""
-        if not isinstance(self.__material.formulation, PlaneStress):
+        if self.__material.is_plane_strain:
             return True
         if self.split == self.SplitType.ZHANG:
             return self.__z_is_symmetry_axis
@@ -386,7 +385,7 @@ class PhaseField(_IModel):
             raise ValueError(f"The {self.split} split has no σzz under plane strain.")
         material = self.__material
         dim = kinematics.dim
-        if dim == 3 or isinstance(material.formulation, PlaneStress):
+        if dim == 3 or not material.is_plane_strain:
             return expand_vector(self.compute_sigma(kinematics, d), dim)
 
         g_e_q = self.get_degradation(kinematics, d)
@@ -425,7 +424,7 @@ class PhaseField(_IModel):
         """Strain (ne, nq, 6) in Kelvin-Mandel form; plane stress εzz elastic, independent of damage; ``ValueError`` unless ``has_epsilon3d``."""
         if not self.has_epsilon3d:
             raise ValueError(f"The {self.split} split has no εzz under plane stress.")
-        if kinematics.dim == 2 and isinstance(self.__material.formulation, PlaneStress):
+        if kinematics.dim == 2 and not self.__material.is_plane_strain:
             return self.__material.compute_epsilon_3d(kinematics)
         return kinematics.compute_epsilon_3d()
 
@@ -665,7 +664,7 @@ class PhaseField(_IModel):
             IxI = self.__build_ixi(dim)
 
             if dim == 2:
-                if isinstance(material.formulation, PlaneStress):
+                if not material.is_plane_strain:
                     sP_e_q = ((1 + v) / E * projP_e_q) - (v / E * rp_e_q * IxI)
                     sM_e_q = ((1 + v) / E * projM_e_q) - (v / E * rm_e_q * IxI)
                 else:

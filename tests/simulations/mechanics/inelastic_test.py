@@ -10,7 +10,6 @@ import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import MatrixType
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.solvers import Newton
 from easyfea.geoms import Domain
 from easyfea.models.mechanics.elastic import Isotropic
@@ -86,8 +85,7 @@ def mesh_3d():
 
 
 def _isotropic_2d(plane_stress: bool = False) -> Isotropic:
-    formulation = (PlaneStress if plane_stress else PlaneStrain)()
-    return Isotropic(E=E, v=nu, formulation=formulation)
+    return Isotropic(E=E, v=nu, is_plane_strain=not plane_stress)
 
 
 def _pull(simu, mesh: Mesh, u: float = 1.0) -> None:
@@ -137,7 +135,7 @@ def test_inelastic_heterogeneous_linear_behavior_matches_elastic():
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     group = mesh.group_elem
     E_e = np.where(group.coord[group.connect].mean(1)[:, 0] < L / 2, E / 3, E)
-    elastic = Isotropic(E=E_e, v=nu, formulation=PlaneStress())
+    elastic = Isotropic(E=E_e, v=nu, is_plane_strain=False)
     simu, ref = _linear_and_elastic(elastic, mesh)
 
     assert rel_error(simu.displacement, ref.displacement) < 1e-12
@@ -185,7 +183,7 @@ def test_inelastic_reading_a_result_leaves_the_stress_alone(
     """The shear components carry a sqrt(2) that reading them must not strip from the committed stress."""
     for mesh in (mesh_2d, mesh_3d):
         with subtests.test(dim=mesh.dim):
-            behavior = Linear(Isotropic(E=E, v=nu, formulation=PlaneStress()))
+            behavior = Linear(Isotropic(E=E, v=nu, is_plane_strain=False))
             simu = simulations.mechanics.Inelastic(mesh, behavior)
             _pull(simu, mesh)
             simu.save_iter()
@@ -697,8 +695,7 @@ def test_inelastic__compute_sigma_lives_at_the_rigi_points(mesh_2d: Mesh):
 
 def _plastic_steps(mesh: Mesh, grads: np.ndarray, plane_stress: bool = False):
     """Plasticity driven through the in-plane gradients ``grads``: in-plane ``u`` on the edges, the centre free; in 3D uz = 0, only on the bottom face under plane stress."""
-    formulation = PlaneStress() if plane_stress else PlaneStrain()
-    elastic = Isotropic(E=E, v=nu, formulation=formulation)
+    elastic = Isotropic(E=E, v=nu, is_plane_strain=not plane_stress)
     simu = simulations.mechanics.Inelastic(
         mesh, Plasticity(elastic, VonMises(200.0), Perfect())
     )

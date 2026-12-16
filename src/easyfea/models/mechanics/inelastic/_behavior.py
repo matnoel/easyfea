@@ -13,7 +13,6 @@ import numpy as np
 
 from ..._utils import _IModel
 from ..elastic._laws import _Elastic
-from ....formulations.mechanics import PlaneStress
 from ....fem._fearray import FeArray
 from ....fem import _kelvin_mandel
 from ....utilities import _params, Tic
@@ -153,7 +152,7 @@ class _Behavior(_IModel, _IObserver):
     __KERNELS = (__KERNEL_UPDATE, __KERNEL_STRESS)
 
     def __init__(self, elastic: _Elastic):
-        """The 2D hypothesis (``formulation``) is the elastic model's."""
+        """The 2D hypothesis (``is_plane_strain``) is the elastic model's."""
         assert isinstance(elastic, _Elastic), "elastic must be an elastic model"
         assert not self.Externals._field_defaults, (
             "an external variable has no default: a reference value is a parameter"
@@ -173,7 +172,7 @@ class _Behavior(_IModel, _IObserver):
 
     def __is_plane_stress(self, dim: int) -> bool:
         """a 2D model whose elastic law is in plane stress (otherwise plane strain)"""
-        return dim == 2 and isinstance(self.__elastic.formulation, PlaneStress)
+        return dim == 2 and not self.__elastic.is_plane_strain
 
     @property
     def C(self) -> "Array":

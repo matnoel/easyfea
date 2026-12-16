@@ -8,7 +8,6 @@
 import numpy as np
 import pytest
 
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.models.mechanics.elastic import Isotropic
 from easyfea.models.mechanics.inelastic import MaterialPoint, Maxwell
 
@@ -88,7 +87,7 @@ def test_maxwell_2d_tangent_matches_finite_differences(subtests):
                     Isotropic(
                         E=E,
                         v=nu,
-                        formulation=(PlaneStress if plane_stress else PlaneStrain)(),
+                        is_plane_strain=not plane_stress,
                     ),
                     G,
                     TAU,

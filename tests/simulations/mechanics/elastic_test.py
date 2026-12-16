@@ -8,8 +8,7 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from easyfea import ElemType, Mesh, formulations, models, simulations, time_schemes
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
+from easyfea import ElemType, Mesh, models, simulations, time_schemes
 from easyfea.geoms import Circle, Domain
 
 from tests._numerics import mandel, rel_error
@@ -141,15 +140,14 @@ def _anisotropic() -> models.mechanics.elastic.Anisotropic:
     return models.mechanics.elastic.Anisotropic(C, False)
 
 
-def _toggle_formulation(material) -> None:
-    plane_strain = isinstance(material.formulation, PlaneStrain)
-    material.formulation = PlaneStress() if plane_strain else PlaneStrain()
+def _toggle_plane_hypothesis(material) -> None:
+    material.is_plane_strain = not material.is_plane_strain
 
 
 CHANGES: dict[str, tuple[Callable, Callable]] = {
     "isotropic E": (_isotropic, lambda m: setattr(m, "E", 2 * m.E)),
     "isotropic v": (_isotropic, lambda m: setattr(m, "v", 0.2)),
-    "isotropic formulation": (_isotropic, _toggle_formulation),
+    "isotropic is_plane_strain": (_isotropic, _toggle_plane_hypothesis),
     "transversely isotropic El": (
         _transversely_isotropic,
         lambda m: setattr(m, "El", 2 * m.El),
@@ -170,9 +168,9 @@ CHANGES: dict[str, tuple[Callable, Callable]] = {
         _transversely_isotropic,
         lambda m: setattr(m, "vt", 0.4),
     ),
-    "transversely isotropic formulation": (
+    "transversely isotropic is_plane_strain": (
         _transversely_isotropic,
-        _toggle_formulation,
+        _toggle_plane_hypothesis,
     ),
     "anisotropic C": (
         _anisotropic,
@@ -196,8 +194,7 @@ def test_elastic_material_change_flags_reassembly(
 INVALID = {
     "negative E": ("E", -10),
     "v above 0.5": ("v", 10),
-    "bare Planar": ("formulation", formulations.Planar()),
-    "formulation not a formulation": ("formulation", 10),
+    "is_plane_strain not a bool": ("is_plane_strain", 10),
 }
 
 
@@ -218,11 +215,13 @@ def test_elastic_material_rejected_change_does_not_flag_reassembly(
             assert not simu.needs_update
 
 
-def _plate(formulation, thickness: float = 1.0) -> simulations.mechanics.Elastic:
-    """A 2D bar of the given formulation and thickness pulled by UD, solved."""
+def _plate(
+    is_plane_strain: bool = True, thickness: float = 1.0
+) -> simulations.mechanics.Elastic:
+    """A 2D bar of the given plane hypothesis and thickness pulled by UD, solved."""
     domain = Domain((0, 0), (L, H), H)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-    material = models.mechanics.elastic.Isotropic(E, v, formulation=formulation)
+    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=is_plane_strain)
     simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
     _reference.pull_bar(simu, UD)
     simu.solve()
@@ -235,9 +234,10 @@ def _pull_reaction(simu: simulations.mechanics.Elastic) -> float:
 
 
 def test_elastic_thickness_scales_the_reaction_but_not_the_displacement(subtests):
-    for formulation in (PlaneStrain, PlaneStress):
-        with subtests.test(formulation=formulation.__name__):
-            thin, thick = _plate(formulation()), _plate(formulation(), thickness=3.0)
+    for is_plane_strain in (True, False):
+        with subtests.test(is_plane_strain=is_plane_strain):
+            thin = _plate(is_plane_strain)
+            thick = _plate(is_plane_strain, thickness=3.0)
 
             assert rel_error(_pull_reaction(thick), 3 * _pull_reaction(thin)) < 1e-10
             assert rel_error(thick.displacement, thin.displacement) < 1e-10
@@ -245,7 +245,7 @@ def test_elastic_thickness_scales_the_reaction_but_not_the_displacement(subtests
 
 
 def test_elastic_a_thickness_write_is_used_by_the_next_solve():
-    simu = _plate(PlaneStress())
+    simu = _plate(False)
     reaction, displacement = _pull_reaction(simu), simu.displacement
     assert not simu.needs_update
 
@@ -257,13 +257,13 @@ def test_elastic_a_thickness_write_is_used_by_the_next_solve():
     assert rel_error(simu.displacement, displacement) < 1e-10
 
 
-def test_elastic_a_formulation_swap_is_used_by_the_next_solve():
-    simu = _plate(PlaneStress())
-    swapped = _plate(PlaneStrain())
+def test_elastic_a_plane_hypothesis_swap_is_used_by_the_next_solve():
+    simu = _plate(False)
+    swapped = _plate(True)
     reaction = _pull_reaction(simu)
     assert not simu.needs_update
 
-    simu.material.formulation = PlaneStrain()
+    simu.material.is_plane_strain = True
     assert simu.needs_update
     simu.solve()
 
@@ -461,7 +461,7 @@ def _rotated_transversely_isotropic(plane_stress: bool = False):
         vt=0.35,
         axis_l=(np.cos(0.4), np.sin(0.4), 0),
         axis_t=(-np.sin(0.4), np.cos(0.4), 0),
-        formulation=PlaneStress() if plane_stress else PlaneStrain(),
+        is_plane_strain=not plane_stress,
     )
 
 
@@ -491,7 +491,7 @@ def test_elastic_isotropic_plane_strain_szz_is_v_times_the_in_plane_trace():
 def test_elastic_isotropic_plane_stress_ezz_is_the_poisson_contraction():
     simu = _affine_elastic(
         unit_square(),
-        models.mechanics.elastic.Isotropic(E, v, formulation=PlaneStress()),
+        models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False),
     )
     Exx, Eyy, Ezz, Exy = (result_e(simu, name) for name in ("Exx", "Eyy", "Ezz", "Exy"))
 

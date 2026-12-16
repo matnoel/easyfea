@@ -10,7 +10,6 @@ import pytest
 from scipy.optimize import brentq
 
 from easyfea.fem._kelvin_mandel import INDEX
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.models.mechanics.elastic import Isotropic, Orthotropic
 from easyfea.models.mechanics.inelastic import (
     Chaboche,
@@ -143,7 +142,7 @@ EPS_2D = np.array([4e-3, -1e-3, 5e-4])
 def test_plasticity_plane_stress_holds_sigma_zz_at_zero_once_flowing():
     """The 3D behavior at the solved eps_zz gives back the 2D stress and sig_zz = 0."""
     plane = Plasticity(
-        Isotropic(E=E, v=nu, formulation=PlaneStress()), VonMises(SIGMA_Y), Linear(H)
+        Isotropic(E=E, v=nu, is_plane_strain=False), VonMises(SIGMA_Y), Linear(H)
     )
     sig2, _, z = MaterialPoint(plane).update(EPS_2D)
     assert z["p"] > 0.0
@@ -167,7 +166,7 @@ def test_plasticity_2d_tangent_matches_finite_differences(subtests):
             elastic = Isotropic(
                 E=E,
                 v=nu,
-                formulation=(PlaneStress if plane_stress else PlaneStrain)(),
+                is_plane_strain=not plane_stress,
             )
             behavior = Plasticity(elastic, VonMises(SIGMA_Y), Linear(H))
             _assert_tangent(behavior, EPS_2D)
@@ -175,7 +174,7 @@ def test_plasticity_2d_tangent_matches_finite_differences(subtests):
 
 def test_plasticity_plane_stress_flows_from_a_committed_plastic_state():
     """Reloading from a plastic state: eps_zz starts from the committed one, flows may switch between its iterates."""
-    plane_stress = Isotropic(E=E, v=nu, formulation=PlaneStress())
+    plane_stress = Isotropic(E=E, v=nu, is_plane_strain=False)
     behavior = Plasticity(plane_stress, VonMises(SIGMA_Y), Voce(Q, B))
     point = MaterialPoint(behavior)
     z = point.update(EPS_2D).internals

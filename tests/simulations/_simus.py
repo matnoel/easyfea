@@ -9,7 +9,6 @@ import numpy as np
 
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import BiLinearForm, Field
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain
 
 from tests._builders import element_mesh
@@ -25,7 +24,7 @@ def pulled_bar(
     mesh: Mesh, loads=LOADS, with_bcs: bool = False
 ) -> simulations.mechanics.Elastic:
     """Isotropic bar (E = 210000, v = 0.3, plane stress) under uniaxial σxx = `load`, its exact displacement injected and saved once per load; `with_bcs` also declares the clamp and pull, never solved."""
-    material = models.mechanics.elastic.Isotropic(formulation=PlaneStress())
+    material = models.mechanics.elastic.Isotropic(is_plane_strain=False)
     simu = simulations.mechanics.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)

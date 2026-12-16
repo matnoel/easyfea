@@ -16,7 +16,6 @@ import pytest
 from easyfea.fem import FeArray
 from easyfea.utilities import Event
 from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.models.mechanics.elastic import Anisotropic, Isotropic, _Elastic
 from easyfea.models.mechanics.inelastic import (
     PointUpdate,
@@ -48,8 +47,7 @@ C = Isotropic(E=E, v=nu).get_stiffness(3)
 
 
 def _elastic(plane_stress: bool = False) -> Isotropic:
-    formulation = (PlaneStress if plane_stress else PlaneStrain)()
-    return Isotropic(E=E, v=nu, formulation=formulation)
+    return Isotropic(E=E, v=nu, is_plane_strain=not plane_stress)
 
 
 class Linear(_Behavior):
@@ -249,12 +247,12 @@ def test_behavior_elastic_modified_rebuilds_the_kernel():
     assert np.allclose(point.update(EPS).stress, 2 * C @ EPS)
 
 
-def test_behavior_formulation_modified_rebuilds_the_kernel():
+def test_behavior_is_plane_strain_modified_rebuilds_the_kernel():
     elastic = _elastic()
     point = MaterialPoint(Linear(elastic))
     eps = EPS[[0, 1, 5]]
     point.update(eps)
-    elastic.formulation = PlaneStress()
+    elastic.is_plane_strain = False
 
     expected = _elastic(True).get_stiffness(2) @ eps
     assert np.allclose(point.update(eps).stress, expected)
@@ -300,7 +298,7 @@ def test_behavior_survives_a_pickle_round_trip():
 
     reloaded = pickle.loads(pickle.dumps(behavior))
 
-    assert isinstance(reloaded.elastic.formulation, PlaneStress)
+    assert not reloaded.elastic.is_plane_strain
     sig, C_alg, z = MaterialPoint(reloaded).update(eps)
     assert np.allclose(sig, before[0]) and np.allclose(C_alg, before[1])
     assert all(np.allclose(z[name], before[2][name]) for name in z)
@@ -408,7 +406,7 @@ def test_material_point_update_refuses_a_strain_of_the_wrong_size():
         MaterialPoint(Linear(_elastic())).update(EPS[:4])
 
 
-def test_material_point_run_ignores_the_formulation():
+def test_material_point_run_ignores_the_plane_hypothesis():
     strain = {"xx": np.array([1e-3, 2e-3])}
     plane_stress = MaterialPoint(Linear(_elastic(True))).run(strain=strain)
     plane_strain = MaterialPoint(Linear(_elastic())).run(strain=strain)

@@ -1026,6 +1026,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Out-of-plane thickness the integrals are multiplied by: the given value on a 2D mesh, 1.0 otherwise (ignored on a 1D or 3D mesh). Operators integrate over the element's own dimension, so every 2D contribution is scaled by this once, in :func:`~easyfea.simulations.problem._terms.integrate_terms`."""
         return self._thickness if self.mesh.dim == 2 else 1.0
 
+    @thickness.setter
+    def thickness(self, value: float) -> None:
+        self._thickness = value
+
     def __update_mesh(self, index: int) -> None:
         """Updates the mesh for the specified iteration.
 

@@ -7,7 +7,6 @@ import numpy as np
 
 from easyfea.models import create_heterogeneous_array
 from easyfea.models.scalar import Heat
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.models.mechanics.elastic import Isotropic
 
 
@@ -22,18 +21,17 @@ def test_i_model_is_heterogeneous_when_a_parameter_is_a_field():
 
 
 def test_i_model__get_parameters_in_declaration_order():
-    formulation = PlaneStress()
-    material = Isotropic(E=1.0, v=0.2, formulation=formulation)
+    material = Isotropic(E=1.0, v=0.2, is_plane_strain=False)
     parameters = material._get_parameters()
 
-    assert list(parameters) == ["formulation", "E", "v"]
-    assert parameters["formulation"] is formulation
+    assert list(parameters) == ["is_plane_strain", "E", "v"]
+    assert parameters["is_plane_strain"] is False
     assert parameters["E"] == 1.0 and parameters["v"] == 0.2
 
 
-def test_i_model_str_shows_the_formulation_in_3d_too():
-    text = str(Isotropic(formulation=PlaneStress()))
-    assert "PlaneStress" in text
+def test_i_model_str_shows_is_plane_strain_in_3d_too():
+    text = str(Isotropic(is_plane_strain=False))
+    assert "is_plane_strain = False" in text
 
 
 def test_i_model_need_update_clears_what_was_cached():

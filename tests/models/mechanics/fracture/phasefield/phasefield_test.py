@@ -9,7 +9,6 @@ import numpy as np
 import pytest
 
 from easyfea.fem import FeArray
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.models.mechanics.elastic import (
     _Elastic,
     Isotropic,
@@ -31,7 +30,7 @@ DIAGONAL = 1 / np.sqrt(2)
 MATERIALS = {
     "Isot-2D-stress": (
         2,
-        lambda: Isotropic(E=210e9, v=0.3, formulation=PlaneStress()),
+        lambda: Isotropic(E=210e9, v=0.3, is_plane_strain=False),
     ),
     "Isot-2D-strain": (2, lambda: Isotropic(E=210e9, v=0.3)),
     "Isot-3D": (3, lambda: Isotropic(E=210e9, v=0.3)),
@@ -250,17 +249,17 @@ MATERIALS_3D = {
             **TI,
             axis_l=[DIAGONAL, DIAGONAL, 0],
             axis_t=[DIAGONAL, -DIAGONAL, 0],
-            formulation=PlaneStress(),
+            is_plane_strain=False,
         ),
     ),
     "TI-3D-tilted": (3, lambda: TransverselyIsotropic(**TI, **TILTED)),
     "TI-2D-strain-tilted": (
         2,
-        lambda: TransverselyIsotropic(**TI, **TILTED, formulation=PlaneStrain()),
+        lambda: TransverselyIsotropic(**TI, **TILTED, is_plane_strain=True),
     ),
     "TI-2D-stress-tilted": (
         2,
-        lambda: TransverselyIsotropic(**TI, **TILTED, formulation=PlaneStress()),
+        lambda: TransverselyIsotropic(**TI, **TILTED, is_plane_strain=False),
     ),
 }
 
@@ -292,7 +291,7 @@ def _damage(kinematics, d: float) -> np.ndarray:
 
 def _offered(name: str, pfm: PhaseField, dim: int) -> tuple[bool, bool]:
     """Expected (has_sigma3d, has_epsilon3d) of the 2D case from the README table."""
-    plane_stress = isinstance(pfm.material.formulation, PlaneStress)
+    plane_stress = not pfm.material.is_plane_strain
     z_symmetric = "tilted" not in name
     sigma = plane_stress or (
         "Anisot-2D" not in name
@@ -360,7 +359,7 @@ IN_PLANE_GRAD_U = np.pad(GRAD_U[:2, :2], ((0, 1), (0, 1)))
 def test_phase_field_plane_strain_compute_sigma_3d_is_the_3d_split(subtests):
     """σ6 of the 2D model = σ of the same split in 3D at εzz = 0."""
     for case, pfm, dim, scale in _cases_3d():
-        plane_stress = isinstance(pfm.material.formulation, PlaneStress)
+        plane_stress = not pfm.material.is_plane_strain
         if dim != 2 or plane_stress or not pfm.has_sigma3d:
             continue
         name = case.removesuffix(f"-{pfm.split}")
@@ -393,7 +392,7 @@ def test_phase_field_miehe_plane_strain_sigma_zz_is_lambda_degraded_trace(subtes
 def test_phase_field_plane_stress_compute_epsilon_3d_frees_sigma_zz(subtests):
     """Bourdin, Zhang: the elastic εzz gives C3 : ε6 no out-of-plane stress."""
     for name, pfm, dim, scale in _cases_3d():
-        plane_stress = isinstance(pfm.material.formulation, PlaneStress)
+        plane_stress = not pfm.material.is_plane_strain
         if dim != 2 or not plane_stress or not pfm.has_epsilon3d:
             continue
         kinematics = affine_kinematics(2, scale=scale).kinematics
@@ -417,12 +416,12 @@ def test_phase_field_amor_and_miehe_keep_the_reduced_2d_moduli(subtests):
     E, v = 210e9, 0.3
     mu = E / (2 * (1 + v))
     moduli = {
-        "stress": (PlaneStress(), E * v / (1 - v**2)),
-        "strain": (PlaneStrain(), E * v / ((1 + v) * (1 - 2 * v))),
+        "stress": (False, E * v / (1 - v**2)),
+        "strain": (True, E * v / ((1 + v) * (1 - 2 * v))),
     }
     IxI = np.array([[1.0, 1, 0], [1, 1, 0], [0, 0, 0]])
-    for name, (formulation, lamb) in moduli.items():
-        material = Isotropic(E=E, v=v, formulation=formulation)
+    for name, (is_plane_strain, lamb) in moduli.items():
+        material = Isotropic(E=E, v=v, is_plane_strain=is_plane_strain)
         for scale in (1.0, -1.0):
             affine = affine_kinematics(2, scale=scale)
             kinematics = affine.kinematics
