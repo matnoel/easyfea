@@ -16,12 +16,10 @@ hyperbolic = time_schemes.hyperbolic
 DT = 0.1
 
 
-def test_euler_explicit_unknown(subtests):
-    with subtests.test("is a"):
+def test_euler_explicit_evaluate_t(subtests):
+    with subtests.test("solves for a"):
         assert hyperbolic.EulerExplicit(DT).unknown == "a"
 
-
-def test_euler_explicit_evaluate_t(subtests):
     with subtests.test("is the state at n with the unknown acceleration"):
         u_tn, v_tn, a_tn, a = np.random.default_rng(0).standard_normal((4, 6))
 
@@ -41,8 +39,3 @@ def test_euler_explicit_evaluate_tnp1(subtests):
         assert rel_error(u, u_tn + DT * v_tn) < 1e-14
         assert rel_error(v, v_tn + DT * a) < 1e-14
         assert np.array_equal(a_tnp1, a)
-
-
-def test_euler_explicit_coefs(subtests):
-    with subtests.test("put only the mass on the left"):
-        assert hyperbolic.EulerExplicit(DT).coefs == (0.0, 0.0, 1.0)

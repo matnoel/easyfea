@@ -54,6 +54,7 @@ def test__time_scheme_evaluate_load(subtests):
 
 def test__time_scheme_coefs(subtests):
     coefs = {
+        "parabolic": (time_schemes.Parabolic, {"alpha": 0.5}, (1, 1 / (0.5 * DT), 0)),
         "newmark": (
             hyperbolic.Newmark,
             {},
@@ -71,8 +72,3 @@ def test__time_scheme_coefs(subtests):
     for name, (scheme, params, expected) in coefs.items():
         with subtests.test("are the chain-rule factors", scheme=name):
             assert np.allclose(scheme(DT, **params).coefs, expected, rtol=1e-14)
-
-
-def test_parabolic_coefs(subtests):
-    with subtests.test("of the alpha scheme", alpha=0.5):
-        assert time_schemes.Parabolic(DT, alpha=0.5).coefs == (1, 1 / (0.5 * DT), 0)
