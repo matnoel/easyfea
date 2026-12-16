@@ -122,11 +122,12 @@ class Mesh(Observable):
         text = f"elem_type: {'+'.join(list_elem_type)}"
 
         list_ne = [str(group_elem.num_elements) for group_elem in list_group_elem]
+        # local counts (no collective: printing on one rank must not hang the others)
         on_rank = (
             "" if not self.is_partitioned else f" (rank {mpi.RANK}, ghosts included)"
         )
-        text += f"\nNe{on_rank}: {'+'.join(list_ne)}"
-        text += f"\nNn: {self.num_nodes}"
+        text += f"\nnum_elements{on_rank}: {'+'.join(list_ne)}"
+        text += f"\nnum_nodes{on_rank}: {self.num_nodes}"
         return text
 
     def get_list_group_elem(self, dim=None) -> list["_GroupElem"]:
