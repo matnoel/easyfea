@@ -890,3 +890,11 @@ def rotation(theta, phi) -> np.ndarray:
     Rx = np.stack([one, zero, zero, zero, cp, -sp, zero, sp, cp], -1)
     shape = theta.shape + (3, 3)
     return Rz.reshape(shape) @ Rx.reshape(shape)
+
+
+def von_mises(sigma) -> np.ndarray:
+    """√(3/2 s:s) of a (…, 6) Kelvin-Mandel `sigma`, s its deviator."""
+    sigma = np.asarray(sigma)
+    trace = sigma[..., :3].sum(-1, keepdims=True)
+    deviator = sigma - trace / 3 * np.array([1, 1, 1, 0, 0, 0])
+    return np.sqrt(1.5) * np.linalg.norm(deviator, axis=-1)
