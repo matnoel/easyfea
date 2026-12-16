@@ -4,21 +4,18 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-PlasticPlate
-============
+plastic_plate
+=============
 
-A perforated plate pulled past yield. The hole concentrates the stress, so plasticity starts
+A perforated plate pulled past yield: the hole concentrates the stress, so plasticity starts
 there and spreads outwards as the load increases.
-
-Nothing here is specific to plasticity: the simulation asks the material for a stress and a
-tangent, and the material decides what that means.
 """
 
 # sphinx_gallery_thumbnail_number = -1
 
 import numpy as np
 
-from easyfea import paths, ElemType, models, simulations, viz
+from easyfea import paths, models, simulations, viz, ElemType
 from easyfea.geoms import Point, Points
 
 # ----------------------------------------------

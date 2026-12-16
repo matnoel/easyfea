@@ -4,26 +4,21 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-ThermoElasticity
-================
+thermo_elasticity
+=================
 
-A temperature field read by a behavior, after the `weak-coupling tour of J. Bleyer
-<https://bleyerj.github.io/comet-fenicsx/tours/linear_problems/thermoelasticity_weak/thermoelasticity_weak.html>`_.
-
-A slab clamped on both sides is heated on top. The steady temperature is solved first, then given
-to the mechanics as an external variable of a behavior written here,
-
-.. math::
-    \Sig = \Crm : (\Eps - \alpha\,\Delta T\,\Irm)
-
-first alone, then with the self-weight.
+A slab clamped on both sides and heated on top (after `Bleyer's weak-coupling tour
+<https://bleyerj.github.io/comet-fenicsx/tours/linear_problems/thermoelasticity_weak/thermoelasticity_weak.html>`_).
+The steady temperature is solved first, then given to the mechanics as an external variable of
+a behavior written here, :math:`\Sig = \Crm : (\Eps - \alpha\,\Delta T\,\Irm)` — first alone,
+then with the self-weight.
 """
 
 # sphinx_gallery_thumbnail_number = -1
 
 from typing import NamedTuple
 
-from easyfea import ElemType, models, viz, simulations
+from easyfea import models, simulations, viz, ElemType
 from easyfea.geoms import Point, Line, Contour
 from easyfea.models.mechanics.inelastic import _Behavior, ONE
 from easyfea.utilities import _params

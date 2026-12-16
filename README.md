@@ -24,7 +24,7 @@ analysis that you can conduct using EasyFEA:
 02. [Hyperelastic simulations](https://easyfea.readthedocs.io/en/stable/examples/Hyperelasticity/index.html):
     `compressible` (`static` and `dynamic`) and `incompressible` (`static`) in the
     `Lagrangian` framework.
-03. [Inelastic simulations](https://easyfea.readthedocs.io/en/stable/examples/Inelasticity/index.html):
+03. [Inelastic simulations](https://easyfea.readthedocs.io/en/stable/examples/mechanics/inelastic/index.html):
     small-strain `plasticity`, `viscoplasticity` and `viscoelasticity`, assembled from a
     yield surface, hardening, a back-stress, a rate law and Maxwell branches.
 04. [Cardiac elasto-dynamics](https://easyfea.readthedocs.io/en/stable/examples/CardiacElastoDynamics/index.html):

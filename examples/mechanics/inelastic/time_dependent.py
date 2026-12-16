@@ -4,27 +4,19 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-TimeDependent
-=============
+time_dependent
+==============
 
-Two time-dependent mechanisms, three closed forms.
-
-**Viscoelasticity** relaxes without ever yielding: Maxwell branches in parallel with a spring.
-**Viscoplasticity** flows only past the surface, at a rate the overstress sets. One panel each:
-
-1. *held strain, no yield surface* — the stress follows the Prony series
-   :math:`\sigma = E\varepsilon_0[1 - \sum_i g_i(1 - e^{-t/\tau_i})]`;
-2. *held strain, past yield* — the overstress bleeds off, so whatever the rate constant the
-   stress ends on the rate-independent answer :math:`\sigma_y + H p`;
-3. *held stress, past yield* — Norton with :math:`n = 1` and no hardening creeps at the
-   constant rate :math:`A(\sigma - \sigma_y)/\sigma_0`.
+Two time-dependent mechanisms, three closed forms. **Viscoelasticity** relaxes without ever
+yielding (Maxwell branches in parallel with a spring); **viscoplasticity** flows only past the
+surface, at a rate the overstress sets. At held strain the stress follows the Prony series
+resp. bleeds off onto the surface; at held stress Norton with :math:`n = 1` creeps at the
+constant rate :math:`A(\sigma - \sigma_y)/\sigma_0`. One panel each.
 """
-
-from enum import Enum
 
 import numpy as np
 
-from easyfea import viz, models
+from easyfea import models, viz
 
 # ----------------------------------------------
 # Configuration
@@ -47,20 +39,11 @@ time = (np.arange(num_step) + 1) * dt
 # ----------------------------------------------
 
 
-class Chains(str, Enum):
-    OneBranch = r"one branch, $\tau$ = 5"
-    TwoBranches = r"two branches, $\tau$ = 1 and 20"
-    ThreeBranches = r"three branches, $\tau$ = 0.5, 5 and 50"
-
-    def __str__(self):
-        return self.name
-
-
 # (g, tau) per branch; the fractions must sum below one, since 1 - sum(g) is the spring left
 chains = {
-    Chains.OneBranch: [(0.4, 5.0)],
-    Chains.TwoBranches: [(0.25, 1.0), (0.25, 20.0)],
-    Chains.ThreeBranches: [(0.2, 0.5), (0.2, 5.0), (0.2, 50.0)],
+    r"one branch, $\tau$ = 5": [(0.4, 5.0)],
+    r"two branches, $\tau$ = 1 and 20": [(0.25, 1.0), (0.25, 20.0)],
+    r"three branches, $\tau$ = 0.5, 5 and 50": [(0.2, 0.5), (0.2, 5.0), (0.2, 50.0)],
 }
 
 ax = viz.matplotlib.init_axes()
@@ -71,7 +54,7 @@ for label, branches in chains.items():
     sig = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": hold}, dt=dt)[
         "stress"
     ][:, 0]
-    ax.plot(time, sig, label=label.value)
+    ax.plot(time, sig, label=label)
 
     # what is left once every branch has relaxed: the lone spring
     equilibrium = E * eps_0 * (1 - sum(g for g, _ in branches))

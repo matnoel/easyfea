@@ -259,7 +259,7 @@ This one matches {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` with
   `stress`. They have no defaults: a reference value, such as the temperature at which
   there is no thermal strain, is a parameter. The simulation sets them with
   {py:func}`~easyfea.simulations._Simu.set_external` (see
-  {ref}`sphx_glr_examples_Inelasticity_ThermoElasticity.py`).
+  {ref}`sphx_glr_examples_mechanics_inelastic_thermo_elasticity.py`).
 - **An internal state sized by the instance**, such as one strain per Maxwell branch:
   override
   {py:func}`~easyfea.models.mechanics.inelastic._Behavior.create_virgin_internals`.

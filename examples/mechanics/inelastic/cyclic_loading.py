@@ -4,21 +4,15 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-.. _CyclicLoading:
-
-CyclicLoading
-=============
+cyclic_loading
+==============
 
 Isotropic hardening grows the yield surface, so reversing the load finds it *harder* to yield in
 compression. Real metals do the opposite — the Bauschinger effect — because the surface
-translates rather than grows.
-
-The two are indistinguishable in monotonic tension and differ under reversal: the monotonic
-branches agree to machine precision, and on reversal the kinematic elastic range stays at
-:math:`2\sigma_y` while the isotropic one has grown.
+translates rather than grows. The two are indistinguishable in monotonic tension (the branches
+agree to machine precision) and differ only under reversal, where the kinematic elastic range
+stays at :math:`2\sigma_y`.
 """
-
-from enum import Enum
 
 import numpy as np
 
@@ -51,30 +45,21 @@ path = np.concatenate(
 # ----------------------------------------------
 # Monotonic response
 # ----------------------------------------------
-# a Prager back-stress hardens like an isotropic modulus of C under uniaxial tension
-class Laws(str, Enum):
-    Isotropic = "isotropic"
-    Prager = "kinematic (Prager)"
-    ArmstrongFrederick = "kinematic (ArmstrongFrederick)"
-
-    def __str__(self):
-        return self.name
-
-
-# Prager is Chaboche with no recall
+# Prager is Chaboche with no recall; a Prager back-stress hardens like an isotropic
+# modulus of C under uniaxial tension, which the monotonic check below verifies
 laws = {
-    Laws.Isotropic: models.mechanics.inelastic.Plasticity(
+    "isotropic": models.mechanics.inelastic.Plasticity(
         elastic,
         models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
         models.mechanics.inelastic.isotropic_hardening.Linear(C_kin),
     ),
-    Laws.Prager: models.mechanics.inelastic.Chaboche(
+    "kinematic (Prager)": models.mechanics.inelastic.Chaboche(
         elastic,
         models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_kin,
         gamma=0.0,
     ),
-    Laws.ArmstrongFrederick: models.mechanics.inelastic.Chaboche(
+    "kinematic (ArmstrongFrederick)": models.mechanics.inelastic.Chaboche(
         elastic,
         models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_kin,
@@ -101,8 +86,8 @@ for label, law in laws.items():
 # monotonic: a Prager back-stress of modulus C hardens exactly like isotropic Linear(C)
 n = len(quarter)
 
-stress_isotropic = runs[Laws.Isotropic]["stress"][:n, 0]
-stress_prager = runs[Laws.Prager]["stress"][:n, 0]
+stress_isotropic = runs["isotropic"]["stress"][:n, 0]
+stress_prager = runs["kinematic (Prager)"]["stress"][:n, 0]
 mono = np.max(np.abs(stress_isotropic - stress_prager))
 print(f"monotonic branch, isotropic vs Prager: max |difference| = {mono:.2e} MPa")
 assert mono < 1e-6, "the two mechanisms are meant to be identical in monotonic tension"
@@ -114,8 +99,8 @@ for label, res in runs.items():
 print(f"  {'exact, for kinematic':22s} {2 * sigma_y:8.1f} MPa")
 
 # the Bauschinger effect: with a back-stress, reverse yielding comes earlier
-for label in (Laws.Prager, Laws.ArmstrongFrederick):
-    assert elastic_span(runs[label]) < elastic_span(runs[Laws.Isotropic]), (
+for label in ("kinematic (Prager)", "kinematic (ArmstrongFrederick)"):
+    assert elastic_span(runs[label]) < elastic_span(runs["isotropic"]), (
         f"{label} lost the Bauschinger effect"
     )
 
@@ -131,7 +116,7 @@ ax.grid(alpha=0.3)
 saturation = 2 * C_kin / (3 * gamma)  # X = 2/3 C alpha, and alpha stalls at 1/gamma
 
 ax = viz.matplotlib.init_axes()
-for label in (Laws.Prager, Laws.ArmstrongFrederick):
+for label in ("kinematic (Prager)", "kinematic (ArmstrongFrederick)"):
     X_xx = 2 / 3 * C_kin * runs[label]["alpha"][:, 0, 0]
     ax.plot(runs[label]["strain"][:, 0] * 100, X_xx, label=label)
 

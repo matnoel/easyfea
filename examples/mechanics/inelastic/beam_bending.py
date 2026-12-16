@@ -4,29 +4,20 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-BeamBending
-===========
+beam_bending
+============
 
-A rectangular section bent past yield.
-
-The plastic front moves in from the outer fibres, leaving an elastic core of half-depth
-:math:`c = \varepsilon_y/\kappa`. Integrating the stress over the section gives
+A rectangular section bent past yield. The plastic front moves in from the outer fibres,
+leaving an elastic core of half-depth :math:`c = \varepsilon_y/\kappa`, and integrating the
+stress over the section gives (Chakrabarty, *Theory of Plasticity*, 2006, ch. 3)
 
 .. math::
     \frac{M}{M_e} = \frac32 - \frac12\left(\frac{\kappa_e}{\kappa}\right)^2
 
 with :math:`M_e = \sigma_y w h^2/6` at first yield and :math:`M_p = \sigma_y w h^2/4` once the
-core has vanished. Their ratio is the **shape factor**, exactly ``3/2`` for a rectangle —
-independent of material, size and mesh.
-
-The ends are given a linear axial displacement, which imposes the plane-sections kinematics the
-closed form assumes, so this tests the constitutive response rather than beam theory. The sweep
-stops at :math:`\kappa/\kappa_e = 4`: with no hardening the curve approaches ``3/2`` without
-reaching it.
-
-Reference
----------
-Chakrabarty, *Theory of Plasticity*, 3rd ed., Elsevier (2006), ch. 3.
+core has vanished: their ratio, the **shape factor** ``3/2``, is independent of material, size
+and mesh. The ends are given a linear axial displacement (plane sections stay plane), so this
+tests the constitutive response rather than beam theory.
 """
 
 # sphinx_gallery_thumbnail_number = 2
@@ -34,7 +25,7 @@ Chakrabarty, *Theory of Plasticity*, 3rd ed., Elsevier (2006), ch. 3.
 import numpy as np
 from scipy.integrate import simpson
 
-from easyfea import paths, viz, ElemType, models, simulations
+from easyfea import paths, models, simulations, viz, ElemType
 from easyfea.geoms import Domain, Line
 
 # ----------------------------------------------
@@ -68,7 +59,6 @@ mesh = domain.create_mesh_2d(
     additional_lines=[Line((0, 0), (L, 0))],
     is_organised=True,
 )
-# mesh = domain.create_mesh_2d([], ElemType.QUAD8, is_organised=True)
 
 nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
 nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)

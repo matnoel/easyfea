@@ -4,30 +4,23 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-.. _StressStrain:
+.. _stress_strain:
 
-StressStrain
-============
+stress_strain
+=============
 
 Uniaxial curves for the shipped hardening laws, against their closed forms.
-
-:class:`.MaterialPoint` drives one quadrature point with no mesh and no solver, holding the un-driven
-components stress-free. Imposing :math:`\varepsilon_{xx}` alone is therefore uniaxial tension,
-and every curve has an exact solution:
-
-.. math::
-    \sigma = E(\varepsilon - p) \quad\text{with}\quad \sigma = \sigma_y + R(p)
-
-one scalar root per point. ``R`` is written out below from the definitions rather than taken from
-the framework, so the agreement is a check and not a tautology.
+:class:`.MaterialPoint` drives one quadrature point with no mesh and no solver, holding the
+un-driven components stress-free, so imposing :math:`\varepsilon_{xx}` alone is uniaxial
+tension and every curve has an exact solution: :math:`\sigma = E(\varepsilon - p)` with
+:math:`\sigma = \sigma_y + R(p)`, one scalar root per point. ``R`` is written out below from
+the definitions rather than taken from the framework, so the agreement is a check.
 """
-
-from enum import Enum
 
 import numpy as np
 from scipy.optimize import brentq
 
-from easyfea import viz, models
+from easyfea import models, viz
 
 # ----------------------------------------------
 # Configuration
@@ -59,30 +52,20 @@ def exact(eps: np.ndarray, R) -> np.ndarray:
 # ----------------------------------------------
 # One curve per hardening law
 # ----------------------------------------------
-class Hardenings(str, Enum):
-    Perfect = "perfect"
-    Linear = f"linear, H = {H:.0f}"
-    Voce = f"Voce, Q = {Q:.0f}, b = {b:.0f}"
-    Swift = f"Swift, K = {K:.0f}, n = {n}"
-
-    def __str__(self):
-        return self.name
-
-
 hardenings = {
-    Hardenings.Perfect: (
+    "perfect": (
         models.mechanics.inelastic.isotropic_hardening.Perfect(),
         lambda p: 0.0,
     ),
-    Hardenings.Linear: (
+    f"linear, H = {H:.0f}": (
         models.mechanics.inelastic.isotropic_hardening.Linear(H),
         lambda p: H * p,
     ),
-    Hardenings.Voce: (
+    f"Voce, Q = {Q:.0f}, b = {b:.0f}": (
         models.mechanics.inelastic.isotropic_hardening.Voce(Q, b),
         lambda p: Q * (1 - np.exp(-b * p)),
     ),
-    Hardenings.Swift: (
+    f"Swift, K = {K:.0f}, n = {n}": (
         models.mechanics.inelastic.isotropic_hardening.Swift(K, n),
         lambda p: K * ((eps0 + p) ** n - eps0**n),
     ),
@@ -97,14 +80,15 @@ for i, (label, (hardening, R)) in enumerate(hardenings.items()):
     res = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": path})
     eps, sig = res["strain"][:, 0], res["stress"][:, 0]
 
-    err = np.max(np.abs(sig - exact(eps, R))) / sigma_y
+    sig_exact = exact(eps, R)
+    err = np.max(np.abs(sig - sig_exact)) / sigma_y
     worst = max(worst, err)
     print(f"{label:28s} max |error| = {err:.2e} of sigma_y")
 
-    ax.plot(eps * 100, sig, lw=1.4, label=label.value)
+    ax.plot(eps * 100, sig, lw=1.4, label=label)
     ax.plot(
         eps * 100,
-        exact(eps, R),
+        sig_exact,
         "k--",
         lw=0.8,
         label="closed form" if i == 0 else None,
@@ -129,21 +113,12 @@ F, G, Hh, Lh, M, N = 0.7, 0.6, 0.9, 1.8, 1.2, 1.4
 hill_y = sigma_y / np.sqrt(G + Hh)
 
 
-class Surfaces(str, Enum):
-    VonMises = "von Mises"
-    DruckerPrager = r"Drucker-Prager $\eta$ = 0.2"
-    Hill = "Hill (anisotropic)"
-
-    def __str__(self):
-        return self.name
-
-
 surfaces = {
-    Surfaces.VonMises: models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
-    Surfaces.DruckerPrager: models.mechanics.inelastic.yield_surfaces.DruckerPrager(
+    "von Mises": models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+    r"Drucker-Prager $\eta$ = 0.2": models.mechanics.inelastic.yield_surfaces.DruckerPrager(
         sigma_y, 0.2
     ),
-    Surfaces.Hill: models.mechanics.inelastic.yield_surfaces.Hill(
+    "Hill (anisotropic)": models.mechanics.inelastic.yield_surfaces.Hill(
         sigma_y, F=F, G=G, H=Hh, L=Lh, M=M, N=N
     ),
 }
@@ -154,9 +129,9 @@ for label, surface in surfaces.items():
         elastic, surface, models.mechanics.inelastic.isotropic_hardening.Voce(Q, b)
     )
     res = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": path})
-    ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], label=label.value)
+    ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], label=label)
 
-    if label is Surfaces.Hill:
+    if label.startswith("Hill"):
         # uniaxially Hill reduces to sigma_xx sqrt(G + H), so first yield is bracketed
         onset = int(np.argmax(np.asarray(res["p"]) > 0))
         sig = res["stress"][:, 0]

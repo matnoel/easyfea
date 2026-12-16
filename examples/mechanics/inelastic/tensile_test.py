@@ -4,26 +4,21 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-TensileTest
-===========
+tensile_test
+============
 
-The specimen of :ref:`Mesh11` pulled past yield, in 3D.
-
-The waist is the smallest section, so it yields first while the grips stay elastic.
-
-Quadratic elements are used on purpose: plastic flow is incompressible and fully integrated
-trilinear hexahedra lock under it. HEXA8 stores 17% more energy and reaches 32% less plastic
-strain than HEXA20, while HEXA20 and HEXA27 agree to 0.1%.
-
-The grips are fully clamped and the specimen is short, so the waist is not quite in uniaxial
-tension. The exact uniaxial comparison is in :ref:`StressStrain`.
+The specimen of :ref:`Mesh11` pulled past yield, in 3D: the waist is the smallest section, so
+it yields first while the grips stay elastic. Quadratic elements are used on purpose — plastic
+flow is incompressible and fully integrated trilinear hexahedra lock under it. The grips are
+fully clamped and the specimen is short, so the waist is not quite in uniaxial tension; the
+exact uniaxial comparison is in :ref:`stress_strain`.
 """
 
 # sphinx_gallery_thumbnail_number = -1
 
 import numpy as np
 
-from easyfea import paths, ElemType, models, viz, simulations
+from easyfea import paths, models, simulations, viz, ElemType
 from easyfea.geoms import Point, Line, CircleArc, Contour, Domain
 
 # ----------------------------------------------

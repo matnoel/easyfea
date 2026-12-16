@@ -36,4 +36,4 @@ The shipped ones:
 Several scripts use :py:class:`~easyfea.models.mechanics.inelastic.MaterialPoint`, which drives a behavior at a
 single point with no mesh and no solver.
 
-:ref:`sphx_glr_examples_Inelasticity_ThermoElasticity.py` writes its own behavior, reading the temperature as an external variable.
+:ref:`sphx_glr_examples_mechanics_inelastic_thermo_elasticity.py` writes its own behavior, reading the temperature as an external variable.

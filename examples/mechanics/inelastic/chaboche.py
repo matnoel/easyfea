@@ -4,29 +4,19 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-.. _Chaboche:
-
-Chaboche
+chaboche
 ========
 
-A single Armstrong-Frederick back-stress is one exponential, saturating at :math:`2C/3\gamma`
-with a single rate. A measured hysteresis loop has both a sharp knee after yield and a long,
-nearly linear tail, and no single exponential fits both.
-
-Chaboche superposes several, :math:`X = \sum_i X_i`: a fast component for the knee, an
-intermediate one for the curvature, and a linear one (:math:`\gamma = 0`) for the tail.
-
-Reference
----------
-J.-L. Chaboche, *Time-independent constitutive theories for cyclic plasticity*, Int. J.
-Plasticity **2** (1986) 149--188.
+One Armstrong-Frederick back-stress is a single exponential, saturating at :math:`2C/3\gamma`:
+it cannot fit both the sharp knee after yield and the long, nearly linear tail of a hysteresis
+loop. Chaboche superposes several, :math:`X = \sum_i X_i` — a fast one for the knee, an
+intermediate one for the curvature and a linear one (:math:`\gamma = 0`) for the tail
+(Chaboche, *Int. J. Plasticity* **2** (1986) 149--188).
 """
-
-from enum import Enum
 
 import numpy as np
 
-from easyfea import viz, models
+from easyfea import models, viz
 
 # ----------------------------------------------
 # Material
@@ -46,17 +36,9 @@ components = [
 ]
 
 
-class Laws(str, Enum):
-    ArmstrongFrederick = "single Armstrong-Frederick"
-    Chaboche = "Chaboche, 3 components"
-
-    def __str__(self):
-        return self.name
-
-
 laws = {
-    Laws.ArmstrongFrederick: components[:1],
-    Laws.Chaboche: components,
+    "single Armstrong-Frederick": components[:1],
+    "Chaboche, 3 components": components,
 }
 
 

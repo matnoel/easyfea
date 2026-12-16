@@ -4,35 +4,18 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-ThickCylinder
-=============
+thick_cylinder
+==============
 
-The classic elastic-plastic benchmark: a thick-walled cylinder under internal pressure, with
-three independent analytical landmarks on one problem.
+The classic elastic-plastic benchmark: a thick-walled cylinder under internal pressure, checked
+against three analytical landmarks (Hill, *The Mathematical Theory of Plasticity*, 1950, ch. V;
+see also `Bleyer's tour <https://bleyerj.github.io/comet-fenicsx/tours/nonlinear_problems/plasticity/plasticity.html>`_).
 
-For an elastic-perfectly-plastic material in plane strain the von Mises condition reduces to
-:math:`\sigma_\theta - \sigma_r = Y` with :math:`Y = 2\sigma_y/\sqrt3`, and equilibrium gives the
-pressure putting the elastic-plastic boundary at radius ``c``:
-
-.. math::
-    p(c) = \frac{Y}{2}\left[\,2\ln\frac{c}{a} + 1 - \frac{c^2}{b^2}\right]
-
-Below :math:`p_e = \frac{Y}{2}(1 - a^2/b^2)` the wall is elastic and Lamé holds. Between the two
-the stresses follow from equilibrium and the yield condition alone, so no elastic constant enters
-the plastic zone. At :math:`p_{lim} = Y\ln(b/a)` the wall is fully plastic and the cylinder
-collapses.
-
-The elastic-plastic boundary is a kink that no mesh resolves exactly, so the error converges
-only first order even with quadratic elements.
-
-References
-----------
-Hill, *The Mathematical Theory of Plasticity*, Oxford (1950), ch. V.
-
-Bleyer, `Elasto-plastic analysis of a 2D von Mises material
-<https://bleyerj.github.io/comet-fenicsx/tours/nonlinear_problems/plasticity/plasticity.html>`_,
-*Computational Mechanics Numerical Tours with FEniCSx* — the same cylinder, hardening where this
-one is perfectly plastic.
+In plane strain the von Mises condition reduces to :math:`\sigma_\theta - \sigma_r = Y` with
+:math:`Y = 2\sigma_y/\sqrt3`, and equilibrium puts the elastic-plastic boundary at radius ``c``
+under pressure :math:`p(c) = \frac{Y}{2}\big[\,2\ln\frac{c}{a} + 1 - \frac{c^2}{b^2}\big]`.
+Below :math:`p_e = \frac{Y}{2}(1 - a^2/b^2)` the wall is elastic (Lamé); at
+:math:`p_{lim} = Y\ln(b/a)` it is fully plastic and collapses.
 """
 
 # sphinx_gallery_thumbnail_number = 3
@@ -40,7 +23,7 @@ one is perfectly plastic.
 import numpy as np
 from scipy.optimize import brentq
 
-from easyfea import paths, ElemType, models, simulations, viz
+from easyfea import paths, models, simulations, viz, ElemType
 from easyfea.geoms import CircleArc, Contour, Line, Circle
 
 # ----------------------------------------------
@@ -111,7 +94,8 @@ material = models.mechanics.inelastic.Plasticity(
 )
 
 
-# 1 & 3. One ramp, from first yield to collapse
+# ----------------------------------------------
+# One ramp, from first yield to collapse
 # ----------------------------------------------
 # sqrt spacing: the increments shorten as p_lim is approached, where they must. `pressure` is
 # inserted rather than jumped to, since plasticity is path dependent and the wall is read there.
@@ -133,7 +117,7 @@ for p in steps:
 u_bore = np.array(u_bore)
 
 # ----------------------------------------------
-# 2. Stresses through a partly plastic wall
+# Stresses through a partly plastic wall
 # ----------------------------------------------
 simu.set_iter(i_pressure)
 

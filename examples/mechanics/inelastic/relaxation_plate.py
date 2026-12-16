@@ -4,34 +4,23 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 r"""
-RelaxationPlate
-===============
+relaxation_plate
+================
 
-Viscoelastic relaxation on a mesh, with an exact check.
-
-A perforated plate is stretched and then held. Nothing yields; the Maxwell branches bleed stress
-off towards the equilibrium spring, so the load needed to hold the plate decays.
-
-All branches carry a fraction of the same :math:`\Crm`, so the stress is the elastic field times
-one scalar relaxation function,
-
-.. math::
-    \Sig(t) = R(t)\,\Crm : \Eps,
-    \qquad
-    R(t) = \Big(1 - \sum_i g_i\Big) + \sum_i g_i e^{-t/\tau_i}
-
-and since :math:`\diver(R\,\Crm{:}\Eps) = 0`, the displacement field that solved equilibrium at
-:math:`t=0` still solves it later. The whole field scales by one number, whatever the geometry.
-
-Backward Euler replaces :math:`e^{-t/\tau}` by :math:`(1 + \dt/\tau)^{-n}`, so the check uses the
-discrete form and holds to machine precision.
+Viscoelastic relaxation of a perforated plate stretched and then held. Nothing yields; the
+Maxwell branches bleed stress towards the equilibrium spring. All branches carry a fraction of
+the same :math:`\Crm`, so the stress is the elastic field times one scalar relaxation function
+:math:`R(t) = \big(1 - \sum_i g_i\big) + \sum_i g_i e^{-t/\tau_i}` — and since
+:math:`\diver(R\,\Crm{:}\Eps) = 0`, the displacement field of :math:`t = 0` still solves
+equilibrium later: the whole field scales by one number, whatever the geometry. Backward Euler
+replaces :math:`e^{-t/\tau}` by :math:`(1 + \dt/\tau)^{-n}`, which is what the check below uses.
 """
 
 # sphinx_gallery_thumbnail_number = 3
 
 import numpy as np
 
-from easyfea import paths, ElemType, models, simulations, viz
+from easyfea import paths, models, simulations, viz, ElemType
 from easyfea.geoms import Point, Points
 
 # ----------------------------------------------
@@ -130,21 +119,9 @@ ax.set_title("Relaxation at held displacement")
 ax.legend(fontsize=8)
 ax.grid(alpha=0.3)
 
-# one colour scale for both: autoscaled they would look identical, since only the
-# multiplying factor changes between them
+# one colour scale over time: autoscaled each frame would look identical, since only the
+# multiplying factor changes
 clim = (0.0, float(np.max(simu.get_result("Svm", iter=0))))
-for it, t in ((0, time[0]), (-1, time[-1])):
-    simu.set_iter(it)
-    plotter = viz.pyvista.plot(
-        simu,
-        "Svm",
-        colorbar_title=r"[MPa]",
-        num_colors=11,
-        plot_mesh=True,
-        clim=clim,
-    )
-    plotter.add_title(rf"von Mises at $t$ = {t:g}")
-    plotter.show()
 
 viz.pyvista.create_movie_simu(
     simu,
