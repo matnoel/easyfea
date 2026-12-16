@@ -9,14 +9,14 @@ parameters. The elastic model stays separate and goes to the simulation with it:
 
 ```python
 from easyfea import models
-from easyfea.models.mechanics.fracture import phasefield as pf
+from easyfea.models.mechanics.fracture import phasefield
 
 mat_elas = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
 
-pfm = pf.PhaseField(
+pfm = phasefield.PhaseField(
     Gc=0.07,   # critical energy release rate [J/m²]
     l0=0.01,   # half crack width [m]
-    split=pf.split.Bourdin(),   # energy split
-    regularization=pf.regularization.AT2(),
+    split=phasefield.split.Bourdin(),   # energy split
+    regularization=phasefield.regularization.AT2(),
 )
 ```
