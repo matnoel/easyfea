@@ -24,7 +24,7 @@ class Quadrature:
     }
     """(nq, exact order) of each rule per topology, per direction on QUAD, HEXA and PRISM"""
 
-    def __init__(self, elem_type: ElemType, matrix_type: MatrixType):
+    def __init__(self, elem_type: ElemType, matrix_type: MatrixType | _Order):
         """Creates integration points.
 
         Parameters
@@ -373,7 +373,7 @@ class Quadrature:
 
     @staticmethod
     def create(
-        elem_type: ElemType, matrix_type: MatrixType
+        elem_type: ElemType, matrix_type: MatrixType | _Order
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """Returns the integration points and weights based on the element and matrix type."""
         from ._group_elem import GroupElemFactory

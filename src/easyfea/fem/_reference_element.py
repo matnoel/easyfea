@@ -12,7 +12,7 @@ from abc import ABC, abstractmethod
 import numpy as np
 
 from ._quadrature import Quadrature
-from ._utils import ElemType, MatrixType
+from ._utils import ElemType, MatrixType, _Order
 from ..utilities import _types
 from ..utilities._cache import cache_computed_values
 
@@ -195,7 +195,7 @@ class _ReferenceElement(ABC):
     # Quadrature
     # --------------------------------------------------------------------------------------------
 
-    def _get_order(self, matrix_type: MatrixType) -> int:
+    def _get_order(self, matrix_type: MatrixType | _Order) -> int:
         """Integration order of matrix_type on this element."""
         if matrix_type in self._reduced_orders:
             return self._reduced_orders[matrix_type]
@@ -203,11 +203,13 @@ class _ReferenceElement(ABC):
             matrix_type = MatrixType(matrix_type)
         return matrix_type._get_order(self.order, self.topology)
 
-    def get_quadrature(self, matrix_type: MatrixType) -> Quadrature:
+    def get_quadrature(self, matrix_type: MatrixType | _Order) -> Quadrature:
         """Returns integration points according to the matrix type."""
         return Quadrature(self.elem_type, matrix_type)
 
-    def get_quadrature_weights(self, matrix_type: MatrixType) -> _types.FloatArray:
+    def get_quadrature_weights(
+        self, matrix_type: MatrixType | _Order
+    ) -> _types.FloatArray:
         """Returns integration point weights according to the matrix type."""
         return Quadrature(self.elem_type, matrix_type).weights
 
@@ -253,7 +255,7 @@ class _ReferenceElement(ABC):
         return functions
 
     def __eval_at_quadrature(
-        self, functions: _types.FloatArray, matrix_type: MatrixType
+        self, functions: _types.FloatArray, matrix_type: MatrixType | _Order
     ) -> _types.FloatArray:
         """functions at the quadrature points of matrix_type (nq, dim, npe), None on a point."""
         if self.dim == 0:
@@ -275,7 +277,9 @@ class _ReferenceElement(ABC):
         """
 
     @cache_computed_values
-    def get_shape_functions(self, matrix_type: MatrixType) -> _types.FloatArray:
+    def get_shape_functions(
+        self, matrix_type: MatrixType | _Order
+    ) -> _types.FloatArray:
         """`_get_shape_functions` at the quadrature points (nq, 1, npe), read-only."""
         return self.__eval_at_quadrature(self._get_shape_functions(), matrix_type)
 
@@ -320,7 +324,7 @@ class _ReferenceElement(ABC):
         return derivatives[order]()
 
     def get_reference_shape_derivatives(
-        self, matrix_type: MatrixType, order: int
+        self, matrix_type: MatrixType | _Order, order: int
     ) -> _types.FloatArray:
         """`_get_shape_derivatives(order)` at the quadrature points (nq, dim, npe), read-only; ``order`` from 1 to 4."""
         if order not in (1, 2, 3, 4):
@@ -329,7 +333,7 @@ class _ReferenceElement(ABC):
 
     @cache_computed_values
     def __get_tabulated_derivatives(
-        self, matrix_type: MatrixType, order: int
+        self, matrix_type: MatrixType | _Order, order: int
     ) -> _types.FloatArray:
         return self.__eval_at_quadrature(
             self._get_shape_derivatives(order), matrix_type

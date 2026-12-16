@@ -31,7 +31,7 @@ from ._mapping import _Mapping
 from ._reference_element import _ReferenceElement
 
 # utils
-from ._utils import ElemType, MatrixType
+from ._utils import ElemType, MatrixType, _Order
 
 # # others
 from ..geoms import Point, Domain, Line, Circle
@@ -444,7 +444,7 @@ class _GroupElem:
 
     def get_normals(
         self,
-        matrix_type: MatrixType,
+        matrix_type: MatrixType | _Order,
         displacement_matrix: _types.FloatArray | None = None,
         normalize: bool = True,
     ) -> FeArray:
@@ -660,17 +660,19 @@ class _GroupElem:
     # Quadrature
     # --------------------------------------------------------------------------------------------
 
-    def get_quadrature(self, matrix_type: MatrixType) -> Quadrature:
+    def get_quadrature(self, matrix_type: MatrixType | _Order) -> Quadrature:
         """Returns integration points according to the matrix type."""
         return self.__reference_element.get_quadrature(matrix_type)
 
-    def get_quadrature_weights(self, matrix_type: MatrixType) -> _types.FloatArray:
+    def get_quadrature_weights(
+        self, matrix_type: MatrixType | _Order
+    ) -> _types.FloatArray:
         """Returns integration point weights according to the matrix type."""
         return self.__reference_element.get_quadrature_weights(matrix_type)
 
     def get_quadrature_coordinates(
         self,
-        matrix_type: MatrixType,
+        matrix_type: MatrixType | _Order,
         elements=np.array([]),
         displacement_matrix: _types.FloatArray | None = None,
     ) -> FeArray:
@@ -695,12 +697,12 @@ class _GroupElem:
     # Isoparametric elements
     # --------------------------------------------------------------------------------------------
 
-    def _get_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray:
+    def _get_jacobian_matrix(self, matrix_type: MatrixType | _Order) -> FeArray:
         """Jacobian matrix, one row per reference axis: ``J[k, d] = ∂x_d/∂ξ_k``, in the element frame for a line or face in space."""
         return self.__mapping.get_jacobian_matrix(matrix_type)
 
     def get_jacobian(
-        self, matrix_type: MatrixType, absolute_values: bool = True
+        self, matrix_type: MatrixType | _Order, absolute_values: bool = True
     ) -> FeArray:
         """Jacobian ``det J``: actual over reference length, area or volume; √det(T Tᵀ) of the tangents T = ∂x/∂ξ for a line or face in space."""
         return self.__mapping.get_jacobian(matrix_type, absolute_values)
@@ -712,7 +714,7 @@ class _GroupElem:
         coord_e_q = self.get_quadrature_coordinates(MatrixType.MASS)
         return np.column_stack([m_e_q.sum(axis=1), (m_e_q * coord_e_q).sum(axis=1)])
 
-    def get_weighted_jacobian(self, matrix_type: MatrixType) -> FeArray:
+    def get_weighted_jacobian(self, matrix_type: MatrixType | _Order) -> FeArray:
         """Returns the jacobian_e_q * weight_q."""
         if self.dim == 0:
             return None  # type: ignore [return-value]
@@ -724,7 +726,7 @@ class _GroupElem:
             weight_q, self.num_elements
         )
 
-    def _get_inverse_jacobian_matrix(self, matrix_type: MatrixType) -> FeArray:
+    def _get_inverse_jacobian_matrix(self, matrix_type: MatrixType | _Order) -> FeArray:
         """Inverse jacobian matrix: ``dN_e_q = invJ_e_q @ dN_q``."""
         return self.__mapping.get_inverse_jacobian_matrix(matrix_type)
 
@@ -744,7 +746,9 @@ class _GroupElem:
         """Shape functions in (ξ, η, ζ) reference coordinates, ``(npe, 1)``."""
         return self.__reference_element._get_shape_functions()
 
-    def get_shape_functions(self, matrix_type: MatrixType) -> _types.FloatArray:
+    def get_shape_functions(
+        self, matrix_type: MatrixType | _Order
+    ) -> _types.FloatArray:
         """Shape functions evaluated at quadrature points in (ξ, η, ζ).
 
         ```
@@ -755,7 +759,7 @@ class _GroupElem:
         return self.__reference_element.get_shape_functions(matrix_type)
 
     def get_shape_functions_matrix(
-        self, matrix_type: MatrixType, repeat=1
+        self, matrix_type: MatrixType | _Order, repeat=1
     ) -> _types.FloatArray:
         """Shape functions arranged in a block-diagonal matrix of width ``repeat``.
 
@@ -804,7 +808,7 @@ class _GroupElem:
         return self.__reference_element._get_shape_derivatives(order)
 
     def get_reference_shape_derivatives(
-        self, matrix_type: MatrixType, order: int
+        self, matrix_type: MatrixType | _Order, order: int
     ) -> _types.FloatArray:
         """Derivatives of ``order`` (1 to 4) of the shape functions, evaluated at quadrature points in (ξ, η, ζ), pure ones only.
 
@@ -819,7 +823,9 @@ class _GroupElem:
             matrix_type, order
         )
 
-    def get_shape_derivatives(self, matrix_type: MatrixType, order: int) -> FeArray:
+    def get_shape_derivatives(
+        self, matrix_type: MatrixType | _Order, order: int
+    ) -> FeArray:
         """Derivatives of ``order`` (1 or 2) of the shape functions in physical (x, y, z) coordinates, pure ones only.
 
         ```
@@ -846,7 +852,7 @@ class _GroupElem:
     # Linear elastic problem
 
     @cache_computed_values
-    def get_strain_matrix(self, matrix_type: MatrixType) -> FeArray:
+    def get_strain_matrix(self, matrix_type: MatrixType | _Order) -> FeArray:
         """Strain-displacement operator ``ε = B · u`` in **Kelvin–Mandel** notation.
 
         With ``c = 1/√2`` (the Kelvin–Mandel scaling on shear terms) and DOF
@@ -922,7 +928,7 @@ class _GroupElem:
 
     @cache_computed_values
     def get_reaction_part(
-        self, matrix_type: MatrixType, num_dofs_per_node: int = 1
+        self, matrix_type: MatrixType | _Order, num_dofs_per_node: int = 1
     ) -> FeArray:
         """Building block of the reaction/mass term — precomputed ``wJ · Nᵀ · N``.
 
@@ -947,7 +953,7 @@ class _GroupElem:
         return reaction_part_e_q
 
     @cache_computed_values
-    def get_diffusion_part(self, matrix_type: MatrixType) -> FeArray:
+    def get_diffusion_part(self, matrix_type: MatrixType | _Order) -> FeArray:
         """Building block of the scalar diffusion term — precomputed ``wJ · dNᵀ``.
 
         ```
@@ -968,7 +974,7 @@ class _GroupElem:
 
     @cache_computed_values
     def get_source_part(
-        self, matrix_type: MatrixType, num_dofs_per_node: int = 1
+        self, matrix_type: MatrixType | _Order, num_dofs_per_node: int = 1
     ) -> FeArray:
         """Building block of the source/body-force term — precomputed ``wJ · Nᵀ``.
 

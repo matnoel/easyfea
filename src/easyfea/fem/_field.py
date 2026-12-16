@@ -12,6 +12,7 @@ from typing import Callable, TYPE_CHECKING
 
 # from fem
 from . import FeArray, _GroupElem, MatrixType, Mesh, trace
+from ._utils import _Order
 from ..utilities import _types
 
 if TYPE_CHECKING:
@@ -72,7 +73,7 @@ class _Field:
         self,
         group_elem: _GroupElem,
         num_dofs_per_node: int,
-        matrix_type: MatrixType = MatrixType.MASS,
+        rule: MatrixType | _Order = MatrixType.MASS,
     ):
         """
         Initialize a new field.
@@ -83,7 +84,7 @@ class _Field:
             The group of elements to associate with this instance.
         num_dofs_per_node : int
             Degree of freedom number, must be between 1 and the dimension of the group_elem.
-        matrix_type : MatrixType, optional
+        rule : MatrixType or _Order, optional
             Determines the number of integration points, by default MatrixType.MASS
         """
 
@@ -99,7 +100,7 @@ class _Field:
         self._set_current_active_node(0)
         self._set_current_active_dof(0)
 
-        self.__matrix_type = matrix_type
+        self.__matrix_type = rule
         self.__is_currently_evaluated = False
         """Indicates that the object is currently being evaluated."""
 
@@ -122,7 +123,7 @@ class _Field:
         return self.__num_dofs_per_node
 
     @property
-    def matrix_type(self) -> MatrixType:
+    def matrix_type(self) -> MatrixType | _Order:
         return self.__matrix_type
 
     def get_coords(self, concatenate=False):

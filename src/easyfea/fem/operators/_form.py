@@ -145,7 +145,7 @@ class _FormOperator:
             name: _Field(
                 field.group_elem,
                 field.num_dofs_per_node,
-                rule,  # type: ignore [arg-type]
+                rule,
             )
             for name, field in fields.items()
         }
