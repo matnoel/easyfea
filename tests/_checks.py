@@ -15,7 +15,8 @@ import numpy as np
 from scipy import linalg, sparse
 from scipy.spatial import cKDTree
 
-from easyfea.fem import FeArray, MatrixType, Mesh, Quadrature, _GroupElem
+from easyfea.fem import FeArray, Kinematics, MatrixType, Mesh, Quadrature, _GroupElem
+from easyfea.models.mechanics.inelastic import MaterialPoint, PointUpdate
 from easyfea.utilities import mpi
 
 Field = Callable[[np.ndarray], np.ndarray]
@@ -822,3 +823,43 @@ def random_symmetric(dim: int, lead: tuple) -> np.ndarray:
     """A random symmetric (…lead, dim, dim) matrix."""
     S = np.random.default_rng(1).standard_normal((*lead, dim, dim))
     return S + np.swapaxes(S, -1, -2)
+
+
+# --- material points and affine kinematics ---
+
+# fully populated and non-symmetric, so no component of ε or F is trivially zero
+GRAD_U = np.array([[0.02, -0.01, 0.03], [0.015, -0.025, 0.01], [-0.02, 0.005, 0.04]])
+F_3D = np.eye(3) + GRAD_U
+"""F of the 3D affine kinematics."""
+
+
+class AffineKinematics(NamedTuple):
+    """Kinematics of an affine `u = ∇u·x`, with the ε (Kelvin-Mandel) and F (3×3) it must yield."""
+
+    kinematics: Kinematics
+    epsilon: np.ndarray
+    F: np.ndarray
+
+
+def at_every_point(actual, expected: np.ndarray) -> float:
+    """`rel_error` of a (ne, nq, ...) field against one point value; absolute where `expected` vanishes."""
+    actual = np.asarray(actual)
+    scale = None if np.any(expected) else 1.0
+    return rel_error(actual, np.broadcast_to(expected, actual.shape), scale)
+
+
+def assert_point_tangent_matches_fd(
+    point: MaterialPoint,
+    strain: np.ndarray,
+    internals: dict[str, np.ndarray] | None = None,
+    dt: float = 0.0,
+) -> PointUpdate:
+    """Asserts the tangent of `point.update` at `strain` is its stress derivative by `assert_tangent_matches_fd`; returns that update."""
+    update = point.update(strain, internals, dt)
+    assert_tangent_matches_fd(
+        lambda e: point.update(e, internals, dt).stress[None],
+        strain,
+        update.tangent[None],
+        np.arange(strain.size)[None],
+    )
+    return update

@@ -3,53 +3,98 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""AT1 and AT2 against their closed forms."""
 
 import pickle
 
 import numpy as np
+import pytest
 
-from easyfea.fem import FeArray
 from easyfea.models.mechanics.fracture import phasefield
 
-from tests._numerics import rel_error
+from tests._checks import rel_error
 
 regu = phasefield.regularization
 
 TOL = 1e-12
 GC, L0 = 2.0, 0.5
-PSI = FeArray.asfearray(np.array([[0.0, 0.5, 3.0]]))
-D = FeArray.asfearray(np.array([[0.0, 0.25, 1.0]]))
 
 
-def test_at1_is_the_linear_crack_density():
-    at1 = regu.AT1()
-    assert isinstance(at1, regu._Regularization)
-    assert at1.cw == 8 / 3
-    assert rel_error(at1.compute_crack_density(D), D) < TOL
-    assert rel_error(at1.get_reaction(PSI, GC, L0), 2 * PSI) < TOL
-    expected_source = np.maximum(2 * PSI - 3 * GC / (8 * L0), 0.0)
-    assert rel_error(at1.get_source(PSI, GC, L0), expected_source) < TOL
-
-
-def test_at2_is_the_quadratic_crack_density():
-    at2 = regu.AT2()
-    assert isinstance(at2, regu._Regularization)
-    assert at2.cw == 2
-    assert rel_error(at2.compute_crack_density(D), D**2) < TOL
-    assert rel_error(at2.get_reaction(PSI, GC, L0), 2 * PSI + GC / L0) < TOL
-    assert rel_error(at2.get_source(PSI, GC, L0), 2 * PSI) < TOL
-
-
-def test_regularization_diffusion_is_two_gc_l0_over_c_w():
-    assert np.isclose(2 * GC * L0 / regu.AT1().cw, 3 / 4 * GC * L0)
-    assert np.isclose(2 * GC * L0 / regu.AT2().cw, GC * L0)
-
-
-def test_regularizations_print_compare_and_pickle():
-    assert str(regu.AT1()) == "AT1"
-    assert str(regu.AT2()) == "AT2"
-    assert regu.AT1() == regu.AT1()
-    assert regu.AT1() != regu.AT2()
+def test__Regularization(bare_regularization, subtests):
     for regularization in (regu.AT1(), regu.AT2()):
-        assert pickle.loads(pickle.dumps(regularization)) == regularization
+        with subtests.test("is a regularization", name=str(regularization)):
+            assert isinstance(regularization, regu._Regularization)
+        with subtests.test("pickles", name=str(regularization)):
+            assert pickle.loads(pickle.dumps(regularization)) == regularization
+    with subtests.test("prints its class name"):
+        assert str(regu.AT1()) == "AT1"
+        assert str(regu.AT2()) == "AT2"
+        assert str(bare_regularization) == "Bare"
+    with subtests.test("compares by class and options"):
+        assert regu.AT1() == regu.AT1()
+        assert regu.AT1() != regu.AT2()
+        assert hash(regu.AT1()) == hash(regu.AT1())
+
+
+def test__Regularization_cw(bare_regularization):
+    assert bare_regularization.cw == 1.0
+
+
+def test__Regularization_compute_crack_density(bare_regularization, damage):
+    assert rel_error(bare_regularization.compute_crack_density(damage), damage) < TOL
+
+
+def test__Regularization_get_reaction(bare_regularization, psi, subtests):
+    with subtests.test("a user regularization must define it"):
+        with pytest.raises(NotImplementedError):
+            bare_regularization.get_reaction(psi, GC, L0)
+
+
+def test__Regularization_get_source(bare_regularization, psi, subtests):
+    with subtests.test("a user regularization must define it"):
+        with pytest.raises(NotImplementedError):
+            bare_regularization.get_source(psi, GC, L0)
+
+
+def test_AT1(subtests):
+    with subtests.test("diffusion is 2 Gc l0 / cw"):
+        assert np.isclose(2 * GC * L0 / regu.AT1().cw, 3 / 4 * GC * L0)
+
+
+def test_AT1_cw():
+    assert regu.AT1().cw == 8 / 3
+
+
+def test_AT1_compute_crack_density(damage):
+    assert rel_error(regu.AT1().compute_crack_density(damage), damage) < TOL
+
+
+def test_AT1_get_reaction(psi):
+    assert rel_error(regu.AT1().get_reaction(psi, GC, L0), 2 * psi) < TOL
+
+
+def test_AT1_get_source(psi, subtests):
+    expected = np.maximum(2 * psi - 3 * GC / (8 * L0), 0.0)
+    with subtests.test("is the positive part of 2 psi - 3 Gc / (8 l0)"):
+        assert rel_error(regu.AT1().get_source(psi, GC, L0), expected) < TOL
+
+
+def test_AT2(subtests):
+    with subtests.test("diffusion is 2 Gc l0 / cw"):
+        assert np.isclose(2 * GC * L0 / regu.AT2().cw, GC * L0)
+
+
+def test_AT2_cw():
+    assert regu.AT2().cw == 2
+
+
+def test_AT2_compute_crack_density(damage):
+    assert rel_error(regu.AT2().compute_crack_density(damage), damage**2) < TOL
+
+
+def test_AT2_get_reaction(psi):
+    expected = 2 * psi + GC / L0
+    assert rel_error(regu.AT2().get_reaction(psi, GC, L0), expected) < TOL
+
+
+def test_AT2_get_source(psi):
+    assert rel_error(regu.AT2().get_source(psi, GC, L0), 2 * psi) < TOL

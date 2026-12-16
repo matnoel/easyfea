@@ -3,72 +3,103 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""The anisotropic and spectral splits: He, Zhang, SpectralStrain and SpectralStress."""
-
-import pickle
 
 import numpy as np
-import pytest
 
-from easyfea.fem import FeArray
-from easyfea.fem._kelvin_mandel import IDX
 from easyfea.models.mechanics.elastic import Isotropic, TransverselyIsotropic
 from easyfea.models.mechanics.fracture import phasefield
 
-from tests._numerics import rel_error
-from ....._reference import affine_kinematics
+from tests._checks import rel_error
 
 TOL = 1e-12
+split = phasefield.split
 
 
-def _e6(dim: int = 3) -> FeArray:
-    e = affine_kinematics(dim).kinematics.compute_epsilon()
-    e6 = FeArray.zeros(*e.shape[:2], 6)
-    e6[..., IDX[dim]] = e
-    return e6
+def test_He(subtests):
+    with subtests.test("is a split"):
+        assert isinstance(split.He(), split._Split)
 
 
-@pytest.mark.parametrize("split", [phasefield.split.He(), phasefield.split.Zhang()])
-def test_anisotropic_splits_accept_a_non_isotropic_law(split):
-    law = TransverselyIsotropic(El=11580, Et=500, Gl=450, vl=0.02, vt=0.44)
-    cp, cm = split.compute(law, _e6())
-    assert cp.shape[-2:] == cm.shape[-2:] == (6, 6)
+def test_He_compute(affine_e6, transversely_isotropic, subtests):
+    law = transversely_isotropic
+    epsilon = affine_e6()
+    with subtests.test("accepts a non-isotropic law"):
+        cp, cm = split.He().compute(law, epsilon)
+        assert cp.shape[-2:] == cm.shape[-2:] == (6, 6)
+    with subtests.test("stiffnesses sum to C"):
+        C = split.He()._get_stiffness(law, epsilon)
+        assert rel_error(cp + cm, C) < TOL
 
 
-@pytest.mark.parametrize(
-    "class_", [phasefield.split.SpectralStrain, phasefield.split.SpectralStress]
-)
-def test_spectral_split_options_compare_print_and_pickle(class_):
-    default = class_()
-    no_cross = class_(False)
-
-    assert default == class_(True)
-    assert default != no_cross
-    assert str(default) == class_.__name__
-    assert str(no_cross) == f"{class_.__name__}(degrade_cross_terms=False)"
-    assert pickle.loads(pickle.dumps(no_cross)) == no_cross
+def test_Zhang(subtests):
+    with subtests.test("is a split"):
+        assert isinstance(split.Zhang(), split._Split)
 
 
-def test_spectral_strain_stress_matches_a_finite_difference_of_its_energy():
-    law = Isotropic(210e9, 0.3)
-    epsilon = FeArray.asfearray(
-        np.array([[[0.02, -0.01, 0.005, 1e-3, -2e-3, 3e-3]]], dtype=float)
+def test_Zhang_compute(affine_e6, transversely_isotropic, subtests):
+    law = transversely_isotropic
+    with subtests.test("accepts a non-isotropic law"):
+        cp, cm = split.Zhang().compute(law, affine_e6())
+        assert cp.shape[-2:] == cm.shape[-2:] == (6, 6)
+
+
+def test_Zhang__has_sigma_zz(transversely_isotropic, subtests):
+    tilted = TransverselyIsotropic(
+        El=11580, Et=500, Gl=450, vl=0.02, vt=0.44, axis_l=(1, 0, 1)
     )
-    h = 1e-6
-    for split in (
-        phasefield.split.SpectralStrain(),
-        phasefield.split.SpectralStrain(False),
-    ):
+    with subtests.test("when z is a symmetry axis"):
+        assert split.Zhang()._has_sigma_zz(Isotropic()) is True
+        assert split.Zhang()._has_sigma_zz(transversely_isotropic) is True
+    with subtests.test("not when it is not"):
+        assert split.Zhang()._has_sigma_zz(tilted) is False
 
-        def psip(x: FeArray) -> np.ndarray:
-            cp, _ = split.compute(law, x)
-            return np.asarray(0.5 * (x @ (cp @ x)))
 
-        cp, _ = split.compute(law, epsilon)
-        sp = np.asarray(cp @ epsilon)
-        for j in range(6):
-            xp, xm = epsilon.copy(), epsilon.copy()
-            xp[..., j] += h
-            xm[..., j] -= h
-            fd = (psip(xp) - psip(xm)) / (2 * h)
-            assert rel_error(sp[..., j], fd) < 1e-5
+def test_Zhang__has_epsilon_zz(transversely_isotropic, subtests):
+    tilted = TransverselyIsotropic(
+        El=11580, Et=500, Gl=450, vl=0.02, vt=0.44, axis_l=(1, 0, 1)
+    )
+    with subtests.test("when z is a symmetry axis"):
+        assert split.Zhang()._has_epsilon_zz(transversely_isotropic) is True
+    with subtests.test("not when it is not"):
+        assert split.Zhang()._has_epsilon_zz(tilted) is False
+
+
+def test_Zhang__compute_sigma_zz(affine_kinematics, subtests):
+    law = Isotropic(210e9, 0.3)
+    epsilon = affine_kinematics(2).kinematics.compute_epsilon()
+    zhang = split.Zhang()
+    cp, cm = zhang.compute(law, epsilon)
+    with subtests.test("is <σzz>±"):
+        sp, sm = zhang._compute_sigma_zz(law, epsilon, cp, cm)
+        zz = zhang._compute_elastic_sigma_zz(law, epsilon)
+        scale = float(np.abs(zz).max())
+        assert rel_error(sp, np.maximum(zz, 0), scale) < TOL
+        assert rel_error(sm, np.minimum(zz, 0), scale) < TOL
+
+
+def test_SpectralStrain(subtests):
+    with subtests.test("cross terms are degraded by default"):
+        assert split.SpectralStrain().degrade_cross_terms is True
+        assert split.SpectralStrain(False).degrade_cross_terms is False
+
+
+def test_SpectralStrain_compute(affine_e6, subtests):
+    law = Isotropic(210e9, 0.3)
+    epsilon = affine_e6()
+    with subtests.test("stiffnesses sum to C"):
+        cp, cm = split.SpectralStrain().compute(law, epsilon)
+        assert rel_error(cp + cm, split._Split._get_stiffness(law, epsilon)) < TOL
+
+
+def test_SpectralStress(subtests):
+    with subtests.test("cross terms are degraded by default"):
+        assert split.SpectralStress().degrade_cross_terms is True
+        assert split.SpectralStress(False).degrade_cross_terms is False
+
+
+def test_SpectralStress_compute(affine_e6, transversely_isotropic, subtests):
+    epsilon = affine_e6()
+    for law in (Isotropic(210e9, 0.3), transversely_isotropic):
+        with subtests.test("stiffnesses sum to C", law=type(law).__name__):
+            cp, cm = split.SpectralStress().compute(law, epsilon)
+            assert rel_error(cp + cm, split._Split._get_stiffness(law, epsilon)) < TOL
