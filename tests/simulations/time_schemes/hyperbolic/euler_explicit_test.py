@@ -16,7 +16,7 @@ hyperbolic = time_schemes.hyperbolic
 DT = 0.1
 
 
-def test_euler_explicit_evaluate_t(subtests):
+def test_EulerExplicit_evaluate_t(subtests):
     with subtests.test("solves for a"):
         assert hyperbolic.EulerExplicit(DT).unknown == "a"
 
@@ -30,7 +30,7 @@ def test_euler_explicit_evaluate_t(subtests):
         assert np.array_equal(a_t, a)
 
 
-def test_euler_explicit_evaluate_tnp1(subtests):
+def test_EulerExplicit_evaluate_tnp1(subtests):
     with subtests.test("advances u and v"):
         u_tn, v_tn, a_tn, a = np.random.default_rng(1).standard_normal((4, 6))
 

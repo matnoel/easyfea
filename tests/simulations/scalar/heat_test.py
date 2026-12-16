@@ -17,7 +17,7 @@ L, H = 4.0, 1.0
 """of the `heat` slab"""
 
 
-def test_heat(heat, subtests):
+def test_Heat(heat, subtests):
     with subtests.test("solves for one problem, the temperature"):
         assert list(heat.problem_types) == ["heat"]
         assert heat.get_unknowns() == ["t"]
@@ -54,7 +54,7 @@ def test_heat(heat, subtests):
 
 
 @pytest.mark.mpi(serial=True)
-def test_heat_get_list_term(heat, subtests):
+def test_Heat_get_list_term(heat, subtests):
     if mpi.SIZE > 1:
         with subtests.test("solves over the ranks like the serial solve"):
             _ranks.check_solve("heat")
@@ -95,7 +95,7 @@ def test_heat_get_list_term(heat, subtests):
             assert rel_error(residual[free], 0.0, scale=q * H * thickness) < 1e-12
 
 
-def test_heat_get_results_node_fields_element_fields(heat, subtests):
+def test_Heat_get_results_node_fields_element_fields(heat, subtests):
     with subtests.test("give the heat, and its rate when parabolic"):
         assert heat.get_results_node_fields_element_fields() == (["heat"], [])
 
@@ -107,7 +107,7 @@ def test_heat_get_results_node_fields_element_fields(heat, subtests):
         )
 
 
-def test_heat_heat(heat, subtests):
+def test_Heat_heat(heat, subtests):
     with subtests.test("of the held slab is its result"):
         expected = slab_temperature(heat.mesh.coord[:, 0], L, T0, TL)
         heat._set_dofs_values(heat.problem_type, expected, np.zeros_like(expected))
@@ -117,7 +117,7 @@ def test_heat_heat(heat, subtests):
         assert np.array_equal(heat.heat, expected)
 
 
-def test_heat_heat_rate(heat, subtests):
+def test_Heat_heat_rate(heat, subtests):
     with subtests.test("vanishes on a steady slab"):
         # the steady temperature balances the parabolic system with a zero rate
         t = slab_temperature(heat.mesh.coord[:, 0], L, T0, TL)

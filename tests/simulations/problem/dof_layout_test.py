@@ -21,7 +21,7 @@ def test__get_field_size(phasefield):
     assert _get_field_size(phasefield, D) == phasefield.mesh.num_nodes
 
 
-def test_dof_layout(phasefield, elastic, subtests):
+def test_DofLayout(phasefield, elastic, subtests):
     Nn = phasefield.mesh.num_nodes
 
     with subtests.test("the slices follow each other end to end"):
@@ -37,7 +37,7 @@ def test_dof_layout(phasefield, elastic, subtests):
         assert layout.num_dofs == 2 * elastic.mesh.num_nodes
 
 
-def test_dof_layout_get_dofs(phasefield):
+def test_DofLayout_get_dofs(phasefield):
     layout = DofLayout(phasefield, (U, D))
     group = phasefield.mesh.group_elem
 
@@ -50,7 +50,7 @@ def test_dof_layout_get_dofs(phasefield):
     )
 
 
-def test_dof_layout_concatenate(phasefield, subtests):
+def test_DofLayout_concatenate(phasefield, subtests):
     Nn = phasefield.mesh.num_nodes
 
     with subtests.test("puts the fields end to end"):
@@ -68,7 +68,7 @@ def test_dof_layout_concatenate(phasefield, subtests):
         assert DofLayout(phasefield, (D,)).concatenate(lambda pt: values) is values
 
 
-def test_dof_layout_concatenate_dofs(phasefield):
+def test_DofLayout_concatenate_dofs(phasefield):
     layout = DofLayout(phasefield, (U, D))
 
     dofs = layout.concatenate_dofs(lambda pt: np.array([0, 1]))
@@ -78,7 +78,7 @@ def test_dof_layout_concatenate_dofs(phasefield):
 
 
 @pytest.mark.mpi(serial=True)
-def test_dof_layout_get_owners(phasefield, partitioned_phasefield, subtests):
+def test_DofLayout_get_owners(phasefield, partitioned_phasefield, subtests):
     if mpi.SIZE == 1:
         with subtests.test("none when never partitioned"):
             owners, rank = DofLayout(phasefield, (U, D)).get_owners()
@@ -102,7 +102,7 @@ def test_dof_layout_get_owners(phasefield, partitioned_phasefield, subtests):
             assert (owners != rank).any(), "no ghost dof on this rank"
 
 
-def test_dof_layout_get_owned_mask(phasefield):
+def test_DofLayout_get_owned_mask(phasefield):
     layout = DofLayout(phasefield, (U, D))
 
     # every dof when never partitioned; the ranks check is in `get_owners`
@@ -110,7 +110,7 @@ def test_dof_layout_get_owned_mask(phasefield):
 
 
 @pytest.mark.mpi(serial=True)
-def test_dof_layout_get_global_ids(phasefield, partitioned_phasefield, subtests):
+def test_DofLayout_get_global_ids(phasefield, partitioned_phasefield, subtests):
     if mpi.SIZE == 1:
         with subtests.test("are unique over the fields"):
             layout = DofLayout(phasefield, (U, D))

@@ -18,7 +18,7 @@ D = simulations.mechanics.fracture.PhaseField.D
 P = simulations.mechanics.IncompressibleHyperelastic.P
 
 
-def test_problem(phasefield, elastic, subtests):
+def test_Problem(phasefield, elastic, subtests):
     with subtests.test("rejects a field given twice"):
         with pytest.raises(ValueError, match="twice"):
             phasefield._Simu__get_problem((U, U))
@@ -29,13 +29,13 @@ def test_problem(phasefield, elastic, subtests):
         assert elastic._Simu__get_problem() is problem
 
 
-def test_problem_comm(elastic):
+def test_Problem_comm(elastic):
     problem = elastic._Simu__get_problem()
 
     assert problem.comm is elastic.mesh.comm
 
 
-def test_problem_check_monolithic(phasefield, elastic, subtests):
+def test_Problem_check_monolithic(phasefield, elastic, subtests):
     with subtests.test("accepts coupled fields under the elliptic scheme"):
         phasefield._Simu__get_problem((U, D)).check_monolithic()
 
@@ -53,7 +53,7 @@ def test_problem_check_monolithic(phasefield, elastic, subtests):
         problem.check_monolithic()
 
 
-def test_problem_get_unknown_mask(elastic, phasefield, pinned_pressure, subtests):
+def test_Problem_get_unknown_mask(elastic, phasefield, pinned_pressure, subtests):
     with subtests.test("leaves out the Dirichlet dofs"):
         problem = elastic._Simu__get_problem()
 
@@ -91,7 +91,7 @@ def test_problem_get_unknown_mask(elastic, phasefield, pinned_pressure, subtests
         assert problem.get_unknown_mask()[pressure].all()
 
 
-def test_problem_get_constraints(elastic, pinned_pressure, subtests):
+def test_Problem_get_constraints(elastic, pinned_pressure, subtests):
     with subtests.test("pins the known dofs at their values"):
         problem = elastic._Simu__get_problem()
 
@@ -146,7 +146,7 @@ def test_problem_get_constraints(elastic, pinned_pressure, subtests):
         assert constraints.resolution == ResolType.R2
 
 
-def test_problem_assemble_system(elastic, pinned_pressure, subtests):
+def test_Problem_assemble_system(elastic, pinned_pressure, subtests):
     with subtests.test("a linear problem refuses an iterate"):
         problem = elastic._Simu__get_problem()
 
@@ -178,7 +178,7 @@ def test_problem_assemble_system(elastic, pinned_pressure, subtests):
         assert np.allclose(b0, problem.assemble_system(np.zeros(n))[1])
 
 
-def test_problem_solve(elastic, subtests):
+def test_Problem_solve(elastic, subtests):
     problem = elastic._Simu__get_problem()
 
     with subtests.test("a clamped unloaded bar is at rest"):
@@ -195,7 +195,7 @@ def test_problem_solve(elastic, subtests):
         assert np.allclose(x[2 * nodes], 0.1)
 
 
-def test_problem_get_load(elastic):
+def test_Problem_get_load(elastic):
     problem = elastic._Simu__get_problem()
     nodes = elastic.mesh.get_nodes_where(lambda x, y, z: x == 2)
     elastic.add_surface_load(nodes, [5.0], ["x"])
@@ -207,7 +207,7 @@ def test_problem_get_load(elastic):
     assert not load[1::2].any()
 
 
-def test_problem_request_update(elastic):
+def test_Problem_request_update(elastic):
     problem = elastic._Simu__get_problem()
     problem.get_contributions()
     assert not problem.needs_update
@@ -217,7 +217,7 @@ def test_problem_request_update(elastic):
     assert problem.needs_update
 
 
-def test_problem_shift_pinned(pinned_pressure, elastic, subtests):
+def test_Problem_shift_pinned(pinned_pressure, elastic, subtests):
     with subtests.test("brings the pinned field to zero mean"):
         problem = pinned_pressure._Simu__get_problem()
         pressure = problem.dof_layout.slices[P]

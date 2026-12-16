@@ -49,7 +49,7 @@ ALPHA = 1e-5
 
 
 @pytest.mark.mpi(serial=True)
-def test_inelastic(
+def test_Inelastic(
     plastic,
     make_inelastic,
     make_elastic,
@@ -128,7 +128,7 @@ def test_inelastic(
         assert np.allclose(simu.get_result("p", at_nodes=False), p, rtol=1e-12)
 
 
-def test_inelastic_dt(
+def test_Inelastic_dt(
     make_inelastic, plate, block, commit_step, linear_behavior, subtests
 ):
     with subtests.test("is zero until set and never negative"):
@@ -180,7 +180,7 @@ def test_inelastic_dt(
         assert np.all(np.diff(history) <= 1e-9)
 
 
-def test_inelastic__external_names(
+def test_Inelastic__external_names(
     make_inelastic,
     thermo_behavior,
     plate,
@@ -280,7 +280,7 @@ def test_inelastic__external_names(
                 assert np.isclose(s.get_result("ux").max(), (1 + nu) * ALPHA * T * L)
 
 
-def test_inelastic_displacement(
+def test_Inelastic_displacement(
     plastic,
     make_inelastic,
     plate,
@@ -296,7 +296,7 @@ def test_inelastic_displacement(
         assert np.array_equal(simu.get_result("ux"), ux)
 
 
-def test_inelastic_get_unknowns(
+def test_Inelastic_get_unknowns(
     plastic,
     make_inelastic,
     construct_mesh,
@@ -310,7 +310,7 @@ def test_inelastic_get_unknowns(
         assert cube.get_unknowns() == ["x", "y", "z"]
 
 
-def test_inelastic_get_list_term(
+def test_Inelastic_get_list_term(
     plastic,
     make_inelastic,
     make_elastic,
@@ -459,7 +459,7 @@ def test_inelastic_get_list_term(
         assert simu.get_result("ux").shape == (mesh.num_nodes,)
 
 
-def test_inelastic__compute_epsilon(
+def test_Inelastic__compute_epsilon(
     plastic,
     make_inelastic,
     bar_meshes,
@@ -482,7 +482,7 @@ def test_inelastic__compute_epsilon(
             assert rel_error(Exx, 1e-4) < 1e-10
 
 
-def test_inelastic__compute_sigma(
+def test_Inelastic__compute_sigma(
     plastic,
     make_inelastic,
     bar_meshes,
@@ -515,7 +515,7 @@ def test_inelastic__compute_sigma(
             simu._compute_sigma(MatrixType.MASS)
 
 
-def test_inelastic__compute_trial_internals(
+def test_Inelastic__compute_trial_internals(
     make_inelastic,
     linear_behavior,
     plate,
@@ -587,7 +587,7 @@ def test_inelastic__compute_trial_internals(
                     assert np.array_equal(v, saved[key]), (key, restore)
 
 
-def test_inelastic_get_results_available(
+def test_Inelastic_get_results_available(
     plastic,
     make_inelastic,
     thermo_behavior,
@@ -605,7 +605,7 @@ def test_inelastic_get_results_available(
         assert "T" not in simu.get_results_available()
 
 
-def test_inelastic__get_result(
+def test_Inelastic__get_result(
     plastic,
     make_inelastic,
     construct_mesh,
@@ -672,7 +672,7 @@ def test_inelastic__get_result(
                 assert Szz < 1e-7 * result_e(simu_2d, "Svm").max()
 
 
-def test_inelastic_get_results_displacement_matrix(
+def test_Inelastic_get_results_displacement_matrix(
     plastic,
     make_inelastic,
     construct_mesh,
@@ -691,7 +691,7 @@ def test_inelastic_get_results_displacement_matrix(
             assert np.all(matrix[:, dim:] == 0)
 
 
-def test_inelastic_get_results_node_fields_element_fields(
+def test_Inelastic_get_results_node_fields_element_fields(
     plastic,
     make_inelastic,
     thermo_behavior,

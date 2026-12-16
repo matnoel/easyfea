@@ -14,7 +14,7 @@ hyperbolic = time_schemes.hyperbolic
 DT = 0.1
 
 
-def test_hht(subtests):
+def test_HHT(subtests):
     def spectral_radius(scheme: hyperbolic._Hyperbolic, omega: float) -> float:
         """Spectral radius of `scheme`'s step on the undamped spring ``a + omega² u = 0``."""
 
@@ -37,7 +37,7 @@ def test_hht(subtests):
         assert spectral_radius(hyperbolic.HHT(DT, alpha=1 / 6), omega) < 0.9
 
 
-def test_hht_evaluate_t(subtests):
+def test_HHT_evaluate_t(subtests):
     with subtests.test("shifts the displacement only"):
         alpha = 0.2
         scheme = hyperbolic.HHT(DT, alpha=alpha)

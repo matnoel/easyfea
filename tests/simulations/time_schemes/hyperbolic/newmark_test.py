@@ -16,7 +16,7 @@ BETA, GAMMA = 0.25, 0.5
 """of the default Newmark"""
 
 
-def test_newmark_evaluate_tnp1(subtests):
+def test_Newmark_evaluate_tnp1(subtests):
     with subtests.test("evaluates n+1 with the corrector"):
         u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
 

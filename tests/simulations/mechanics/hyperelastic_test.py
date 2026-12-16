@@ -30,7 +30,7 @@ HYPERELASTIC = simulations.mechanics.Hyperelastic.problem_type
 
 
 @pytest.mark.mpi(serial=True)
-def test_hyperelastic(make_hyperelastic, construct_mesh, subtests):
+def test_Hyperelastic(make_hyperelastic, construct_mesh, subtests):
     if mpi.SIZE > 1:
         with subtests.test("solves over the ranks like the serial run"):
             _ranks.check_solve("newton")
@@ -45,7 +45,7 @@ def test_hyperelastic(make_hyperelastic, construct_mesh, subtests):
         assert simu.material is material
 
 
-def test_hyperelastic_get_unknowns(make_hyperelastic, construct_mesh, subtests):
+def test_Hyperelastic_get_unknowns(make_hyperelastic, construct_mesh, subtests):
     with subtests.test("follow the dimension"):
         assert make_hyperelastic(construct_mesh(ElemType.QUAD4)).get_unknowns() == [
             "x",
@@ -58,7 +58,7 @@ def test_hyperelastic_get_unknowns(make_hyperelastic, construct_mesh, subtests):
         ]
 
 
-def test_hyperelastic_matrix_type(svk_bar, construct_mesh, subtests):
+def test_Hyperelastic_matrix_type(svk_bar, construct_mesh, subtests):
     with subtests.test("sets the rule the results are sampled at"):
         simu = svk_bar(construct_mesh(ElemType.TRI3, num_cells=(4, 1)))
         simu.assemble()
@@ -72,7 +72,7 @@ def test_hyperelastic_matrix_type(svk_bar, construct_mesh, subtests):
         assert rel_error(Exx, green_lagrange_xx(STRAIN)) < 1e-10
 
 
-def test_hyperelastic_displacement(make_hyperelastic, construct_mesh, subtests):
+def test_Hyperelastic_displacement(make_hyperelastic, construct_mesh, subtests):
     with subtests.test("is the dof vector"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         simu = make_hyperelastic(mesh)
@@ -82,7 +82,7 @@ def test_hyperelastic_displacement(make_hyperelastic, construct_mesh, subtests):
         assert np.array_equal(simu.displacement, u)
 
 
-def test_hyperelastic_velocity(make_hyperelastic, construct_mesh, subtests):
+def test_Hyperelastic_velocity(make_hyperelastic, construct_mesh, subtests):
     with subtests.test("is the velocity dof vector"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         simu = make_hyperelastic(mesh)
@@ -93,7 +93,7 @@ def test_hyperelastic_velocity(make_hyperelastic, construct_mesh, subtests):
         assert np.array_equal(simu.velocity, 2 * u)
 
 
-def test_hyperelastic_accel(make_hyperelastic, construct_mesh, subtests):
+def test_Hyperelastic_accel(make_hyperelastic, construct_mesh, subtests):
     with subtests.test("is the acceleration dof vector"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         simu = make_hyperelastic(mesh)
@@ -104,7 +104,7 @@ def test_hyperelastic_accel(make_hyperelastic, construct_mesh, subtests):
         assert np.array_equal(simu.accel, 3 * u)
 
 
-def test_hyperelastic_get_list_term(
+def test_Hyperelastic_get_list_term(
     make_hyperelastic,
     construct_mesh,
     dofs_of_iso,
@@ -252,7 +252,7 @@ def test_hyperelastic_get_list_term(
         assert rel_error(tangent_of(np.array([3.0, 5.0])), tangent_of(3.0)) > 0.1
 
 
-def test_hyperelastic_get_results_available(
+def test_Hyperelastic_get_results_available(
     block,
     make_hyperelastic,
     construct_mesh,
@@ -287,7 +287,7 @@ def test_hyperelastic_get_results_available(
         assert block(available_3d, [*strain_3d, "green_lagrange"])
 
 
-def test_hyperelastic__get_result(
+def test_Hyperelastic__get_result(
     make_hyperelastic, construct_mesh, inject, inject_affine, subtests
 ):
     with subtests.test("computes every available result"):
@@ -321,7 +321,7 @@ def test_hyperelastic__get_result(
             assert_same_results(simu_2d, simu_3d, ("green_lagrange", *STRAIN_NAMES))
 
 
-def test_hyperelastic__compute_strain_energy(svk_bar, bar_meshes, subtests):
+def test_Hyperelastic__compute_strain_energy(svk_bar, bar_meshes, subtests):
     """W, written in the invariants of C, cancels O(lmbda) terms down to lmbda·eps²: stretched 1 % for a 1e-10 floor."""
     strain = 1e-2
     for name in ("TRI3", "HEXA8+PRISM6"):
@@ -338,7 +338,7 @@ def test_hyperelastic__compute_strain_energy(svk_bar, bar_meshes, subtests):
             assert rel_error(W_e.sum(), expected) < 1e-10
 
 
-def test_hyperelastic__compute_jacobian(
+def test_Hyperelastic__compute_jacobian(
     svk_bar, make_hyperelastic, bar_meshes, subtests
 ):
     strain = 1e-2
@@ -367,7 +367,7 @@ def test_hyperelastic__compute_jacobian(
         assert np.abs(J_e - (1 + strain)).max() < 1e-12
 
 
-def test_hyperelastic__compute_green_lagrange(svk_bar, bar_meshes, subtests):
+def test_Hyperelastic__compute_green_lagrange(svk_bar, bar_meshes, subtests):
     for name, mesh in bar_meshes.items():
         with subtests.test("of an SVK stretch is per group", mesh=name):
             simu = svk_bar(mesh)
@@ -377,7 +377,7 @@ def test_hyperelastic__compute_green_lagrange(svk_bar, bar_meshes, subtests):
             assert rel_error(Exx, green_lagrange_xx(STRAIN)) < 1e-10
 
 
-def test_hyperelastic__compute_second_piola_kirchhoff(
+def test_Hyperelastic__compute_second_piola_kirchhoff(
     svk_bar, make_hyperelastic, bar_meshes, subtests
 ):
     Exx = green_lagrange_xx(STRAIN)
@@ -410,7 +410,7 @@ def test_hyperelastic__compute_second_piola_kirchhoff(
         assert np.abs(component(stress, mesh, 1)).max() == 0
 
 
-def test_hyperelastic_get_results_displacement_matrix(
+def test_Hyperelastic_get_results_displacement_matrix(
     make_hyperelastic, construct_mesh, inject, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
@@ -425,7 +425,7 @@ def test_hyperelastic_get_results_displacement_matrix(
             assert np.all(matrix[:, dim:] == 0)
 
 
-def test_hyperelastic_get_results_node_fields_element_fields(
+def test_Hyperelastic_get_results_node_fields_element_fields(
     make_hyperelastic, construct_mesh, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):

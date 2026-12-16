@@ -45,7 +45,7 @@ TOLS_DISTRIBUTED = {"SEG2": 2e-2, "SEG3": 1e-5, "SEG4": 1e-6, "SEG5": 1e-11}
 
 
 @pytest.mark.mpi(serial=True)
-def test_beam(
+def test_Beam(
     beam_of, section_mesh, assert_change_flags_reassembly, monkeypatch, subtests
 ):
     if mpi.SIZE > 1:
@@ -121,7 +121,7 @@ def test_beam(
                 )
 
 
-def test_beam_list_beam(beam_of, subtests):
+def test_Beam_list_beam(beam_of, subtests):
     with subtests.test("has the beams it was given"):
         simu = beam_of([((0, 0), (L_EB, 0))], 2, ElemType.SEG2)
 
@@ -129,7 +129,7 @@ def test_beam_list_beam(beam_of, subtests):
         assert simu.get_num_dofs_per_node() == simu.list_beam[0].num_dofs_per_node == 3
 
 
-def test_beam_in_dim(beam_of, subtests):
+def test_Beam_in_dim(beam_of, subtests):
     for beam_dim, in_dim in ((1, 2), (2, 2), (3, 3)):
         with subtests.test("is the dimension the beams live in", beam_dim=beam_dim):
             simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG2)
@@ -137,7 +137,7 @@ def test_beam_in_dim(beam_of, subtests):
             assert simu.in_dim == in_dim
 
 
-def test_beam_get_unknowns(beam_of, subtests):
+def test_Beam_get_unknowns(beam_of, subtests):
     expected = {
         1: ["x"],
         2: ["x", "y", "rz"],
@@ -150,7 +150,7 @@ def test_beam_get_unknowns(beam_of, subtests):
             assert simu.get_unknowns() == unknowns
 
 
-def test_beam_displacement(beam_of, subtests):
+def test_Beam_displacement(beam_of, subtests):
     for beam_dim in (1, 2, 3):
         with subtests.test("holds every dof of every node", beam_dim=beam_dim):
             simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG2)
@@ -163,7 +163,7 @@ def test_beam_displacement(beam_of, subtests):
             assert np.array_equal(displacement[:, 0], simu.get_result("ux"))
 
 
-def test_beam_add_line_load(beam_of, subtests):
+def test_Beam_add_line_load(beam_of, subtests):
     cases = [
         (1, "x", EulerBernoulli()),
         (2, "y", EulerBernoulli()),
@@ -215,7 +215,7 @@ def test_beam_add_line_load(beam_of, subtests):
                 assert abs(force_n[:, 0].sum()) < 1e-12 * abs(Q * L_EB)
 
 
-def test_beam_add_surface_load(beam_of, subtests):
+def test_Beam_add_surface_load(beam_of, subtests):
     with subtests.test("is rejected"):
         simu = beam_of([((0, 0), (L_EB, 0))], 2, ElemType.SEG2)
 
@@ -224,7 +224,7 @@ def test_beam_add_surface_load(beam_of, subtests):
         assert simu.list_bc_neumann == []
 
 
-def test_beam_add_volume_load(beam_of, subtests):
+def test_Beam_add_volume_load(beam_of, subtests):
     with subtests.test("is rejected"):
         simu = beam_of([((0, 0), (L_EB, 0))], 2, ElemType.SEG2)
 
@@ -233,7 +233,7 @@ def test_beam_add_volume_load(beam_of, subtests):
         assert simu.list_bc_neumann == []
 
 
-def test_beam_add_connection_fixed(two_beams, load_the_joint, beam_of, clamp, subtests):
+def test_Beam_add_connection_fixed(two_beams, load_the_joint, beam_of, clamp, subtests):
     with subtests.test("welds two collinear beams"):
         simu, nodes_joint = two_beams(2)
 
@@ -286,7 +286,7 @@ def test_beam_add_connection_fixed(two_beams, load_the_joint, beam_of, clamp, su
                 assert rel_error(np.abs(simu.get_result("uy")[nodes_tip]), uy) < tol
 
 
-def test_beam_add_connection_hinged(two_beams, load_the_joint, subtests):
+def test_Beam_add_connection_hinged(two_beams, load_the_joint, subtests):
     half = cantilever_tip(A_JOINT, F / 2, EI)
     for beam_dim, free in ((2, [""]), (3, ["rz"])):
         with subtests.test("lets the joint rotate", beam_dim=beam_dim):
@@ -319,7 +319,7 @@ def test_beam_add_connection_hinged(two_beams, load_the_joint, subtests):
         assert simu.list_bc_lagrange == []
 
 
-def test_beam_add_connection(two_beams, load_the_joint, beam_of, subtests):
+def test_Beam_add_connection(two_beams, load_the_joint, beam_of, subtests):
     with subtests.test("ties only the given unknowns"):
         # tied in y alone, the joint shares its deflection but not its rotation, as a hinge
         simu, nodes_joint = two_beams(2)
@@ -344,7 +344,7 @@ def test_beam_add_connection(two_beams, load_the_joint, beam_of, subtests):
         )
 
 
-def test_beam_get_list_term(
+def test_Beam_get_list_term(
     beam_of,
     beam_cases,
     solve_beam,
@@ -481,7 +481,7 @@ def test_beam_get_list_term(
             assert (K2 != K0).nnz == 0 and (M2 != M0).nnz == 0
 
 
-def test_beam_get_results_available(beam_of, subtests):
+def test_Beam_get_results_available(beam_of, subtests):
     for beam_dim in (1, 2, 3):
         with subtests.test("include the displacement matrix", beam_dim=beam_dim):
             simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG2)
@@ -489,7 +489,7 @@ def test_beam_get_results_available(beam_of, subtests):
             assert "displacement_matrix" in simu.get_results_available()
 
 
-def test_beam__get_result(
+def test_Beam__get_result(
     beam_of,
     two_beams,
     inject,
@@ -599,7 +599,7 @@ def test_beam__get_result(
                     assert np.array_equal(strain_e[:, s], values)
 
 
-def test_beam__compute_internal_forces(solve_beam, beam_cases, subtests):
+def test_Beam__compute_internal_forces(solve_beam, beam_cases, subtests):
     with subtests.test("of a tip-loaded cantilever are its shear and moment"):
         simu = solve_beam(beam_cases(L_EB)["cantilever tip"], ElemType.SEG2, 2, L_EB)
         x_e = x_nodes_and_centers(simu.mesh)[1]
@@ -611,7 +611,7 @@ def test_beam__compute_internal_forces(solve_beam, beam_cases, subtests):
         assert rel_error(forces[:, 2], exact.Ty(x_e)) < TOL
 
 
-def test_beam__compute_epsilon(beam_of, solve_beam, beam_cases, inject, subtests):
+def test_Beam__compute_epsilon(beam_of, solve_beam, beam_cases, inject, subtests):
     strain_force_stiffness = [
         (1, "ux'", "N", E * B * H),
         (2, "ux'", "N", E * B * H),
@@ -652,7 +652,7 @@ def test_beam__compute_epsilon(beam_of, solve_beam, beam_cases, inject, subtests
         assert rel_error(curvature, Mz / EI) < 1e-10
 
 
-def test_beam__compute_sigma(solve_beam, beam_cases, subtests):
+def test_Beam__compute_sigma(solve_beam, beam_cases, subtests):
     with subtests.test("the bending stress follows the moment"):
         # Euler-Bernoulli: Sxx proportional to Mz, Sxy = 0
         simu = solve_beam(beam_cases(L_EB)["cantilever tip"], ElemType.SEG2, 2, L_EB)
@@ -665,7 +665,7 @@ def test_beam__compute_sigma(solve_beam, beam_cases, subtests):
         assert np.abs(np.asarray(sigma[..., 1:])).max() == 0
 
 
-def test_beam__get_index_result(beam_of, subtests):
+def test_Beam__get_index_result(beam_of, subtests):
     indices = {
         1: {"ux": 0, "fx": 0},
         2: {"ux": 0, "uy": 1, "rz": 2, "fy": 1, "cz": 2},
@@ -682,7 +682,7 @@ def test_beam__get_index_result(beam_of, subtests):
                 simu._get_index_result("Ty")
 
 
-def test_beam_get_results_displacement_matrix(beam_of, inject, subtests):
+def test_Beam_get_results_displacement_matrix(beam_of, inject, subtests):
     for beam_dim, columns in ((1, 1), (2, 2), (3, 3)):
         with subtests.test("is one row per node and three columns", beam_dim=beam_dim):
             simu = inject(beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG3))
@@ -696,7 +696,7 @@ def test_beam_get_results_displacement_matrix(beam_of, inject, subtests):
             assert np.all(matrix[:, columns:] == 0)
 
 
-def test_beam_get_results_node_fields_element_fields(beam_of, subtests):
+def test_Beam_get_results_node_fields_element_fields(beam_of, subtests):
     for beam_dim in (1, 2, 3):
         simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG2)
         for details in (False, True):
@@ -712,7 +712,7 @@ def test_beam_get_results_node_fields_element_fields(beam_of, subtests):
                 )
 
 
-def test_beam_get_results_iteration_summary(beam_of, subtests):
+def test_Beam_get_results_iteration_summary(beam_of, subtests):
     for beam_dim in (1, 2, 3):
         with subtests.test("reports the extremes", beam_dim=beam_dim):
             simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG2)

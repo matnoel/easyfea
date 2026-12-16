@@ -13,13 +13,13 @@ import pytest
 from scipy import sparse
 
 
-def test_assembly_num_dofs(elastic):
+def test_Assembly_num_dofs(elastic):
     problem = elastic._Simu__get_problem()
 
     assert problem.assembly.num_dofs == 2 * elastic.mesh.num_nodes
 
 
-def test_assembly_assemble_matrix(elastic, subtests):
+def test_Assembly_assemble_matrix(elastic, subtests):
     problem = elastic._Simu__get_problem()
     contributions = problem.get_contributions()
     assembly = problem.assembly
@@ -75,7 +75,7 @@ def test_assembly_assemble_matrix(elastic, subtests):
             assembly.assemble_matrix([complex_contribution], (1.0, 0.0, 0.0))
 
 
-def test_assembly_get_load(elastic, subtests):
+def test_Assembly_get_load(elastic, subtests):
     problem = elastic._Simu__get_problem()
     contributions = problem.get_contributions()
     assembly = problem.assembly
@@ -95,7 +95,7 @@ def test_assembly_get_load(elastic, subtests):
         assert not assembly.get_load([r_slot]).any()
 
 
-def test_assembly_get_product(elastic):
+def test_Assembly_get_product(elastic):
     problem = elastic._Simu__get_problem()
     contributions = problem.get_contributions()
     assembly = problem.assembly
@@ -107,7 +107,7 @@ def test_assembly_get_product(elastic):
     assert np.abs(product - K @ u).max() < 1e-9 * np.abs(K @ u).max()
 
 
-def test_assembly_assemble_vector(elastic, subtests):
+def test_Assembly_assemble_vector(elastic, subtests):
     problem = elastic._Simu__get_problem()
     contributions = problem.get_contributions()
     assembly = problem.assembly
@@ -147,7 +147,7 @@ def test_assembly_assemble_vector(elastic, subtests):
         assert np.allclose(product, K @ u)  # the product skips the R slot, keeps the K
 
 
-def test_assembly_get_dofs(elastic):
+def test_Assembly_get_dofs(elastic):
     problem = elastic._Simu__get_problem()
     group = problem.get_contributions()[0].group
 

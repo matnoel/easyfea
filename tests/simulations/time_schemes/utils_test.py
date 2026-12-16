@@ -16,14 +16,14 @@ ALPHA_HHT = 1 / 6
 BETA_HHT, GAMMA_HHT = (1 + ALPHA_HHT) ** 2 / 4, 0.5 + ALPHA_HHT
 
 
-def test__time_scheme_evaluate_t(subtests):
+def test__TimeScheme_evaluate_t(subtests):
     x = np.arange(3.0)
 
     with subtests.test("the elliptic scheme gives the unknown alone"):
         assert time_schemes.Elliptic().evaluate_t(x, 0, 0, 0) == (x, None, None)
 
 
-def test__time_scheme_evaluate_tnp1(subtests):
+def test__TimeScheme_evaluate_tnp1(subtests):
     with subtests.test("the elliptic scheme leaves v and a"):
         assert time_schemes.Elliptic().evaluate_tnp1(np.zeros(1), 0, 0, 0)[1:] == (
             None,
@@ -31,7 +31,7 @@ def test__time_scheme_evaluate_tnp1(subtests):
         )
 
 
-def test__time_scheme_evaluate_load(subtests):
+def test__TimeScheme_evaluate_load(subtests):
     """Each scheme and the share of the end-of-step load its evaluation point takes."""
     shares = {
         "elliptic": (time_schemes.Elliptic(), 1),
@@ -52,7 +52,7 @@ def test__time_scheme_evaluate_load(subtests):
             assert np.allclose(load, share * f_tnp1 + (1 - share) * f_tn, rtol=1e-14)
 
 
-def test__time_scheme_coefs(subtests):
+def test__TimeScheme_coefs(subtests):
     coefs = {
         "parabolic": (time_schemes.Parabolic, {"alpha": 0.5}, (1, 1 / (0.5 * DT), 0)),
         "newmark": (

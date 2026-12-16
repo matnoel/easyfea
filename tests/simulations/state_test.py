@@ -16,7 +16,7 @@ heat = ProblemType("heat")
 slices = {elastic: slice(0, 6), heat: slice(6, 9)}
 
 
-def test__simu_state_create_initial(initial_state, subtests):
+def test__SimuState_create_initial(initial_state, subtests):
     with subtests.test("is zero and composes the problem types"):
         assert initial_state.get_dofs_values("u", (elastic, heat)).shape == (9,)
         assert not initial_state.get_dofs_values("a", elastic).any()
@@ -24,13 +24,13 @@ def test__simu_state_create_initial(initial_state, subtests):
         assert initial_state.dict_iter_record == {"num_newton_iterations": 0}
 
 
-def test__simu_state(initial_state, subtests):
+def test__SimuState(initial_state, subtests):
     with subtests.test("is frozen"):
         with pytest.raises(Exception):
             initial_state.dict_iter_record = {}  # type: ignore[misc]
 
 
-def test__simu_state_with_solved_dofs_values(initial_state, subtests):
+def test__SimuState_with_solved_dofs_values(initial_state, subtests):
     with subtests.test("splits by slices"):
         u = np.arange(9.0)
         state = initial_state.with_solved_dofs_values(slices, u)
@@ -64,7 +64,7 @@ def test__simu_state_with_solved_dofs_values(initial_state, subtests):
         assert state.get_solved_load((elastic, heat)) is None
 
 
-def test__simu_state_get_dofs_values(initial_state, subtests):
+def test__SimuState_get_dofs_values(initial_state, subtests):
     with subtests.test("returns copies, and the caller vector is not aliased"):
         u = np.ones(9)
         state = initial_state.with_solved_dofs_values(slices, u)
@@ -75,7 +75,7 @@ def test__simu_state_get_dofs_values(initial_state, subtests):
         assert (state.get_dofs_values("u", elastic) == 1).all()
 
 
-def test__simu_state_with_committed_state(initial_state, full_state, subtests):
+def test__SimuState_with_committed_state(initial_state, full_state, subtests):
     with subtests.test("commits the next externals"):
         solved = full_state.get_solved_externals(("T",))["T"]
         assert np.array_equal(solved, np.arange(4.0))
@@ -85,7 +85,7 @@ def test__simu_state_with_committed_state(initial_state, full_state, subtests):
             initial_state.with_committed_state({}, ("T",))
 
 
-def test__simu_state_get_solved_externals(initial_state, subtests):
+def test__SimuState_get_solved_externals(initial_state, subtests):
     with subtests.test("raises on a missing external"):
         with pytest.raises(AssertionError, match="set_external"):
             initial_state.get_solved_externals(("T",))
@@ -96,7 +96,7 @@ def test__simu_state_get_solved_externals(initial_state, subtests):
         assert "T" in state.get_solved_externals(("T",))
 
 
-def test__simu_state_with_saved(full_state, subtests):
+def test__SimuState_with_saved(full_state, subtests):
     with subtests.test("keeps the scheme roles and drops loads, next and record"):
         dof_fields = {elastic: ("ux", "vx"), heat: ("t",)}
         saved = full_state.with_saved(dof_fields, ("u", "v", "a"), ("T",))
@@ -114,7 +114,7 @@ def test__simu_state_with_saved(full_state, subtests):
         )
 
 
-def test__simu_state_with_restored(full_state, subtests):
+def test__SimuState_with_restored(full_state, subtests):
     with subtests.test("zeros a missing role, forgets loads and sets next"):
         dof_fields = {elastic: ("ux", "vx"), heat: ("t", "tp")}
         restored = full_state.with_saved(dof_fields, ("u",), ("T",)).with_restored(
@@ -132,7 +132,7 @@ def test__simu_state_with_restored(full_state, subtests):
         assert restored.dict_iter_record == {"num_newton_iterations": 1}
 
 
-def test__simu_state_get_results(full_state, subtests):
+def test__SimuState_get_results(full_state, subtests):
     with subtests.test("names the dof vectors, internals and externals"):
         dof_fields = {elastic: ("ux", "vx"), heat: ("t", "tp")}
         results = full_state.get_results(dof_fields, ("u", "v"))
@@ -148,7 +148,7 @@ def test__simu_state_get_results(full_state, subtests):
         assert (results["vx"] == 2).all()
 
 
-def test__simu_state_with_assembled(rank_pieces, rank_state, subtests):
+def test__SimuState_with_assembled(rank_pieces, rank_state, subtests):
     with subtests.test("places the owned rows of every rank at their global ids"):
         pieces = rank_pieces(3)
         whole = Mesh._get_assembled([piece._get_owned_part() for piece in pieces])

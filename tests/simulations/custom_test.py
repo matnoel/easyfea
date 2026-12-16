@@ -20,7 +20,7 @@ P = ProblemType("p")
 W = ProblemType("w")
 
 
-def test_custom(custom, simu, stokes, construct_mesh, subtests):
+def test_Custom(custom, simu, stokes, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
 
     for list_field, match in (
@@ -201,7 +201,7 @@ def test_custom(custom, simu, stokes, construct_mesh, subtests):
         assert np.abs(stokes.get_result("p")).max() < 1e-10
 
 
-def test_custom_get_field(custom, construct_mesh, subtests):
+def test_Custom_get_field(custom, construct_mesh, subtests):
     with subtests.test("is the field given at construction for a problem type"):
         mesh = construct_mesh(ElemType.TRI6, num_cells=2)
         u, p = Field(U, 2), Field(P, 1, order=1)
@@ -212,7 +212,7 @@ def test_custom_get_field(custom, construct_mesh, subtests):
         assert simu.get_field(P) == p
 
 
-def test_custom_get_unknowns(custom, construct_mesh, subtests):
+def test_Custom_get_unknowns(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
     box = construct_mesh(ElemType.HEXA8, num_cells=(2, 1, 1))
 
@@ -228,7 +228,7 @@ def test_custom_get_unknowns(custom, construct_mesh, subtests):
             custom(mesh, [Field(U, 4)], []).get_unknowns()
 
 
-def test_custom_get_list_term(custom, construct_mesh, subtests):
+def test_Custom_get_list_term(custom, construct_mesh, subtests):
     @operators.bilinear.form
     def laplacian(u, v):
         return u.grad.dot(v.grad)
@@ -256,7 +256,7 @@ def test_custom_get_list_term(custom, construct_mesh, subtests):
         assert {c.group.elem_type for c in contributions} == {ElemType.TRI3}
 
 
-def test_custom__get_component_name(custom, construct_mesh, subtests):
+def test_Custom__get_component_name(custom, construct_mesh, subtests):
     @operators.bilinear.form
     def laplacian_vector(u, v):
         return u.grad.ddot(v.grad)
@@ -300,7 +300,7 @@ def test_custom__get_component_name(custom, construct_mesh, subtests):
             assert np.array_equal(simu.get_result(f"{problem_type}y"), values[:, 1])
 
 
-def test_custom_get_results_displacement_matrix(custom, construct_mesh, subtests):
+def test_Custom_get_results_displacement_matrix(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
 
     with subtests.test("is zero for scalar fields"):

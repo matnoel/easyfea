@@ -14,7 +14,7 @@ hyperbolic = time_schemes.hyperbolic
 DT = 0.1
 
 
-def test_midpoint_evaluate_t(subtests):
+def test_Midpoint_evaluate_t(subtests):
     with subtests.test("evaluates t by averaging n and n+1"):
         u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
 

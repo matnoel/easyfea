@@ -37,7 +37,7 @@ UNLOADED = [1, 3, 2]
 """Bar end displacements at its bottom, in units of `L0`: loaded then unloaded, so that the history field outlives psi+."""
 
 
-def test_irreversibility(subtests):
+def test_Irreversibility(subtests):
     with subtests.test("has the three ways of enforcing it"):
         assert [str(m) for m in Irreversibility] == [
             "HISTORY",
@@ -47,7 +47,7 @@ def test_irreversibility(subtests):
 
 
 @pytest.mark.mpi(serial=True)
-def test_phase_field(
+def test_PhaseField(
     make_phasefield,
     bar_phasefield,
     he_at1_model,
@@ -161,7 +161,7 @@ def test_phase_field(
             assert simu.detect_damage(mesh.nodes, threshold=0.2)
 
 
-def test_phase_field_irreversibility(bar_phasefield, bar, subtests):
+def test_PhaseField_irreversibility(bar_phasefield, bar, subtests):
     with subtests.test("rejects a non-member"):
         simu = bar_phasefield(bar)
 
@@ -169,7 +169,7 @@ def test_phase_field_irreversibility(bar_phasefield, bar, subtests):
             simu.irreversibility = "HISTORY"  # type: ignore[assignment]
 
 
-def test_phase_field_get_unknowns(bar_phasefield, bar, subtests):
+def test_PhaseField_get_unknowns(bar_phasefield, bar, subtests):
     with subtests.test("of each problem"):
         simu = bar_phasefield(bar)
 
@@ -179,7 +179,7 @@ def test_phase_field_get_unknowns(bar_phasefield, bar, subtests):
             simu.get_unknowns("heat")
 
 
-def test_phase_field_displacement(bar_phasefield, bar, subtests):
+def test_PhaseField_displacement(bar_phasefield, bar, subtests):
     with subtests.test("is the elastic dof vector"):
         simu = bar_phasefield(bar)
 
@@ -189,7 +189,7 @@ def test_phase_field_displacement(bar_phasefield, bar, subtests):
         assert np.array_equal(simu.get_result("ux"), ux)
 
 
-def test_phase_field_damage(bar_phasefield, bar, subtests):
+def test_PhaseField_damage(bar_phasefield, bar, subtests):
     with subtests.test("is the nodal damage"):
         simu = bar_phasefield(bar, d=0.3)
 
@@ -198,7 +198,7 @@ def test_phase_field_damage(bar_phasefield, bar, subtests):
         assert np.array_equal(simu.get_result("damage"), simu.damage)
 
 
-def test_phase_field_detect_damage(bar_phasefield, bar, subtests):
+def test_PhaseField_detect_damage(bar_phasefield, bar, subtests):
     with subtests.test("compares the nodes to the threshold"):
         simu = bar_phasefield(bar, d=0.4)
         nodes = simu.mesh.nodes[:3]
@@ -209,7 +209,7 @@ def test_phase_field_detect_damage(bar_phasefield, bar, subtests):
 
 
 @pytest.mark.mpi(serial=True)
-def test_phase_field_solve(
+def test_PhaseField_solve(
     make_phasefield,
     bar_phasefield,
     two_groups,
@@ -306,7 +306,7 @@ def test_phase_field_solve(
             assert rel_error(K_user.toarray(), K_bourdin.toarray()) < 1e-12
 
 
-def test_phase_field_get_lb_ub(phasefield, subtests):
+def test_PhaseField_get_lb_ub(phasefield, subtests):
     with subtests.test("bounds nothing but a bound-constrained damage"):
         assert [b.size for b in phasefield.get_lb_ub(phasefield.D)] == [0, 0]
         phasefield.irreversibility = Irreversibility.BOUND_CONSTRAIN
@@ -318,7 +318,7 @@ def test_phase_field_get_lb_ub(phasefield, subtests):
         assert phasefield.solver == solver
 
 
-def test_phase_field_get_list_term(
+def test_PhaseField_get_list_term(
     bar_phasefield, bar, construct_mesh, make_phasefield, subtests
 ):
     with subtests.test("a uniform history drives a uniform damage"):
@@ -382,7 +382,7 @@ def test_phase_field_get_list_term(
             simu.assemble(simu.D)
 
 
-def test_phase_field__compute_psi_elas(bar_phasefield, bar, subtests):
+def test_PhaseField__compute_psi_elas(bar_phasefield, bar, subtests):
     with subtests.test("of an unsplit bar is the degraded energy"):
         d = 0.3
         simu = bar_phasefield(bar, d=d)
@@ -391,7 +391,7 @@ def test_phase_field__compute_psi_elas(bar_phasefield, bar, subtests):
         assert rel_error(simu._compute_psi_elas(), (1 - d) ** 2 * psi * bar.area) < 1e-9
 
 
-def test_phase_field__compute_psi_crack(bar_phasefield, bar, subtests):
+def test_PhaseField__compute_psi_crack(bar_phasefield, bar, subtests):
     with subtests.test("of a uniform damage has no gradient term"):
         # 1/2 dᵀ Kd d, whose reaction is Gc/l0 + 2 psi+ for AT2
         d = 0.3
@@ -401,7 +401,7 @@ def test_phase_field__compute_psi_crack(bar_phasefield, bar, subtests):
         assert rel_error(simu._compute_psi_crack(), r * d**2 / 2 * bar.area) < 1e-12
 
 
-def test_phase_field__compute_psi_ext(bar_phasefield, bar, subtests):
+def test_PhaseField__compute_psi_ext(bar_phasefield, bar, subtests):
     with subtests.test("is the work of the given forces"):
         simu = bar_phasefield(bar)
         f = np.linspace(-1, 1, simu.displacement.size)
@@ -412,7 +412,7 @@ def test_phase_field__compute_psi_ext(bar_phasefield, bar, subtests):
             simu._compute_psi_ext(f[:-1])
 
 
-def test_phase_field__compute_epsilon(bar_phasefield, bar_meshes, subtests):
+def test_PhaseField__compute_epsilon(bar_phasefield, bar_meshes, subtests):
     with subtests.test("is per group and matches the bar"):
         mesh = bar_meshes["QUAD4+TRI3"]
         simu = bar_phasefield(mesh, pf.split.Amor(), strain=1e-4)
@@ -422,7 +422,7 @@ def test_phase_field__compute_epsilon(bar_phasefield, bar_meshes, subtests):
         assert rel_error(Exx, 1e-4) < 1e-10
 
 
-def test_phase_field__compute_sigma(
+def test_PhaseField__compute_sigma(
     bar_phasefield, bar_meshes, construct_mesh, subtests
 ):
     with subtests.test("is per group and uniaxial"):
@@ -441,7 +441,7 @@ def test_phase_field__compute_sigma(
         assert np.isfinite(_concatenate(simu._compute_sigma())).all()
 
 
-def test_phase_field__compute_trial_internals(bar_phasefield, bar_meshes, subtests):
+def test_PhaseField__compute_trial_internals(bar_phasefield, bar_meshes, subtests):
     mesh = bar_meshes["QUAD4+TRI3"]
     simu = bar_phasefield(mesh)
 
@@ -460,7 +460,7 @@ def test_phase_field__compute_trial_internals(bar_phasefield, bar_meshes, subtes
         assert simu._compute_trial_internals() == {}
 
 
-def test_phase_field_has_sigma3d(make_phasefield, construct_mesh, subtests):
+def test_PhaseField_has_sigma3d(make_phasefield, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.HEXA8)
     for split in (pf.split.Amor(), pf.split.Miehe()):
         for is_plane_strain in (True, False):
@@ -477,7 +477,7 @@ def test_phase_field_has_sigma3d(make_phasefield, construct_mesh, subtests):
                 assert make_phasefield(mesh, material, pfm).has_sigma3d
 
 
-def test_phase_field_has_epsilon3d(make_phasefield, construct_mesh, subtests):
+def test_PhaseField_has_epsilon3d(make_phasefield, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.HEXA8)
     for split in (pf.split.Amor(), pf.split.Miehe()):
         for is_plane_strain in (True, False):
@@ -494,7 +494,7 @@ def test_phase_field_has_epsilon3d(make_phasefield, construct_mesh, subtests):
                 assert make_phasefield(mesh, material, pfm).has_epsilon3d
 
 
-def test_phase_field_get_results_name(bar_phasefield, bar, tmp_path, subtests):
+def test_PhaseField_get_results_name(bar_phasefield, bar, tmp_path, subtests):
     simu = bar_phasefield(bar)
 
     with subtests.test("names the run after its models"):
@@ -528,7 +528,7 @@ def test_phase_field_get_results_name(bar_phasefield, bar, tmp_path, subtests):
         assert simu.get_results_name().endswith("_PlaneStrain")
 
 
-def test_phase_field_get_results_available(
+def test_PhaseField_get_results_available(
     affine_phasefield, all_tensile_split, construct_mesh, subtests
 ):
     square = construct_mesh(ElemType.QUAD4, num_cells=2)
@@ -577,7 +577,7 @@ def test_phase_field_get_results_available(
             assert set(missing).isdisjoint(element_fields)
 
 
-def test_phase_field__get_result(
+def test_PhaseField__get_result(
     affine_phasefield,
     all_tensile_split,
     bar_phasefield,
@@ -654,7 +654,7 @@ def test_phase_field__get_result(
             assert np.allclose(result_e(simu, "Ezz"), -v / (1 - v) * trace, rtol=1e-12)
 
 
-def test_phase_field_get_results_displacement_matrix(
+def test_PhaseField_get_results_displacement_matrix(
     bar_phasefield, construct_mesh, inject, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
@@ -669,7 +669,7 @@ def test_phase_field_get_results_displacement_matrix(
             assert np.all(matrix[:, dim:] == 0)
 
 
-def test_phase_field_get_results_node_fields_element_fields(
+def test_PhaseField_get_results_node_fields_element_fields(
     bar_phasefield, construct_mesh, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
@@ -685,7 +685,7 @@ def test_phase_field_get_results_node_fields_element_fields(
                 )
 
 
-def test_phase_field_get_results_iter_summary(
+def test_PhaseField_get_results_iter_summary(
     phasefield, bar_phasefield, bar, tmp_path, subtests
 ):
     num_nodes = phasefield.mesh.num_nodes
@@ -753,7 +753,7 @@ def test_phase_field_get_results_iter_summary(
         ) == (0, 0, 0)
 
 
-def test_phase_field_get_results_dict_energy(phasefield, inject, subtests):
+def test_PhaseField_get_results_dict_energy(phasefield, inject, subtests):
     with subtests.test("adds the crack energy"):
         inject(phasefield)
 
@@ -762,7 +762,7 @@ def test_phase_field_get_results_dict_energy(phasefield, inject, subtests):
         assert energies[2] == energies[0] + energies[1]
 
 
-def test_phase_field_set_results_iteration_summary(phasefield, capsys, subtests):
+def test_PhaseField_set_results_iteration_summary(phasefield, capsys, subtests):
     with subtests.test("prints and keeps the step"):
         phasefield._set_dofs_values(
             phasefield.D, np.full(phasefield.mesh.num_nodes, 0.2)
@@ -779,18 +779,18 @@ def test_phase_field_set_results_iteration_summary(phasefield, capsys, subtests)
         assert "1: 1.000mm" in capsys.readouterr().out
 
 
-def test_phase_field_get_results_iteration_summary(phasefield, subtests):
+def test_PhaseField_get_results_iteration_summary(phasefield, subtests):
     with subtests.test("is empty before any step"):
         assert phasefield.get_results_iteration_summary() == ""
 
 
-def test_phase_field_set_results_bc_summary(phasefield, subtests):
+def test_PhaseField_set_results_bc_summary(phasefield, subtests):
     with subtests.test("is kept"):
         phasefield.set_results_bc_summary("pulled")
 
         assert phasefield.get_results_bc_summary() == "pulled"
 
 
-def test_phase_field_get_results_bc_summary(phasefield, subtests):
+def test_PhaseField_get_results_bc_summary(phasefield, subtests):
     with subtests.test("is empty by default"):
         assert phasefield.get_results_bc_summary() == ""

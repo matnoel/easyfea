@@ -21,7 +21,7 @@ D = simulations.mechanics.fracture.PhaseField.D
 P = simulations.mechanics.IncompressibleHyperelastic.P
 
 
-def test_term(
+def test_Term(
     stand_in_operator,
     operator_without_elements,
     plate_with_inclusion,
@@ -169,12 +169,12 @@ def test_term(
         )
 
 
-def test_term_slots(stand_in_operator):
+def test_Term_slots(stand_in_operator):
     for slots in ("K", "C", "M", "F", "KR", "KRC", "KF"):
         assert Term(slots, stand_in_operator).slots == tuple(slots)
 
 
-def test_term_is_constant(stand_in_operator, heated, stiffened, subtests):
+def test_Term_is_constant(stand_in_operator, heated, stiffened, subtests):
     with subtests.test("is the declared flag"):
         for constant in (False, True):
             term = Term("K", stand_in_operator, is_constant=constant)
@@ -210,14 +210,14 @@ def test_term_is_constant(stand_in_operator, heated, stiffened, subtests):
         np.testing.assert_allclose((K_twice - K_once).toarray(), unit, atol=1e-14)
 
 
-def test_term_scale(stand_in_operator):
+def test_Term_scale(stand_in_operator):
     term = Term("K", stand_in_operator)
 
     assert term.scale == 1.0
     assert term.with_scale(2.0).with_scale(3.0).scale == 6.0
 
 
-def test_term_with_scale(
+def test_Term_with_scale(
     stand_in_operator, coupled_phasefield, coupling, sprung, stiffened, heated, subtests
 ):
     with subtests.test("routes a copy to other slots"):
@@ -257,7 +257,7 @@ def test_term_with_scale(
         np.testing.assert_allclose((K - K_conduction).toarray(), 5.0 * unit, atol=1e-14)
 
 
-def test_term__get_cached(heat, counted, new_recorded, mutating, subtests):
+def test_Term__get_cached(heat, counted, new_recorded, mutating, subtests):
     group_elem = heat.mesh.group_elem
 
     def get(term):
@@ -314,7 +314,7 @@ def test_term__get_cached(heat, counted, new_recorded, mutating, subtests):
         assert len(mutating.calls) == 2
 
 
-def test_term__get_problem_types_groups(
+def test_Term__get_problem_types_groups(
     plate_with_inclusion, heat_of, incompressible, stand_in_operator, subtests
 ):
     simu = heat_of(plate_with_inclusion)
@@ -363,7 +363,7 @@ def test_term__get_problem_types_groups(
         )
 
 
-def test_term__get_problem_type_blocks(
+def test_Term__get_problem_type_blocks(
     stand_in_operator,
     two_arrays,
     one_vector,
@@ -401,7 +401,7 @@ def test_term__get_problem_type_blocks(
         assert term._get_problem_type_blocks(T) == ((T, T),)
 
 
-def test_term__evaluate(plate_with_inclusion):
+def test_Term__evaluate(plate_with_inclusion):
     group_elem = plate_with_inclusion.group_elem
     u = np.arange(group_elem.num_nodes, dtype=float)
 

@@ -30,7 +30,7 @@ G = np.array([[1e-3, 2e-3, 0.0], [0.0, -1e-3, 3e-3], [1e-3, 0.0, 2e-3]])
 
 
 @pytest.mark.mpi(serial=True)
-def test_elastic(
+def test_Elastic(
     make_elastic, construct_mesh, assert_change_flags_reassembly, subtests
 ):
     if mpi.SIZE > 1:
@@ -126,7 +126,7 @@ def test_elastic(
             assert not simu.needs_update
 
 
-def test_elastic_get_unknowns(make_elastic, construct_mesh, subtests):
+def test_Elastic_get_unknowns(make_elastic, construct_mesh, subtests):
     with subtests.test("follow the dimension"):
         square = make_elastic(construct_mesh(ElemType.QUAD4))
         cube = make_elastic(construct_mesh(ElemType.HEXA8))
@@ -135,7 +135,7 @@ def test_elastic_get_unknowns(make_elastic, construct_mesh, subtests):
         assert cube.get_unknowns() == ["x", "y", "z"]
 
 
-def test_elastic_get_list_term(
+def test_Elastic_get_list_term(
     make_elastic,
     construct_mesh,
     pulled_bar,
@@ -266,7 +266,7 @@ def test_elastic_get_list_term(
             assert patch_error(build(), is_boundary) < 1e-10
 
 
-def test_elastic_displacement(make_elastic, construct_mesh, subtests):
+def test_Elastic_displacement(make_elastic, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
 
     with subtests.test("is the dof vector"):
@@ -277,7 +277,7 @@ def test_elastic_displacement(make_elastic, construct_mesh, subtests):
         assert np.array_equal(simu.displacement, u)
 
 
-def test_elastic_velocity(make_elastic, construct_mesh, subtests):
+def test_Elastic_velocity(make_elastic, construct_mesh, subtests):
     with subtests.test("is the velocity dof vector"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         simu = make_elastic(mesh)
@@ -288,7 +288,7 @@ def test_elastic_velocity(make_elastic, construct_mesh, subtests):
         assert np.array_equal(simu.velocity, 2 * u)
 
 
-def test_elastic_accel(make_elastic, construct_mesh, subtests):
+def test_Elastic_accel(make_elastic, construct_mesh, subtests):
     with subtests.test("is the acceleration dof vector"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         simu = make_elastic(mesh)
@@ -299,7 +299,7 @@ def test_elastic_accel(make_elastic, construct_mesh, subtests):
         assert np.array_equal(simu.accel, 3 * u)
 
 
-def test_elastic_set_rayleigh_damping_coefs(make_elastic, construct_mesh, subtests):
+def test_Elastic_set_rayleigh_damping_coefs(make_elastic, construct_mesh, subtests):
     with subtests.test("builds C from K and M"):
         simu = make_elastic(construct_mesh(ElemType.QUAD4))
         simu.rho = 7.8
@@ -313,7 +313,7 @@ def test_elastic_set_rayleigh_damping_coefs(make_elastic, construct_mesh, subtes
         assert rel_error(C.toarray(), expected.toarray()) < 1e-14
 
 
-def test_elastic__compute_strain_energy(pulled_bar, construct_mesh, subtests):
+def test_Elastic__compute_strain_energy(pulled_bar, construct_mesh, subtests):
     with subtests.test("of a pulled bar is half E eps² V"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         simu = pulled_bar(mesh)
@@ -326,7 +326,7 @@ def test_elastic__compute_strain_energy(pulled_bar, construct_mesh, subtests):
         assert rel_error(W_e.sum(), expected) < 1e-10
 
 
-def test_elastic__compute_epsilon(pulled_bar, bar_meshes, subtests):
+def test_Elastic__compute_epsilon(pulled_bar, bar_meshes, subtests):
     for name, mesh in bar_meshes.items():
         with subtests.test("is per group and uniaxial", mesh=name):
             L = mesh.coord[:, 0].max()
@@ -339,7 +339,7 @@ def test_elastic__compute_epsilon(pulled_bar, bar_meshes, subtests):
             assert rel_error(component(strain, mesh, -1), 0.0, scale=UD / L) < 1e-10
 
 
-def test_elastic__compute_sigma(pulled_bar, bar_meshes, subtests):
+def test_Elastic__compute_sigma(pulled_bar, bar_meshes, subtests):
     for name, mesh in bar_meshes.items():
         with subtests.test("is per group and uniaxial", mesh=name):
             L = mesh.coord[:, 0].max()
@@ -352,7 +352,7 @@ def test_elastic__compute_sigma(pulled_bar, bar_meshes, subtests):
             assert rel_error(component(stress, mesh, 1), 0.0, scale=Sxx) < 1e-10
 
 
-def test_elastic_get_results_iteration_summary(pulled_bar, construct_mesh, subtests):
+def test_Elastic_get_results_iteration_summary(pulled_bar, construct_mesh, subtests):
     with subtests.test("reports the energy and the extremes"):
         simu = pulled_bar(construct_mesh(ElemType.HEXA8, num_cells=(4, 1, 1)))
 
@@ -363,7 +363,7 @@ def test_elastic_get_results_iteration_summary(pulled_bar, construct_mesh, subte
         assert "Uz max" in summary
 
 
-def test_elastic_get_results_node_fields_element_fields(
+def test_Elastic_get_results_node_fields_element_fields(
     make_elastic, construct_mesh, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
@@ -392,7 +392,7 @@ def test_elastic_get_results_node_fields_element_fields(
         ]
 
 
-def test_elastic_get_results_available(
+def test_Elastic_get_results_available(
     block,
     make_elastic,
     construct_mesh,
@@ -433,7 +433,7 @@ def test_elastic_get_results_available(
         assert block(available, stress_3d) and block(available, strain_3d)
 
 
-def test_elastic__get_result(
+def test_Elastic__get_result(
     rotated_transversely_isotropic,
     make_elastic,
     construct_mesh,
@@ -531,7 +531,7 @@ def test_elastic__get_result(
         assert "Svm" not in summary and "Evm max" in summary
 
 
-def test_elastic_get_results_displacement_matrix(
+def test_Elastic_get_results_displacement_matrix(
     make_elastic, construct_mesh, inject, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
@@ -546,7 +546,7 @@ def test_elastic_get_results_displacement_matrix(
             assert np.all(matrix[:, dim:] == 0)
 
 
-def test_elastic_get_results_dict_energy(pulled_bar, construct_mesh, subtests):
+def test_Elastic_get_results_dict_energy(pulled_bar, construct_mesh, subtests):
     with subtests.test("is the strain energy"):
         simu = pulled_bar(construct_mesh(ElemType.QUAD4, num_cells=(4, 1)))
 

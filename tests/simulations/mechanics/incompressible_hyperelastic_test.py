@@ -27,7 +27,7 @@ STRETCH = 1.1
 
 
 @pytest.mark.mpi(serial=True)
-def test_incompressible_hyperelastic(
+def test_IncompressibleHyperelastic(
     holzapfel_ogden,
     make_incompressible,
     construct_mesh,
@@ -190,9 +190,7 @@ def test_incompressible_hyperelastic(
             assert np.intersect1d(groups[0].nodes, groups[1].nodes).size > 0
 
 
-def test_incompressible_hyperelastic_mesh(
-    make_incompressible, construct_mesh, subtests
-):
+def test_IncompressibleHyperelastic_mesh(make_incompressible, construct_mesh, subtests):
     with subtests.test("setter derives p on the new mesh"):
         simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
 
@@ -203,7 +201,7 @@ def test_incompressible_hyperelastic_mesh(
             simu.mesh = construct_mesh(ElemType.TRI3, num_cells=2)
 
 
-def test_incompressible_hyperelastic__get_monolithic_problems(
+def test_IncompressibleHyperelastic__get_monolithic_problems(
     make_incompressible, construct_mesh, subtests
 ):
     with subtests.test("is u with p"):
@@ -212,7 +210,7 @@ def test_incompressible_hyperelastic__get_monolithic_problems(
         assert simu._get_monolithic_problems() == [(U, PRESSURE)]
 
 
-def test_incompressible_hyperelastic_get_unknowns(
+def test_IncompressibleHyperelastic_get_unknowns(
     make_incompressible, construct_mesh, subtests
 ):
     with subtests.test("are the displacement's, and p"):
@@ -224,7 +222,7 @@ def test_incompressible_hyperelastic_get_unknowns(
         assert cube.get_unknowns(PRESSURE) == ["p"]
 
 
-def test_incompressible_hyperelastic_matrix_type(
+def test_IncompressibleHyperelastic_matrix_type(
     make_incompressible, construct_mesh, subtests
 ):
     with subtests.test("defaults to the mass rule and asks for an update"):
@@ -239,7 +237,7 @@ def test_incompressible_hyperelastic_matrix_type(
         assert simu.needs_update
 
 
-def test_incompressible_hyperelastic_displacement(
+def test_IncompressibleHyperelastic_displacement(
     stretch_u,
     at_exact_stretch,
     subtests,
@@ -251,7 +249,7 @@ def test_incompressible_hyperelastic_displacement(
         assert np.array_equal(simu.displacement, stretch_u(simu))
 
 
-def test_incompressible_hyperelastic_pressure(
+def test_IncompressibleHyperelastic_pressure(
     stretch_u,
     at_exact_stretch,
     make_incompressible,
@@ -315,7 +313,7 @@ def test_incompressible_hyperelastic_pressure(
         assert np.abs(simu.get_result("Syy", at_nodes=False)).max() < 1e-10
 
 
-def test_incompressible_hyperelastic_add_dirichlet(
+def test_IncompressibleHyperelastic_add_dirichlet(
     make_incompressible, construct_mesh, subtests
 ):
     simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
@@ -332,7 +330,7 @@ def test_incompressible_hyperelastic_add_dirichlet(
             simu.add_dirichlet(nodes, [0.0, 0.0], ["x", "p"])
 
 
-def test_incompressible_hyperelastic_get_list_term(
+def test_IncompressibleHyperelastic_get_list_term(
     block,
     make_incompressible,
     construct_mesh,
@@ -517,7 +515,7 @@ def test_incompressible_hyperelastic_get_list_term(
         assert np.abs(K_up @ np.ones(np_)).max() <= 1e-13 * abs(K_up).max()
 
 
-def test_incompressible_hyperelastic_get_results_available(
+def test_IncompressibleHyperelastic_get_results_available(
     make_incompressible, construct_mesh, subtests
 ):
     with subtests.test("list the pressure, not p"):
@@ -527,7 +525,7 @@ def test_incompressible_hyperelastic_get_results_available(
         assert "p" not in simu.get_results_available()
 
 
-def test_incompressible_hyperelastic__get_result(
+def test_IncompressibleHyperelastic__get_result(
     make_incompressible, pair_meshes, at_exact_stretch, construct_mesh, subtests
 ):
     # p linear in x, y, z: P1 ⊂ P2, so the lift is the same linear field at every node
@@ -572,7 +570,7 @@ def test_incompressible_hyperelastic__get_result(
                 assert np.abs(simu.get_result("Svm", at_nodes=False)).max() < 1e-12
 
 
-def test_incompressible_hyperelastic__compute_strain_energy(at_exact_stretch, subtests):
+def test_IncompressibleHyperelastic__compute_strain_energy(at_exact_stretch, subtests):
     for name in ("QUAD9", "TRI6+QUAD9", "P2 on TETRA4"):
         with subtests.test("of the stretch is K (I1 - 3) V", pair=name):
             simu = at_exact_stretch(name)
@@ -588,7 +586,7 @@ def test_incompressible_hyperelastic__compute_strain_energy(at_exact_stretch, su
             assert rel_error(W_e.sum(), expected) < 1e-10
 
 
-def test_incompressible_hyperelastic__compute_jacobian(at_exact_stretch, subtests):
+def test_IncompressibleHyperelastic__compute_jacobian(at_exact_stretch, subtests):
     for name in ("QUAD9", "TRI6+QUAD9", "P2 on TETRA4"):
         with subtests.test("of the stretch is one", pair=name):
             simu = at_exact_stretch(name)
@@ -601,9 +599,7 @@ def test_incompressible_hyperelastic__compute_jacobian(at_exact_stretch, subtest
             assert np.abs(J_rigi - 1).max() < 1e-10
 
 
-def test_incompressible_hyperelastic__compute_green_lagrange(
-    at_exact_stretch, subtests
-):
+def test_IncompressibleHyperelastic__compute_green_lagrange(at_exact_stretch, subtests):
     t = uniaxial_stretch(2, STRETCH, K_LAW)[0]
     Exx, Eyy = (STRETCH**2 - 1) / 2, (t**2 - 1) / 2
     for name, num_groups in (("QUAD9", 1), ("TRI6+QUAD9", 2)):
@@ -625,7 +621,7 @@ def test_incompressible_hyperelastic__compute_green_lagrange(
             assert all(v.shape[1] == nq for v in field.values())
 
 
-def test_incompressible_hyperelastic__compute_second_piola_kirchhoff(
+def test_IncompressibleHyperelastic__compute_second_piola_kirchhoff(
     at_exact_stretch, subtests
 ):
     t, p, Sxx = uniaxial_stretch(2, STRETCH, K_LAW)
@@ -652,7 +648,7 @@ def test_incompressible_hyperelastic__compute_second_piola_kirchhoff(
             assert all(v.shape[1] == nq for v in field.values())
 
 
-def test_incompressible_hyperelastic_get_results_displacement_matrix(
+def test_IncompressibleHyperelastic_get_results_displacement_matrix(
     at_exact_stretch, subtests
 ):
     for name in ("QUAD9", "HEXA27"):
@@ -670,7 +666,7 @@ def test_incompressible_hyperelastic_get_results_displacement_matrix(
             )
 
 
-def test_incompressible_hyperelastic_get_results_node_fields_element_fields(
+def test_IncompressibleHyperelastic_get_results_node_fields_element_fields(
     at_exact_stretch, subtests
 ):
     simu = at_exact_stretch("QUAD9")
