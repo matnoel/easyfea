@@ -141,11 +141,9 @@ class _Elastic(_IModel, ABC):
     def compute_sigma(self, kinematics: "Kinematics") -> FeArray:
         """Stress ``σ = C : ε`` in Kelvin-Mandel form, shape (ne, nq, 3 or 6)."""
         epsilon_e_q = kinematics.compute_epsilon()
-        ne, nq, num_strains = epsilon_e_q.shape
-        C_e_q = FeArray.broadcast(
+        num_strains = epsilon_e_q.shape[-1]
+        C_e_q = kinematics.broadcast(
             self.get_stiffness(kinematics.dim),
-            ne,
-            nq,
             tensor_shape=(num_strains, num_strains),
         )
         return C_e_q @ epsilon_e_q
@@ -166,8 +164,7 @@ class _Elastic(_IModel, ABC):
         if dim == 3 or not self.is_plane_strain:
             return _kelvin_mandel.expand_vector(self.compute_sigma(kinematics), dim)
         epsilon_e_q = kinematics.compute_epsilon_3d()
-        ne, nq, _ = epsilon_e_q.shape
-        C_e_q = FeArray.broadcast(self.get_stiffness(3), ne, nq, tensor_shape=(6, 6))
+        C_e_q = kinematics.broadcast(self.get_stiffness(3), tensor_shape=(6, 6))
         return C_e_q @ epsilon_e_q
 
     def compute_epsilon_3d(self, kinematics: "Kinematics") -> FeArray:
@@ -175,9 +172,8 @@ class _Elastic(_IModel, ABC):
         if kinematics.dim == 3 or self.is_plane_strain:
             return kinematics.compute_epsilon_3d()
         sigma_e_q = self.compute_sigma_3d(kinematics)
-        ne, nq, _ = sigma_e_q.shape
         S3 = self.get_compliance(3)
-        S_e_q = FeArray.broadcast(S3, ne, nq, tensor_shape=(6, 6))
+        S_e_q = kinematics.broadcast(S3, tensor_shape=(6, 6))
         return S_e_q @ sigma_e_q
 
     def compute_psi(self, kinematics: "Kinematics") -> FeArray:

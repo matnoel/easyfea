@@ -127,7 +127,7 @@ def test_hyperelastic_k_held_as_a_field_is_each_point_own_law(
     at_points = Kinematics(
         kinematics.group_elem, kinematics.displacement, MatrixType.MASS
     )
-    ne, nq = at_points.compute_i1().shape
+    ne, nq = at_points.compute_I1().shape
     K_e = 100.0 * np.arange(1, ne + 1)
     K_e_q = K_e[:, None] + np.arange(nq)
     for name, law in _laws_of_k().items():
@@ -145,7 +145,7 @@ def test_hyperelastic_k_held_as_a_field_is_each_point_own_law(
 def test_hyperelastic_k_field_of_another_shape_raises_at_the_computation(
     kinematics: Kinematics, subtests
 ):
-    ne = kinematics.compute_i1().shape[0]
+    ne = kinematics.compute_I1().shape[0]
     for name, law in _laws_of_k().items():
         with subtests.test(name):
             with pytest.raises(ValueError, match="leading axes"):

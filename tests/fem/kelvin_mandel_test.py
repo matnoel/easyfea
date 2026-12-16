@@ -25,3 +25,22 @@ def test_expand_vector_is_the_inverse_of_reduce_vector(dim: int):
 def test_expand_vector_keeps_a_fe_array():
     x = FeArray.asfearray(np.ones((4, 3, 3)))
     assert isinstance(_kelvin_mandel.expand_vector(x, 2), FeArray)
+
+
+@pytest.mark.parametrize("dim", [2, 3])
+def test_compute_eigen_values_vectors_projectors_rebuild_the_tensor(dim: int):
+    rng = np.random.default_rng(dim)
+    A = rng.standard_normal((4, 5, dim, dim))
+    A = A + np.swapaxes(A, -1, -2)
+    a = FeArray.asfearray(_kelvin_mandel.matrix_to_vector(A))
+
+    eigs, list_m, _ = _kelvin_mandel.compute_eigen_values_vectors_projectors(
+        a, verif=True
+    )
+
+    identity = np.array([1.0] * dim + [0.0] * (a.shape[-1] - dim))
+    rebuilt = sum(eigs[..., i, None] * m for i, m in enumerate(list_m))
+    np.testing.assert_allclose(np.asarray(rebuilt), np.asarray(a), atol=1e-12)
+    np.testing.assert_allclose(
+        np.asarray(sum(list_m)), np.broadcast_to(identity, a.shape), atol=1e-12
+    )

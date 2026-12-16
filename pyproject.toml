@@ -180,6 +180,7 @@ ignore-names = [
     "C_X",  # Chaboche back-stress moduli
     "dC", "dT", "dCdP_e", "dW*", "d2W*",  # derivatives of a potential (dWde, d2Wde_e_q)
     "compute_dWde", "compute_d2Wde", "compute_dI[0-9]dC", "compute_d2I[0-9]dC",  # derivatives keep their symbols
+    "compute_I[0-9]",  # invariants keep their symbols
     "kGA", "_kGA",
     "Gc", "Gl", "Gt", "El", "Et", "Ei", "Ii", "Iy", "Iz", "Mu1", "Mu2",  # material symbols keep their capital
 ]

@@ -107,25 +107,27 @@ def test_kinematics_displacement_is_the_given_field(cases: list[Case], subtests)
             )
 
 
-def test_kinematics_get_parameter_holds_the_value_at_the_integration_points(
+def test_kinematics_broadcast_holds_the_value_at_the_integration_points(
     cases: list[Case], subtests
 ):
     for case in cases:
         ne = case.mesh.num_elements
         nq = case.mesh.group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
-        get = case.kinematics.get_parameter
+        broadcast_coef = case.kinematics.broadcast_coef
+        broadcast = case.kinematics.broadcast
         with subtests.test("a scalar stays a float", dim=case.dim):
-            assert get(2.0) == 2.0 and isinstance(get(2.0), float)
+            assert broadcast_coef(2.0) == 2.0
+            assert isinstance(broadcast_coef(2.0), float)
         with subtests.test("per element", dim=case.dim):
-            values = get(np.arange(ne, dtype=float))
+            values = broadcast_coef(np.arange(ne, dtype=float))
             assert values.shape == (ne, nq)
             assert np.array_equal(values[:, -1], np.arange(ne))
         with subtests.test("a constant tensor", dim=case.dim):
-            values = get(np.eye(3), tensor_shape=(3, 3))
+            values = broadcast(np.eye(3), tensor_shape=(3, 3))
             assert values.shape == (ne, nq, 3, 3)
         with subtests.test("any other shape raises", dim=case.dim):
             with pytest.raises(ValueError):
-                get(np.zeros(ne + 1))
+                broadcast_coef(np.zeros(ne + 1))
 
 
 def test_kinematics_matrix_type_is_read_only(cases: list[Case], subtests):
@@ -337,10 +339,10 @@ def _cofactor(C: np.ndarray) -> np.ndarray:
     return np.linalg.det(C) * np.linalg.inv(C).T
 
 
-def test_kinematics_compute_i1_is_the_trace_of_c(cases: list[Case], subtests):
+def test_kinematics_invariant_1_is_the_trace_of_c(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
-            case.assert_everywhere(case.kinematics.compute_i1(), np.trace(case.C))
+            case.assert_everywhere(case.kinematics.compute_I1(), np.trace(case.C))
 
 
 def test_kinematics_compute_di1_dc_is_the_identity(cases: list[Case], subtests):
@@ -360,13 +362,13 @@ def test_kinematics_compute_d2i1_dc_is_zero(cases: list[Case], subtests):
             assert not np.any(d2I1dC)
 
 
-def test_kinematics_compute_i2_is_the_second_invariant(cases: list[Case], subtests):
+def test_kinematics_invariant_2_is_the_second_invariant(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
             C = case.C
             I2 = (np.trace(C) ** 2 - np.trace(C @ C)) / 2
 
-            case.assert_everywhere(case.kinematics.compute_i2(), I2)
+            case.assert_everywhere(case.kinematics.compute_I2(), I2)
 
 
 def test_kinematics_compute_di2_dc_is_i1_i_minus_c(cases: list[Case], subtests):
@@ -391,10 +393,10 @@ def test_kinematics_compute_d2i2_dc_differentiates_i1_i_minus_c(
             case.assert_everywhere(case.kinematics.compute_d2I2dC(), expected)
 
 
-def test_kinematics_compute_i3_is_the_determinant_of_c(cases: list[Case], subtests):
+def test_kinematics_invariant_3_is_the_determinant_of_c(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
-            case.assert_everywhere(case.kinematics.compute_i3(), np.linalg.det(case.C))
+            case.assert_everywhere(case.kinematics.compute_I3(), np.linalg.det(case.C))
 
 
 def test_kinematics_compute_di3_dc_is_the_cofactor_of_c(cases: list[Case], subtests):
@@ -470,15 +472,15 @@ def test_kinematics__compute_anisotropic_invariants_first_derivatives_is_sym_t1_
             case.assert_everywhere(values, mandel(np.outer(t1, t2), case.dim))
 
 
-def test_kinematics_compute_i4_is_t_c_t(cases: list[Case], subtests):
+def test_kinematics_invariant_4_is_t_c_t(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
             t = _in_dim(T1, case.dim)
 
-            case.assert_everywhere(case.kinematics.compute_i4(T1), t @ case.C @ t)
+            case.assert_everywhere(case.kinematics.compute_I4(T1), t @ case.C @ t)
 
 
-def test_kinematics_compute_i4_takes_a_direction_per_element(
+def test_kinematics_invariant_4_takes_a_direction_per_element(
     cases: list[Case], subtests
 ):
     for case in cases:
@@ -486,12 +488,12 @@ def test_kinematics_compute_i4_takes_a_direction_per_element(
             ne = case.mesh.group_elem.num_elements
             t = _in_dim(T1, case.dim)
 
-            I4 = case.kinematics.compute_i4(np.tile(T1, (ne, 1)))
+            I4 = case.kinematics.compute_I4(np.tile(T1, (ne, 1)))
 
             case.assert_everywhere(I4, t @ case.C @ t)
 
 
-def test_kinematics_compute_i4_rejects_a_direction_sampled_at_another_rule():
+def test_kinematics_invariant_4_rejects_a_direction_sampled_at_another_rule():
     mesh = _mesh(3)
     kinematics = Kinematics(
         mesh.group_elem, np.zeros(3 * mesh.num_nodes), MatrixType.RIGI
@@ -501,7 +503,7 @@ def test_kinematics_compute_i4_rejects_a_direction_sampled_at_another_rule():
     )
 
     with pytest.raises(ValueError, match="integration rule"):
-        kinematics.compute_i4(T)
+        kinematics.compute_I4(T)
 
 
 def test_kinematics_compute_di4_dc_is_t_outer_t(cases: list[Case], subtests):
@@ -520,12 +522,12 @@ def test_kinematics_compute_d2i4_dc_is_zero(cases: list[Case], subtests):
             assert not np.any(case.kinematics.compute_d2I4dC())
 
 
-def test_kinematics_compute_i6_is_t_c_t(cases: list[Case], subtests):
+def test_kinematics_invariant_6_is_t_c_t(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
             t = _in_dim(T2, case.dim)
 
-            case.assert_everywhere(case.kinematics.compute_i6(T2), t @ case.C @ t)
+            case.assert_everywhere(case.kinematics.compute_I6(T2), t @ case.C @ t)
 
 
 def test_kinematics_compute_di6_dc_is_t_outer_t(cases: list[Case], subtests):
@@ -544,12 +546,12 @@ def test_kinematics_compute_d2i6_dc_is_zero(cases: list[Case], subtests):
             assert not np.any(case.kinematics.compute_d2I6dC())
 
 
-def test_kinematics_compute_i8_is_t1_c_t2(cases: list[Case], subtests):
+def test_kinematics_invariant_8_is_t1_c_t2(cases: list[Case], subtests):
     for case in cases:
         with subtests.test(dim=case.dim):
             t1, t2 = _in_dim(T1, case.dim), _in_dim(T2, case.dim)
 
-            case.assert_everywhere(case.kinematics.compute_i8(T1, T2), t1 @ case.C @ t2)
+            case.assert_everywhere(case.kinematics.compute_I8(T1, T2), t1 @ case.C @ t2)
 
 
 def test_kinematics_compute_di8_dc_is_sym_t1_outer_t2(cases: list[Case], subtests):

@@ -35,7 +35,7 @@ class Kinematics:
         matrix_type: MatrixType = MatrixType.RIGI,
     ):
         """
-        Kinematics — the displacement configuration at which a constitutive law is evaluated.
+        Kinematics - the displacement configuration at which a constitutive law is evaluated.
 
         Parameters
         ----------
@@ -80,36 +80,40 @@ class Kinematics:
     def _get_dims(
         self,
     ) -> tuple[int, int, int]:
-        """return ne, nq, dim"""
+        """return ne, nq, dpn: elements, quadrature points and displacement dofs per node"""
         ne = self.__group_elem.num_elements
-        dim = self.__displacement.size // self.__group_elem.num_nodes
+        dpn = self.__displacement.size // self.__group_elem.num_nodes
         nq = self.__group_elem.get_shape_functions(self.__matrix_type).shape[0]
-        return (ne, nq, dim)
+        return (ne, nq, dpn)
 
-    def get_parameter(
+    def broadcast(
         self,
         value: float | _types.FloatArray,
-        tensor_shape: tuple[int, ...] = (),
+        *,
+        tensor_shape: tuple[int, ...],
     ) -> FeArray:
-        """Model parameter at the integration points, ``(ne, nq, *tensor_shape)``: a 0-d scalar stays a float, else its lead is ``()``, ``(ne,)`` or ``(ne, nq)``."""
+        """``value`` at the integration points as a ``(ne, nq, *tensor_shape)`` FeArray; mirrors ``FeArray.broadcast``."""
         ne, nq, _ = self._get_dims()
-        if not tensor_shape:
-            return FeArray.broadcast_coef(value, ne, nq)  # type: ignore [return-value]
         return FeArray.broadcast(value, ne, nq, tensor_shape=tensor_shape)
+
+    def broadcast_coef(self, value: float | _types.FloatArray) -> FeArray | float:
+        """``value`` at the integration points, ``(ne, nq)`` or ``(ne, nq, ...)``; a uniform scalar stays a float. Mirrors ``FeArray.broadcast_coef``."""
+        ne, nq, _ = self._get_dims()
+        return FeArray.broadcast_coef(value, ne, nq)
 
     @cache_computed_values
     def compute_grad_u(self) -> FeArray:
-        """Displacement gradient ``∇u`` at the quadrature points, padded to ``3×3``, shape ``(ne, nq, 3, 3)``."""
+        """Displacement gradient ``gradu`` at the quadrature points, padded to ``3x3``, shape ``(ne, nq, 3, 3)``."""
         return self.__group_elem.get_gradient(self.__displacement, self.__matrix_type)
 
     @cache_computed_values
     def compute_jacobian_matrix(self) -> FeArray:
-        """Deformation gradient ``F(u) = I + ∇u`` at the quadrature points, padded to ``3×3``.
+        """Deformation gradient ``F(u) = I + gradu`` at the quadrature points, padded to ``3x3``.
 
         Returns
         -------
         FeArray
-            Layout depends on ``dim`` (unused off-diagonal terms are zero; missing diagonal terms stay at 1, so the result is always ``3×3``):
+            Layout depends on ``dim`` (unused off-diagonal terms are zero; missing diagonal terms stay at 1, so the result is always ``3x3``):
 
             ``dim == 1``:
             ```
@@ -157,12 +161,12 @@ class Kinematics:
 
     @cache_computed_values
     def compute_c(self) -> FeArray:
-        """Right Cauchy-Green tensor ``C(u) = F(u)ᵀ · F(u)`` at the quadrature points, padded to ``3×3``.
+        """Right Cauchy-Green tensor ``C(u) = F(u)T . F(u)`` at the quadrature points, padded to ``3x3``.
 
         Returns
         -------
         FeArray
-            Layout depends on ``dim`` (unused off-diagonal terms are zero; missing diagonal terms stay at 1, so the result is always ``3×3``):
+            Layout depends on ``dim`` (unused off-diagonal terms are zero; missing diagonal terms stay at 1, so the result is always ``3x3``):
 
             ``dim == 1``:
             ```
@@ -211,12 +215,12 @@ class Kinematics:
 
     @cache_computed_values
     def compute_green_lagrange(self) -> FeArray:
-        """Green-Lagrange strain ``E = 1/2 (C - I)`` at the quadrature points, padded to ``3×3``.
+        """Green-Lagrange strain ``E = 1/2 (C - I)`` at the quadrature points, padded to ``3x3``.
 
         Returns
         -------
         FeArray
-            Layout depends on ``dim`` (unused components are zeroed so the result is always ``3×3``):
+            Layout depends on ``dim`` (unused components are zeroed so the result is always ``3x3``):
 
             ``dim == 1``:
             ```
@@ -250,22 +254,22 @@ class Kinematics:
 
     @cache_computed_values
     def compute_epsilon(self) -> FeArray:
-        """Linearized strain ``ε = 1/2 (∇uᵀ + ∇u)`` in Kelvin-Mandel vector form at the quadrature points.
+        """Linearized strain ``eps = 1/2 (graduT + gradu)`` in Kelvin-Mandel vector form at the quadrature points.
 
         Returns
         -------
         FeArray
-            Layout depends on ``dim`` (off-diagonal components carry the Kelvin-Mandel ``√2`` factor):
+            Layout depends on ``dim`` (off-diagonal components carry the Kelvin-Mandel ``sqrt(2)`` factor):
 
             ``dim == 2``:
             ```
-            [ εxx,  εyy,  √2·εxy ]
+            [ epsxx,  epsyy,  sqrt(2).epsxy ]
             ```
             Shape: ``(ne, nq, 3)``.
 
             ``dim == 3``:
             ```
-            [ εxx,  εyy,  εzz,  √2·εyz,  √2·εxz,  √2·εxy ]
+            [ epsxx,  epsyy,  epszz,  sqrt(2).epsyz,  sqrt(2).epsxz,  sqrt(2).epsxy ]
             ```
             Shape: ``(ne, nq, 6)``.
         """
@@ -278,14 +282,14 @@ class Kinematics:
         return _kelvin_mandel.expand_vector(self.compute_epsilon(), self.dim)
 
     def compute_edot_vec(self, velocity: _types.FloatArray) -> FeArray:
-        """Green–Lagrange strain rate Ė in Kelvin–Mandel vector form.
+        """Green-Lagrange strain rate E_dot in Kelvin-Mandel vector form.
 
         Uses the identity::
 
-            Ė = sym(Fᵀ · ∇v) = De(u) · flat(∇v)
+            E_dot = sym(FT . gradv) = De(u) . flat(gradv)
 
-        — the same kinematic operator :meth:`compute_de` that maps flat(∇u̇) to
-        the small-strain rate also maps flat(∇v) to Ė_vec evaluated at the
+        - the same kinematic operator :meth:`compute_de` that maps flat(gradu_dot) to
+        the small-strain rate also maps flat(gradv) to E_dot_vec evaluated at the
         current u.
 
         Parameters
@@ -296,31 +300,31 @@ class Kinematics:
         Returns
         -------
         FeArray
-            (ne, nq, nstrain) — nstrain = 3 in 2D, 6 in 3D.
+            (ne, nq, nstrain) - nstrain = 3 in 2D, 6 in 3D.
         """
-        ne, nq, dim = self._get_dims()
+        ne, nq, dpn = self._get_dims()
         De_e_q = self.compute_de()
         grad_v_e_q = self.__group_elem.get_gradient(velocity, self.__matrix_type)[
-            ..., :dim, :dim
+            ..., :dpn, :dpn
         ]
         grad_v_flat = np.reshape(grad_v_e_q, (ne, nq, -1))
         return De_e_q @ grad_v_flat
 
     def __build_de(self, G_e_q: FeArray.FeArrayALike) -> FeArray:
-        r"""Builds the operator mapping ``flat(δ∇)`` → ``sym(Gᵀ·δ∇)`` in Kelvin-Mandel vector form, from a ``(ne, nq, 3, 3)`` matrix field ``G``.
+        r"""Builds the operator mapping ``flat(deltagrad)`` -> ``sym(GT.deltagrad)`` in Kelvin-Mandel vector form, from a ``(ne, nq, 3, 3)`` matrix field ``G``.
 
-        Backs both :meth:`compute_de` (``G = F = I + ∇u``, so ``De·flat(∇v) = sym(Fᵀ∇v) = Ė``) and :meth:`compute_deta` (``G = ∇v``, so ``Deta·flat(∇δu) = sym(∇vᵀ∇δu) = ∂Ė``): the two operators differ only in which matrix plays the role of ``G``.
+        Backs both :meth:`compute_de` (``G = F = I + gradu``, so ``De.flat(gradv) = sym(FTgradv) = E_dot``) and :meth:`compute_deta` (``G = gradv``, so ``Deta.flat(graddeltau) = sym(gradvTgraddeltau) = dE_dot``): the two operators differ only in which matrix plays the role of ``G``.
 
-        With ``c = 1/√2`` (Kelvin-Mandel scaling on shear rows) and ``Gij = G[i, j]`` the row ``r`` holds the components of ``G`` so that row ``r`` · ``flat(δ∇)`` is the ``r``-th Kelvin-Mandel component of ``sym(Gᵀ·δ∇)``. Shape: ``(ne, nq, 3, 4)`` in 2D, ``(ne, nq, 6, 9)`` in 3D.
+        With ``c = 1/sqrt(2)`` (Kelvin-Mandel scaling on shear rows) and ``Gij = G[i, j]`` the row ``r`` holds the components of ``G`` so that row ``r`` . ``flat(deltagrad)`` is the ``r``-th Kelvin-Mandel component of ``sym(GT.deltagrad)``. Shape: ``(ne, nq, 3, 4)`` in 2D, ``(ne, nq, 6, 9)`` in 3D.
         """
-        ne, nq, dim = self._get_dims()
-        assert dim in [2, 3]
+        ne, nq, dpn = self._get_dims()
+        assert dpn in [2, 3]
 
         # Built on a plain ndarray, filled per strain row over *all* quadrature points
         # at once (no Python `for p` loop), then wrapped as a FeArray. `Add`
         # assigns each row's columns; the 0 placeholders are skipped (D stays 0).
-        G = np.asarray(G_e_q)  # (ne, nq, 3, 3) — avoids per-entry FeArray cost
-        D_e_q = np.zeros((ne, nq, 3, 4) if dim == 2 else (ne, nq, 6, 9))
+        G = np.asarray(G_e_q)  # (ne, nq, 3, 3) - avoids per-entry FeArray cost
+        D_e_q = np.zeros((ne, nq, 3, 4) if dpn == 2 else (ne, nq, 6, 9))
 
         def add(line: int, values: list, coef=1.0):
             for column, value in enumerate(values):
@@ -329,13 +333,13 @@ class Kinematics:
 
         cM = 2 ** (-1 / 2)
 
-        if dim == 2:
+        if dpn == 2:
             g00, g01 = (G[:, :, 0, i] for i in range(2))
             g10, g11 = (G[:, :, 1, i] for i in range(2))
 
             add(0, [g00, 0, g10, 0])  # xx
             add(1, [0, g01, 0, g11])  # yy
-            add(2, [g01, g00, g11, g10], cM)  # √2·xy
+            add(2, [g01, g00, g11, g10], cM)  # sqrt(2).xy
 
         else:
             g00, g01, g02 = (G[:, :, 0, i] for i in range(3))
@@ -345,35 +349,35 @@ class Kinematics:
             add(0, [g00, 0, 0, g10, 0, 0, g20, 0, 0])  # xx
             add(1, [0, g01, 0, 0, g11, 0, 0, g21, 0])  # yy
             add(2, [0, 0, g02, 0, 0, g12, 0, 0, g22])  # zz
-            add(3, [0, g02, g01, 0, g12, g11, 0, g22, g21], cM)  # √2·yz
-            add(4, [g02, 0, g00, g12, 0, g10, g22, 0, g20], cM)  # √2·xz
-            add(5, [g01, g00, 0, g11, g10, 0, g21, g20, 0], cM)  # √2·xy
+            add(3, [0, g02, g01, 0, g12, g11, 0, g22, g21], cM)  # sqrt(2).yz
+            add(4, [g02, 0, g00, g12, 0, g10, g22, 0, g20], cM)  # sqrt(2).xz
+            add(5, [g01, g00, 0, g11, g10, 0, g21, g20, 0], cM)  # sqrt(2).xy
 
         return FeArray.asfearray(D_e_q)
 
     @cache_computed_values
     def compute_de(self) -> FeArray:
-        """Kinematic operator such that ``Ė_vec = De(u) · flat(∇v)`` where ``Ė_vec`` is the Green-Lagrange strain rate in **Kelvin-Mandel** vector form.
+        """Kinematic operator such that ``E_dot_vec = De(u) . flat(gradv)`` where ``E_dot_vec`` is the Green-Lagrange strain rate in **Kelvin-Mandel** vector form.
 
-        It is ``__build_de`` with ``G = F = I + ∇u`` the deformation gradient (so ``De · flat(∇v) = sym(Fᵀ∇v) = Ė``).
+        It is ``__build_de`` with ``G = F = I + gradu`` the deformation gradient (so ``De . flat(gradv) = sym(FTgradv) = E_dot``).
 
-        With ``c = 1/√2`` (Kelvin-Mandel scaling on shear rows):
+        With ``c = 1/sqrt(2)`` (Kelvin-Mandel scaling on shear rows):
 
-        2D — 3 strain components ``(Ėxx, Ėyy, √2·Ėxy)``, columns index ``flat(∇v) = [dxux, dyux, dxuy, dyuy]``:
+        2D - 3 strain components ``(E_dotxx, E_dotyy, sqrt(2).E_dotxy)``, columns index ``flat(gradv) = [dxux, dyux, dxuy, dyuy]``:
         ```
         [ 1+dxux       0         dxuy         0      ]
         [    0       dyux         0        1+dyuy    ]
-        [ c·dyux  c·(1+dxux)  c·(1+dyuy)   c·dxuy   ]
+        [ c.dyux  c.(1+dxux)  c.(1+dyuy)   c.dxuy   ]
         ```
 
-        3D — 6 strain components ``(Ėxx, Ėyy, Ėzz, √2·Ėyz, √2·Ėxz, √2·Ėxy)``, columns index ``flat(∇v) = [dxux, dyux, dzux, dxuy, dyuy, dzuy, dxuz, dyuz, dzuz]``:
+        3D - 6 strain components ``(E_dotxx, E_dotyy, E_dotzz, sqrt(2).E_dotyz, sqrt(2).E_dotxz, sqrt(2).E_dotxy)``, columns index ``flat(gradv) = [dxux, dyux, dzux, dxuy, dyuy, dzuy, dxuz, dyuz, dzuz]``:
         ```
         [ 1+dxux      0          0         dxuy        0          0          dxuz        0          0      ]
         [    0      dyux         0           0       1+dyuy       0            0        dyuz        0      ]
         [    0        0        dzux          0          0        dzuy          0          0       1+dzuz   ]
-        [    0    c·dzux     c·dyux          0       c·dzuy   c·(1+dyuy)       0     c·(1+dzuz)  c·dyuz   ]
-        [ c·dzux     0      c·(1+dxux)   c·dzuy        0       c·dxuy     c·(1+dzuz)     0       c·dxuz   ]
-        [ c·dyux c·(1+dxux)    0       c·(1+dyuy)   c·dxuy       0          c·dyuz     c·dxuz        0    ]
+        [    0    c.dzux     c.dyux          0       c.dzuy   c.(1+dyuy)       0     c.(1+dzuz)  c.dyuz   ]
+        [ c.dzux     0      c.(1+dxux)   c.dzuy        0       c.dxuy     c.(1+dzuz)     0       c.dxuz   ]
+        [ c.dyux c.(1+dxux)    0       c.(1+dyuy)   c.dxuy       0          c.dyuz     c.dxuz        0    ]
         ```
 
         Shape: ``(ne, nq, 3, 4)`` in 2D, ``(ne, nq, 6, 9)`` in 3D.
@@ -383,14 +387,14 @@ class Kinematics:
     def compute_deta(self, velocity: _types.FloatArray) -> FeArray:
         r"""Configuration derivative of the Green-Lagrange strain rate.
 
-        Returns the operator Deta such that ∂Ė_vec = Deta · flat(∇δu) at fixed
+        Returns the operator Deta such that dE_dot_vec = Deta . flat(graddeltau) at fixed
         velocity, built from::
 
-            Ė_vec = De(u) · flat(∇v) = sym(Fᵀ∇v)        (bilinear in ∇u, ∇v)
-            ∂Ė/∂(∇u) = sym(∇vᵀ∇δu) = __build_de(G = ∇v)
+            E_dot_vec = De(u) . flat(gradv) = sym(FTgradv)        (bilinear in gradu, gradv)
+            dE_dot/d(gradu) = sym(gradvTgraddeltau) = __build_de(G = gradv)
 
-        i.e. the same builder as :meth:`compute_de` with ∇v in place of F. It
-        feeds the material-like piece η · Bᵀ · (Deta · grad) of the viscous
+        i.e. the same builder as :meth:`compute_de` with gradv in place of F. It
+        feeds the material-like piece eta . BT . (Deta . grad) of the viscous
         configuration tangent (Kgeo) returned by
         :func:`operators.nonlinear.kelvin_voigt_damping`.
 
@@ -402,7 +406,7 @@ class Kinematics:
         Returns
         -------
         FeArray
-            (ne, nq, 3, 4) in 2D, (ne, nq, 6, 9) in 3D — same layout as
+            (ne, nq, 3, 4) in 2D, (ne, nq, 6, 9) in 3D - same layout as
             :meth:`compute_de`.
         """
         grad_v_e_q = self.__group_elem.get_gradient(velocity, self.__matrix_type)
@@ -422,7 +426,7 @@ class Kinematics:
     # -------------------------------------
 
     @cache_computed_values
-    def compute_i1(self) -> FeArray:
+    def compute_I1(self) -> FeArray:
         """Computes I1(u)
 
         Returns
@@ -469,7 +473,7 @@ class Kinematics:
     # -------------------------------------
 
     @cache_computed_values
-    def compute_i2(self) -> FeArray:
+    def compute_I2(self) -> FeArray:
         """Computes I2(u)
 
         Returns
@@ -541,7 +545,7 @@ class Kinematics:
     # -------------------------------------
 
     @cache_computed_values
-    def compute_i3(self) -> FeArray:
+    def compute_I3(self) -> FeArray:
         """Computes I3(u)
 
         Returns
@@ -635,23 +639,23 @@ class Kinematics:
 
         The direction must already be normalized: fiber/sheet directions are
         normalized once when the material is built (see :class:`HolzapfelOgden`),
-        so there is no per-call ``T/||T||`` here — only the component split, with
+        so there is no per-call ``T/||T||`` here - only the component split, with
         the entries above ``dim`` zeroed.
         """
         _params._check_is_vector(T)
-        _, nq, dim = self._get_dims()
+        _, nq, dpn = self._get_dims()
         if isinstance(T, FeArray) and T.ndim == 3 and T.shape[1] != nq:
             raise ValueError(
                 f"The direction is given at {T.shape[1]} points per element, the term integrates at {nq}: "
                 "sample it at the integration rule of the field's space, `space.get_rule(space.get_list_group_elem()[0], matrix_type)`."
             )
-        T = self.get_parameter(T, tensor_shape=(3,)).astype(float)
+        T = self.broadcast(T, tensor_shape=(3,)).astype(float)
 
         Tx, Ty, Tz = T[..., 0], T[..., 1], T[..., 2]
 
-        if dim == 1:
+        if dpn == 1:
             Ty = Tz = 0
-        elif dim == 2:
+        elif dpn == 2:
             Tz = 0
 
         return Tx, Ty, Tz
@@ -703,9 +707,9 @@ class Kinematics:
     # -------------------------------------
     # Compute I4
     # -------------------------------------
-    # compute_i4, compute_i6, and compute_i8 are not cacheable,
+    # compute_I4, compute_I6, and compute_I8 are not cacheable,
     # because the given numpy arrays are not hashable.
-    def compute_i4(
+    def compute_I4(
         self,
         T: _types.FloatArray,
     ) -> FeArray:
@@ -754,7 +758,7 @@ class Kinematics:
     # -------------------------------------
     # Compute I6
     # -------------------------------------
-    def compute_i6(
+    def compute_I6(
         self,
         T: _types.FloatArray,
     ) -> FeArray:
@@ -803,7 +807,7 @@ class Kinematics:
     # -------------------------------------
     # Compute I8
     # -------------------------------------
-    def compute_i8(
+    def compute_I8(
         self,
         T1: _types.FloatArray,
         T2: _types.FloatArray,

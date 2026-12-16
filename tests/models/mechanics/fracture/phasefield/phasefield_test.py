@@ -208,28 +208,6 @@ def test_phase_field__split_sigma_sums_to_c_epsilon(subtests):
             assert rel_error(sigP + sigM, np.broadcast_to(sigma, sigP.shape)) < TOL
 
 
-def test_phase_field__eigen_values_vectors_projectors_rebuild_the_tensor(subtests):
-    for dim in (2, 3):
-        with subtests.test(dim=dim):
-            affine = affine_kinematics(dim)
-            pfm = PhaseField(
-                Isotropic(),
-                PhaseField.SplitType.MIEHE,
-                AT2,
-                GC,
-                L0,
-            )
-            eps = affine.kinematics.compute_epsilon()
-            eigs, list_m, _ = pfm._compute_eigen_values_vectors_projectors(
-                eps, verif=True
-            )
-            identity = np.array([1.0] * dim + [0.0] * (eps.shape[-1] - dim))
-
-            rebuilt = sum(eigs[..., i, None] * m for i, m in enumerate(list_m))
-            assert rel_error(rebuilt, eps) < TOL
-            assert rel_error(sum(list_m), np.broadcast_to(identity, eps.shape)) < TOL
-
-
 TILTED = dict(axis_l=[DIAGONAL, 0, DIAGONAL], axis_t=[0, 1, 0])
 """TI axes with no z symmetry plane: in-plane ε shears the thickness."""
 

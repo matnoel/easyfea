@@ -244,20 +244,20 @@ class NeoHookean(_Hyperelastic):
         self.K = K
 
     def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
 
-        I1 = kinematics.compute_i1()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I3 = kinematics.compute_I3()
 
         W = K * (I1 / I3 ** (1 / 3) - 3)
 
         return W
 
     def compute_dWde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
 
-        I1 = kinematics.compute_i1()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I3 = kinematics.compute_I3()
 
         dWdI1 = K / I3 ** (1 / 3)
         dWdI3 = -I1 * K / (3 * I3 ** (4 / 3))
@@ -271,10 +271,10 @@ class NeoHookean(_Hyperelastic):
         return dW
 
     def compute_d2Wde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
 
-        I1 = kinematics.compute_i1()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I3 = kinematics.compute_I3()
 
         dI1dC = kinematics.compute_dI1dC()
         dI3dC = kinematics.compute_dI3dC()
@@ -342,13 +342,13 @@ class MooneyRivlin(_Hyperelastic):
         self.K = K
 
     def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
 
         W = (
             K * (np.sqrt(I3) - 1) ** 2
@@ -359,13 +359,13 @@ class MooneyRivlin(_Hyperelastic):
         return W
 
     def compute_dWde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
 
         dI1dC = kinematics.compute_dI1dC()
         dI2dC = kinematics.compute_dI2dC()
@@ -384,13 +384,13 @@ class MooneyRivlin(_Hyperelastic):
         return dW
 
     def compute_d2Wde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
 
         dI1dC = kinematics.compute_dI1dC()
         dI2dC = kinematics.compute_dI2dC()
@@ -475,13 +475,13 @@ class CiarletGeymonat(_Hyperelastic):
         self.K = K
 
     def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
 
         W = (
             K * (np.sqrt(I3) - np.log(np.sqrt(I3)) - 1)
@@ -492,13 +492,13 @@ class CiarletGeymonat(_Hyperelastic):
         return W
 
     def compute_dWde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
 
         dI1dC = kinematics.compute_dI1dC()
         dI2dC = kinematics.compute_dI2dC()
@@ -517,13 +517,13 @@ class CiarletGeymonat(_Hyperelastic):
         return dW
 
     def compute_d2Wde(self, kinematics: Kinematics) -> FeArray:
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         K1 = self.K1
         K2 = self.K2
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
 
         dI1dC = kinematics.compute_dI1dC()
         dI2dC = kinematics.compute_dI2dC()
@@ -609,11 +609,11 @@ class SaintVenantKirchhoff(_Hyperelastic):
     def compute_strain_energy(self, kinematics: Kinematics) -> FeArray:
         lmbda = self.lmbda
         mu = self.mu
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
 
         W = (
             I1**2 * (lmbda / 8 + mu / 4)
@@ -629,10 +629,10 @@ class SaintVenantKirchhoff(_Hyperelastic):
     def compute_dWde(self, kinematics: Kinematics) -> FeArray:
         lmbda = self.lmbda
         mu = self.mu
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
 
-        I1 = kinematics.compute_i1()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I3 = kinematics.compute_I3()
 
         dI1dC = kinematics.compute_dI1dC()
         dI2dC = kinematics.compute_dI2dC()
@@ -649,10 +649,10 @@ class SaintVenantKirchhoff(_Hyperelastic):
     def compute_d2Wde(self, kinematics: Kinematics) -> FeArray:
         lmbda = self.lmbda
         mu = self.mu
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
 
-        I1 = kinematics.compute_i1()
-        I3 = kinematics.compute_i3()
+        I1 = kinematics.compute_I1()
+        I3 = kinematics.compute_I3()
 
         dI1dC = kinematics.compute_dI1dC()
         dI3dC = kinematics.compute_dI3dC()
@@ -793,19 +793,19 @@ class HolzapfelOgden(_Hyperelastic):
         C5 = self.C5
         C6 = self.C6
         C7 = self.C7
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         Mu1 = self.Mu1
         Mu2 = self.Mu2
         T1 = self.T1
         T2 = self.T2
         ks = self.__ks
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
-        I4 = kinematics.compute_i4(T1)
-        I6 = kinematics.compute_i6(T2)
-        I8 = kinematics.compute_i8(T1, T2)
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
+        I4 = kinematics.compute_I4(T1)
+        I6 = kinematics.compute_I6(T2)
+        I8 = kinematics.compute_I8(T1, T2)
 
         W = (
             C0 * (np.exp(C1 * (I1 / I3 ** (1 / 3) - 3)) - 1)
@@ -828,19 +828,19 @@ class HolzapfelOgden(_Hyperelastic):
         C5 = self.C5
         C6 = self.C6
         C7 = self.C7
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         Mu1 = self.Mu1
         Mu2 = self.Mu2
         T1 = self.T1
         T2 = self.T2
         ks = self.__ks
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
-        I4 = kinematics.compute_i4(T1)
-        I6 = kinematics.compute_i6(T2)
-        I8 = kinematics.compute_i8(T1, T2)
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
+        I4 = kinematics.compute_I4(T1)
+        I6 = kinematics.compute_I6(T2)
+        I8 = kinematics.compute_I8(T1, T2)
 
         dI1dC = kinematics.compute_dI1dC()
         dI2dC = kinematics.compute_dI2dC()
@@ -892,19 +892,19 @@ class HolzapfelOgden(_Hyperelastic):
         C5 = self.C5
         C6 = self.C6
         C7 = self.C7
-        K = kinematics.get_parameter(self.K)
+        K = kinematics.broadcast_coef(self.K)
         Mu1 = self.Mu1
         Mu2 = self.Mu2
         T1 = self.T1
         T2 = self.T2
         ks = self.__ks
 
-        I1 = kinematics.compute_i1()
-        I2 = kinematics.compute_i2()
-        I3 = kinematics.compute_i3()
-        I4 = kinematics.compute_i4(T1)
-        I6 = kinematics.compute_i6(T2)
-        I8 = kinematics.compute_i8(T1, T2)
+        I1 = kinematics.compute_I1()
+        I2 = kinematics.compute_I2()
+        I3 = kinematics.compute_I3()
+        I4 = kinematics.compute_I4(T1)
+        I6 = kinematics.compute_I6(T2)
+        I8 = kinematics.compute_I8(T1, T2)
 
         dI1dC = kinematics.compute_dI1dC()
         dI2dC = kinematics.compute_dI2dC()
