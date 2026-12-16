@@ -14,7 +14,7 @@ from easyfea import ElemType, Mesh, Mesher, models, simulations
 from easyfea.geoms import Domain, Line, Point
 from easyfea.models.mechanics.structural.beam import EulerBernoulli
 
-from tests._checks import (
+from tests.simulations.mechanics.structural._checks import (
     BeamFields,
     cantilever_distributed,
     cantilever_tip,

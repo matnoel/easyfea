@@ -10,15 +10,14 @@ from easyfea import ElemType, models, simulations, time_schemes
 from easyfea.utilities import mpi
 
 from tests import _ranks
-from tests._checks import (
+from tests._checks import mandel, rel_error
+from tests.simulations.mechanics._checks import (
     GRAD,
     STRAIN_NAMES,
     STRESS_NAMES,
     assert_same_results,
     bar_stress,
     component,
-    mandel,
-    rel_error,
     result_e,
 )
 

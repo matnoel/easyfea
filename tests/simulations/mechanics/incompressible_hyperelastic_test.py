@@ -12,13 +12,8 @@ from easyfea.simulations._utils import _concatenate
 from easyfea.utilities import mpi
 
 from tests import _ranks
-from tests._checks import (
-    inf_sup_beta,
-    owned_nodes,
-    rel_error,
-    scatter,
-    uniaxial_stretch,
-)
+from tests._checks import owned_nodes, rel_error
+from tests.simulations.mechanics._checks import inf_sup_beta, scatter, uniaxial_stretch
 
 U = simulations.mechanics.Hyperelastic.problem_type
 PRESSURE = simulations.mechanics.IncompressibleHyperelastic.P

@@ -17,13 +17,12 @@ from easyfea.solvers import Newton
 from easyfea.utilities import mpi
 
 from tests import _ranks
-from tests._checks import (
+from tests._checks import nearest_rows, rel_error
+from tests.simulations.mechanics._checks import (
     STRAIN_NAMES,
     STRESS_NAMES,
     assert_same_results,
     component,
-    nearest_rows,
-    rel_error,
     result_e,
 )
 

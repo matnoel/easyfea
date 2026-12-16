@@ -12,13 +12,10 @@ from typing import Callable, NamedTuple
 
 import gmsh
 import numpy as np
-from scipy import linalg, sparse
 from scipy.spatial import cKDTree
 
 from easyfea.fem import FeArray, MatrixType, Mesh, Quadrature, _GroupElem
 from easyfea.utilities import mpi
-
-Field = Callable[[np.ndarray], np.ndarray]
 
 
 # --- numerics ---
@@ -125,15 +122,6 @@ def nearest_rows(coord: np.ndarray, points: np.ndarray) -> np.ndarray:
 def node_dofs(rows: np.ndarray, dof_n: int) -> np.ndarray:
     """DOFs of the nodes `rows`, node by node."""
     return (rows[:, None] * dof_n + np.arange(dof_n)).ravel()
-
-
-def scatter(
-    A_e: np.ndarray, rows_e: np.ndarray, cols_e: np.ndarray, shape: tuple[int, int]
-) -> sparse.csr_matrix:
-    """Element matrices (ne, nRows, nCols) summed at their global rows and columns."""
-    rows = np.repeat(rows_e, cols_e.shape[1], axis=1).ravel()
-    cols = np.tile(cols_e, (1, rows_e.shape[1])).ravel()
-    return sparse.csr_matrix((np.ravel(A_e), (rows, cols)), shape=shape)
 
 
 def element_dot(group_elem, R_e: np.ndarray, u: np.ndarray) -> float:
@@ -268,200 +256,10 @@ def bar_displacement(
     return strain * coord[:, :dim] * np.array([1.0, -v, -v])[:dim]
 
 
-def bar_stress(E: float, L: float, ud: float) -> float:
-    """Uniform σxx of that bar; every other stress component is zero."""
-    return E * ud / L
-
-
-def slab_temperature(x: np.ndarray, L: float, T0: float, TL: float) -> np.ndarray:
-    """Steady temperature of a slab held at T0 on x=0 and TL on x=L, insulated elsewhere."""
-    return T0 + (TL - T0) * x / L
-
-
-def rect_iz(b: float, h: float) -> float:
-    """Second moment of a b×h rectangle about its z axis."""
-    return b * h**3 / 12
-
-
-class BeamFields(NamedTuple):
-    """Deflection, rotation, bending moment and shear force along x; F, q < 0 point down, Mz > 0 sags."""
-
-    uy: Field
-    rz: Field
-    Mz: Field
-    Ty: Field
-
-
-def _macaulay(x: np.ndarray, a: float, n: int) -> np.ndarray:
-    return np.where(x > a, (x - a) ** n, 0.0)
-
-
-def cantilever_tip(L: float, F: float, EI: float) -> BeamFields:
-    """Clamped at x=0, point force F at the free tip x=L."""
-    return BeamFields(
-        uy=lambda x: F * (L * x**2 / 2 - x**3 / 6) / EI,
-        rz=lambda x: F * (L * x - x**2 / 2) / EI,
-        Mz=lambda x: F * (L - x),
-        Ty=lambda x: np.full_like(x, F, dtype=float),
-    )
-
-
-def cantilever_distributed(L: float, q: float, EI: float) -> BeamFields:
-    """Clamped at x=0, free at x=L, uniform load q."""
-    return BeamFields(
-        uy=lambda x: q * x**2 * (6 * L**2 - 4 * L * x + x**2) / (24 * EI),
-        rz=lambda x: q * (x**3 / 6 - L * x**2 / 2 + L**2 * x / 2) / EI,
-        Mz=lambda x: q * (x - L) ** 2 / 2,
-        Ty=lambda x: q * (L - x),
-    )
-
-
-def simply_supported(L: float, a: float, F: float, EI: float) -> BeamFields:
-    """Pinned at x=0, roller at x=L, point force F at x=a."""
-    Ra = -F * (L - a) / L
-    Rb = -F * a / L
-    C1 = -(Ra * L**2 / 6 + F * (L - a) ** 3 / (6 * L))
-    return BeamFields(
-        uy=lambda x: (Ra * x**3 / 6 + F * _macaulay(x, a, 3) / 6 + C1 * x) / EI,
-        rz=lambda x: (Ra * x**2 / 2 + F * _macaulay(x, a, 2) / 2 + C1) / EI,
-        Mz=lambda x: Ra * x + F * _macaulay(x, a, 1),
-        Ty=lambda x: np.where(x < a, -Ra, Rb),
-    )
-
-
-def simply_supported_distributed(L: float, q: float, EI: float) -> BeamFields:
-    """Pinned at x=0, roller at x=L, uniform load q."""
-    return BeamFields(
-        uy=lambda x: q * x * (L**3 - 2 * L * x**2 + x**3) / (24 * EI),
-        rz=lambda x: q * (L**3 - 6 * L * x**2 + 4 * x**3) / (24 * EI),
-        Mz=lambda x: q * x * (x - L) / 2,
-        Ty=lambda x: q * (L / 2 - x),
-    )
-
-
-def fixed_fixed(L: float, a: float, F: float, EI: float) -> BeamFields:
-    """Clamped at both ends, point force F at x=a."""
-    b = L - a
-    Ra = -F * b**2 * (3 * a + b) / L**3
-    Rb = -F * a**2 * (a + 3 * b) / L**3
-    Ma = F * a * b**2 / L**2
-    return BeamFields(
-        uy=lambda x: (Ma * x**2 / 2 + Ra * x**3 / 6 + F * _macaulay(x, a, 3) / 6) / EI,
-        rz=lambda x: (Ma * x + Ra * x**2 / 2 + F * _macaulay(x, a, 2) / 2) / EI,
-        Mz=lambda x: Ma + Ra * x + F * _macaulay(x, a, 1),
-        Ty=lambda x: np.where(x < a, -Ra, Rb),
-    )
-
-
-def timoshenko(fields: BeamFields, kGA: float) -> BeamFields:
-    """Adds the shear deflection ∫Ty/kGA to a statically determinate Euler-Bernoulli beam clamped or pinned at x=0; rz is the section rotation, unchanged."""
-    return BeamFields(
-        uy=lambda x: fields.uy(x) + (fields.Mz(0.0) - fields.Mz(x)) / kGA,
-        rz=fields.rz,
-        Mz=fields.Mz,
-        Ty=fields.Ty,
-    )
-
-
-class AxialFields(NamedTuple):
-    """Axial displacement and normal force along x."""
-
-    ux: Field
-    N: Field
-
-
-def axial_bar(L: float, P: float, q: float, EA: float) -> AxialFields:
-    """Clamped at x=0, axial force P at x=L, uniform axial load q."""
-    return AxialFields(
-        ux=lambda x: (P * x + q * x * (2 * L - x) / 2) / EA,
-        N=lambda x: P + q * (L - x),
-    )
-
-
 # --- results of a simulation on its elements ---
-
-GRAD = np.array([[0.010, 0.004], [0.002, -0.006]])
-"""In-plane displacement gradient: tension along x, compression along y, shear."""
-
-STRESS_NAMES = ("Sxx", "Syy", "Szz", "Sxy", "Svm")
-STRAIN_NAMES = ("Exx", "Eyy", "Ezz", "Exy", "Evm")
-
-
-def component(
-    field, mesh, index: int, matrix_type: MatrixType = MatrixType.RIGI
-) -> np.ndarray:
-    """Component `index` at every quadrature point, after checking `field` is {group_elem: FeArray} over the mesh's groups, one entry per group even for one."""
-    groups = mesh.get_list_group_elem()
-    assert isinstance(field, dict) and list(field) == groups
-    for group_elem, field_e_q in field.items():
-        assert isinstance(field_e_q, FeArray)
-        nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
-        assert field_e_q.shape[:2] == (group_elem.num_elements, nq)
-    return np.concatenate([np.ravel(f[..., index]) for f in field.values()])
-
-
-def affine_u(coord: np.ndarray, dim: int, grad: np.ndarray = GRAD) -> np.ndarray:
-    """``u = grad · x`` in plane, uz = 0: a plane strain state in 3D."""
-    grad3 = np.zeros((3, 3))
-    grad3[:2, :2] = grad
-    return affine(coord, grad3[:dim, :dim])
-
-
-def result_e(simu, result: str) -> np.ndarray:
-    """`result` of `simu` at the elements."""
-    return np.asarray(simu.get_result(result, at_nodes=False))
-
-
-def assert_same_results(simu_2d, simu_3d, names, rtol: float = 1e-10) -> None:
-    """``names[0]`` the whole tensor, which scales the tolerance."""
-    scale = np.abs(result_e(simu_3d, names[0])).max()
-    for name in names:
-        error = np.abs(result_e(simu_2d, name) - result_e(simu_3d, name)).max()
-        assert error <= rtol * scale, name
 
 
 # --- incompressible hyperelasticity ---
-
-
-def uniaxial_stretch(dim: int, stretch: float, K: float) -> tuple[float, float, float]:
-    """Transverse stretch, pressure and S_xx of the free uniaxial state of a NeoHookean (K = mu / 2) stretched by `stretch` along x, S_yy = 0."""
-    t = 1 / stretch if dim == 2 else stretch**-0.5
-    I1 = stretch**2 + t**2 + (1 if dim == 2 else t**2)
-    p = 2 * K * (t**2 - I1 / 3)
-    Sxx = 2 * K * (1 - I1 / 3 * stretch**-2) - p * stretch**-2
-    return t, p, Sxx
-
-
-def uniaxial_stretch_u(
-    coord: np.ndarray, dim: int, stretch: float, K: float
-) -> np.ndarray:
-    """u at `coord` of that free uniaxial state, whatever the law: fixed by J = 1 and the symmetry."""
-    coord = coord[:, :dim]
-    expected = (uniaxial_stretch(dim, stretch, K)[0] - 1) * coord
-    expected[:, 0] = (stretch - 1) * coord[:, 0]
-    return expected.ravel()
-
-
-def inf_sup_beta(
-    B: sparse.csr_matrix, K: sparse.csr_matrix, M: sparse.csr_matrix, free: np.ndarray
-) -> tuple[float, int]:
-    """beta_h = sqrt(first non-zero eigenvalue of B K^-1 B^T against M_p) on the free u DOFs, and the number of zero eigenvalues."""
-    B_free = B[:, free].toarray()
-    S = B_free @ linalg.solve(K[free][:, free].toarray(), B_free.T, assume_a="sym")
-    eigenvalues = linalg.eigh(S, M.toarray(), eigvals_only=True)
-    zeros = int((eigenvalues < 1e-8 * eigenvalues.max()).sum())
-    return float(np.sqrt(eigenvalues[zeros])), zeros
-
-
-def green_lagrange_xx(strain: float) -> float:
-    """Green-Lagrange Exx of a stretch `strain` along x, its only non-zero component."""
-    return strain + strain**2 / 2
-
-
-def x_nodes_and_centers(mesh) -> tuple[np.ndarray, np.ndarray]:
-    """x of the nodes and of the element centers."""
-    x_n = mesh.coord[:, 0]
-    return x_n, x_n[mesh.connect].mean(1)
 
 
 # --- reference elements ---

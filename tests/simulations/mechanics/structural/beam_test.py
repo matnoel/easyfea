@@ -14,12 +14,12 @@ from easyfea.geoms import Line
 from easyfea.models.mechanics.structural.beam import EulerBernoulli, Timoshenko
 from easyfea.utilities import mpi
 
-from tests._checks import (
+from tests._checks import rel_error
+from tests.simulations.mechanics.structural._checks import (
     axial_bar,
     cantilever_tip,
     fixed_fixed,
     rect_iz,
-    rel_error,
     timoshenko,
     x_nodes_and_centers,
 )

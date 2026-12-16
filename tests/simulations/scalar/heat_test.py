@@ -10,7 +10,8 @@ from easyfea import models
 from easyfea.utilities import mpi
 
 from tests import _ranks
-from tests._checks import rel_error, slab_temperature
+from tests._checks import rel_error
+from tests.simulations.scalar._checks import slab_temperature
 
 T0, TL = 10.0, 40.0
 L, H = 4.0, 1.0

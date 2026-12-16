@@ -24,15 +24,13 @@ from easyfea.models.mechanics.inelastic.isotropic_hardening import (
 from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 from easyfea.simulations import _Simu
 
-from tests._checks import (
+from tests._checks import bar_displacement, nearest_rows, node_dofs
+from tests.simulations.mechanics._checks import (
     GRAD,
     affine_u,
-    bar_displacement,
     inf_sup_beta,
     uniaxial_stretch,
     uniaxial_stretch_u,
-    nearest_rows,
-    node_dofs,
     scatter,
 )
 

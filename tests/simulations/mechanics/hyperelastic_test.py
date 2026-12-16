@@ -13,14 +13,14 @@ from easyfea.simulations._utils import _concatenate
 from easyfea.utilities import mpi
 
 from tests import _ranks
-from tests._checks import (
+from tests._checks import rel_error
+from tests.simulations.mechanics._checks import (
     GRAD,
     green_lagrange_xx,
     STRAIN_NAMES,
     STRESS_NAMES,
     assert_same_results,
     component,
-    rel_error,
     result_e,
 )
 
