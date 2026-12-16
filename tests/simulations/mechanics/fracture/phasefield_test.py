@@ -288,7 +288,7 @@ def test_phase_field_solve(
         user = make_phasefield(bar, material, pfm)
         pull_bar(user, 1e-4)
 
-        _, _, converged = user.solve(1e-6, 50, conv_option=0)
+        _, _, converged = user.solve(1e-6, 50, conv_option=2)
 
         assert converged
 
