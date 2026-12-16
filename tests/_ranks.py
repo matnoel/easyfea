@@ -26,7 +26,7 @@ from easyfea.models.mechanics.inelastic.isotropic_hardening import (
 from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 from easyfea.utilities import mpi
 
-from tests._owned import owned_nodes
+from tests._checks import owned_nodes
 from tests.simulations._simus import incompressible
 
 
@@ -376,7 +376,7 @@ def serial_run_here(child: str, *args: str) -> dict[str, np.ndarray]:
         if not k.startswith(("OMPI_", "PMI", "MV2_"))
     }
     env["EASYFEA_MPI"] = "off"
-    # the child runs this file as a script and imports `tests._owned` and `tests.simulations._simus`
+    # the child runs this file as a script and imports `tests._checks` and `tests.simulations._simus`
     env["PYTHONPATH"] = os.pathsep.join(
         [str(Path(__file__).parents[1]), env.get("PYTHONPATH", "")]
     )

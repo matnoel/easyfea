@@ -11,7 +11,7 @@ from typing import Callable, Sequence
 import pytest
 
 from easyfea import ElemType, Mesh
-from easyfea.geoms import Domain, Points, Line
+from easyfea.geoms import Domain, Line
 from easyfea.utilities import mpi
 
 # no figure window: matplotlib and pyvista read these on first use
@@ -56,55 +56,6 @@ def petsc() -> None:
 def _shared_folder(petsc: None, tmp_path: Path) -> str:
     """Rank 0's `tmp_path`, on every rank."""
     return mpi.bcast(str(tmp_path), mpi.COMM)
-
-
-L = 2
-H = 1
-B = 1
-
-MakeMesh2D = Callable[..., Mesh]
-MakeMesh3D = Callable[..., Mesh]
-
-
-def _make_mesh_2d(
-    L: float = L,
-    H: float = H,
-    elem_type: ElemType = ElemType.TRI3,
-    mesh_size: float | None = None,
-    is_organised: bool = False,
-) -> Mesh:
-    mesh_size = mesh_size or H / 3
-    contour = Points([(0, 0), (L, 0), (L, H), (0, H)], mesh_size)
-    return contour.create_mesh_2d([], elem_type, is_organised=is_organised)
-
-
-def _make_mesh_3d(
-    L: float = L,
-    H: float = H,
-    B: float = B,
-    elem_type: ElemType = ElemType.TETRA4,
-    is_organised: bool = False,
-) -> Mesh:
-    contour = Points([(0, 0), (L, 0), (L, H), (0, H)], H / 3)
-    return contour.create_mesh_extrusion(
-        [],
-        [0, 0, -B],
-        [3],
-        elem_type,
-        is_organised=is_organised,
-    )
-
-
-@pytest.fixture
-def make_mesh_2d() -> MakeMesh2D:
-    """Factory: build a rectangular 2D mesh."""
-    return _make_mesh_2d
-
-
-@pytest.fixture
-def make_mesh_3d() -> MakeMesh3D:
-    """Factory: build an extruded 3D mesh."""
-    return _make_mesh_3d
 
 
 def _dim_of(elem_type: ElemType) -> int:
@@ -170,19 +121,3 @@ def construct_mesh() -> Callable[..., Mesh]:
         return _unit_cells_mesh(elem_types, counts, is_organised).copy()
 
     return construct
-
-
-def elem_type_mesh_of(elem_type: ElemType) -> Mesh:
-    """Organised unit line, L×H rectangle or L×H×L box of `elem_type`."""
-    if elem_type in ElemType.get_list_elem_type(1):
-        line = Line((0, 0), (1, 0), H / 3)
-        return line.create_mesh_1d(elem_type)
-    if elem_type in ElemType.get_list_elem_type(2):
-        return _make_mesh_2d(elem_type=elem_type, is_organised=True)
-    return _make_mesh_3d(elem_type=elem_type, B=L, is_organised=True)
-
-
-@pytest.fixture(scope="session")
-def mesh_of() -> Callable[[ElemType], Mesh]:
-    """`elem_type_mesh_of`, built once per element type. Session-scoped: mutate only a `mesh.copy()`."""
-    return functools.cache(elem_type_mesh_of)
