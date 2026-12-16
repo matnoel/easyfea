@@ -50,7 +50,7 @@ if __name__ == "__main__":
 
     mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(3, lmbda, mu)
 
-    simu = simulations.Hyperelastic(mesh, mat)
+    simu = simulations.mechanics.Hyperelastic(mesh, mat)
 
     simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
     simu.add_volume_load(mesh.nodes, [-rho * 9.81], ["y"])

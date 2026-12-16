@@ -39,7 +39,7 @@ def _cracked_plate(elem_type: ElemType):
 def order_mesh(order: int) -> Mesh:
     """The cracked TRI3 plate carrying an order `order` displacement."""
     mesh = _cracked_plate(ElemType.TRI3)
-    return mesh._with_function_space(simulations.Elastic.problem_type, order)
+    return mesh._with_function_space(simulations.mechanics.Elastic.problem_type, order)
 
 
 def _steel() -> models.mechanics.elastic.Isotropic:
@@ -60,12 +60,12 @@ def _clamped_and_pulled(simu, pull: list[float], unknowns: list[str]):
     simu.add_dirichlet(nodes_pulled, pull, unknowns)
 
 
-def elastic() -> simulations.Elastic:
+def elastic() -> simulations.mechanics.Elastic:
     """E heterogeneous: softer left of the crack."""
     mesh = _cracked_plate(ElemType.TRI6)
     group = mesh.group_elem
     E_e = np.where(mesh.coord[group.connect].mean(1)[:, 0] < 0.7, 70e3, 210e3)
-    simu = simulations.Elastic(
+    simu = simulations.mechanics.Elastic(
         mesh, models.mechanics.elastic.Isotropic(2, E=E_e, v=0.3)
     )
     _clamped_and_pulled(simu, [1e-3, -2e-3], ["x", "y"])
@@ -73,8 +73,8 @@ def elastic() -> simulations.Elastic:
     return simu
 
 
-def _newmark() -> simulations.Elastic:
-    simu = simulations.Elastic(_cracked_plate(ElemType.TRI3), _steel())
+def _newmark() -> simulations.mechanics.Elastic:
+    simu = simulations.mechanics.Elastic(_cracked_plate(ElemType.TRI3), _steel())
     simu.rho = 7.8e-9
     simu.set_solver_hyperbolic_algorithm(1e-6)
     _clamped_and_pulled(simu, [1e-3], ["y"])
@@ -82,8 +82,8 @@ def _newmark() -> simulations.Elastic:
     return simu
 
 
-def _newton() -> simulations.Hyperelastic:
-    simu = simulations.Hyperelastic(
+def _newton() -> simulations.mechanics.Hyperelastic:
+    simu = simulations.mechanics.Hyperelastic(
         _cracked_plate(ElemType.TRI3),
         models.mechanics.hyperelastic.NeoHookean(2, K=5e3),
     )
@@ -92,15 +92,15 @@ def _newton() -> simulations.Hyperelastic:
     return simu
 
 
-def _inelastic() -> simulations.Inelastic:
+def _inelastic() -> simulations.mechanics.Inelastic:
     """Yields around the crack, so that the plastic strain is an internal variable that varies."""
-    simu = simulations.Inelastic(_cracked_plate(ElemType.TRI3), _plasticity())
+    simu = simulations.mechanics.Inelastic(_cracked_plate(ElemType.TRI3), _plasticity())
     _clamped_and_pulled(simu, [2e-3], ["x"])
     simu.solve()
     return simu
 
 
-def _monolithic(folder: str = "") -> simulations.IncompressibleHyperelastic:
+def _monolithic(folder: str = "") -> simulations.mechanics.IncompressibleHyperelastic:
     """u and p side by side, a saddle point, P2 and P1; saved."""
     simu = incompressible(_cracked_plate(ElemType.TRI6))
     simu.folder = folder
@@ -110,7 +110,7 @@ def _monolithic(folder: str = "") -> simulations.IncompressibleHyperelastic:
     return simu
 
 
-def _pinned() -> simulations.IncompressibleHyperelastic:
+def _pinned() -> simulations.mechanics.IncompressibleHyperelastic:
     """u prescribed on the whole boundary, so that p is free up to a constant, pinned at one node."""
     mesh = _cracked_plate(ElemType.TRI6)
     simu = incompressible(mesh)
@@ -195,7 +195,9 @@ def _weakforms(folder: str = "") -> simulations.WeakForms:
     return simu
 
 
-def load_steps(simu: simulations.Inelastic, case: str, steps: Sequence[float]) -> None:
+def load_steps(
+    simu: simulations.mechanics.Inelastic, case: str, steps: Sequence[float]
+) -> None:
     """`simu` loaded step after step as `case`, each step saved."""
     for step in steps:
         _clamped_and_pulled(simu, [1e-3 * step], ["x"])
@@ -205,19 +207,21 @@ def load_steps(simu: simulations.Inelastic, case: str, steps: Sequence[float]) -
 
 def history(
     case: str, folder: str = "", steps: Sequence[float] = (2,)
-) -> simulations.Inelastic:
+) -> simulations.mechanics.Inelastic:
     """A new simulation of `case`, loaded through `steps`."""
     behavior = _plasticity()
     mesh = _cracked_plate(ElemType.TRI3)
-    simu = simulations.Inelastic(mesh, behavior, folder=folder)
+    simu = simulations.mechanics.Inelastic(mesh, behavior, folder=folder)
     load_steps(simu, case, steps)
     return simu
 
 
-def two_meshes(folder: str = "", lives: list | None = None) -> simulations.Elastic:
+def two_meshes(
+    folder: str = "", lives: list | None = None
+) -> simulations.mechanics.Elastic:
     """An order 2 displacement on a TRI3 mesh, then on another, each solved and saved; `lives` collects each saved displacement."""
     meshes = [order_mesh(2) for _ in range(2)]
-    simu = simulations.Elastic(meshes[0], _steel(), folder=folder)
+    simu = simulations.mechanics.Elastic(meshes[0], _steel(), folder=folder)
     for i, mesh in enumerate(meshes):
         if i > 0:
             simu.mesh = mesh
@@ -294,11 +298,15 @@ def _resultants(simu, nodes) -> list[float]:
 
 def scalars_of(simu) -> np.ndarray:
     """Every scalar a script reads, the same on every rank."""
-    if isinstance(simu, simulations.Inelastic):
+    if isinstance(simu, simulations.mechanics.Inelastic):
         return np.empty(0)
     scalars = list(simu.get_results_dict_energy().values())
     if isinstance(
-        simu, (simulations.Hyperelastic, simulations.IncompressibleHyperelastic)
+        simu,
+        (
+            simulations.mechanics.Hyperelastic,
+            simulations.mechanics.IncompressibleHyperelastic,
+        ),
     ):
         return np.array([*scalars, simu.get_result("strain_energy")])
     mesh = simu.mesh
@@ -306,7 +314,7 @@ def scalars_of(simu) -> np.ndarray:
     scalars += _resultants(simu, nodes_clamped)
     if isinstance(simu, simulations.PhaseField):
         scalars.append(simu._get_dict_results()["damage_max"])
-    if isinstance(simu, simulations.Elastic):
+    if isinstance(simu, simulations.mechanics.Elastic):
         nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 2)
         scalars += _resultants(simu, nodes_pulled)
         scalars.append(simu.compute_energy("K", simu.displacement))
@@ -334,7 +342,11 @@ def _child_solve(case: str) -> dict[str, np.ndarray]:
 def _child_space(order: str) -> dict[str, np.ndarray]:
     """Coordinates of every node id of the order `order` displacement."""
     mesh = order_mesh(int(order))
-    return {"coord": mesh._get_function_space(simulations.Elastic.problem_type).coord}
+    return {
+        "coord": mesh._get_function_space(
+            simulations.mechanics.Elastic.problem_type
+        ).coord
+    }
 
 
 def _child_iterations(case: str) -> dict[str, np.ndarray]:

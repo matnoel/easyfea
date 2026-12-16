@@ -88,7 +88,7 @@ material = models.mechanics.inelastic.Maxwell(
     g,
     tau,
 )
-simu = simulations.Inelastic(mesh, material)
+simu = simulations.mechanics.Inelastic(mesh, material)
 simu.dt = dt
 
 # Stretch, then hold

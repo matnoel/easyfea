@@ -87,7 +87,7 @@ if __name__ == "__main__":
     mu = material.get_mu()
 
     # Create the simulation object
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
     simu.set_rayleigh_damping_coefs(1e-10, 1e-10)
     simu.set_solver_hyperbolic_algorithm(beta=1 / 4, gamma=1 / 2, dt=dt)
 

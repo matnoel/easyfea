@@ -87,7 +87,7 @@ material = models.mechanics.inelastic.Plasticity(
     models.mechanics.elastic.Isotropic(2, E=E, v=v, plane_stress=True, thickness=w),
     models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
 )
-simu = simulations.Inelastic(mesh, material)
+simu = simulations.mechanics.Inelastic(mesh, material)
 
 # Bend it, curvature by curvature
 ratios = np.arange(0.4, 4.01, 0.4)

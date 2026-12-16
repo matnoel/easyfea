@@ -65,7 +65,7 @@ material = models.mechanics.inelastic.Plasticity(
     models.mechanics.inelastic.isotropic_hardening.Voce(120.0, 40.0),
 )
 
-simu = simulations.Inelastic(mesh, material)
+simu = simulations.mechanics.Inelastic(mesh, material)
 
 for u in np.linspace(u_max / num_step, u_max, num_step):
     simu.reset_bc()

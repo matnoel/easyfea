@@ -56,7 +56,7 @@ if __name__ == "__main__":
         dim, plane_stress=True, thickness=thickness
     )
 
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     simu.set_solver_hyperbolic_algorithm(0.1)
 

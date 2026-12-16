@@ -59,7 +59,7 @@ if __name__ == "__main__":
     # no bulk term: the pressure enforces J = 1
     mat = models.mechanics.hyperelastic.NeoHookean(3, K=mu / 2)
 
-    simu = simulations.IncompressibleHyperelastic(mesh, mat)
+    simu = simulations.mechanics.IncompressibleHyperelastic(mesh, mat)
     unknowns = ["x", "y", "z"]
 
     for step in range(1, num_steps + 1):

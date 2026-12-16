@@ -7,23 +7,23 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ..utilities import Tic, _types
+from ...utilities import Tic, _types
 
 if TYPE_CHECKING:
-    from ..fem import Mesh
-from ..fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
+    from ...fem import Mesh
+from ...fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
 
-from ._utils import (
+from .._utils import (
     get_result_strain_or_stress_field,
     get_stress_names,
     get_strain_names,
 )
-from ..models.mechanics.inelastic._behavior import _Behavior
+from ...models.mechanics.inelastic._behavior import _Behavior
 
-from ..solvers import Newton
-from ._simu import _Simu, UnknownValues
-from .problem._terms import Term
-from .problem._problem_type import ProblemType
+from ...solvers import Newton
+from .._simu import _Simu, UnknownValues
+from ..problem._terms import Term
+from ..problem._problem_type import ProblemType
 
 
 class Inelastic(_Simu):

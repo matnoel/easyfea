@@ -58,7 +58,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.mechanics.elastic.Isotropic(3)
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     simu.add_dirichlet(
         mesh.get_nodes_where(lambda x, y, z: y == 0), [0] * 3, simu.get_unknowns()

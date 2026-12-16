@@ -35,7 +35,7 @@ F = -800  # N
 
 mat = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
 
-simu = simulations.Elastic(mesh, mat)
+simu = simulations.mechanics.Elastic(mesh, mat)
 
 nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
 nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)

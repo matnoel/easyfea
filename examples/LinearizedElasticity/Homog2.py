@@ -225,7 +225,7 @@ if __name__ == "__main__":
 
     material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=False)
 
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     # ----------------------------------------------
     # Homogenization

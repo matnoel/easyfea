@@ -17,7 +17,7 @@ from easyfea.utilities import mpi
 
 from . import _ranks
 
-U = simulations.Elastic.problem_type
+U = simulations.mechanics.Elastic.problem_type
 SIZES = _iterations.Sizes({U: 4}, {}, 2)
 
 

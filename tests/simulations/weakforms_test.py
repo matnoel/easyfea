@@ -140,7 +140,7 @@ def test_weak_forms_linear_elasticity1_is_elastic():
     mesh = _cantilever_mesh(ElemType.QUAD9)
     weak_forms, material = _elastic_forms(mesh)
     simu = simulations.WeakForms(mesh, weak_forms)
-    elastic = simulations.Elastic(mesh, material)
+    elastic = simulations.mechanics.Elastic(mesh, material)
 
     for s in (simu, elastic):
         _bend(s, mesh)
@@ -149,13 +149,13 @@ def test_weak_forms_linear_elasticity1_is_elastic():
     assert rel_error(simu.u, elastic.displacement) < 1e-10
 
 
-def _dynamic_pair() -> tuple[simulations.WeakForms, simulations.Elastic]:
+def _dynamic_pair() -> tuple[simulations.WeakForms, simulations.mechanics.Elastic]:
     """`LinearElasticity2` and its Elastic twin, bent statically then released under Newmark."""
     rho, damping, dt = 8.1e-6, 1e-3, 0.01
     mesh = _cantilever_mesh(ElemType.QUAD4)
     weak_forms, material = _elastic_forms(mesh, rho, damping)
     simu = simulations.WeakForms(mesh, weak_forms)
-    elastic = simulations.Elastic(mesh, material)
+    elastic = simulations.mechanics.Elastic(mesh, material)
     elastic.rho = rho
     elastic.set_rayleigh_damping_coefs(coef_m=damping, coef_k=damping)
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

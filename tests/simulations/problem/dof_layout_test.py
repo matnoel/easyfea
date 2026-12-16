@@ -106,7 +106,9 @@ def test_dof_layout_global_ids_are_unique_over_the_fields():
 
 
 def test_dof_layout_of_one_field_covers_its_dofs():
-    simu = simulations.Elastic(unit_square(), models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(
+        unit_square(), models.mechanics.elastic.Isotropic(2)
+    )
     layout = DofLayout(simu, (simu.problem_type,))
 
     assert layout.num_dofs == 2 * simu.mesh.num_nodes

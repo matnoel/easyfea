@@ -63,7 +63,7 @@ if __name__ == "__main__":
     material = models.mechanics.elastic.Isotropic(
         dim, E=210000, v=0.3, plane_stress=True, thickness=thickness
     )
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     if is_symmetric:
         nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

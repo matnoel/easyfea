@@ -849,15 +849,15 @@ def test_mesh_merge_tags_follow_the_kept_duplicates(unit_square, subtests):
 # function spaces
 # ----------------------------------------------------------------------------
 
-ELASTIC = simulations.Elastic.problem_type
+ELASTIC = simulations.mechanics.Elastic.problem_type
 
 
 def _tets_under_prisms(unit_box, tetra: ElemType, prism: ElemType) -> Mesh:
     return Mesh.merge([unit_box(tetra), unit_box(prism, 1.0)])
 
 
-def _elastic(mesh: Mesh) -> simulations.Elastic:
-    return simulations.Elastic(mesh, models.mechanics.elastic.Isotropic(3))
+def _elastic(mesh: Mesh) -> simulations.mechanics.Elastic:
+    return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(3))
 
 
 def _assert_same_numbering(mesh: Mesh, other: Mesh) -> None:
@@ -1452,7 +1452,7 @@ def test_mesh_under_mpi_space_groups_take_their_group_partition():
 @pytest.mark.parametrize("order", [2, 3])
 def test_mesh__with_function_space_over_the_ranks_have_the_serial_ids(order):
     mesh = _ranks.order_mesh(order)
-    space = mesh._get_function_space(simulations.Elastic.problem_type)
+    space = mesh._get_function_space(simulations.mechanics.Elastic.problem_type)
     held = held_nodes(space)
     global_nodes = space.global_nodes
 

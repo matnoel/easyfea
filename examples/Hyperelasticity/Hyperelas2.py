@@ -57,7 +57,7 @@ if __name__ == "__main__":
         dim, lmbda, mu, thickness=h
     )
 
-    simu = simulations.Hyperelastic(mesh, mat)
+    simu = simulations.mechanics.Hyperelastic(mesh, mat)
 
     uc = -0.3
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())

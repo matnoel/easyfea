@@ -12,8 +12,8 @@ from easyfea import ElemType, Mesh, models, simulations, time_schemes
 from easyfea.geoms import Circle
 
 from tests._numerics import mandel, rel_error
-from . import _reference
-from ._fields import (
+from .. import _reference
+from .._fields import (
     BAR_MESHES,
     GRAD,
     STRAIN_NAMES,
@@ -26,8 +26,8 @@ from ._fields import (
     unit_slab,
     unit_square,
 )
-from ._simus import dofs_of_iso, inject_uneven_stretch, measure, pulled_bar
-from . import _ranks
+from .._simus import dofs_of_iso, inject_uneven_stretch, measure, pulled_bar
+from .. import _ranks
 
 E, v = 210e3, 0.3
 UD = 1e-3
@@ -38,14 +38,16 @@ def _quad4_bar(make_mesh_2d) -> Mesh:
     return make_mesh_2d(elem_type=ElemType.QUAD4, is_organised=True)
 
 
-def _pulled_bar(mesh: Mesh) -> simulations.Elastic:
+def _pulled_bar(mesh: Mesh) -> simulations.mechanics.Elastic:
     """`pulled_bar` stretched by UD at x = L."""
     return pulled_bar(mesh, [E * UD / mesh.coord[:, 0].max()])
 
 
 def test_elastic_stiffness_holds_the_rigid_motions(make_mesh_2d):
     mesh = _quad4_bar(make_mesh_2d)
-    simu = simulations.Elastic(mesh, models.mechanics.elastic.Isotropic(2, E, v))
+    simu = simulations.mechanics.Elastic(
+        mesh, models.mechanics.elastic.Isotropic(2, E, v)
+    )
     x, y = mesh.coord[:, 0], mesh.coord[:, 1]
     rigid = {
         "x": np.column_stack([np.ones_like(x), 0 * x]),
@@ -73,7 +75,7 @@ def test_elastic_stiffness_stores_half_e_eps2_v_in_a_pulled_bar(make_mesh_2d):
 
 def test_elastic_rejects_a_model_that_is_not_elastic(make_mesh_2d):
     with pytest.raises(AssertionError, match="elastic model"):
-        simulations.Elastic(make_mesh_2d(), models.Thermal(1.0))
+        simulations.mechanics.Elastic(make_mesh_2d(), models.Thermal(1.0))
 
 
 def test_elastic_displacement_of_the_pulled_bar_gives_its_exact_stress(make_mesh_2d):
@@ -90,10 +92,12 @@ def test_elastic_displacement_of_the_pulled_bar_gives_its_exact_stress(make_mesh
     assert rel_error(Syy, 0.0, scale=E * UD) < 1e-12
 
 
-def _dynamic(make_mesh_2d) -> tuple[simulations.Elastic, np.ndarray]:
+def _dynamic(make_mesh_2d) -> tuple[simulations.mechanics.Elastic, np.ndarray]:
     """A Newmark simulation with u, 2u and 3u injected; returns it and u."""
     mesh = _quad4_bar(make_mesh_2d)
-    simu = simulations.Elastic(mesh, models.mechanics.elastic.Isotropic(2, E, v))
+    simu = simulations.mechanics.Elastic(
+        mesh, models.mechanics.elastic.Isotropic(2, E, v)
+    )
     simu.set_solver_hyperbolic_algorithm(0.1)
     u = np.linspace(0, 1, mesh.num_nodes * 2)
     simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
@@ -115,7 +119,7 @@ def test_elastic_accel_is_the_acceleration_dof_vector(make_mesh_2d):
 def test_elastic_material_is_the_given_model(make_mesh_2d):
     material = models.mechanics.elastic.Isotropic(2)
 
-    simu = simulations.Elastic(make_mesh_2d(), material)
+    simu = simulations.mechanics.Elastic(make_mesh_2d(), material)
 
     assert simu.material is material
 
@@ -187,7 +191,7 @@ def test_elastic_material_change_flags_reassembly(
     for name, (make, change) in CHANGES.items():
         with subtests.test(change=name):
             material = make()
-            simu = simulations.Elastic(mesh, material)
+            simu = simulations.mechanics.Elastic(mesh, material)
 
             assert_change_flags_reassembly(simu, lambda: change(material))
 
@@ -206,7 +210,7 @@ def test_elastic_material_rejected_change_does_not_flag_reassembly(
     for case, (name, value) in INVALID.items():
         with subtests.test(change=case):
             material = _isotropic()
-            simu = simulations.Elastic(mesh, material)
+            simu = simulations.mechanics.Elastic(mesh, material)
             simu.assemble()
             assert not simu.needs_update
 
@@ -217,7 +221,9 @@ def test_elastic_material_rejected_change_does_not_flag_reassembly(
 
 
 def test_elastic_set_rayleigh_damping_coefs_builds_c_from_k_and_m(make_mesh_2d):
-    simu = simulations.Elastic(make_mesh_2d(), models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(
+        make_mesh_2d(), models.mechanics.elastic.Isotropic(2)
+    )
     simu.rho = 7.8
     K, C, M, _ = simu.assemble()
     assert not C.data.any()
@@ -285,7 +291,9 @@ def test_elastic_results_get_iteration_summary_reports_the_energy_and_extremes(
 def test_elastic_results_node_fields_element_fields_adds_speed_and_accel_when_dynamic(
     make_mesh_2d,
 ):
-    simu = simulations.Elastic(make_mesh_2d(), models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(
+        make_mesh_2d(), models.mechanics.elastic.Isotropic(2)
+    )
     static = simu.get_results_node_fields_element_fields(details=True)
 
     simu.set_solver_hyperbolic_algorithm(0.1, time_schemes.hyperbolic.Midpoint)
@@ -302,7 +310,7 @@ def test_elastic_results_node_fields_element_fields_adds_speed_and_accel_when_dy
 # function spaces: the field's space against the geometry
 # ----------------------------------------------------------------------------
 
-ELASTIC = simulations.Elastic.problem_type
+ELASTIC = simulations.mechanics.Elastic.problem_type
 G = np.array([[1e-3, 2e-3, 0.0], [0.0, -1e-3, 3e-3], [1e-3, 0.0, 2e-3]])
 """An affine displacement u = G x for the patch tests."""
 
@@ -313,9 +321,9 @@ def _cylinder(elem_type: ElemType) -> Mesh:
     return circle.create_mesh_extrusion([], (0, 0, 0.5), [2], elem_type)
 
 
-def _stretched(mesh: Mesh) -> simulations.Elastic:
+def _stretched(mesh: Mesh) -> simulations.mechanics.Elastic:
     """Stretched unevenly along x, injected: never solved."""
-    simu = simulations.Elastic(
+    simu = simulations.mechanics.Elastic(
         mesh, models.mechanics.elastic.Isotropic(3, E=1.0, v=0.3)
     )
     inject_uneven_stretch(simu, 0.02)
@@ -324,7 +332,7 @@ def _stretched(mesh: Mesh) -> simulations.Elastic:
 
 def _patch_error(mesh: Mesh, is_boundary: Callable) -> float:
     """Relative residual of u = G x on the DOFs off the nodes `is_boundary` selects."""
-    simu = simulations.Elastic(
+    simu = simulations.mechanics.Elastic(
         mesh, models.mechanics.elastic.Isotropic(3, E=1.0, v=0.3)
     )
     space = mesh._get_function_space(ELASTIC)
@@ -387,8 +395,8 @@ def test_elastic_patch_test_holds_iso_and_p2_on_tetra4(unit_box, subtests):
 # ----------------------------------------------
 
 
-def _affine_elastic(mesh: Mesh, material) -> simulations.Elastic:
-    simu = simulations.Elastic(mesh, material)
+def _affine_elastic(mesh: Mesh, material) -> simulations.mechanics.Elastic:
+    simu = simulations.mechanics.Elastic(mesh, material)
     inject_affine(simu, simu.problem_type)
     return simu
 

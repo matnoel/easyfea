@@ -6,7 +6,7 @@
 
 import numpy as np
 
-from ..fem import (
+from ...fem import (
     ElemType,
     FeArray,
     Kinematics,
@@ -15,13 +15,13 @@ from ..fem import (
     operators,
     _GroupElem,
 )
-from ..models.mechanics.hyperelastic._laws import _Hyperelastic
-from ..utilities import _types
-from ..solvers import Newton
-from .problem._problem_type import ProblemType
-from ._simu import _Simu, UnknownValues
-from .problem._terms import Term
-from ._utils import (
+from ...models.mechanics.hyperelastic._laws import _Hyperelastic
+from ...utilities import _types
+from ...solvers import Newton
+from ..problem._problem_type import ProblemType
+from .._simu import _Simu, UnknownValues
+from ..problem._terms import Term
+from .._utils import (
     get_result_strain_or_stress_field,
     get_stress_names,
     get_strain_names,
@@ -111,7 +111,7 @@ class IncompressibleHyperelastic(_Simu):
             ):
                 raise ValueError(
                     f"no stable pressure space for u on {elem_type}; use "
-                    "mesh._with_function_space(simulations.IncompressibleHyperelastic.U, order=2)."
+                    "mesh._with_function_space(simulations.mechanics.IncompressibleHyperelastic.U, order=2)."
                 )
             if p_group is not group_elem and p_group.order != 1:
                 raise ValueError(

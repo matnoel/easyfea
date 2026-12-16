@@ -20,10 +20,12 @@ LOADS = (10.0, 20.0, 30.0)
 """σxx of the saved `pulled_bar` states."""
 
 
-def pulled_bar(mesh: Mesh, loads=LOADS, with_bcs: bool = False) -> simulations.Elastic:
+def pulled_bar(
+    mesh: Mesh, loads=LOADS, with_bcs: bool = False
+) -> simulations.mechanics.Elastic:
     """Isotropic bar (E = 210000, v = 0.3, plane stress) under uniaxial σxx = `load`, its exact displacement injected and saved once per load; `with_bcs` also declares the clamp and pull, never solved."""
     material = models.mechanics.elastic.Isotropic(mesh.dim)
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
     length = mesh.coord[:, 0].max()
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length)
@@ -94,20 +96,20 @@ def coupling(group_elem, *field_groups) -> np.ndarray:
     return np.arange(ne * npe * 2 * npe, dtype=float).reshape(ne, npe, 2 * npe)
 
 
-PRESSURE = simulations.IncompressibleHyperelastic.P
+PRESSURE = simulations.mechanics.IncompressibleHyperelastic.P
 
 
 def incompressible(
     mesh: Mesh, K: float = 1.0
-) -> simulations.IncompressibleHyperelastic:
+) -> simulations.mechanics.IncompressibleHyperelastic:
     """NeoHookean (`K` = μ/2) u/p simulation of `mesh`."""
     material = models.mechanics.hyperelastic.NeoHookean(mesh.dim, K)
-    return simulations.IncompressibleHyperelastic(mesh, material)
+    return simulations.mechanics.IncompressibleHyperelastic(mesh, material)
 
 
 def incompressible_square(
     elem_type: ElemType = ElemType.QUAD9,
-) -> simulations.IncompressibleHyperelastic:
+) -> simulations.mechanics.IncompressibleHyperelastic:
     """`incompressible` on a 2 × 2 organised unit square."""
     return incompressible(element_mesh(2, elem_type, layers=2))
 

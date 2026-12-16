@@ -13,10 +13,10 @@ from easyfea.simulations import Term, UnknownValues
 from easyfea.solvers import Newton
 
 
-class RigidContact(simulations.Elastic):
+class RigidContact(simulations.mechanics.Elastic):
     """Small-strain elasticity + rigid penalty contact, solved with Newton-Raphson.
 
-    Subclasses :class:`simulations.Elastic` (so all stress/strain results stay available) but switches the solver to Newton: each volume group contributes the constant elastic tangent ``K`` and the internal-force residual ``-K·u``; the body's contact surface adds the penalty contact tangent/residual, with the gap/normal obtained against the rigid obstacle mesh ``_contactMesh``.
+    Subclasses :class:`simulations.mechanics.Elastic` (so all stress/strain results stay available) but switches the solver to Newton: each volume group contributes the constant elastic tangent ``K`` and the internal-force residual ``-K·u``; the body's contact surface adds the penalty contact tangent/residual, with the gap/normal obtained against the rigid obstacle mesh ``_contactMesh``.
     """
 
     penalty = _params.ScalarParameter()

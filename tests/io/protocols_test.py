@@ -52,7 +52,7 @@ def test_simu_saver_save_simu_is_spelled_alike_by_every_format(subtests):
 
 
 def test_simu_saver_save_simu_leaves_the_simulation_where_it_is(
-    bar_simu: simulations.Elastic, tmp_path, subtests
+    bar_simu: simulations.mechanics.Elastic, tmp_path, subtests
 ):
     simu = moved_on(bar_simu)
     live = live_state(simu)

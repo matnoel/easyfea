@@ -126,7 +126,7 @@ def __compute_fiber_directions(
 
 def _get_rule(mesh: Mesh, matrix_type: MatrixType) -> MatrixType:
     """Rule the displacement integrates `matrix_type` at on the volume group (rigi, P2 on TETRA4: TETRA10's 4 points), valid on the geometry too: fibres sampled at it land on the term's points."""
-    space = mesh._get_function_space(simulations.Hyperelastic.U)
+    space = mesh._get_function_space(simulations.mechanics.Hyperelastic.U)
     return space.get_rule(space.get_list_group_elem(3)[0], matrix_type)
 
 
@@ -208,7 +208,7 @@ def get_config_ellipsoid(
     if plot_tags:
         viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
 
-    mesh = mesh._with_function_space(simulations.Hyperelastic.U, order)
+    mesh = mesh._with_function_space(simulations.mechanics.Hyperelastic.U, order)
 
     # fiber + sheet on the quadrature points -------------------------
     matrix_type = _get_rule(mesh, matrix_type)
@@ -217,8 +217,12 @@ def get_config_ellipsoid(
     elif fiber_source == "analytic":
         fibers_e_q, sheets_e_q = _fibers_analytic(
             mesh,
-            mesh.get_nodes_tags("endo", problem_type=simulations.Hyperelastic.U),
-            mesh.get_nodes_tags("epi", problem_type=simulations.Hyperelastic.U),
+            mesh.get_nodes_tags(
+                "endo", problem_type=simulations.mechanics.Hyperelastic.U
+            ),
+            mesh.get_nodes_tags(
+                "epi", problem_type=simulations.mechanics.Hyperelastic.U
+            ),
             matrix_type,
         )
     else:
@@ -571,7 +575,7 @@ def get_material(
 # --------------------------------------------
 
 
-class _Ventricle(simulations.Hyperelastic):
+class _Ventricle(simulations.mechanics.Hyperelastic):
     """Cardiac benchmark simulation: midpoint hyperelastodynamics held by Robin springs; subclasses add the follower pressures.
 
     The springs `α·u + β·u̇ = 0` hold the heart in place without clamping it: isotropic on the basal surface (`top`), normal-direction on the epicardium (`epi`). Each is integrated once on the reference surface and scaled into `K` and `C`.

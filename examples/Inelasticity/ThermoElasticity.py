@@ -104,7 +104,7 @@ material = ThermoElastic(
     ),
     alpha,
 )
-simu = simulations.Inelastic(mesh, material)
+simu = simulations.mechanics.Inelastic(mesh, material)
 simu.set_external(T=thermal.thermal)
 simu.add_dirichlet(nodes_sides, [0, 0], ["x", "y"])
 

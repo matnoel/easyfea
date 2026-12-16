@@ -546,12 +546,12 @@ def _arrow_ends(ax) -> list[np.ndarray]:
 
 
 def test_plot_boundary_conditions_draws_the_nodes_a_space_adds():
-    U = simulations.Elastic.U
+    U = simulations.mechanics.Elastic.U
     domain = Domain((0, 0), (1, 1), 1.0)
     mesh = domain.create_mesh_2d(
         [], ElemType.QUAD4, is_organised=True
     )._with_function_space(U, 2)
-    simu = simulations.Elastic(mesh, models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(2))
     nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
     nodes_right = mesh.get_nodes_where(lambda x, y, z: x == 1, problem_type=U)
     simu.add_dirichlet(nodes_left, [0.1, 0], ["x", "y"])

@@ -65,7 +65,7 @@ if __name__ == "__main__":
         dim, elas.get_lambda(), elas.get_mu(), thickness=thickness
     )
 
-    simu = simulations.Hyperelastic(mesh, material)
+    simu = simulations.mechanics.Hyperelastic(mesh, material)
 
     simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
     simu.add_surface_load(nodes_load, [sig_max], ["y"])

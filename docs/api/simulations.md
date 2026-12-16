@@ -14,14 +14,16 @@ and stores the solution history.
 
 With this module, you can construct:
 
-- Linear elastic simulations with {py:class}`~easyfea.simulations.Elastic`.
-- Nonlinear hyperelastic simulations with {py:class}`~easyfea.simulations.Hyperelastic`.
+- Linear elastic simulations with {py:class}`~easyfea.simulations.mechanics.Elastic`.
+- Nonlinear hyperelastic simulations with
+  {py:class}`~easyfea.simulations.mechanics.Hyperelastic`.
 - Perfectly incompressible hyperelastic simulations, solved for displacement and
-  pressure, with {py:class}`~easyfea.simulations.IncompressibleHyperelastic` (see
-  {ref}`simulations-incompressible`).
+  pressure, with {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic`
+  (see {ref}`simulations-incompressible`).
 - Small-strain materials whose stress depends on the history of strain — plasticity,
-  viscoplasticity and viscoelasticity — with {py:class}`~easyfea.simulations.Inelastic`
-  (see {ref}`simulations-inelastic`).
+  viscoplasticity and viscoelasticity — with
+  {py:class}`~easyfea.simulations.mechanics.Inelastic` (see
+  {ref}`simulations-inelastic`).
 - Euler-Bernoulli and Timoshenko beam simulations with
   {py:class}`~easyfea.simulations.Beam` (each beam's `formulation=`).
 - PhaseField damage simulations for quasi-static brittle fracture with
@@ -82,10 +84,10 @@ A new scheme subclasses {py:class}`~easyfea.time_schemes._TimeScheme` (or
 
 ### Inelastic
 
-{py:class}`~easyfea.simulations.Inelastic` covers materials whose stress depends on the
-*history* of strain — plasticity, viscoplasticity, viscoelasticity — so it carries
-internal variables `z` from one converged step to the next. It solves **two nested
-problems**.
+{py:class}`~easyfea.simulations.mechanics.Inelastic` covers materials whose stress
+depends on the *history* of strain — plasticity, viscoplasticity, viscoelasticity — so
+it carries internal variables `z` from one converged step to the next. It solves **two
+nested problems**.
 
 *Globally*, a Newton-Raphson on the displacement, exactly as any nonlinear simulation:
 assemble $\Krm_T = \int \Brm^T \Crm_{alg} \Brm$ and the residual $-\int \Brm^T \Sig$,
@@ -143,9 +145,9 @@ elements.
 
 ### IncompressibleHyperelastic
 
-{py:class}`~easyfea.simulations.IncompressibleHyperelastic` enforces $J = 1$ exactly:
-one Newton solves the displacement $\ub$ and the pressure $p$ together, as one system
-`[u | p]`.
+{py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` enforces $J = 1$
+exactly: one Newton solves the displacement $\ub$ and the pressure $p$ together, as one
+system `[u | p]`.
 
 $$
 \Sb = \dpartial{W}{\eb} - p \, J \, \Cb^{-1}, \qquad
@@ -177,13 +179,13 @@ from easyfea.geoms import Domain
 
 contour = Domain((0, 0), (1, 1), 0.1)
 mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-mesh_q2 = mesh._with_function_space(simulations.IncompressibleHyperelastic.U, 2)
+mesh_q2 = mesh._with_function_space(simulations.mechanics.IncompressibleHyperelastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
 material = models.mechanics.hyperelastic.NeoHookean(2, K=0.5)
-simu = simulations.IncompressibleHyperelastic(mesh_q2, material)
+simu = simulations.mechanics.IncompressibleHyperelastic(mesh_q2, material)
 
-U = simulations.IncompressibleHyperelastic.U
+U = simulations.mechanics.IncompressibleHyperelastic.U
 nodes_left = mesh_q2.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
 nodes_right = mesh_q2.get_nodes_where(lambda x, y, z: x == 1, problem_type=U)
 simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
@@ -227,6 +229,8 @@ can serve as a good starting point.
 
 ```{eval-rst}
 .. automodule:: easyfea.simulations
+    :imported-members:
+.. automodule:: easyfea.simulations.mechanics
     :imported-members:
 ```
 

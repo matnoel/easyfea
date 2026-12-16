@@ -94,7 +94,7 @@ def read_views(path: str) -> tuple[list[int], dict[str, np.ndarray]]:
 
 
 def test_save_simu_writes_one_view_per_component_and_default_field(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     path = io.gmsh.save_simu(bar_simu, str(tmp_path), results=["ux"])
 
@@ -116,7 +116,7 @@ def test_save_simu_writes_one_view_per_component_and_default_field(
 
 
 def test_save_simu_stores_the_nodal_values_of_every_iteration(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     path = io.gmsh.save_simu(bar_simu, str(tmp_path), results=["ux"])
 
@@ -156,7 +156,7 @@ def test_save_simu_reopens_with_curved_edges_and_high_order_views(
 
 
 def test_save_simu_samples_at_most_n_iterations(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     path = io.gmsh.save_simu(bar_simu, str(tmp_path), num_samples=2, results=["ux"])
 

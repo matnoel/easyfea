@@ -743,7 +743,7 @@ def test_term_scale_reaches_the_matrix_without_integrating_again():
     np.testing.assert_allclose((K - K_conduction).toarray(), 5.0 * _uv(), atol=1e-14)
 
 
-class MixedElastic(simulations.Elastic):
+class MixedElastic(simulations.mechanics.Elastic):
     """Elastic with one model per element group, one stiffness term each."""
 
     def __init__(self, mesh, materials):
@@ -779,7 +779,7 @@ def test_term_group_elem_terms_with_one_model_equal_one_term():
     materials = {group_elem: _material() for group_elem in mesh.get_list_group_elem(2)}
 
     K_groups = _k(MixedElastic(mesh, materials))
-    K_whole = _k(simulations.Elastic(mesh, _material()))
+    K_whole = _k(simulations.mechanics.Elastic(mesh, _material()))
 
     np.testing.assert_allclose(K_groups, K_whole, rtol=1e-12, atol=1e-9)
 

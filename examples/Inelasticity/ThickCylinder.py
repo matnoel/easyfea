@@ -118,7 +118,7 @@ material = models.mechanics.inelastic.Plasticity(
 steps = np.sort(np.append(p_lim * 0.998 * np.linspace(0, 1, 26)[1:] ** 0.5, pressure))
 i_pressure = int(np.flatnonzero(steps == pressure)[0])
 
-simu = simulations.Inelastic(mesh, material)
+simu = simulations.mechanics.Inelastic(mesh, material)
 node_a = mesh.get_nodes_where(lambda x, y, z: (y == 0) & (x <= a * 1.001))
 
 u_bore = []

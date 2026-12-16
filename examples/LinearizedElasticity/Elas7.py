@@ -114,7 +114,7 @@ if __name__ == "__main__":
         dim, E=210000, v=0.25, plane_stress=True, thickness=thickness
     )
 
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     fixed = [0] * dim
     unknowns = simu.get_unknowns()

@@ -110,7 +110,7 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(dim, E=210000, v=0.3, thickness=b)
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 
     def solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:

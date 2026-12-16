@@ -66,7 +66,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(3, E=1, v=0.3)
 
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     # ----------------------------------------------
     # Homogenization

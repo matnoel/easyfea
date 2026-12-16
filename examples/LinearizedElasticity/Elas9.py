@@ -81,7 +81,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.mechanics.elastic.Isotropic(dim, thickness=b)
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 
     # static simulation

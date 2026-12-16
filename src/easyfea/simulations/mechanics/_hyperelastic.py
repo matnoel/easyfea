@@ -7,15 +7,15 @@ import numpy as np
 from typing import TYPE_CHECKING
 
 # utilities
-from ..utilities import _types
+from ...utilities import _types
 
 # fem
 if TYPE_CHECKING:
-    from ..fem import Mesh
-from ..fem import MatrixType, FeArray, Kinematics, operators
+    from ...fem import Mesh
+from ...fem import MatrixType, FeArray, Kinematics, operators
 
 # models
-from ._utils import (
+from .._utils import (
     get_result_strain_or_stress_field,
     get_stress_names,
     get_strain_names,
@@ -23,15 +23,15 @@ from ._utils import (
 )
 
 if TYPE_CHECKING:
-    from ..models.mechanics.hyperelastic._laws import _Hyperelastic
+    from ...models.mechanics.hyperelastic._laws import _Hyperelastic
 
 # simu
-from ..fem import _GroupElem
-from ..solvers import Newton
-from ._simu import _Simu, UnknownValues
-from .time_schemes import hyperbolic
-from .problem._terms import Term
-from .problem._problem_type import ProblemType
+from ...fem import _GroupElem
+from ...solvers import Newton
+from .._simu import _Simu, UnknownValues
+from ..time_schemes import hyperbolic
+from ..problem._terms import Term
+from ..problem._problem_type import ProblemType
 
 
 class Hyperelastic(_Simu):

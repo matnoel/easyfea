@@ -22,14 +22,14 @@ def close_figures():
 
 
 @pytest.fixture
-def bar_simu(make_mesh_2d) -> simulations.Elastic:
+def bar_simu(make_mesh_2d) -> simulations.mechanics.Elastic:
     """2D QUAD4 bar (6 × 3 elements), one saved iteration per load."""
     mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
     return pulled_bar(mesh, with_bcs=True)
 
 
 @pytest.fixture
-def bar_simu_3d(make_mesh_3d) -> simulations.Elastic:
+def bar_simu_3d(make_mesh_3d) -> simulations.mechanics.Elastic:
     """`bar_simu` on a HEXA8 box."""
     mesh = make_mesh_3d(L=L, H=H, elem_type=ElemType.HEXA8, is_organised=True)
     return pulled_bar(mesh, with_bcs=True)

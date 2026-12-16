@@ -25,7 +25,7 @@ def read_steps(pvd_file: str) -> list[pv.UnstructuredGrid]:
 
 
 def test_save_simu_round_trips_node_and_element_fields_every_iteration(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     pvd_file = io.paraview.save_simu(
         bar_simu, str(tmp_path), results=["ux"], element_fields=["Exx"]
@@ -44,7 +44,7 @@ def test_save_simu_round_trips_node_and_element_fields_every_iteration(
 
 
 def test_save_simu_keeps_the_default_fields_alongside_requested_ones(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     pvd_file = io.paraview.save_simu(
         bar_simu, str(tmp_path), results=["ux"], element_fields=["Exx"]
@@ -57,7 +57,7 @@ def test_save_simu_keeps_the_default_fields_alongside_requested_ones(
 
 
 def test_save_simu_writes_a_2d_tensor_with_its_6_components_in_vtk_order(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     pvd_file = io.paraview.save_simu(bar_simu, str(tmp_path), element_fields=["strain"])
 
@@ -71,7 +71,7 @@ def test_save_simu_writes_a_2d_tensor_with_its_6_components_in_vtk_order(
 
 
 def test_save_simu_samples_at_most_n_iterations_first_and_last_included(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     pvd_file = io.paraview.save_simu(
         bar_simu, str(tmp_path), num_samples=2, results=["ux"]
@@ -86,7 +86,7 @@ def test_save_simu_samples_at_most_n_iterations_first_and_last_included(
 
 
 def test_save_simu_timesteps_are_the_iteration_indices(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     pvd_file = io.paraview.save_simu(bar_simu, str(tmp_path), num_samples=2)
 
@@ -96,7 +96,7 @@ def test_save_simu_timesteps_are_the_iteration_indices(
 
 
 def test_save_simu_raises_naming_an_unavailable_field(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     with pytest.raises(ValueError, match="notAField"):
         io.paraview.save_simu(bar_simu, str(tmp_path), results=["notAField"])

@@ -7,28 +7,28 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # utilities
-from ..utilities import Tic, _types
+from ...utilities import Tic, _types
 
 # fem
 if TYPE_CHECKING:
-    from ..fem import Mesh
-from ..fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
-from ..fem._kelvin_mandel import expand_vector
+    from ...fem import Mesh
+from ...fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
+from ...fem._kelvin_mandel import expand_vector
 
 # models
-from ._utils import (
+from .._utils import (
     get_result_strain_or_stress_field,
     get_stress_names,
     get_strain_names,
     _concatenate,
 )
-from ..models.mechanics.elastic._laws import _Elastic
+from ...models.mechanics.elastic._laws import _Elastic
 
 # simu
-from ._simu import _Simu, UnknownValues
-from .problem._terms import Term
-from .problem._problem_type import ProblemType
-from .time_schemes import hyperbolic
+from .._simu import _Simu, UnknownValues
+from ..problem._terms import Term
+from ..problem._problem_type import ProblemType
+from ..time_schemes import hyperbolic
 
 
 class Elastic(_Simu):

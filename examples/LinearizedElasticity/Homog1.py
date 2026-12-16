@@ -24,7 +24,7 @@ from easyfea.fem import LagrangeCondition, FeArray, MatrixType
 
 
 def compute_ukl(
-    simu: simulations.Elastic,
+    simu: simulations.mechanics.Elastic,
     nodes_kubc: np.ndarray,
     e_kl: np.ndarray,
     paired_nodes: np.ndarray | None = None,
@@ -182,7 +182,7 @@ if __name__ == "__main__":
 
     material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=False)
 
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     viz.matplotlib.plot(simu, E, at_nodes=False, title="E [MPa]")
     viz.matplotlib.plot(simu, v, at_nodes=False, title="v")

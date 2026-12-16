@@ -123,7 +123,7 @@ if __name__ == "__main__":
 
             # Create or update the simulation object with the current mesh
             if e == 0 and N == list_divisions[0]:
-                simu = simulations.Elastic(mesh, material)
+                simu = simulations.mechanics.Elastic(mesh, material)
             else:
                 simu.reset_bc()
                 simu.mesh = mesh

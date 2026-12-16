@@ -65,7 +65,7 @@ if __name__ == "__main__":
     material = models.mechanics.elastic.Isotropic(
         dim, E, v, plane_stress=False, thickness=thickness
     )
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
     simu.add_surface_load(

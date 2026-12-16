@@ -114,7 +114,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.mechanics.elastic.Isotropic(3, E, v)
-    simu = simulations.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     simu.add_dirichlet(nodes_fixed, [0] * 3, simu.get_unknowns())
     simu.add_line_load(nodes_load, [-load / hx], ["y"])

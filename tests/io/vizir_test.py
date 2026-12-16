@@ -153,7 +153,7 @@ def test_write_solution_file_rejects_an_unknown_solution_type(make_mesh_2d, tmp_
 
 
 def test_save_simu_lists_one_solution_file_per_iteration(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     command = io.vizir.save_simu(
         bar_simu, str(tmp_path), results=["ux", "displacement"], types=[1, 2]
@@ -170,7 +170,7 @@ def test_save_simu_lists_one_solution_file_per_iteration(
 
 
 def test_save_simu_samples_at_most_n_iterations(
-    bar_simu: simulations.Elastic, tmp_path
+    bar_simu: simulations.mechanics.Elastic, tmp_path
 ):
     io.vizir.save_simu(
         bar_simu, str(tmp_path), num_samples=2, results=["ux"], types=[1]
@@ -181,6 +181,8 @@ def test_save_simu_samples_at_most_n_iterations(
     ]
 
 
-def test_save_simu_needs_a_type_per_result(bar_simu: simulations.Elastic, tmp_path):
+def test_save_simu_needs_a_type_per_result(
+    bar_simu: simulations.mechanics.Elastic, tmp_path
+):
     with pytest.raises(ValueError, match="types"):
         io.vizir.save_simu(bar_simu, str(tmp_path), results=["ux"])

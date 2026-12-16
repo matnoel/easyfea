@@ -21,7 +21,9 @@ D = simulations.PhaseField.D
 
 
 def elastic():
-    simu = simulations.Elastic(unit_square(), models.mechanics.elastic.Isotropic(2))
+    simu = simulations.mechanics.Elastic(
+        unit_square(), models.mechanics.elastic.Isotropic(2)
+    )
     nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
     return simu, simu._Simu__get_problem()
@@ -158,7 +160,7 @@ def test_problem_phasefield_unknown_mask_is_all_true():
     assert unknown.all()
 
 
-P = simulations.IncompressibleHyperelastic.P
+P = simulations.mechanics.IncompressibleHyperelastic.P
 
 
 def pinned_pressure():

@@ -12,14 +12,14 @@ from ._meshes import L, H
 
 
 @pytest.fixture
-def bar_simu(make_mesh_2d) -> simulations.Elastic:
+def bar_simu(make_mesh_2d) -> simulations.mechanics.Elastic:
     """2D QUAD4 bar, one saved iteration per load."""
     mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
     return pulled_bar(mesh)
 
 
 @pytest.fixture
-def bar_simus(make_mesh_2d, make_mesh_3d) -> list[simulations.Elastic]:
+def bar_simus(make_mesh_2d, make_mesh_3d) -> list[simulations.mechanics.Elastic]:
     """`bar_simu` on a QUAD4 rectangle and on a HEXA8 box."""
     rectangle = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
     box = make_mesh_3d(L=L, H=H, elem_type=ElemType.HEXA8, is_organised=True)

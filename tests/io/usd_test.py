@@ -162,7 +162,7 @@ def test_save_mesh_is_binary_only(make_mesh_2d, tmp_path):
 
 
 def test_save_simu_writes_one_usdz_per_component_and_the_norm(
-    bar_simus: list[simulations.Elastic], tmp_path, subtests
+    bar_simus: list[simulations.mechanics.Elastic], tmp_path, subtests
 ):
     for simu in bar_simus:
         with subtests.test(dim=simu.mesh.dim):

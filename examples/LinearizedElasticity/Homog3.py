@@ -127,9 +127,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Homogenization
     # ----------------------------------------------
-    simu_inclusions = simulations.Elastic(mesh_inclusions, material_inclsuion)
-    simu_ver = simulations.Elastic(mesh_rve, material_inclsuion)
-    simu = simulations.Elastic(mesh, material)
+    simu_inclusions = simulations.mechanics.Elastic(mesh_inclusions, material_inclsuion)
+    simu_ver = simulations.mechanics.Elastic(mesh_rve, material_inclsuion)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     r2 = np.sqrt(2)
     E11 = np.array([[1, 0], [0, 0]])
