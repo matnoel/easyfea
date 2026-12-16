@@ -548,7 +548,7 @@ def test_inelastic_external_variables_are_saved_with_each_iteration(
 
 
 def test_inelastic_rejects_a_model_that_is_not_a_behavior(mesh_2d: Mesh):
-    with pytest.raises(AssertionError, match="_Behavior"):
+    with pytest.raises(TypeError, match="_Behavior"):
         simulations.mechanics.Inelastic(mesh_2d, Isotropic())
 
 

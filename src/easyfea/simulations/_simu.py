@@ -610,7 +610,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             f"This type of problem is not available in this simulation ({self.problem_types})"
         )
 
-
     def __str__(self) -> str:
         """Returns a string representation of the simulation; "" off rank 0."""
 
@@ -620,8 +619,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         text = terminal.print_section("Mesh", False)
         text += "\n" + str(self.mesh)  # type: ignore
 
-        text += terminal.print_section("Model", False)
-        text += "\n" + str(self.model)
+        for name, value in vars(self).items():
+            if isinstance(value, _IModel):
+                text += terminal.print_section(name, False)
+                text += "\n" + str(value)
 
         text += "\n\nsolver:"
 
@@ -663,7 +664,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def __init__(
         self,
         mesh: Mesh,
-        model: _IModel,
         folder: str = "",
         verbosity: bool = True,
         thickness: float = 1.0,
@@ -674,8 +674,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         ----------
         mesh : Mesh
             The mesh used.
-        model : _IModel
-            The model used.
         folder: str, optional
             save folder, by default "".
         verbosity : bool, optional
@@ -688,8 +686,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             terminal.print_section("Simulation")
 
         self._thickness = thickness
-
-        self.__model = model
 
         self.__last_index_mesh: int = -1
         """Current mesh index in self.__list_mesh"""
@@ -738,14 +734,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.reset_bc()
 
-        # simulation will look for material and mesh modifications
-        model._add_observer(self)
+        # simulation will look for mesh modifications
         mesh._add_observer(self)
-
-    @property
-    def model(self) -> _IModel:
-        """model used"""
-        return self.__model
 
     rho = _params.PositiveParameter()
     """mass density"""
@@ -994,15 +984,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for value in vars(owner).values():
                 if isinstance(value, _IModel) and all(value is not o for o in owners):
                     owners.append(value)
-        return [
-            (owner, name)
-            for owner in owners
-            for name in vars(owner)
-            if isinstance(
-                inspect.getattr_static(type(owner), name, None), _params._Parameter
-            )
-        ]
-
+        parameters: list[tuple[object, str]] = []
+        for owner in owners:
+            for name in vars(owner):
+                attribute = inspect.getattr_static(type(owner), name, None)
+                if isinstance(attribute, _params.ObservedParameter):
+                    continue
+                if isinstance(attribute, _params._Parameter):
+                    parameters.append((owner, name))
+        return parameters
 
     _thickness: float = _params.StrictlyPositiveScalarParameter()
 
@@ -1437,7 +1427,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         nn = self.mesh.num_nodes
         for name, v in values.items():
             assert name in self._external_names, (
-                f"{type(self.model).__name__} reads no '{name}'"
+                f"{type(self).__name__} reads no '{name}'"
             )
             v = np.asarray(v, dtype=float)
             v = np.full(nn, float(v)) if v.ndim == 0 else v.copy()

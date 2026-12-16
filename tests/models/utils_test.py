@@ -6,13 +6,7 @@
 import numpy as np
 
 from easyfea.models import create_heterogeneous_array
-from easyfea.models.scalar import Heat
 from easyfea.models.mechanics.elastic import Isotropic
-
-
-def test_i_model_dim_is_the_model_dimension():
-    assert Heat(1.0).dim == 1
-    assert not hasattr(Isotropic(), "dim")
 
 
 def test_i_model_is_heterogeneous_when_a_parameter_is_a_field():

@@ -7,7 +7,7 @@ import numpy as np
 from typing import TYPE_CHECKING
 
 # utilities
-from ...utilities import _types
+from ...utilities import _params, _types
 
 # fem
 if TYPE_CHECKING:
@@ -15,15 +15,13 @@ if TYPE_CHECKING:
 from ...fem import MatrixType, FeArray, Kinematics, operators
 
 # models
+from ...models.mechanics.hyperelastic._laws import _Hyperelastic
 from .._utils import (
     get_result_strain_or_stress_field,
     get_stress_names,
     get_strain_names,
     _concatenate,
 )
-
-if TYPE_CHECKING:
-    from ...models.mechanics.hyperelastic._laws import _Hyperelastic
 
 # simu
 from ...fem import _GroupElem
@@ -79,6 +77,9 @@ class Hyperelastic(_Simu):
     problem_types = (U,)
     dict_dof_fields = {U: ("displacement", "speed", "accel")}
 
+    material: _Hyperelastic = _params.ObservedParameter(_Hyperelastic)
+    """the hyperelastic material"""
+
     def __init__(
         self,
         mesh: "Mesh",
@@ -120,7 +121,8 @@ class Hyperelastic(_Simu):
         2D simulations are conducted under the **plane strain** assumption.
         """
 
-        super().__init__(mesh, model, folder, verbosity, thickness)
+        self.material = model
+        super().__init__(mesh, folder, verbosity, thickness)
 
         self.set_solver_nonlinear_strategy(
             Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
@@ -145,11 +147,6 @@ class Hyperelastic(_Simu):
     def matrix_type(self, value: MatrixType) -> None:
         self.__matrix_type = value
         self.request_update()
-
-    @property
-    def material(self) -> "_Hyperelastic":
-        """hyperelastic material"""
-        return self.model  # type: ignore [return-value]
 
     @property
     def displacement(self) -> _types.FloatArray:
@@ -324,7 +321,9 @@ class Hyperelastic(_Simu):
 
     def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
-        coord = self._get_function_space().get_mesh_values(self.displacement, self.mesh.dim)
+        coord = self._get_function_space().get_mesh_values(
+            self.displacement, self.mesh.dim
+        )
         dim = coord.shape[1]
 
         displacement_matrix = np.zeros((nn, 3))

@@ -7,7 +7,7 @@ import os
 import numpy as np
 
 # utilities
-from ....utilities import paths, Tic, _types
+from ....utilities import paths, Tic, _params, _types
 from ....utilities import mpi
 
 # fem
@@ -85,6 +85,11 @@ class PhaseField(_Simu):
     problem_types = (U, D)
     dict_dof_fields = {U: ("displacement",), D: ("damage",)}
 
+    phase_field_model: phasefield.PhaseField = _params.ObservedParameter(
+        phasefield.PhaseField
+    )
+    """the phase-field model"""
+
     __history_matrix_type = MatrixType.MASS
     """quadrature of psi+ and of the history field H, shared by the damage reaction and source that read them; mass, otherwise they are under-integrated"""
 
@@ -113,14 +118,8 @@ class PhaseField(_Simu):
             out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
-        assert isinstance(model, phasefield.PhaseField), (
-            "model must be a phase field model"
-        )
-        super().__init__(mesh, model, folder, verbosity, thickness)
-
-        self.request_update()
-
-        self.phase_field_model.material._add_observer(self)
+        self.phase_field_model = model
+        super().__init__(mesh, folder, verbosity, thickness)
 
         self.__resume_loading = ""
         self.__resume_iter = ""
@@ -171,11 +170,6 @@ class PhaseField(_Simu):
             lb, ub = np.array([]), np.array([])
 
         return lb, ub
-
-    @property
-    def phase_field_model(self) -> phasefield.PhaseField:
-        """damage model"""
-        return self.model  # type: ignore [return-value]
 
     @property
     def displacement(self) -> _types.FloatArray:

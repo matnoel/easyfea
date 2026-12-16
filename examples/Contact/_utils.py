@@ -30,7 +30,7 @@ class RigidContact(simulations.mechanics.Elastic):
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
         return super().get_terms(x, problem_type) + [
-            Term("KR", self.__contact, dim=self.dim - 1, u=u_t)
+            Term("KR", self.__contact, dim=self.mesh.dim - 1, u=u_t)
         ]
 
     def __contact(
@@ -49,8 +49,10 @@ class RigidContact(simulations.mechanics.Elastic):
         # deformed contact-surface quadrature coordinates x = X + u
         N_q = group_elem.get_shape_functions(matrix_type)[:, 0, :]
         x_e_q = group_elem.get_quadrature_coordinates(matrix_type).copy()
-        u_e = u.reshape(-1, self.dim)[group_elem.connect]
-        x_e_q[..., : self.dim] += FeArray.asfearray(np.einsum("pn,enc->epc", N_q, u_e))
+        u_e = u.reshape(-1, self.mesh.dim)[group_elem.connect]
+        x_e_q[..., : self.mesh.dim] += FeArray.asfearray(
+            np.einsum("pn,enc->epc", N_q, u_e)
+        )
 
         contact_groups = indenter.get_list_group_elem(indenter.dim - 1)
         assert len(contact_groups) > 0, (

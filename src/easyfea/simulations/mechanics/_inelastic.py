@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
-from ...utilities import Tic, _types
+from ...utilities import Tic, _params, _types
 
 if TYPE_CHECKING:
     from ...fem import Mesh
@@ -38,6 +38,9 @@ class Inelastic(_Simu):
     problem_types = (U,)
     dict_dof_fields = {U: ("displacement",)}
 
+    material: _Behavior = _params.ObservedParameter(_Behavior)
+    """the inelastic behavior"""
+
     def __init__(
         self,
         mesh: "Mesh",
@@ -51,8 +54,8 @@ class Inelastic(_Simu):
         *,
         thickness: float = 1.0,
     ):
-        assert isinstance(model, _Behavior), "model must be a _Behavior"
-        super().__init__(mesh, model, folder, verbosity, thickness)
+        self.material = model
+        super().__init__(mesh, folder, verbosity, thickness)
 
         self.set_solver_nonlinear_strategy(
             Newton(
@@ -78,10 +81,6 @@ class Inelastic(_Simu):
     @property
     def _external_names(self) -> tuple[str, ...]:
         return self.material.external_names
-
-    @property
-    def material(self) -> _Behavior:
-        return self.model  # type: ignore[return-value]
 
     @property
     def displacement(self) -> _types.FloatArray:
@@ -257,5 +256,7 @@ class Inelastic(_Simu):
         nn = self.mesh.num_nodes
         matrix = np.zeros((nn, 3))
         space = self._get_function_space()
-        matrix[:, : self.mesh.dim] = space.get_mesh_values(self.displacement, self.mesh.dim)
+        matrix[:, : self.mesh.dim] = space.get_mesh_values(
+            self.displacement, self.mesh.dim
+        )
         return matrix

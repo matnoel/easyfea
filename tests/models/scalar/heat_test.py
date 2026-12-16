@@ -9,10 +9,10 @@ import pytest
 from easyfea.models.scalar import Heat
 
 
-def test_heat_holds_k_c_and_dim():
+def test_heat_holds_k_and_c():
     model = Heat(2.0, c=3.0)
 
-    assert (model.k, model.c, model.dim) == (2.0, 3.0, 1)
+    assert (model.k, model.c) == (2.0, 3.0)
 
 
 def test_heat_c_defaults_to_zero():

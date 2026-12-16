@@ -6,7 +6,7 @@
 from typing import TYPE_CHECKING
 
 # utilities
-from ...utilities import _types
+from ...utilities import _params, _types
 
 # fem
 if TYPE_CHECKING:
@@ -54,6 +54,9 @@ class Heat(_Simu):
     problem_types = (T,)
     dict_dof_fields = {T: ("heat", "heat_rate")}
 
+    heat_model: models.scalar.Heat = _params.ObservedParameter(models.scalar.Heat)
+    """the heat model"""
+
     def __init__(
         self,
         mesh: "Mesh",
@@ -79,8 +82,8 @@ class Heat(_Simu):
             out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
-        assert isinstance(model, models.scalar.Heat), "model must be a heat model"
-        super().__init__(mesh, model, folder, verbosity, thickness)
+        self.heat_model = model
+        super().__init__(mesh, folder, verbosity, thickness)
 
     def get_unknowns(self, problem_type=None) -> list[str]:
         return ["t"]
@@ -95,11 +98,6 @@ class Heat(_Simu):
         ]
         elements_field: list[str] = []
         return nodes_field, elements_field
-
-    @property
-    def heat_model(self) -> models.scalar.Heat:
-        """Heat simulation model."""
-        return self.model  # type: ignore [return-value]
 
     @property
     def heat(self) -> _types.FloatArray:

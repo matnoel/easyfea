@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # utilities
-from ..utilities import Tic, _types
+from ..utilities import Tic, _params, _types
 
 # fem
 if TYPE_CHECKING:
@@ -35,6 +35,9 @@ class WeakForms(_Simu):
 
     problem_types = (U,)
     dict_dof_fields = {U: ("u", "v", "a")}
+
+    weak_forms: models.WeakForms = _params.ObservedParameter(models.WeakForms)
+    """the weak-form manager"""
 
     def __init__(
         self,
@@ -70,8 +73,8 @@ class WeakForms(_Simu):
             out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
-        assert isinstance(model, models.WeakForms), "model must be a weakf form manager"
-        super().__init__(mesh, model, folder, verbosity, thickness)
+        self.weak_forms = model
+        super().__init__(mesh, folder, verbosity, thickness)
 
         if is_nonlinear:
             self.set_solver_nonlinear_strategy(
@@ -100,11 +103,6 @@ class WeakForms(_Simu):
         ]
         elements_field: list[str] = []
         return nodes_field, elements_field
-
-    @property
-    def weak_forms(self) -> models.WeakForms:
-        """Weak form manager."""
-        return self.model  # type: ignore [return-value]
 
     @property
     def u(self) -> _types.FloatArray:

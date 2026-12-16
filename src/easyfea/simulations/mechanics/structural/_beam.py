@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # utilities
-from ....utilities import terminal, Tic, _types
+from ....utilities import terminal, Tic, _params, _types
 from ....utilities import mpi
 
 # fem
@@ -55,6 +55,9 @@ class Beam(_Simu):
 
     problem_types = (U,)
     dict_dof_fields = {U: ("displacement", "speed", "accel")}
+
+    _structure: _BeamStructure = _params.ObservedParameter(_BeamStructure)
+    """the beams as one model"""
 
     def __init__(
         self,
@@ -112,7 +115,8 @@ class Beam(_Simu):
                 end="\n",
             )
 
-        super().__init__(mesh, structure, folder, verbosity)
+        self._structure = structure
+        super().__init__(mesh, folder, verbosity)
 
         self.solver = SolverType.SCIPY
 
@@ -133,11 +137,6 @@ class Beam(_Simu):
     def list_beam(self) -> list[_Beam]:
         """Beams of the structure."""
         return self._structure.list_beam
-
-    @property
-    def _structure(self) -> _BeamStructure:
-        """The beams as one model."""
-        return self.model  # type: ignore [return-value]
 
     @property
     def in_dim(self) -> int:
@@ -408,7 +407,6 @@ class Beam(_Simu):
         return mpi.sum_owned(
             values_e, group_elem._element_owners, group_elem.rank, self.mesh.comm
         )
-
 
     def get_results_available(self) -> list[str]:
         options = super().get_results_available()

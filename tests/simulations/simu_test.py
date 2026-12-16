@@ -26,12 +26,12 @@ from easyfea import (
     SolverType,
     time_schemes,
 )
-from easyfea.fem import Field, LagrangeCondition, load_mesh
+from easyfea.fem import Field, LagrangeCondition, load_mesh, operators
 from easyfea.geoms import Domain, Line
 from easyfea.simulations import integrate_terms
 from easyfea.simulations.problem import Problem
 from easyfea.solvers import Backend, Newton
-from easyfea.utilities import Event, mpi
+from easyfea.utilities import Event, _params, mpi
 
 from tests._builders import element_mesh
 from tests._numerics import rel_error, scatter
@@ -253,7 +253,7 @@ def test_simu_describes_its_mesh_model_solver_and_conditions():
 
     text = str(simu)
 
-    for section in ("Mesh", "Model", "solver", "Boundary Conditions", "Results"):
+    for section in ("Mesh", "material", "solver", "Boundary Conditions", "Results"):
         assert section in text
 
 
@@ -1048,19 +1048,173 @@ def test_simu__check_dofs_rejects_an_unknown_direction():
         simu._check_dofs(simu.problem_type, ["z"])
 
 
-
-
-def test_simu_model_is_the_given_model():
+def test_simu_material_is_the_given_model():
     material = models.mechanics.elastic.Isotropic()
 
-    assert simulations.mechanics.Elastic(_bar(), material).model is material
+    assert simulations.mechanics.Elastic(_bar(), material).material is material
+
+
+def test_simu_model_raises_attribute_error():
+    with pytest.raises(AttributeError):
+        _ = _elastic_bar().model
+
+
+def test_simu_material_write_needs_an_update():
+    simu = _elastic_bar()
+    simu.assemble()
+    assert not simu.needs_update
+
+    simu.material.E = 70e3
+
+    assert simu.needs_update
+
+
+def test_simu_material_swap_uses_the_new_one_and_forgets_the_old():
+    simu = _elastic_bar()
+    old = simu.material
+    simu.assemble()
+    other = models.mechanics.elastic.Isotropic(E, v)
+    assert not simu.needs_update
+
+    simu.material = other
+
+    assert simu.material is other
+    assert simu.needs_update
+
+    simu.assemble()
+    assert not simu.needs_update
+
+    old.E = 70e3
+    assert not simu.needs_update
+
+
+def test_simu_material_rejects_a_heat_model():
+    simu = _elastic_bar()
+    material = simu.material
+
+    with pytest.raises(TypeError, match="material"):
+        simu.material = models.scalar.Heat(1.0)
+
+    assert simu.material is material
+
+
+def test_simu_material_edit_after_load_needs_an_update():
+    simu = _elastic_bar()
+    simu.assemble()
+    loaded = pickle.loads(pickle.dumps(simu))
+    loaded.assemble()
+    assert not loaded.needs_update
+
+    loaded.material.E = 70e3
+
+    assert loaded.needs_update
+
+
+class ThermoElastic(simulations._Simu):
+    """A user simulation declaring a heat model and an elastic material."""
+
+    U = simulations.ProblemType("thermoelastic")
+    problem_types = (U,)
+    dict_dof_fields = {U: ("heat",)}
+
+    material = _params.ObservedParameter(models.mechanics.elastic._Elastic)
+    heat_model = _params.ObservedParameter(models.scalar.Heat)
+
+    def __init__(self, mesh, material, heat_model):
+        self.material = material
+        self.heat_model = heat_model
+        super().__init__(mesh)
+
+    def get_unknowns(self, problem_type=None) -> list[str]:
+        return ["t"]
+
+    def get_terms(self, x, problem_type=None):
+        return [
+            simulations.Term(
+                "K",
+                operators.bilinear.grad_u_grad_v,
+                coef=self.heat_model.k,
+                constant=True,
+            )
+        ]
+
+    def get_results_node_fields_element_fields(self, details=False):
+        return ["heat"], []
+
+
+def test_simu_user_simulation_declares_two_models():
+    material = models.mechanics.elastic.Isotropic(E, v)
+    heat_model = models.scalar.Heat(1.0, 1.0)
+    simu = ThermoElastic(_bar(), material, heat_model)
+
+    assert simu.material is material and simu.heat_model is heat_model
+    text = str(simu)
+    assert "material" in text and "heat_model" in text
+
+    simu.assemble()
+    assert not simu.needs_update
+
+    simu.material.E = 70e3
+    assert simu.needs_update
+
+    simu.assemble()
+    simu.heat_model.k = 2.0
+    assert simu.needs_update
+
+
+def test_simu_user_simulation_conduction_scales_with_the_thickness():
+    material = models.mechanics.elastic.Isotropic(E, v)
+    thin = ThermoElastic(_bar(), material, models.scalar.Heat(1.0, 1.0))
+    thick = ThermoElastic(_bar(), material, models.scalar.Heat(1.0, 1.0))
+
+    thick.thickness = 2.0
+
+    assert (
+        rel_error(thick.assemble()[0].toarray(), 2 * thin.assemble()[0].toarray())
+        < 1e-12
+    )
+
+
+class Poisson(simulations._Simu):
+    """A user simulation with no model at all."""
+
+    U = simulations.ProblemType("poisson")
+    problem_types = (U,)
+    dict_dof_fields = {U: ("u",)}
+
+    def get_unknowns(self, problem_type=None) -> list[str]:
+        return ["u"]
+
+    def get_terms(self, x, problem_type=None):
+        return [
+            simulations.Term(
+                "K", operators.bilinear.grad_u_grad_v, coef=1.0, constant=True
+            )
+        ]
+
+    def get_results_node_fields_element_fields(self, details=False):
+        return ["u"], []
+
+
+def test_simu_user_simulation_without_a_model_solves_poisson():
+    simu = Poisson(_bar())
+    simu.solver = SolverType.SCIPY
+    simu.add_dirichlet(simu.mesh.get_nodes_where(lambda x, y, z: x == 0), [0], ["u"])
+    simu.add_dirichlet(simu.mesh.get_nodes_where(lambda x, y, z: x == L), [1], ["u"])
+
+    assert "material" not in str(simu)
+    K = simu.assemble()[0]
+    u = simu.solve()
+
+    assert K.shape == (simu.mesh.num_nodes, simu.mesh.num_nodes)
+    assert rel_error(u, simu.mesh.coord[:, 0] / L) < 1e-10
 
 
 def test_simu__update_raises_on_an_unhandled_event():
     simu = _elastic_bar()
 
     with pytest.raises(NotImplementedError, match="Elastic.*FORMULATION_MODIFIED"):
-        simu._update(simu.model, Event.FORMULATION_MODIFIED)
+        simu._update(simu.material, Event.FORMULATION_MODIFIED)
 
 
 def test_simu_mass_is_rho_times_the_volume():

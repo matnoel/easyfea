@@ -118,7 +118,7 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
 
 
 def test_phase_field_rejects_a_model_that_is_not_a_phase_field(make_mesh_2d):
-    with pytest.raises(AssertionError, match="phase field"):
+    with pytest.raises(TypeError, match="phase_field_model"):
         simulations.mechanics.fracture.PhaseField(
             make_mesh_2d(), models.mechanics.elastic.Isotropic()
         )
@@ -196,6 +196,26 @@ def test_phase_field_phase_field_model_change_flags_reassembly(
             simu = simulations.mechanics.fracture.PhaseField(mesh, pfm)
 
             assert_change_flags_reassembly(simu, lambda: change(pfm))
+
+
+def test_phase_field_phase_field_model_swap_forgets_the_old_material(make_mesh_2d):
+    old = he_at1_model()
+    simu = simulations.mechanics.fracture.PhaseField(make_mesh_2d(), old)
+    simu.assemble("displacement")
+    simu.assemble("damage")
+    assert not simu.needs_update
+
+    other = he_at1_model()
+    simu.phase_field_model = other
+    assert simu.needs_update
+    simu.assemble("displacement")
+    simu.assemble("damage")
+
+    old.material.E = 2 * old.material.E
+    assert not simu.needs_update
+
+    other.material.E = 2 * other.material.E
+    assert simu.needs_update
 
 
 def test_phase_field_needs_update_until_both_problems_are_assembled(make_mesh_2d):

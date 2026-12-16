@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # utilities
-from ...utilities import Tic, _types
+from ...utilities import Tic, _params, _types
 
 # fem
 if TYPE_CHECKING:
@@ -62,6 +62,9 @@ class Elastic(_Simu):
     problem_types = (U,)
     dict_dof_fields = {U: ("displacement", "speed", "accel")}
 
+    material: _Elastic = _params.ObservedParameter(_Elastic)
+    """the elastic material"""
+
     def __init__(
         self,
         mesh: "Mesh",
@@ -87,8 +90,8 @@ class Elastic(_Simu):
             out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
-        assert isinstance(model, _Elastic), "model must be a elastic model"
-        super().__init__(mesh, model, folder, verbosity, thickness)
+        self.material = model
+        super().__init__(mesh, folder, verbosity, thickness)
 
         # init
         self.set_rayleigh_damping_coefs()
@@ -107,11 +110,6 @@ class Elastic(_Simu):
     def get_unknowns(self, problem_type=None) -> list[str]:
         dict_unknowns = {2: ["x", "y"], 3: ["x", "y", "z"]}
         return dict_unknowns[self.mesh.dim]
-
-    @property
-    def material(self) -> _Elastic:
-        """elastic material"""
-        return self.model  # type: ignore
 
     @property
     def displacement(self) -> _types.FloatArray:

@@ -16,7 +16,7 @@ from ...fem import (
     _GroupElem,
 )
 from ...models.mechanics.hyperelastic._laws import _Hyperelastic
-from ...utilities import _types
+from ...utilities import _params, _types
 from ...solvers import Newton
 from ..problem._problem_type import ProblemType
 from .._simu import _Simu, UnknownValues
@@ -51,6 +51,9 @@ class IncompressibleHyperelastic(_Simu):
     problem_types = (U, P)
     dict_dof_fields = {U: ("displacement",), P: ("pressure",)}
 
+    material: _Hyperelastic = _params.ObservedParameter(_Hyperelastic)
+    """the hyperelastic material"""
+
     def __init__(
         self,
         mesh: Mesh,
@@ -76,7 +79,8 @@ class IncompressibleHyperelastic(_Simu):
             raise ValueError(
                 "This simulation is static and elastic: set eta and active_stress to 0."
             )
-        super().__init__(mesh, model, folder, verbosity, thickness)
+        self.material = model
+        super().__init__(mesh, folder, verbosity, thickness)
         self.set_solver_nonlinear_strategy(
             Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
         )
@@ -143,11 +147,6 @@ class IncompressibleHyperelastic(_Simu):
     def matrix_type(self, value: MatrixType) -> None:
         self.__matrix_type = value
         self.request_update()
-
-    @property
-    def material(self) -> _Hyperelastic:
-        """hyperelastic material"""
-        return self.model  # type: ignore [return-value]
 
     @property
     def displacement(self) -> _types.FloatArray:

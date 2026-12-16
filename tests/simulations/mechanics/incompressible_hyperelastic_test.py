@@ -89,7 +89,9 @@ def test_incompressible_hyperelastic_puts_p_on_the_vertices_of_u_elements(subtes
             group_elem = simu.mesh.get_list_group_elem(simu.mesh.dim)[0]
             vertices = group_elem.connect[:, : group_elem.num_vertices]
 
-            assert space.get_list_group_elem(simu.mesh.dim)[0].elem_type == pressure_elem
+            assert (
+                space.get_list_group_elem(simu.mesh.dim)[0].elem_type == pressure_elem
+            )
             assert simu.pressure.shape == (np.unique(vertices).size,)
             assert simu._get_monolithic_problems() == [(U, PRESSURE)]
 
@@ -223,7 +225,7 @@ def test_incompressible_hyperelastic_leaves_auto_diff_unchecked():
         _cube(ElemType.HEXA27), material
     )
 
-    assert simu.model is material
+    assert simu.material is material
 
 
 def test_incompressible_hyperelastic_assembly_of_p_alone_raises():

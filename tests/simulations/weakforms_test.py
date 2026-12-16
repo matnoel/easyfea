@@ -187,7 +187,7 @@ def test_weak_forms_weak_forms_is_the_given_model(unit_square):
 def test_weak_forms_rejects_a_model_that_is_not_weak_forms(unit_square):
     mesh = unit_square(1 / 2, ElemType.TRI3)
 
-    with pytest.raises(AssertionError, match="weak"):
+    with pytest.raises(TypeError, match="weak_forms"):
         simulations.WeakForms(mesh, models.scalar.Heat(1.0))
 
 

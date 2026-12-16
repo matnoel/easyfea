@@ -24,6 +24,7 @@ from .....fem._kelvin_mandel import (
     matrix_to_vector,
 )
 from .....utilities import _params, _types
+from .....utilities._observers import Event, Observable, _IObserver
 
 # others
 from ...._utils import (
@@ -45,7 +46,7 @@ def _get_dim(vector_e_q: FeArray.FeArrayALike) -> int:
     return 2 if vector_e_q.shape[-1] == 3 else 3
 
 
-class PhaseField(_IModel):
+class PhaseField(_IModel, _IObserver):
     """PhaseField class."""
 
     class ReguType(str, Enum):
@@ -180,6 +181,7 @@ class PhaseField(_IModel):
         )
         # Material object cannot be changed by another _Elas object
         self.__material = material
+        material._add_observer(self)
 
         self.split = split
 
@@ -192,6 +194,12 @@ class PhaseField(_IModel):
         self.solver = solver
 
         self.A = A  # type: ignore
+
+    def _update(self, observable: Observable, event: Event) -> None:
+        if event is Event.MODEL_MODIFIED:
+            self.request_update()
+        else:
+            self._raise_unhandled(event)
 
     def __get_lambda_bulk(self, material: Isotropic, dim: int):
         """(λ, bulk) in ``dim``: the 3D coefficients in 3D, the reduced stiffness' ones in 2D (λ₂ = C[0, 1], bulk₂ = λ₂ + μ), whatever the 2D hypothesis."""
