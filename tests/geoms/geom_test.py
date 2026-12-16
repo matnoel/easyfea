@@ -3,117 +3,28 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-import inspect
-from typing import Callable, NamedTuple
-
 import pytest
 import numpy as np
 
-from easyfea import ElemType, Mesher
-from easyfea.geoms import _Geom, Point, Line, Circle, CircleArc, Points, Domain, Contour
+from easyfea import ElemType
+from easyfea.geoms import _Geom, Domain, Line, Point, Points
 
 from tests._checks import rel_error
-
-from ._shapes import rounded_corners
-
-
-def _sine() -> Points:
-    x = np.linspace(0, 5, 10)
-    return Points(list(zip(x, np.sin(x))))
-
-
-def _arc_contour() -> Contour:
-    bottom = Line((0, 0), (5, 0))
-    arc = CircleArc((5, 0), (-5, 0), P=(0, 5))
-    back = Line((-5, 0), (0, 0))
-    return Contour([bottom, arc, back])
-
-
-def _rounded_contour() -> Contour:
-    return rounded_corners().get_contour()
-
+from tests.geoms._checks import (
+    assert_draws_on_curves,
+    assert_matches_mesher,
+    assert_marks_points,
+    assert_transforms,
+    pad,
+    shoelace,
+)
 
 L, H = 2.0, 1.0
 
 OBLIQUE = np.array([0, np.cos(np.pi / 6), np.sin(np.pi / 6)])
 
-GEOMS: dict[str, Callable[[], _Geom]] = {
-    "Line": lambda: Line((0, 0), (5, 1)),
-    "Points": _sine,
-    "Domain": lambda: Domain((0, 0), (1, 1, 1)),
-    "Circle": lambda: Circle((0, 0), 5, n=(1, 1, 1)),
-    "CircleArc": lambda: CircleArc((3, 1, 3), (-3, 1, 3), center=(0, 1)),
-    "Contour": _arc_contour,
-    "rounded Points": rounded_corners,
-    "rounded Contour": _rounded_contour,
-}
-
 # exact curves: every plotted point lies on the geometry
 CURVES = ["Line", "Circle", "CircleArc", "Contour"]
-
-
-class Region(NamedTuple):
-    make: Callable[[], _Geom]
-    on_curve: list
-    inside: list
-    """enclosed but not on the curves"""
-    outside: list
-
-
-REGIONS: dict[str, Region] = {
-    "Line": Region(
-        lambda: Line((0, 0), (2, 0)),
-        [(0, 0), (1, 0), (2, 0)],
-        [],
-        [(3, 0), (1, 1), (1, 0, 1)],
-    ),
-    "Points": Region(
-        lambda: Points([(0, 0), (2, 0), (2, 2), (0, 2)]),
-        [(1, 0), (2, 1)],
-        [(1, 1)],
-        [(3, 1), (1, 1, 1)],
-    ),
-    "Domain": Region(
-        lambda: Domain((0, 0), (2, 2)),
-        [(1, 0), (0, 1), (2, 2)],
-        [(1, 1)],
-        [(3, 1), (1, -1), (1, 1, 1)],
-    ),
-    "Circle": Region(
-        lambda: Circle((0, 0), 2),
-        [(1, 0), (0, -1), (np.cos(1), np.sin(1))],
-        [(0, 0), (0.5, 0)],
-        [(2, 0), (0, 0, 1)],
-    ),
-    "CircleArc": Region(
-        lambda: CircleArc((1, 0), (0, 1), center=(0, 0)),
-        [(1, 0), (0, 1), (np.cos(0.5), np.sin(0.5))],
-        [],
-        [(0, -1), (-1, 0), (0, 0), (0.5, 0.5)],
-    ),
-    "Contour": Region(
-        _arc_contour,
-        [(2, 0), (-3, 0), (0, 5), (5 * np.cos(1), 5 * np.sin(1))],
-        [(0, 2), (3, 3)],
-        [(0, 6), (0, -1), (0, 2, 1)],
-    ),
-}
-
-
-def _pad(coords: list) -> np.ndarray:
-    return np.array([(*c, 0)[:3] for c in coords], dtype=float).reshape(-1, 3)
-
-
-def _two_lines() -> Contour:
-    there = Line((0, 0), (1, 0))
-    back = Line((1, 0), (0, 0))
-    return Contour([there, back])
-
-
-def test_geom_rejects_an_empty_point_list():
-    with pytest.raises(AssertionError, match="non-empty"):
-        Points([])
-
 
 INVALID_ATTRIBUTES = [
     ("mesh_size", -1.0),
@@ -123,36 +34,26 @@ INVALID_ATTRIBUTES = [
 ]
 
 
-def test_geom_rejects_an_invalid_attribute(subtests):
-    for name, make in GEOMS.items():
+def test__Geom(geoms, subtests):
+    with subtests.test("rejects an empty point list"):
+        with pytest.raises(AssertionError, match="non-empty"):
+            Points([])
+
+    for name, make in geoms.items():
         for attribute, value in INVALID_ATTRIBUTES:
-            with subtests.test(geom=name, attribute=attribute):
+            with subtests.test(
+                "rejects an invalid attribute", geom=name, attribute=attribute
+            ):
                 geom = make()
                 with pytest.raises(AssertionError):
                     setattr(geom, attribute, value)
 
 
-ONE_PER_CLASS: dict[str, Callable[[], _Geom]] = {
-    "Domain": lambda: Domain((0, 0), (1, 1)),
-    "Circle": lambda: Circle((0, 0), 1),
-    "CircleArc": lambda: CircleArc((1, 0), (0, 1), center=(0, 0)),
-    "Contour": _two_lines,
-    "Line": lambda: Line((0, 0), (1, 0)),
-    "Points": lambda: Points([(0, 0), (1, 0)]),
-}
+def test__Geom__init_ninstance():
+    assert _Geom._init_ninstance() is None
 
 
-def test_geom__init_ninstance_restarts_the_name_numbering(subtests):
-    for name, make in ONE_PER_CLASS.items():
-        with subtests.test(geom=name):
-            cls = type(make())
-            cls._init_ninstance()
-
-            assert make().name == f"{cls.__name__}1"
-            assert make().name == f"{cls.__name__}2"
-
-
-def test_geom_points_are_the_given_points(subtests):
+def test__Geom_points(subtests):
     for cls in (Line, Domain):
         with subtests.test(geom=cls.__name__):
             p1, p2 = Point(), Point(1, 1)
@@ -161,15 +62,14 @@ def test_geom_points_are_the_given_points(subtests):
             assert geom.points[0] is p1
             assert geom.points[1] is p2
 
+    with subtests.test(geom="Points"):
+        corners = [Point(), Point(1), Point(1, 1)]
 
-def test_geom_points_of_points_are_the_given_points():
-    corners = [Point(), Point(1), Point(1, 1)]
-
-    assert all(a is b for a, b in zip(Points(corners).points, corners))
+        assert all(a is b for a, b in zip(Points(corners).points, corners))
 
 
-def test_geom_coord_stacks_the_points(subtests):
-    for name, make in GEOMS.items():
+def test__Geom_coord(subtests, geoms):
+    for name, make in geoms.items():
         with subtests.test(geom=name):
             geom = make()
             expected = np.array([point.coord for point in geom.points])
@@ -178,53 +78,42 @@ def test_geom_coord_stacks_the_points(subtests):
             assert np.array_equal(geom.coord, expected)
 
 
-def test_geom_get_coord_for_plot_marks_points_of_the_geometry(subtests):
-    for name, make in GEOMS.items():
-        with subtests.test(geom=name):
-            geom = make()
-            lines, points = geom.get_coord_for_plot()
+def test__Geom_get_coord_for_plot(subtests, geoms):
+    for name, make in geoms.items():
+        with subtests.test("marks the points", geom=name):
+            assert_marks_points(make())
 
-            assert lines.ndim == 2 and lines.shape[1] == 3
-            gaps = np.linalg.norm(points[:, None] - geom.coord[None], axis=2)
-            assert np.all(gaps.min(axis=1) < 1e-12)
-
-
-def test_geom_get_coord_for_plot_draws_on_the_curves(subtests):
     for name in CURVES:
-        with subtests.test(geom=name):
-            geom = GEOMS[name]()
-            lines, _ = geom.get_coord_for_plot()
-
-            assert np.all(geom.contains(lines, tol=1e-9))
+        with subtests.test("draws on the curves", geom=name):
+            assert_draws_on_curves(geoms[name]())
 
 
-def test_geom_contains_only_the_points_on_its_curves(subtests):
-    for name, (make, on_curve, inside, outside) in REGIONS.items():
+def test__Geom_contains(subtests, regions):
+    for name, (make, on_curve, inside, outside) in regions.items():
         with subtests.test(geom=name):
             geom = make()
 
-            assert np.all(geom.contains(_pad(on_curve)))
-            assert not np.any(geom.contains(_pad(inside + outside)))
+            assert np.all(geom.contains(pad(on_curve)))
+            assert not np.any(geom.contains(pad(inside + outside)))
 
 
-def test_geom_encloses_the_curves_and_the_inside_only(subtests):
-    for name, (make, on_curve, inside, outside) in REGIONS.items():
+def test__Geom_encloses(subtests, regions):
+    for name, (make, on_curve, inside, outside) in regions.items():
         with subtests.test(geom=name):
             geom = make()
 
-            assert np.all(geom.encloses(_pad(on_curve + inside)))
-            assert not np.any(geom.encloses(_pad(outside)))
+            assert np.all(geom.encloses(pad(on_curve + inside)))
+            assert not np.any(geom.encloses(pad(outside)))
+
+    with subtests.test("through the thickness of a domain"):
+        domain = Domain((0, 0, 0), (2, 2, 2))
+
+        assert domain.encloses((1, 1, 1))
+        assert not domain.contains((1, 0, 1))
 
 
-def test_geom_encloses_through_the_thickness_of_a_domain():
-    domain = Domain((0, 0, 0), (2, 2, 2))
-
-    assert domain.encloses((1, 1, 1))
-    assert not domain.contains((1, 0, 1))
-
-
-def test_geom_copy_is_independent_and_renamed(subtests):
-    for name, make in GEOMS.items():
+def test__Geom_copy(subtests, geoms):
+    for name, make in geoms.items():
         with subtests.test(geom=name):
             geom = make()
             copy = geom.copy()
@@ -234,15 +123,16 @@ def test_geom_copy_is_independent_and_renamed(subtests):
             assert rel_error(copy.coord, geom.coord + (1, 2, 3)) < 1e-12
 
 
-def test_geom_translate_moves_every_point_by_the_offset(subtests):
-    _assert_transforms(
+def test__Geom_translate(subtests, geoms):
+    assert_transforms(
         subtests,
+        geoms,
         {"offset": (dict(dx=1, dy=2, dz=3), lambda c: c + (1, 2, 3))},
         _Geom.translate,
     )
 
 
-ROTATIONS: dict[str, tuple[dict, Callable]] = {
+ROTATIONS = {
     "about z": (
         dict(theta=90),
         lambda c: np.stack([-c[:, 1], c[:, 0], c[:, 2]], axis=1),
@@ -254,47 +144,35 @@ ROTATIONS: dict[str, tuple[dict, Callable]] = {
 }
 
 
-def test_geom_rotate_moves_every_point_to_its_closed_form(subtests):
-    _assert_transforms(subtests, ROTATIONS, _Geom.rotate)
-
-
-def _shoelace(coord: np.ndarray) -> float:
-    x, y = coord[:, 0], coord[:, 1]
-    return abs(x @ np.roll(y, -1) - y @ np.roll(x, -1)) / 2
-
-
-def test_geom_rotate_by_quarter_turns_keeps_a_domain_area(subtests):
-    """A quarter turn about a coordinate axis maps an axis-aligned domain onto another one."""
+def test__Geom_rotate(subtests, geoms):
+    assert_transforms(subtests, geoms, ROTATIONS, _Geom.rotate)
 
     for theta in (90, 180, -90, 270):
-        with subtests.test(theta=theta):
+        with subtests.test("by quarter turns keeps a domain area", theta=theta):
+            """A quarter turn about a coordinate axis maps an axis-aligned domain onto another one."""
             domain = Domain((0, 0), (L, H))
             domain.rotate(theta)
 
-            assert _shoelace(domain.get_contour().coord) == pytest.approx(L * H)
+            assert shoelace(domain.get_contour().coord) == pytest.approx(L * H)
+
+    with subtests.test("obliquely turns a domain into the box its corners span"):
+        """Only pt1 and pt2 are rotated: the documented Domain behaviour, not the rotated rectangle."""
+        domain = Domain((0, 0), (L, H))
+        domain.rotate(45)
+
+        S = np.sqrt(2) / 2
+        assert domain.pt2.check((S * (L - H), S * (L + H)))
+        assert shoelace(domain.get_contour().coord) == pytest.approx((L**2 - H**2) / 2)
+
+    with subtests.test("keeps the area of points"):
+        """Unlike Domain, Points stores every corner, so it rotates exactly."""
+        corners = Points([(0, 0), (L, 0), (L, H), (0, H)])
+        corners.rotate(45)
+
+        assert shoelace(corners.coord) == pytest.approx(L * H)
 
 
-def test_geom_rotate_obliquely_turns_a_domain_into_the_box_its_corners_span():
-    """Only pt1 and pt2 are rotated: the documented Domain behaviour, not the rotated rectangle."""
-
-    domain = Domain((0, 0), (L, H))
-    domain.rotate(45)
-
-    S = np.sqrt(2) / 2
-    assert domain.pt2.check((S * (L - H), S * (L + H)))
-    assert _shoelace(domain.get_contour().coord) == pytest.approx((L**2 - H**2) / 2)
-
-
-def test_geom_rotate_keeps_the_area_of_points():
-    """Unlike Domain, Points stores every corner, so it rotates exactly."""
-
-    corners = Points([(0, 0), (L, 0), (L, H), (0, H)])
-    corners.rotate(45)
-
-    assert _shoelace(corners.coord) == pytest.approx(L * H)
-
-
-SYMMETRIES: dict[str, tuple[dict, Callable]] = {
+SYMMETRIES = {
     "default": (dict(), lambda c: c * (-1, 1, 1)),
     "oblique plane": (
         dict(n=OBLIQUE),
@@ -305,123 +183,77 @@ SYMMETRIES: dict[str, tuple[dict, Callable]] = {
 }
 
 
-def test_geom_symmetry_reflects_every_point(subtests):
-    _assert_transforms(subtests, SYMMETRIES, _Geom.mirror)
+def test__Geom_mirror(subtests, geoms):
+    assert_transforms(subtests, geoms, SYMMETRIES, _Geom.mirror)
 
 
-def _assert_transforms(
-    subtests, table: dict[str, tuple[dict, Callable]], method: Callable
-):
-    """Every geom × table entry, as a copy and in place."""
+def test__Geom_create_mesh_1d(subtests):
+    with subtests.test("takes the mesher arguments"):
+        assert_matches_mesher("create_mesh_1d")
 
-    for name, make in GEOMS.items():
-        for case, (kwargs, closed_form) in table.items():
-            for copy in (True, False):
-                with subtests.test(geom=name, case=case, copy=copy):
-                    geom = make()
-                    before = geom.coord.copy()
-                    moved = method(geom, **kwargs, copy=copy)
-                    expected = closed_form(before)
+    with subtests.test("meshes the length"):
+        line = Line((0, 0), (2, 0), mesh_size=0.5)
+        mesh = line.create_mesh_1d(ElemType.SEG3)
 
-                    if copy:
-                        assert moved is not None
-                        assert np.array_equal(geom.coord, before)
-                        assert rel_error(moved.coord, expected) < 1e-12
-                    else:
-                        assert moved is None
-                        assert rel_error(geom.coord, expected) < 1e-12
+        assert mesh.length == pytest.approx(2)
+        assert mesh.num_elements == 4
 
 
-def _assert_matches_mesher(name: str) -> None:
-    """The geom-side meshing methods restate the Mesher signature so that editors can see the arguments; this pins the two copies together."""
+def test__Geom_create_mesh_2d(subtests):
+    with subtests.test("takes the mesher arguments"):
+        assert_matches_mesher("create_mesh_2d")
 
-    # drop self, and on the Mesher side the leading geometry argument that the geom provides
-    geom_params = list(inspect.signature(getattr(_Geom, name)).parameters.values())[1:]
-    mesher_params = list(inspect.signature(getattr(Mesher, name)).parameters.values())[
-        2:
-    ]
+    with subtests.test("meshes the area"):
+        domain = Domain((0, 0), (2, 1), mesh_size=0.5)
+        mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
-    assert [(p.name, p.kind) for p in geom_params] == [
-        (p.name, p.kind) for p in mesher_params
-    ], f"_Geom.{name} and Mesher.{name} no longer take the same arguments."
+        assert mesh.area == pytest.approx(2)
+        assert mesh.num_elements == 8
 
-    doc = getattr(_Geom, name).__doc__
-    for param in geom_params:
-        assert f"{param.name} :" in doc, (
-            f"_Geom.{name}: '{param.name}' is undocumented."
+    with subtests.test("refines inside a domain"):
+        """refine_geoms goes through Domain, which is what maps to gmsh's Box field."""
+        contour = Domain((0, 0), (4, 4), mesh_size=1.0)
+        refine_zone = Domain((0, 0), (1, 1), 0.25)
+        refined = contour.create_mesh_2d([], ElemType.TRI3, refine_geoms=[refine_zone])
+        coarse = contour.create_mesh_2d([], ElemType.TRI3)
+
+        assert refined.num_elements > coarse.num_elements
+        assert refined.area == pytest.approx(16)
+
+
+def test__Geom_create_mesh_extrusion(subtests):
+    with subtests.test("takes the mesher arguments"):
+        assert_matches_mesher("create_mesh_extrusion")
+
+    with subtests.test("meshes the volume"):
+        domain = Domain((0, 0), (2, 1), mesh_size=0.5)
+        mesh = domain.create_mesh_extrusion(
+            [],
+            (0, 0, 3),
+            [3],
+            ElemType.HEXA8,
+            is_organised=True,
         )
 
-
-def test_geom_mesh_1d_takes_the_mesher_arguments():
-    _assert_matches_mesher("create_mesh_1d")
-
-
-def test_geom_mesh_1d_meshes_the_length():
-    line = Line((0, 0), (2, 0), mesh_size=0.5)
-    mesh = line.create_mesh_1d(ElemType.SEG3)
-
-    assert mesh.length == pytest.approx(2)
-    assert mesh.num_elements == 4
+        assert mesh.volume == pytest.approx(6)
+        assert mesh.num_elements == 24
 
 
-def test_geom_mesh_2d_takes_the_mesher_arguments():
-    _assert_matches_mesher("create_mesh_2d")
+def test__Geom_create_mesh_revolution(subtests):
+    with subtests.test("takes the mesher arguments"):
+        assert_matches_mesher("create_mesh_revolution")
 
+    with subtests.test("meshes the prism over a regular polygon"):
+        """Linear elements over n layers: the revolved rectangle becomes a prism over a regular n-gon."""
+        R, H, n = 1.0, 2.0, 8
+        rectangle = Points([(0, 0), (R, 0), (R, H), (0, H)], mesh_size=0.5)
+        mesh = rectangle.create_mesh_revolution(
+            [],
+            (0, 0),
+            (0, 1),
+            360,
+            [n],
+            ElemType.TETRA4,
+        )
 
-def test_geom_mesh_2d_meshes_the_area():
-    domain = Domain((0, 0), (2, 1), mesh_size=0.5)
-    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-
-    assert mesh.area == pytest.approx(2)
-    assert mesh.num_elements == 8
-
-
-def test_geom_mesh_2d_refines_inside_a_domain():
-    """refine_geoms goes through Domain, which is what maps to gmsh's Box field."""
-
-    contour = Domain((0, 0), (4, 4), mesh_size=1.0)
-    refine_zone = Domain((0, 0), (1, 1), 0.25)
-    refined = contour.create_mesh_2d([], ElemType.TRI3, refine_geoms=[refine_zone])
-    coarse = contour.create_mesh_2d([], ElemType.TRI3)
-
-    assert refined.num_elements > coarse.num_elements
-    assert refined.area == pytest.approx(16)
-
-
-def test_geom_mesh_extrude_takes_the_mesher_arguments():
-    _assert_matches_mesher("create_mesh_extrusion")
-
-
-def test_geom_mesh_extrude_meshes_the_volume():
-    domain = Domain((0, 0), (2, 1), mesh_size=0.5)
-    mesh = domain.create_mesh_extrusion(
-        [],
-        (0, 0, 3),
-        [3],
-        ElemType.HEXA8,
-        is_organised=True,
-    )
-
-    assert mesh.volume == pytest.approx(6)
-    assert mesh.num_elements == 24
-
-
-def test_geom_mesh_revolve_takes_the_mesher_arguments():
-    _assert_matches_mesher("create_mesh_revolution")
-
-
-def test_geom_mesh_revolve_meshes_the_prism_over_a_regular_polygon():
-    """Linear elements over n layers: the revolved rectangle becomes a prism over a regular n-gon."""
-
-    R, H, n = 1.0, 2.0, 8
-    rectangle = Points([(0, 0), (R, 0), (R, H), (0, H)], mesh_size=0.5)
-    mesh = rectangle.create_mesh_revolution(
-        [],
-        (0, 0),
-        (0, 1),
-        360,
-        [n],
-        ElemType.TETRA4,
-    )
-
-    assert mesh.volume == pytest.approx(H * n / 2 * R**2 * np.sin(2 * np.pi / n))
+        assert mesh.volume == pytest.approx(H * n / 2 * R**2 * np.sin(2 * np.pi / n))

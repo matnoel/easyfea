@@ -6,54 +6,89 @@
 import pytest
 import numpy as np
 
-from easyfea.geoms import Point, Line
+from easyfea.geoms import Line, Point
+
+from tests.geoms._checks import assert_draws_on_curves, assert_marks_points, pad
 
 
-def test_line_keeps_mesh_size_and_is_open():
-    line = Line((0, 0), (1, 0), 1 / 3, is_open=True)
+def test_Line(subtests):
+    with subtests.test("keeps mesh size and is open"):
+        line = Line((0, 0), (1, 0), 1 / 3, is_open=True)
 
-    assert line.mesh_size == 1 / 3
-    assert line.is_open
-    assert not line.is_filled
-
-
-def test_line_pt1_is_the_given_first_point():
-    p1 = Point(1, 2)
-    line = Line(p1, (3, 4))
-    line.translate(1)
-
-    assert line.pt1 is p1
-    assert p1.check((2, 2))
+        assert line.mesh_size == 1 / 3
+        assert line.is_open
+        assert not line.is_filled
 
 
-def test_line_pt2_is_the_given_second_point():
+def test_Line__init_ninstance():
+    Line._init_ninstance()
+    assert Line((0, 0), (1, 0)).name == "Line1"
+    assert Line((0, 0), (1, 0)).name == "Line2"
+
+
+def test_Line_pt1(subtests):
+    with subtests.test("is the given first point"):
+        p1 = Point(1, 2)
+        line = Line(p1, (3, 4))
+        line.translate(1)
+
+        assert line.pt1 is p1
+        assert p1.check((2, 2))
+
+
+def test_Line_pt2():
     p2 = Point(3, 4)
     line = Line((1, 2), p2)
 
     assert line.pt2 is p2
 
 
-def test_line_unit_vector_points_from_pt1_to_pt2():
-    line = Line((1, 1), (4, 5))
-    assert np.allclose(line.unit_vector, (0.6, 0.8, 0))
+def test_Line_unit_vector(subtests):
+    with subtests.test("points from pt1 to pt2"):
+        line = Line((1, 1), (4, 5))
+        assert np.allclose(line.unit_vector, (0.6, 0.8, 0))
 
-    line.rotate(90, line.pt1.coord)
-    assert np.allclose(line.unit_vector, (-0.8, 0.6, 0))
-
-
-def test_line_length_is_kept_by_a_rotation():
-    line = Line((1, 1), (4, 5))
-    assert line.length == pytest.approx(5)
-
-    line.rotate(33, direction=(1, 2, 3))
-    assert line.length == pytest.approx(5)
+    with subtests.test("follows a rotation"):
+        line = Line((1, 1), (4, 5))
+        line.rotate(90, line.pt1.coord)
+        assert np.allclose(line.unit_vector, (-0.8, 0.6, 0))
 
 
-def test_line_distance_between_two_points():
+def test_Line_length(subtests):
+    with subtests.test("is kept by a rotation"):
+        line = Line((1, 1), (4, 5))
+        assert line.length == pytest.approx(5)
+
+        line.rotate(33, direction=(1, 2, 3))
+        assert line.length == pytest.approx(5)
+
+
+def test_Line_get_coord_for_plot():
+    line = Line((0, 0), (3, 4))
+
+    assert_marks_points(line)
+    assert_draws_on_curves(line)
+
+
+def test_Line_contains():
+    line = Line((0, 0), (2, 0))
+
+    assert np.all(line.contains(pad([(0, 0), (1, 0), (2, 0)])))
+    assert not np.any(line.contains(pad([(3, 0), (1, 1), (1, 0, 1)])))
+
+
+def test_Line_encloses():
+    line = Line((0, 0), (2, 0))
+
+    assert np.all(line.encloses(pad([(0, 0), (1, 0), (2, 0)])))
+    assert not np.any(line.encloses(pad([(3, 0), (1, 1), (1, 0, 1)])))
+
+
+def test_Line_get_distance():
     assert Line.get_distance(Point(1, 2, 3), Point(3, 5, 9)) == pytest.approx(7)
 
 
-def test_line_get_unit_vector_between_two_points():
+def test_Line_get_unit_vector():
     unit_vector = Line.get_unit_vector(Point(1, 2, 3), Point(3, 5, 9))
 
     assert np.allclose(unit_vector, np.array([2, 3, 6]) / 7)
