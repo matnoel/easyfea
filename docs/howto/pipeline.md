@@ -28,8 +28,8 @@ one system $[\urm \mid p \mid \dots]$ (a single field by default, `[u | p]` for
 {py:meth}`~easyfea.simulations._Simu.solve` runs four steps:
 
 1. **Integrate** — the simulation's {py:class}`~easyfea.simulations.Term` objects
-   (`get_list_term`) are integrated over the mesh groups into **contributions**: one element
-   array per term, group and slot, kept unsummed.
+   (`get_list_term`) are integrated over the mesh groups into **contributions**: one
+   element array per term, group and slot, kept unsummed.
 2. **Assemble** — the contributions are summed straight into the system matrix
    $\Arm = \alpha_\Krm\,\Krm + \alpha_\Crm\,\Crm + \alpha_\Mrm\,\Mrm$ and the right-hand
    side $\brm$ of $\Arm \, \xrm = \brm$. No global $\Krm$, $\Crm$ or $\Mrm$ is built.
@@ -52,10 +52,10 @@ ______________________________________________________________________
 
 ### Terms and contributions
 
-Each {py:class}`~easyfea.simulations._Simu` implements `get_list_term`, which returns a list
-of {py:class}`~easyfea.simulations.Term`: an **operator**, the fields it couples and a
-scale. {py:func}`~easyfea.simulations.integrate_terms` evaluates each operator on every
-mesh group and returns one **contribution** per slot it fills:
+Each {py:class}`~easyfea.simulations._Simu` implements `get_list_term`, which returns a
+list of {py:class}`~easyfea.simulations.Term`: an **operator**, the fields it couples
+and a scale. {py:func}`~easyfea.simulations.integrate_terms` evaluates each operator on
+every mesh group and returns one **contribution** per slot it fills:
 
 | Slot | Element array                                          | Reaches                             |
 | ---- | ------------------------------------------------------ | ----------------------------------- |
@@ -171,9 +171,9 @@ the solve integrates again at the committed state. A linear problem keeps its
 contributions and $\Arm$ until a change marks them stale or the time-scheme coefficients
 change. The iterate reaches them as the trial solution,
 {py:data}`~easyfea.simulations.UnknownValues`: a dict of each field's value, passed to
-{py:meth}`~easyfea.simulations._Simu.get_list_term` — the solved fields at `x`, the others
-committed. {py:meth}`~easyfea.simulations._Simu._get_trial_fields_at_t` evaluates a
-field of it at the time scheme's point, as node values, the layout the operators read.
+{py:meth}`~easyfea.simulations._Simu.get_list_term` — the solved fields at `x`, the
+others committed. {py:meth}`~easyfea.simulations._Simu._get_trial_fields_at_t` evaluates
+a field of it at the time scheme's point, as node values, the layout the operators read.
 
 ### What the norm measures
 

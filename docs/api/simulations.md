@@ -56,8 +56,8 @@ With this module, you can construct:
 
 ## Custom simulations
 
-{py:class}`~easyfea.simulations.Custom` solves a PDE EasyFEA does not ship with:
-declare its unknowns as {py:class}`~easyfea.fem.Field` objects and its terms as
+{py:class}`~easyfea.simulations.Custom` solves a PDE EasyFEA does not ship with: declare
+its unknowns as {py:class}`~easyfea.fem.Field` objects and its terms as
 {py:class}`~easyfea.simulations.Term` objects, then solve them as one monolithic
 problem.
 
@@ -70,8 +70,8 @@ U = ProblemType("u")
 simu = simulations.Custom(mesh, [Field(U, 1)], [Term("K", stiffness, k=k)])
 ```
 
-- {py:meth}`~easyfea.simulations._Simu.get_list_term` is what a simulation declares
-  its terms in; {py:meth}`~easyfea.simulations._Simu.get_field` gives the
+- {py:meth}`~easyfea.simulations._Simu.get_list_term` is what a simulation declares its
+  terms in; {py:meth}`~easyfea.simulations._Simu.get_field` gives the
   {py:class}`~easyfea.fem.Field` of a problem type.
 - {py:meth}`~easyfea.simulations._Simu.evaluate_at_elements` and
   {py:meth}`~easyfea.simulations._Simu.evaluate_at_nodes` evaluate a function of a

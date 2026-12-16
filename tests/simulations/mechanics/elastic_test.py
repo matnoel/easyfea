@@ -103,7 +103,7 @@ def _dynamic(make_mesh_2d) -> tuple[simulations.mechanics.Elastic, np.ndarray]:
 def test_elastic_speed_is_the_velocity_dof_vector(make_mesh_2d):
     simu, u = _dynamic(make_mesh_2d)
 
-    assert np.array_equal(simu.speed, 2 * u)
+    assert np.array_equal(simu.velocity, 2 * u)
 
 
 def test_elastic_accel_is_the_acceleration_dof_vector(make_mesh_2d):

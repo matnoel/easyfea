@@ -230,7 +230,7 @@ def test_hyperelastic_displacement_is_the_dof_vector():
 def test_hyperelastic_speed_is_the_velocity_dof_vector():
     simu, u = _dynamic()
 
-    assert np.array_equal(simu.speed, 2 * u)
+    assert np.array_equal(simu.velocity, 2 * u)
 
 
 def test_hyperelastic_accel_is_the_acceleration_dof_vector():

@@ -155,7 +155,7 @@ class Hyperelastic(_Simu):
         return self._get_u(self.problem_type)
 
     @property
-    def speed(self) -> _types.FloatArray:
+    def velocity(self) -> _types.FloatArray:
         """Velocity vector field.\n
         2D [vxi, vyi, ...]\n
         3D [vxi, vyi, vzi, ...]"""

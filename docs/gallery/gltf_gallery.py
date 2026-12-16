@@ -258,7 +258,7 @@ list_item = [
         "Wave propagation.",
         ["simu"],
         plot_simu,
-        {"results": ["displacement", "speed", "accel"]},
+        {"results": ["displacement", "velocity", "accel"]},
     ),
     Item(
         "Hyperelasticity/Hyperelas3.py",

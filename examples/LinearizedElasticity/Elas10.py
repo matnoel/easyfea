@@ -14,15 +14,7 @@ Wave propagation.
 
 import matplotlib.pyplot as plt
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    Tic,
-    ElemType,
-    simulations,
-)
+from easyfea import paths, terminal, viz, models, Tic, ElemType, simulations
 from easyfea.geoms import Domain, Circle, Line
 
 if __name__ == "__main__":
@@ -37,7 +29,7 @@ if __name__ == "__main__":
     plot_model = False
     plot_iter = False
     make_movie = True
-    result = "speed_norm"
+    result = "velocity_norm"
 
     # Define geometric parameters
     a = 1

@@ -27,8 +27,8 @@ before writing custom code — new physics contributions are very welcome.
 For problems outside the built-in classes, EasyFEA provides three extension points, from
 easiest to most flexible:
 
-1. **{py:class}`~easyfea.simulations.Custom`** — define any PDE in variational form
-   with a few lines of Python. Covers scalar problems (Poisson), vector problems
+1. **{py:class}`~easyfea.simulations.Custom`** — define any PDE in variational form with
+   a few lines of Python. Covers scalar problems (Poisson), vector problems
    (elasticity), and transient or non-linear problems. No FEM assembly knowledge
    required.
 2. **Extend an existing simulation** — when a built-in class already covers most of your
@@ -74,8 +74,7 @@ the mesh elements.
 
 A form receives the private per-group field of each unknown; declare the unknowns
 themselves with {py:class}`~easyfea.fem.Field`. The following operators act on the field
-a form receives and return
-{py:class}`~easyfea.fem.FeArray` tensors:
+a form receives and return {py:class}`~easyfea.fem.FeArray` tensors:
 
 | Operator            | Description                                                               |
 | ------------------- | ------------------------------------------------------------------------- |
@@ -103,9 +102,9 @@ ______________________________________________________________________
 
 When a built-in simulation already covers most of your physics, subclass it and add
 {py:class}`~easyfea.simulations.Term` objects to
-{py:meth}`~easyfea.simulations._Simu.get_list_term`. The list is rebuilt at every assembly,
-so a value that changes between steps is a parameter of the subclass, read there. As in
-the cardiac examples'
+{py:meth}`~easyfea.simulations._Simu.get_list_term`. The list is rebuilt at every
+assembly, so a value that changes between steps is a parameter of the subclass, read
+there. As in the cardiac examples'
 [utils.py](https://github.com/matnoel/EasyFEA/blob/main/examples/CardiacElastoDynamics/utils.py),
 a {py:class}`~easyfea.simulations.mechanics.Hyperelastic` plus a surface spring and a
 follower pressure:
@@ -273,7 +272,9 @@ zero: neither is yours to write. A problem without time derivatives declares u a
 e.g. `{U: ("displacement",), P: ("pressure",)}`. The names are the keys of
 `simu._get_dict_results(i)`, and the base results: each name the scheme integrates, then
 `<name>_norm` and one component per unknown, `<role><unknown>` (`ux`, `vy`), when a node
-carries several dofs. A component is `<role><unknown>` by default; {py:class}`~easyfea.simulations.Custom` names it after its field (`ux`, `dux_dt`, `d2ux_dt2`).
+carries several dofs. A component is `<role><unknown>` by default;
+{py:class}`~easyfea.simulations.Custom` names it after its field (`ux`, `dux_dt`,
+`d2ux_dt2`).
 
 ### Internal and external variables
 
@@ -325,8 +326,8 @@ attribute is bound back to what it was. Rebind any state the subclass derives
 
 ### Implementing `get_list_term`
 
-`get_list_term` is the only method where you provide physics-specific data: it returns the
-list of {py:class}`~easyfea.simulations.Term` objects that make up the local matrix
+`get_list_term` is the only method where you provide physics-specific data: it returns
+the list of {py:class}`~easyfea.simulations.Term` objects that make up the local matrix
 system, at the trial solution `x` ({py:data}`~easyfea.simulations.UnknownValues`: each
 field's value, the iterate during a Newton solve, the committed state otherwise). From
 the element-level matrices they produce, `_Simu` automatically:

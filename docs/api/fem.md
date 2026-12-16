@@ -131,8 +131,8 @@ when a damping matrix comes too. The derivation of each is in its docstring, bel
 ## Fields and forms
 
 A {py:class}`~easyfea.fem.Field` is the unknown of a problem type: its number of
-components and, optionally, its space order (`order=None` is the mesh's
-isoparametric space). It is immutable, hashable and equal by value.
+components and, optionally, its space order (`order=None` is the mesh's isoparametric
+space). It is immutable, hashable and equal by value.
 
 ```python
 from easyfea.fem import Field
@@ -143,9 +143,9 @@ u = Field(U, num_dofs_per_node=2, order=2)   # a P2 vector unknown
 p = Field(ProblemType("p"), num_dofs_per_node=1)  # isoparametric scalar
 ```
 
-A form is a plain function of its trial and test ({py:func}`~easyfea.fem.operators.bilinear.form`)
-or of its test only ({py:func}`~easyfea.fem.operators.linear.form`). Coefficients are
-keyword-only:
+A form is a plain function of its trial and test
+({py:func}`~easyfea.fem.operators.bilinear.form`) or of its test only
+({py:func}`~easyfea.fem.operators.linear.form`). Coefficients are keyword-only:
 
 ```python
 from easyfea.fem.operators import bilinear, linear
@@ -159,9 +159,9 @@ def source(v: Field, *, f):
     return f.dot(v)
 ```
 
-A form receives the private per-group field of each unknown. Annotate its
-parameters with `Field`: your editor then completes the per-group API (`grad`,
-`div`, `dot`, `ddot`, `get_coords`, `interpolate`) the form actually runs on.
+A form receives the private per-group field of each unknown. Annotate its parameters
+with `Field`: your editor then completes the per-group API (`grad`, `div`, `dot`,
+`ddot`, `get_coords`, `interpolate`) the form actually runs on.
 
 ## FEM API
 

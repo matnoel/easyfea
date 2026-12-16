@@ -359,8 +359,8 @@ ______________________________________________________________________
 ## Form terms in a simulation
 
 A form is a plain function of its trial and test (or test only), decorated with
-`@bilinear.form` / `@linear.form`, and given to a simulation as a `Term`. A
-simulation subclass extends its own physics by adding one in `get_list_term`:
+`@bilinear.form` / `@linear.form`, and given to a simulation as a `Term`. A simulation
+subclass extends its own physics by adding one in `get_list_term`:
 
 ```python
 from easyfea.fem.operators import bilinear
@@ -434,9 +434,9 @@ In 3D, `viz.pyvista.plot(mesh, E, at_nodes=False)` plots the same.
 
 When the mesh's main dimension has several element groups (e.g. QUAD8 + TRI6, HEXA27 +
 PRISM18), an array fits one group only, and built-in simulations take a single model.
-One way to do it, among others: build one model per group, then override `get_list_term` to
-restrict one {py:class}`~easyfea.simulations.Term` to each group with `group_elem=` (see
-{ref}`howto-new-simulation-extend`). Three points:
+One way to do it, among others: build one model per group, then override `get_list_term`
+to restrict one {py:class}`~easyfea.simulations.Term` to each group with `group_elem=`
+(see {ref}`howto-new-simulation-extend`). Three points:
 
 - the per-group dispatch happens in `get_list_term`, nowhere else;
 - the simulation still needs one model at construction: give it any of them, here the
@@ -501,6 +501,6 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
     viz.matplotlib.plot(simu, "uy")
 ```
 
-Overriding `get_list_term` replaces the built-in terms: add back the ones you need (mass,
-Rayleigh damping, ...), one per group. `simu.material` is the first group's model, so
-post-processing that reads it is only right on that group.
+Overriding `get_list_term` replaces the built-in terms: add back the ones you need
+(mass, Rayleigh damping, ...), one per group. `simu.material` is the first group's
+model, so post-processing that reads it is only right on that group.

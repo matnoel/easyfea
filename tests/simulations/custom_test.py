@@ -189,7 +189,7 @@ def test_custom_linear_elasticity2_is_elastic_in_dynamics():
     simu, elastic = _dynamic_pair()
 
     assert rel_error(simu.get_result("u"), elastic.displacement) < 1e-10
-    assert rel_error(simu.get_result("du_dt"), elastic.speed) < 1e-8
+    assert rel_error(simu.get_result("du_dt"), elastic.velocity) < 1e-8
     assert rel_error(simu.get_result("d2u_dt2"), elastic.accel) < 1e-8
 
 

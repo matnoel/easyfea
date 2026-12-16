@@ -790,12 +790,12 @@ def test_simu_set_iter_restores_the_mesh_of_the_iteration():
 def test_simu_set_iter_restores_speed_and_accel_of_a_dynamic_step():
     simu = _injected("Elastic hyperbolic")
     simu.save_iter()
-    speed, accel = simu.speed.copy(), simu.accel.copy()
+    velocity, accel = simu.velocity.copy(), simu.accel.copy()
     _states(simu)
 
     simu.set_iter(0)
 
-    assert np.array_equal(simu.speed, speed) and np.array_equal(simu.accel, accel)
+    assert np.array_equal(simu.velocity, velocity) and np.array_equal(simu.accel, accel)
 
 
 LOAD_SHARES = {
@@ -814,7 +814,7 @@ def _tip_loaded_step(simu: simulations.mechanics.Elastic, load: float) -> np.nda
     nodes_tip = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
     simu.add_neumann(nodes_tip, [load], ["x"])
     simu.solve()
-    return np.concatenate([simu.displacement, simu.speed, simu.accel])
+    return np.concatenate([simu.displacement, simu.velocity, simu.accel])
 
 
 def test_simu_solve_reads_the_external_load_at_the_evaluation_point(subtests):
@@ -1801,7 +1801,7 @@ def test_simu_solver_set_hyperbolic_algorithm_keeps_an_equilibrium_at_rest(subte
             simu.solve()
 
             assert rel_error(simu.displacement, static) < 1e-10
-            assert rel_error(simu.speed, 0.0, scale=UD / 0.1) < 1e-10
+            assert rel_error(simu.velocity, 0.0, scale=UD / 0.1) < 1e-10
 
 
 DT, G = 0.1, -3.0
@@ -2067,7 +2067,7 @@ def test_simu__set_dofs_values_sets_the_given_fields_only():
     simu._set_dofs_values(simu.problem_type, 2 * u_n)
 
     assert np.array_equal(simu.displacement, 2 * u_n)
-    assert np.array_equal(simu.speed, v_n) and np.array_equal(simu.accel, a_n)
+    assert np.array_equal(simu.velocity, v_n) and np.array_equal(simu.accel, a_n)
     with pytest.raises(AssertionError, match="size"):
         simu._set_dofs_values(simu.problem_type, u_n[1:])
 
