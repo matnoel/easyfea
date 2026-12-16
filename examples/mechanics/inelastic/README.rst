@@ -3,37 +3,11 @@
 Inelastic simulations
 =====================
 
-Scripts that demonstrate small-strain materials whose stress depends on the history of strain:
-plasticity, viscoplasticity and viscoelasticity.
-
-Each material is a :py:class:`~easyfea.models.mechanics.inelastic._Behavior`, written as one ``update`` and
-one ``stress`` at one 3D material point and driven by :py:class:`~easyfea.simulations.InElastic`, which derives the
-tangent and handles 2D.
+Small-strain materials whose stress depends on the history of strain: plasticity, viscoplasticity and
+viscoelasticity, driven by :py:class:`~easyfea.simulations.mechanics.Inelastic`.
+:py:class:`~easyfea.models.mechanics.inelastic.MaterialPoint` runs a behavior at one point, with no mesh.
 
 .. note::
-    Inelastic behaviors rely on `JAX <https://docs.jax.dev>`_, an optional dependency:
-    ``pip install easyfea[jax]``. It is imported only once a behavior runs.
+    Behaviors rely on `JAX <https://docs.jax.dev>`_, an optional dependency: ``pip install easyfea[jax]``.
 
-The shipped ones:
-
-.. list-table::
-    :header-rows: 1
-
-    * - Behavior
-      - What it models
-    * - :py:class:`~easyfea.models.mechanics.inelastic.Plasticity`
-      - plasticity, on any surface from :py:mod:`~easyfea.models.mechanics.inelastic.yield_surface` (von Mises,
-        Hill, Drucker-Prager) with any hardening from
-        :py:mod:`~easyfea.models.mechanics.inelastic.isotropic_hardening` (linear, Voce, Swift)
-    * - :py:class:`~easyfea.models.mechanics.inelastic.Norton`
-      - it creeps and relaxes once yielded
-    * - :py:class:`~easyfea.models.mechanics.inelastic.Chaboche`
-      - the surface moves, giving the Bauschinger effect — Prager, Armstrong-Frederick and their
-        superposition
-    * - :py:class:`~easyfea.models.mechanics.inelastic.Maxwell`
-      - viscoelastic relaxation
-
-Several scripts use :py:class:`~easyfea.models.mechanics.inelastic.MaterialPoint`, which drives a behavior at a
-single point with no mesh and no solver.
-
-:ref:`sphx_glr_examples_mechanics_inelastic_thermo_elasticity.py` writes its own behavior, reading the temperature as an external variable.
+:ref:`sphx_glr_examples_mechanics_inelastic_thermo_elasticity.py` writes its own behavior.
