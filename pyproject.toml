@@ -200,7 +200,6 @@ layers = [
     "simulations",
     "solvers",
     "models",
-    "formulations",
     "fem",
     "geoms",
     "utilities",

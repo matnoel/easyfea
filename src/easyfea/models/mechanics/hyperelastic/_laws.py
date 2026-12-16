@@ -25,7 +25,7 @@ from ....utilities import _params, _types
 # ----------------------------------------------
 
 
-class _PlaneStrainParameter(_params.BoolParameter):
+class _IsPlaneStrainParameter(_params.BoolParameter):
     """The plane hypothesis the law holds: plane stress, which hyperelastic laws do not have, raises a clear error."""
 
     def _check_value(self, value):
@@ -44,7 +44,7 @@ class _Hyperelastic(_IModel, ABC):
     _volumetric_parameters: tuple[str, ...] = ()
     """names of the parameters scaling the law's bulk term, which an incompressible simulation requires to be zero"""
 
-    is_plane_strain: bool = _PlaneStrainParameter()
+    is_plane_strain: bool = _IsPlaneStrainParameter()
     """a 2D mesh leaves out the strain εzz: always True, hyperelastic laws have no plane stress, ignored in 3D"""
 
     eta: float = _params.PositiveScalarParameter()
