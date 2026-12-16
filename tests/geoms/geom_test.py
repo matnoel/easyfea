@@ -12,7 +12,7 @@ import numpy as np
 from easyfea import ElemType, Mesher
 from easyfea.geoms import _Geom, Point, Line, Circle, CircleArc, Points, Domain, Contour
 
-from tests._numerics import rel_error
+from tests._checks import rel_error
 
 from ._shapes import rounded_corners
 

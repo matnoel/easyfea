@@ -274,13 +274,6 @@ def bar_stress(E: float, L: float, ud: float) -> float:
     return E * ud / L
 
 
-def homogeneous_damage(psip: float, Gc: float, l0: float, regularization: str) -> float:
-    """Uniform phase-field damage driven by a uniform history `psip`: the gradient term vanishes, leaving d = f / r."""
-    if regularization == "AT1":
-        return max(2 * psip - 3 * Gc / (8 * l0), 0.0) / (2 * psip)
-    return 2 * psip / (2 * psip + Gc / l0)
-
-
 def slab_temperature(x: np.ndarray, L: float, T0: float, TL: float) -> np.ndarray:
     """Steady temperature of a slab held at T0 on x=0 and TL on x=L, insulated elsewhere."""
     return T0 + (TL - T0) * x / L

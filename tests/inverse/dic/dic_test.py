@@ -15,7 +15,7 @@ from easyfea.geoms import Domain
 from easyfea.inverse.dic import DIC, load_dic
 from easyfea.utilities import Event
 
-from tests._numerics import rel_error
+from tests._checks import rel_error
 
 N = 64
 UX, UY = 0.4, -0.3
