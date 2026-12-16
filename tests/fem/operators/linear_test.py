@@ -4,36 +4,48 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import numpy as np
+import pytest
 
-from easyfea.fem import ElemType, operators
+from easyfea.fem import ElemType, MatrixType, operators
 
-from tests._numerics import H3, affine, element_dot, mandel, rel_error
-from .._reference import MEASURES, MeshOf
-from ._reference import assert_restricts
+from tests._checks import H3, affine, assert_restricts, element_dot, mandel, rel_error
 
 TYPES = [ElemType.TRI3, ElemType.TETRA4]
 
 
-def test_v_of_a_constant_sums_to_its_integral(mesh_of: MeshOf, subtests):
-    for elem_type in TYPES:
-        for dpn in [1, 2]:
-            with subtests.test(elem_type=str(elem_type), num_dofs_per_node=dpn):
-                group_elem = mesh_of(elem_type).group_elem
+def test_form(subtests):
+    linear = operators.linear
 
+    with subtests.test("works as a plain call"):
+        assert linear.form(lambda v: 2 * v)(3) == 6
+    with subtests.test("matrix type is mass by default and settable"):
+        assert linear.form(lambda v: v).matrix_type is MatrixType.MASS
+        form = linear.form(lambda v: v, matrix_type=MatrixType.RIGI)
+        assert form.matrix_type is MatrixType.RIGI
+    for fn in [lambda v, k: v, lambda *args: 0, lambda v, **kwargs: v]:
+        with subtests.test("rejects a wrong arity"):
+            with pytest.raises(TypeError, match="form"):
+                linear.form(fn)
+
+
+def test_v(construct_mesh, subtests):
+    for elem_type in TYPES:
+        group_elem = construct_mesh(elem_type, num_cells=2).group_elem
+        measure = 2.0**group_elem.dim
+        for dpn in [1, 2]:
+            with subtests.test(
+                "of a constant sums to its integral",
+                elem_type=str(elem_type),
+                num_dofs_per_node=dpn,
+            ):
                 values_e = operators.linear.v(group_elem, 3.0, dpn)
 
                 assert values_e.shape == (
                     group_elem.num_elements,
                     group_elem.num_nodes_per_element * dpn,
                 )
-                expected = 3.0 * MEASURES[group_elem.dim] * dpn
-                assert rel_error(values_e.sum(), expected) < 1e-12
-
-
-def test_v_per_element_and_restricted(mesh_of: MeshOf, subtests):
-    for elem_type in TYPES:
-        with subtests.test(elem_type=str(elem_type)):
-            group_elem = mesh_of(elem_type).group_elem
+                assert rel_error(values_e.sum(), 3.0 * measure * dpn) < 1e-12
+        with subtests.test("per element and restricted", elem_type=str(elem_type)):
             f_e = np.arange(group_elem.num_elements, dtype=float)
             elements = np.arange(0, group_elem.num_elements, 2)
 
@@ -45,32 +57,25 @@ def test_v_per_element_and_restricted(mesh_of: MeshOf, subtests):
             assert not np.any(np.delete(values_e, elements, axis=0))
 
 
-def test_internal_force_of_a_constant_stress_does_its_virtual_work(
-    mesh_of: MeshOf, subtests
-):
-    """δu = H x: F · δu = volume · σ : sym(H)."""
+def test_internal_force(construct_mesh, subtests):
     for elem_type in TYPES:
-        with subtests.test(elem_type=str(elem_type)):
-            mesh = mesh_of(elem_type)
-            group_elem = mesh.group_elem
-            dim = group_elem.dim
-            H = H3[:dim, :dim]
-            sigma = np.array([1.0, -2.0, 0.5, 0.3, -0.7, 1.1])[: 3 if dim == 2 else 6]
-            du = affine(mesh.coord, H)
+        mesh = construct_mesh(elem_type, num_cells=2)
+        group_elem = mesh.group_elem
+        dim = group_elem.dim
+        H = H3[:dim, :dim]
+        sigma = np.array([1.0, -2.0, 0.5, 0.3, -0.7, 1.1])[: 3 if dim == 2 else 6]
+        with subtests.test(
+            "of a constant stress does its virtual work: F · δu = volume σ : sym(H)",
+            elem_type=str(elem_type),
+        ):
+            du = affine(mesh.coord, H)  # δu = H x
 
             F_e = operators.linear.internal_force(group_elem, sigma)
 
             work = element_dot(group_elem, F_e, du)
-            expected = MEASURES[dim] * sigma @ mandel(H)
+            expected = 2.0**dim * sigma @ mandel(H)
             assert rel_error(work, expected) < 1e-10
-
-
-def test_internal_force_restricted_to_elements(mesh_of: MeshOf, subtests):
-    for elem_type in TYPES:
-        with subtests.test(elem_type=str(elem_type)):
-            group_elem = mesh_of(elem_type).group_elem
-            sigma = np.ones(3 if group_elem.dim == 2 else 6)
-
+        with subtests.test("restricted to elements", elem_type=str(elem_type)):
             assert_restricts(
                 lambda e: operators.linear.internal_force(group_elem, sigma, e),
                 np.array([0]),

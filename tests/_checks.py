@@ -707,3 +707,102 @@ def assert_all_ranks_hold(
     held_rows = {tuple(row) for row in np.round(space.coord[held], 9).tolist()}
     gap = held_rows ^ {tuple(row) for row in np.round(expected, 9).tolist()}
     assert max(mpi.allgather(len(gap), mesh.comm)) == 0
+
+
+# --- FeArray ---
+
+TENSOR_SHAPES = {"scalar": (), "vector": (3,), "matrix": (3, 3), "tensor": (3,) * 4}
+"""The tensor shape of each rank the FeArray tests walk."""
+
+COLLIDING = 6
+"""`ne`, `nq` and the tensor width of `colliding_fields`: every shape coincidence is exercised, not avoided."""
+
+
+def colliding_fields() -> tuple[FeArray, FeArray, FeArray]:
+    """Scalar, vector and matrix fields on a (6, 6) mesh whose tensors are also 6 wide."""
+    rng = np.random.default_rng(0)
+    return tuple(  # type: ignore [return-value]
+        FeArray.asfearray(rng.random(shape))
+        for shape in [(COLLIDING,) * 2, (COLLIDING,) * 3, (COLLIDING,) * 4]
+    )
+
+
+_RNG = np.random.default_rng(0)
+
+
+def random_field(rank: str, ne: int = 5, nq: int = 4) -> FeArray:
+    """A random `rank` field (a key of `TENSOR_SHAPES`) on `ne` elements and `nq` points, new at each call."""
+    return FeArray.asfearray(_RNG.random((ne, nq, *TENSOR_SHAPES[rank])) + 0.5)
+
+
+def random_plain(rank: str) -> np.ndarray:
+    """A random plain `rank` tensor, a constant to a FeArray, new at each call."""
+    return _RNG.random(TENSOR_SHAPES[rank]) + 0.5
+
+
+def padded(value, rank: int) -> np.ndarray:
+    """`value` with a field's tensor rank padded to `rank`, tensor axes right-aligned; plain arrays are left as is."""
+    if not isinstance(value, FeArray):
+        return np.asarray(value)
+    return np.asarray(value)[
+        (slice(None), slice(None)) + (None,) * (rank - value._ndim)
+    ]
+
+
+def shape_of(spec: str, ne: int, nq: int, n: int) -> tuple:
+    """The shape a spec such as "Ne, Nq, n" names at these sizes; "" is ()."""
+    return eval(f"({spec},)", {}, dict(Ne=ne, Nq=nq, n=n)) if spec else ()
+
+
+# --- kinematics ---
+
+
+def pad(A: np.ndarray, dim: int, diagonal: float = 0.0) -> np.ndarray:
+    """`A[:dim, :dim]` in a 3 × 3 whose other diagonal entries are `diagonal`."""
+    padded = diagonal * np.eye(3)
+    padded[:dim, :dim] = A[:dim, :dim]
+    return padded
+
+
+def mandel_matrix(dim: int, func: Callable[[np.ndarray], np.ndarray]) -> np.ndarray:
+    """Matrix of the linear map `func` on symmetric 3 × 3 tensors, in Kelvin–Mandel components."""
+    n = {1: 1, 2: 3, 3: 6}[dim]
+    basis = []
+    for i in range(n):
+        e = np.zeros(n)
+        e[i] = 1
+        basis.append(unmandel(e))
+    return np.array([mandel(func(B), dim) for B in basis]).T
+
+
+def cofactor(C: np.ndarray) -> np.ndarray:
+    return np.linalg.det(C) * np.linalg.inv(C).T
+
+
+def in_dim(T: np.ndarray, dim: int) -> np.ndarray:
+    """`T` with its components above `dim` zeroed."""
+    T = T.copy()
+    T[dim:] = 0
+    return T
+
+
+# --- operators ---
+
+
+def assert_restricts(operator: Callable, elements: np.ndarray) -> None:
+    """`operator(elements)` keeps the rows of `operator(None)` on `elements` and zeros every other."""
+    full, restricted = operator(None), operator(elements)
+    assert rel_error(restricted[elements], full[elements]) < 1e-14
+    assert not np.any(np.delete(restricted, elements, axis=0))
+
+
+def assembled(group_elem: _GroupElem, A_e: np.ndarray, size: int) -> np.ndarray:
+    """Element vectors (ne, ndof) or matrices (ne, ndof, ndof) summed into a global (size,) or (size, size) array."""
+    dofs = group_elem.get_assembly(A_e.shape[-1] // group_elem.num_nodes_per_element)
+    if A_e.ndim == 2:
+        out = np.zeros(size)
+        np.add.at(out, dofs, A_e)
+    else:
+        out = np.zeros((size, size))
+        np.add.at(out, (dofs[:, :, None], dofs[:, None, :]), A_e)
+    return out

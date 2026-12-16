@@ -11,12 +11,12 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, Mesher, models, simulations
-from easyfea.fem import BoundaryCondition, GroupElemFactory, _GroupElem
+from easyfea.fem import BoundaryCondition, GroupElemFactory, Kinematics, _GroupElem
 from easyfea.geoms import Circle, Domain, Line
 from easyfea.utilities import Event, _IObserver, Observable
 
 from tests import _ranks
-from tests._checks import AFFINE_MAPS
+from tests._checks import AFFINE_MAPS, G3, affine, pad, rel_error
 
 
 @pytest.fixture(scope="module")
@@ -422,3 +422,39 @@ def contour_mesh() -> Callable[..., Mesh]:
         ).copy()
 
     return create
+
+
+@pytest.fixture
+def polyline() -> _GroupElem:
+    """Two SEG2 along y then along x, in the xy plane."""
+    coord = np.array([[0, 0, 0], [0, 2, 0], [3, 2, 0.0]])
+    return GroupElemFactory.create(ElemType.SEG2, np.array([[0, 1], [1, 2]]), coord)
+
+
+class KinematicsCase:
+    """Kinematics of u = G x on a `dim` mesh, with its closed-form F and C."""
+
+    def __init__(self, mesh: Mesh):
+        self.dim = mesh.dim
+        self.mesh = mesh
+        self.kinematics = Kinematics(
+            mesh.group_elem, affine(mesh.coord, G3[: self.dim, : self.dim])
+        )
+        self.G = pad(G3, self.dim)
+        self.F = np.eye(3) + self.G
+        self.C = self.F.T @ self.F
+
+    def assert_everywhere(self, values, expected) -> None:
+        values = np.asarray(values)
+        expected = np.broadcast_to(expected, values.shape)
+        assert rel_error(values, expected, scale=1.0) < 1e-10
+
+
+@pytest.fixture(scope="module")
+def cases(construct_mesh: Callable[..., Mesh]) -> list[KinematicsCase]:
+    """One kinematics case per dimension: SEG3, QUAD8 and HEXA20 meshes of 2 cells."""
+    return [
+        KinematicsCase(construct_mesh(ElemType.SEG3, num_cells=2)),
+        KinematicsCase(construct_mesh(ElemType.QUAD8, num_cells=(2, 1))),
+        KinematicsCase(construct_mesh(ElemType.HEXA20, num_cells=(2, 1, 1))),
+    ]
