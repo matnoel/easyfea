@@ -17,3 +17,14 @@ Every EasyFEA script follows the same five steps.
 5. **Solve and post-process**: `simu.solve()`, then plot with {py:mod}`easyfea.viz`.
 
 See them in action in {doc}`hello_world`, then follow the {doc}`/howto/index` guides.
+
+```{toctree}
+:maxdepth: 1
+:caption: Going deeper
+
+/concepts/mesh
+/concepts/operators_and_fields
+/concepts/pipeline
+/concepts/inelastic_derivation
+/concepts/incompressible_hyperelastic
+```

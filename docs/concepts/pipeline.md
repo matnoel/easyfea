@@ -1,4 +1,5 @@
 (howto-pipeline)=
+(concepts-pipeline)=
 
 # Understand the solve pipeline
 
@@ -275,7 +276,7 @@ directly to evaluate arbitrary integrals or construct custom operators over a me
 example: it is a full analysis class built on the same mesh and integration machinery,
 but it never solves a linear system in the traditional sense. Instead it assembles
 correlation operators directly from `mesh.get_*` functions and minimises a correlation
-functional. See {doc}`../examples/inverse/dic/index` for worked examples.
+functional. See {doc}`/examples/inverse/dic/index` for worked examples.
 
 This means EasyFEA can serve as a general-purpose FEM toolkit for any computation that
 benefits from structured quadrature-point integration over a mesh.

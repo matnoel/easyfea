@@ -75,11 +75,3 @@ These guides address specific tasks that arise when working with EasyFEA.
     parallel/install_with_mpi
     parallel/run_with_mpi
 ```
-
-```{eval-rst}
-.. toctree::
-    :maxdepth: 1
-    :caption: Advanced
-
-    pipeline
-```
