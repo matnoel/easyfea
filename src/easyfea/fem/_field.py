@@ -217,6 +217,14 @@ class _Field:
         dpn = self.__num_dofs_per_node
 
         if self.__is_currently_evaluated:
+            if dpn == 1:
+                # a scalar field: put it in the x component of a vector, so get_gradient
+                # gives the full spatial gradient at the element's dimension
+                dim = self.group_elem.dim
+                values_n = np.zeros((self.group_elem.num_nodes, dim))
+                values_n[:, 0] = self._get_dofs_values()
+                grad = self.group_elem.get_gradient(values_n.ravel(), self.matrix_type)
+                return grad[..., 0, :dim]
             return self.group_elem.get_gradient(
                 self._get_dofs_values(), self.matrix_type
             )[..., :dpn, :dpn]

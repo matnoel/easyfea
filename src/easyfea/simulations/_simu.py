@@ -34,6 +34,7 @@ from ..fem import (
     _GroupElem,
     FeArray,
     Field,
+    _Field,
     BoundaryCondition,
     LagrangeCondition,
     MatrixType,
@@ -276,6 +277,47 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return Field(
             problem_type, self.get_num_dofs_per_node(problem_type), order=order
         )
+
+    def evaluate_at_elements(
+        self,
+        fn: Callable[[_Field], FeArray],
+        field: Field | None = None,
+        return_mean_values: bool = True,
+    ) -> _types.FloatArray:
+        """Evaluate ``fn`` of a solved field at the quadrature points of every main-dimension group.
+
+        ``fn`` takes the private per-group field, bound to the field's current
+        solution, and returns a ``(ne, nq, ...)`` FeArray. Results are
+        concatenated in the mesh groups' order: ``(ne, ...)`` averaged over the
+        quadrature points, or ``(ne, nq, ...)`` with
+        ``return_mean_values=False``. ``field`` defaults to the default problem
+        type's field.
+        """
+        if field is None:
+            field = self.get_field()
+        problem_type = field.problem_type
+        dpn = self.get_num_dofs_per_node(problem_type)
+        space = self._get_function_space(problem_type)
+        # one value per node id, zero at the nodes carrying no dof
+        dofs_values = space.get_node_values(self._get_u(problem_type), dpn)
+        values_e = [
+            _Field(space_group, dpn, MatrixType.RIGI).evaluate_at_elements(
+                fn, dofs_values, return_mean_values
+            )
+            for space_group in space.get_list_group_elem(self.mesh.dim)
+        ]
+        return np.concatenate(values_e, axis=0)
+
+    def evaluate_at_nodes(
+        self, fn: Callable[[_Field], FeArray], field: Field | None = None
+    ) -> _types.FloatArray:
+        """Evaluate ``fn`` of a solved field at the nodes: its element means, transferred by the mesh's ``get_node_values``.
+
+        ``fn`` takes the private per-group field of :meth:`evaluate_at_elements`;
+        ``field`` defaults to the default problem type's field.
+        """
+        values_e = self.evaluate_at_elements(fn, field, return_mean_values=True)
+        return self.mesh.get_node_values(values_e)
 
     def _get_function_space(
         self, problem_type: ProblemType | None = None

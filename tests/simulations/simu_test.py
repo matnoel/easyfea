@@ -33,7 +33,7 @@ from easyfea.simulations.problem import Problem
 from easyfea.solvers import Backend, Newton
 from easyfea.utilities import Event, _params, mpi
 
-from tests._builders import element_mesh
+from tests._builders import element_mesh, quads_beside_tris
 from tests._numerics import rel_error, scatter
 from tests._owned import owned_nodes
 from . import _ranks, _reference
@@ -367,6 +367,54 @@ def test_simu_get_field_reads_the_space_order():
         mesh._with_function_space(T, 2), models.scalar.Heat(1.0, 1.0)
     )
     assert quadratic.get_field().order == 2
+
+
+def test_simu_evaluate_at_elements_matches_the_von_mises_result():
+    simu = _elastic_bar()
+    simu.solve()
+    C = simu.material.get_stiffness(2)
+
+    def von_mises(u):
+        grad = u.grad
+        exx, eyy = grad[..., 0, 0], grad[..., 1, 1]
+        exy = 0.5 * (grad[..., 0, 1] + grad[..., 1, 0])
+        eps = np.stack([exx, eyy, np.sqrt(2) * exy], axis=-1)
+        sig = eps @ C.T
+        xx, yy = sig[..., 0], sig[..., 1]
+        xy = sig[..., 2] / np.sqrt(2)
+        return np.sqrt(0.5 * ((xx - yy) ** 2 + yy**2 + xx**2 + 6 * xy**2))
+
+    values_e = simu.evaluate_at_elements(von_mises)
+
+    expected = simu.get_result("Svm", at_nodes=False)
+    assert rel_error(values_e, expected) < 1e-10
+
+
+def test_simu_evaluate_at_elements_covers_every_group_of_a_mixed_mesh():
+    mesh = quads_beside_tris(ElemType.QUAD4, ElemType.TRI3)
+    simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
+    _heat(simu, ["t"])
+    simu.solve()
+
+    values_e = simu.evaluate_at_elements(lambda u: u.grad)
+
+    assert values_e.shape == (mesh.num_elements, mesh.dim)
+    assert np.isfinite(values_e).all()
+    assert np.abs(values_e).sum(axis=-1).min() > 0
+
+    values_n = simu.evaluate_at_nodes(lambda u: u.grad)
+    assert values_n.shape == (mesh.num_nodes, mesh.dim)
+    assert np.isfinite(values_n).all()
+
+
+def test_simu_evaluate_at_elements_defaults_to_the_default_field():
+    simu = _elastic_bar()
+    simu.solve()
+
+    np.testing.assert_allclose(
+        simu.evaluate_at_elements(lambda u: u()),
+        simu.evaluate_at_elements(lambda u: u(), simu.get_field()),
+    )
 
 
 def test_simu_assembly_of_conduction_conserves_constants_and_heat():
