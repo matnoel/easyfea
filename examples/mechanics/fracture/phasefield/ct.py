@@ -10,8 +10,6 @@ ct
 Damage simulation on a CT specimen.
 """
 
-# sphinx_gallery_thumbnail_number = -2
-
 import matplotlib.pyplot as plt
 import numpy as np
 
