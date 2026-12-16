@@ -189,6 +189,42 @@ def file_name_sort_key(filename):
     return natural_sort_key(base)
 
 
+# Subsections are ordered by increasing difficulty within each gallery (folder-name rank,
+# shared across levels: root galleries, mechanics leaves, then the deeper beam/phasefield).
+_SUBSECTION_RANK = {
+    name: rank
+    for rank, name in enumerate(
+        [
+            "meshes",
+            "mechanics",
+            "elastic",
+            "structural",
+            "modal",
+            "mesh_optimization",
+            "homogenization",
+            "hyperelastic",
+            "contact",
+            "inelastic",
+            "fracture",
+            "cardiac",
+            "scalar",
+            "inverse",
+            "custom",
+            "machine_learning",
+            "heat",
+            "dic",
+            "beam",
+            "phasefield",
+        ]
+    )
+}
+
+
+def subsection_sort_key(path):
+    base = os.path.basename(os.path.normpath(path))
+    return (_SUBSECTION_RANK.get(base, len(_SUBSECTION_RANK)), base)
+
+
 class ResetEasyFEA:
     """Reset EasyFEA module to default settings.\n
     Adapted from PyVista (doc/source/conf.py)."""
@@ -205,15 +241,19 @@ reset_easyfea = ResetEasyFEA()
 
 gltf_gallery.prepare()
 
+# Absolute paths, so sphinx-gallery's duplicate check measures folder depth correctly
+# instead of recursing into every nested gallery under every root and double-counting them.
+_examples = os.path.join(os.path.dirname(__file__), "..", "examples")
+
 # https://sphinx-gallery.github.io/stable/configuration.html
 sphinx_gallery_conf = {
     "examples_dirs": [
-        "../examples",
-        "../examples/mechanics",
-        "../examples/mechanics/structural",
-        "../examples/mechanics/fracture",
-        "../examples/inverse",
-        "../examples/scalar",
+        _examples,
+        os.path.join(_examples, "mechanics"),
+        os.path.join(_examples, "mechanics", "structural"),
+        os.path.join(_examples, "mechanics", "fracture"),
+        os.path.join(_examples, "inverse"),
+        os.path.join(_examples, "scalar"),
     ],
     "gallery_dirs": [
         "examples",
@@ -230,10 +270,93 @@ sphinx_gallery_conf = {
     "filename_pattern": r".*\.py",
     "ignore_pattern": r"__init__\.py|bi_ventricular\.py",
     "within_subsection_order": file_name_sort_key,
+    "subsection_order": subsection_sort_key,
+    "thumbnail_size": (640, 448),
     "reset_modules": (reset_easyfea,),
     "line_numbers": True,
     "parallel": True,
 }
+
+# Flatten nested galleries in the generated docs only (source layout unchanged):
+# sphinx-gallery supports one level of subsections per gallery, so an intermediate
+# gallery (mechanics, scalar, ...) appears on its parent page as a heading over an
+# empty thumbnail grid. Splice the intermediate gallery's generated sections into
+# the parent page, replacing that empty grid.
+_EMPTY_THUMB_DIV = """.. raw:: html
+
+    <div class="sphx-glr-thumbnails">
+
+.. thumbnail-parent-div-open
+
+.. thumbnail-parent-div-close
+
+.. raw:: html
+
+    </div>"""
+
+_NESTED_GALLERIES = {
+    "Mechanics": "mechanics",
+    "Scalar simulations": "scalar",
+    "Inverse simulations": "inverse",
+    "Structural simulations": os.path.join("mechanics", "structural"),
+    "Fracture simulations": os.path.join("mechanics", "fracture"),
+}
+
+
+def _demote_headings(text, level):
+    # Sphinx-gallery generates every heading with `=`; shift injected sections to
+    # deeper adornments so section -> subsection -> subsubsection nest properly.
+    if level == 0:
+        return text
+    char = ["=", "-", "^", '"', "'"][min(level, 4)]
+    return re.sub(
+        r"^(.+)\n(=+)\s*$",
+        lambda m: f"{m.group(1)}\n{char * len(m.group(2))}",
+        text,
+        flags=re.M,
+    )
+
+
+def _expand_nested_galleries(text, level=0, own=None):
+    while _EMPTY_THUMB_DIV in text:
+        idx = text.index(_EMPTY_THUMB_DIV)
+        headings = list(
+            re.finditer(r"^(.+)\n[=\-^\"']+\s*$", text[:idx], flags=re.M)
+        )
+        if not headings or headings[-1].group(1) not in _NESTED_GALLERIES:
+            break
+        rel = _NESTED_GALLERIES[headings[-1].group(1)]
+        # The gallery's own empty grid (no direct scripts) is just dropped; its
+        # sections already follow on its own page.
+        body = "" if rel == own else _nested_gallery_body(rel, level + 1)
+        text = text[:idx] + body + text[idx + len(_EMPTY_THUMB_DIV) :]
+    return text
+
+
+def _nested_gallery_body(rel, level):
+    path = os.path.join(os.path.dirname(__file__), "examples", rel, "index.rst")
+    with open(path, encoding="utf-8") as f:
+        text = f.read()
+    cut = text.rfind("\n.. toctree::")
+    if cut > 0:
+        text = text[:cut]
+    lines = [
+        line
+        for line in text.splitlines()
+        if line.strip() != ":orphan:" and not re.match(r"^\.\. _[^:]+:\s*$", line)
+    ]
+    text = "\n".join(lines)
+    idx = text.find(_EMPTY_THUMB_DIV)
+    if idx >= 0:
+        text = text[idx + len(_EMPTY_THUMB_DIV) :]
+    return _expand_nested_galleries(_demote_headings(text.strip(), level), level, own=rel)
+
+
+def _flatten_nested_galleries(app, docname, source):
+    own = {"examples/mechanics/index": "mechanics"}.get(docname)
+    if docname in ("examples/index", "examples/mechanics/index"):
+        source[0] = _expand_nested_galleries(source[0], own=own)
+
 
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
@@ -360,3 +483,4 @@ def skip_member_handler(app, obj_type, name, obj, skip, options):
 
 def setup(app):
     app.connect("autodoc-skip-member", skip_member_handler)
+    app.connect("source-read", _flatten_nested_galleries)

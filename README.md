@@ -19,30 +19,38 @@ abstracting complex PDE formulations. It is flexible and supports a range of lin
 nonlinear simulations with minimal setup. You will find below the finite element
 analysis that you can conduct using EasyFEA:
 
-01. [Linear elastic simulations](https://easyfea.readthedocs.io/en/stable/examples/LinearizedElasticity/index.html):
-    `static`, `dynamic`, `homogenization` and `mesh optimization`.
-02. [Hyperelastic simulations](https://easyfea.readthedocs.io/en/stable/examples/Hyperelasticity/index.html):
-    `compressible` (`static` and `dynamic`) and `incompressible` (`static`) in the
-    `Lagrangian` framework.
-03. [Inelastic simulations](https://easyfea.readthedocs.io/en/stable/examples/mechanics/inelastic/index.html):
-    small-strain `plasticity`, `viscoplasticity` and `viscoelasticity`, assembled from a
-    yield surface, hardening, a back-stress, a rate law and Maxwell branches.
-04. [Cardiac elasto-dynamics](https://easyfea.readthedocs.io/en/stable/examples/CardiacElastoDynamics/index.html):
-    passive + active hyperelastic `mono-ventricular` left-ventricle benchmark.
-05. [Contact simulations](https://easyfea.readthedocs.io/en/stable/examples/Contact/index.html):
-    frictionless `penalty` contact against a rigid obstacle
-06. [Euler-Bernoulli and Timoshenko beam simulations](https://easyfea.readthedocs.io/en/stable/examples/mechanics/structural/beam/index.html):
-    `static` and `dynamic`.
-07. [Heat simulations](https://easyfea.readthedocs.io/en/stable/examples/scalar/heat/index.html):
-    `static` and `transient`.
-08. [Phase-field damage simulations for quasi-static brittle fracture](https://easyfea.readthedocs.io/en/stable/examples/mechanics/fracture/phasefield/index.html):
-    advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
-    `anisotropic` materials.
-09. [Custom simulations](https://easyfea.readthedocs.io/en/stable/examples/custom/index.html):
-    `static` and `dynamic` for `linear` or `non-linear` problems.
-10. [Digital Image Correlation (DIC) analyses](https://easyfea.readthedocs.io/en/stable/examples/inverse/dic/index.html).
-11. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
-12. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
+1. [Mechanics simulations](https://easyfea.readthedocs.io/en/stable/examples/mechanics/index.html):
+   - [Linear elastic](https://easyfea.readthedocs.io/en/stable/examples/mechanics/elastic/index.html):
+     `static`/`dynamic`, mesh convergence.
+   - [Homogenization](https://easyfea.readthedocs.io/en/stable/examples/mechanics/homogenization/index.html):
+     effective tensor of 2D/3D RVEs.
+   - [Modal analysis](https://easyfea.readthedocs.io/en/stable/examples/mechanics/modal/index.html):
+     eigenfrequencies and mode shapes.
+   - [Mesh optimization](https://easyfea.readthedocs.io/en/stable/examples/mechanics/mesh_optimization/index.html):
+     quality / ZZ1 refinement.
+   - [Contact](https://easyfea.readthedocs.io/en/stable/examples/mechanics/contact/index.html):
+     frictionless penalty contact vs a rigid obstacle.
+   - [Hyperelastic](https://easyfea.readthedocs.io/en/stable/examples/mechanics/hyperelastic/index.html):
+     compressible/incompressible.
+   - [Cardiac elasto-dynamics](https://easyfea.readthedocs.io/en/stable/examples/mechanics/cardiac/index.html):
+     passive + active ventricle.
+   - [Inelastic](https://easyfea.readthedocs.io/en/stable/examples/mechanics/inelastic/index.html):
+     plasticity, viscoplasticity, viscoelasticity.
+   - [Beams](https://easyfea.readthedocs.io/en/stable/examples/mechanics/structural/beam/index.html):
+     Euler-Bernoulli and Timoshenko.
+   - [Phase-field fracture](https://easyfea.readthedocs.io/en/stable/examples/mechanics/fracture/phasefield/index.html):
+     quasi-static brittle fracture.
+2. [Heat simulations](https://easyfea.readthedocs.io/en/stable/examples/scalar/heat/index.html):
+   `static` and `transient`.
+3. [DIC analyses](https://easyfea.readthedocs.io/en/stable/examples/inverse/dic/index.html).
+4. [Custom simulations](https://easyfea.readthedocs.io/en/stable/examples/custom/index.html):
+   hand-built weak forms, `linear` or `non-linear`.
+5. [Meshes](https://easyfea.readthedocs.io/en/stable/examples/meshes/index.html):
+   constructing `Mesh` objects in 2D and 3D.
+6. [Machine learning](https://easyfea.readthedocs.io/en/stable/examples/machine_learning/index.html):
+   k-means clustering with scikit-learn.
+7. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
+8. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
 
 📸 Explore the interactive
 **[gallery](https://easyfea.readthedocs.io/en/stable/gallery/index.html)** to visualize
@@ -51,9 +59,6 @@ simulation results.
 For each simulation, users create a **mesh** and a **model**. Once the simulation has
 been set up, defining the boundary conditions, solving the problem, and visualizing the
 results are straightforward.
-
-Numerous examples of mesh creation are available in the
-[Meshes](https://easyfea.readthedocs.io/en/stable/examples/meshes/index.html) gallery.
 
 The simplest and quickest introduction is shown below and is available in the
 [Beginner’s Guide](https://easyfea.readthedocs.io/en/stable/begin.html).

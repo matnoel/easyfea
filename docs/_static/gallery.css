@@ -53,3 +53,15 @@
     text-align: center;
     margin-top: 0.5rem;
 }
+
+/* Sphinx-gallery thumbnail cards: a small lift on hover. */
+.sphx-glr-thumbcontainer {
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.sphx-glr-thumbcontainer:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgb(0 0 0 / 18%);
+}

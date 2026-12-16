@@ -9,17 +9,17 @@ abstracting complex PDE formulations. It is flexible and supports a range of lin
 nonlinear simulations with minimal setup. You will find below the finite element
 analysis that you can conduct using EasyFEA:
 
-1. {doc}`Solid mechanics simulations <examples/mechanics/index>`: `static` and `dynamic`
-   elasticity, `cardiac elasto-dynamics`, `contact`, `homogenization`,
-   `hyperelasticity`, small-strain `inelasticity` (`plasticity`, `viscoplasticity`,
-   `viscoelasticity`), `modal` analysis, `mesh optimization`, `structural` beams
-   (Euler-Bernoulli and Timoshenko) and phase-field `fracture`.
-2. {doc}`Heat simulations <examples/scalar/heat/index>`: `static` and `transient`.
-3. {doc}`Custom simulations <examples/custom/index>`: `static`, `transient` and
-   `dynamic` for `linear` or `non-linear` problems.
-4. {doc}`Digital Image Correlation (DIC) analyses <examples/inverse/dic/index>`.
-5. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
-6. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
+The simulations are demonstrated as example galleries, each page showing thumbnails of
+its results: start with the {doc}`hello_world example <examples/hello_world>` and mesh
+creation, then work through the simulations — linear elasticity and heat, beams, modal
+analysis, nonlinear materials (hyperelasticity, contact, inelasticity, phase-field
+fracture) — up to applications such as cardiac elasto-dynamics. Browse the
+{doc}`examples <examples/index>` gallery to find a simulation.
+
+[Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params)
+and
+[stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic)
+are developed outside this gallery.
 
 📸 Explore the interactive **{doc}`gallery <gallery/index>`** to visualize simulation
 results.
@@ -27,9 +27,6 @@ results.
 For each simulation, users create a {py:class}`~easyfea.fem._mesh.Mesh` and a
 {py:class}`~easyfea.models._IModel`. Once the simulation has been set up, defining the
 boundary conditions, solving the problem and visualizing the results is straightforward.
-
-Numerous examples of mesh creation are available in the
-{doc}`/examples/meshes <examples/meshes/index>` gallery.
 
 The simplest and quickest introduction is available in the {ref}`begin` and as the
 {doc}`hello_world example <examples/hello_world>`.
