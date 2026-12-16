@@ -12,7 +12,7 @@ from easyfea import time_schemes
 hyperbolic = time_schemes.hyperbolic
 
 
-def test_hyperbolic(subtests):
+def test__hyperbolic(subtests):
     with subtests.test("integrates the three roles"):
         assert hyperbolic._Hyperbolic.roles == ("u", "v", "a")
 
