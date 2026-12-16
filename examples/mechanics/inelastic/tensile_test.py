@@ -18,8 +18,9 @@ exact uniaxial comparison is in :ref:`stress_strain`.
 
 import numpy as np
 
-from easyfea import paths, models, simulations, viz, ElemType
+from easyfea import paths, simulations, viz, ElemType
 from easyfea.geoms import CircleArc, Contour, Domain, Line, Point
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -68,10 +69,10 @@ top = np.where(np.isclose(y, y.max()))[0]
 # ----------------------------------------------
 # Simulation
 # ----------------------------------------------
-material = models.mechanics.inelastic.Plasticity(
-    models.mechanics.elastic.Isotropic(E=E, v=v),
-    models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
-    models.mechanics.inelastic.isotropic_hardening.Voce(Q, b),
+material = inelastic.Plasticity(
+    elastic.Isotropic(E=E, v=v),
+    inelastic.yield_surfaces.VonMises(sigma_y),
+    inelastic.isotropic_hardening.Voce(Q, b),
 )
 simu = simulations.mechanics.Inelastic(mesh, material)
 

@@ -20,7 +20,7 @@ from typing import NamedTuple
 
 from easyfea import models, simulations, viz, ElemType
 from easyfea.geoms import Contour, Line, Point
-from easyfea.models.mechanics.inelastic import _Behavior, ONE
+from easyfea.models.mechanics import inelastic
 from easyfea.utilities import _params
 
 # ----------------------------------------------
@@ -65,7 +65,7 @@ heat.solve()
 # ----------------------------------------------
 
 
-class ThermoElastic(_Behavior):
+class ThermoElastic(inelastic._Behavior):
     """Linear thermoelasticity, ``T`` being the temperature change."""
 
     class Externals(NamedTuple):
@@ -86,7 +86,7 @@ class ThermoElastic(_Behavior):
         return self.stress(eps, z, T=T), z
 
     def stress(self, eps, z, T):
-        return self.C @ (eps - self.alpha * T * ONE)
+        return self.C @ (eps - self.alpha * T * inelastic.ONE)
 
 
 # plane strain

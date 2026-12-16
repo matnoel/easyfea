@@ -25,8 +25,9 @@ tests the constitutive response rather than beam theory.
 import numpy as np
 from scipy.integrate import simpson
 
-from easyfea import paths, models, simulations, viz, ElemType
+from easyfea import paths, simulations, viz, ElemType
 from easyfea.geoms import Domain, Line
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -73,9 +74,9 @@ y_mid = y_mid[order]
 # Simulation
 # ----------------------------------------------
 # perfectly plastic
-material = models.mechanics.inelastic.Plasticity(
-    models.mechanics.elastic.Isotropic(E=E, v=v, is_plane_strain=False),
-    models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+material = inelastic.Plasticity(
+    elastic.Isotropic(E=E, v=v, is_plane_strain=False),
+    inelastic.yield_surfaces.VonMises(sigma_y),
 )
 simu = simulations.mechanics.Inelastic(mesh, material, thickness=w)
 

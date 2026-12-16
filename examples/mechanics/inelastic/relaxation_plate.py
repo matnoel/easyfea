@@ -20,8 +20,9 @@ replaces :math:`e^{-t/\tau}` by :math:`(1 + \dt/\tau)^{-n}`, which is what the c
 
 import numpy as np
 
-from easyfea import paths, models, simulations, viz, ElemType
+from easyfea import paths, simulations, viz, ElemType
 from easyfea.geoms import Point, Points
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -66,8 +67,8 @@ nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L / 2)
 # Simulation
 # ----------------------------------------------
 # no yield surface: this never flows, it only relaxes
-material = models.mechanics.inelastic.Maxwell(
-    models.mechanics.elastic.Isotropic(E=E, v=v, is_plane_strain=False),
+material = inelastic.Maxwell(
+    elastic.Isotropic(E=E, v=v, is_plane_strain=False),
     g,
     tau,
 )

@@ -21,6 +21,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from easyfea import models, viz
+from easyfea.models.mechanics import inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -54,19 +55,19 @@ def exact(eps: np.ndarray, R) -> np.ndarray:
 # ----------------------------------------------
 hardenings = {
     "perfect": (
-        models.mechanics.inelastic.isotropic_hardening.Perfect(),
+        inelastic.isotropic_hardening.Perfect(),
         lambda p: 0.0,
     ),
     f"linear, H = {H:.0f}": (
-        models.mechanics.inelastic.isotropic_hardening.Linear(H),
+        inelastic.isotropic_hardening.Linear(H),
         lambda p: H * p,
     ),
     f"Voce, Q = {Q:.0f}, b = {b:.0f}": (
-        models.mechanics.inelastic.isotropic_hardening.Voce(Q, b),
+        inelastic.isotropic_hardening.Voce(Q, b),
         lambda p: Q * (1 - np.exp(-b * p)),
     ),
     f"Swift, K = {K:.0f}, n = {n}": (
-        models.mechanics.inelastic.isotropic_hardening.Swift(K, n),
+        inelastic.isotropic_hardening.Swift(K, n),
         lambda p: K * ((eps0 + p) ** n - eps0**n),
     ),
 }
@@ -74,10 +75,10 @@ hardenings = {
 ax = viz.matplotlib.init_axes()
 worst = 0.0
 for i, (label, (hardening, R)) in enumerate(hardenings.items()):
-    law = models.mechanics.inelastic.Plasticity(
-        elastic, models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y), hardening
+    law = inelastic.Plasticity(
+        elastic, inelastic.yield_surfaces.VonMises(sigma_y), hardening
     )
-    res = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": path})
+    res = inelastic.MaterialPoint(law).run(strain={"xx": path})
     eps, sig = res["strain"][:, 0], res["stress"][:, 0]
 
     sig_exact = exact(eps, R)
@@ -114,21 +115,21 @@ hill_y = sigma_y / np.sqrt(G + Hh)
 
 
 surfaces = {
-    "von Mises": models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
-    r"Drucker-Prager $\eta$ = 0.2": models.mechanics.inelastic.yield_surfaces.DruckerPrager(
+    "von Mises": inelastic.yield_surfaces.VonMises(sigma_y),
+    r"Drucker-Prager $\eta$ = 0.2": inelastic.yield_surfaces.DruckerPrager(
         sigma_y, 0.2
     ),
-    "Hill (anisotropic)": models.mechanics.inelastic.yield_surfaces.Hill(
+    "Hill (anisotropic)": inelastic.yield_surfaces.Hill(
         sigma_y, F=F, G=G, H=Hh, L=Lh, M=M, N=N
     ),
 }
 
 ax = viz.matplotlib.init_axes()
 for label, surface in surfaces.items():
-    law = models.mechanics.inelastic.Plasticity(
-        elastic, surface, models.mechanics.inelastic.isotropic_hardening.Voce(Q, b)
+    law = inelastic.Plasticity(
+        elastic, surface, inelastic.isotropic_hardening.Voce(Q, b)
     )
-    res = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": path})
+    res = inelastic.MaterialPoint(law).run(strain={"xx": path})
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], label=label)
 
     if label.startswith("Hill"):

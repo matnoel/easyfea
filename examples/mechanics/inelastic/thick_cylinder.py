@@ -23,8 +23,9 @@ Below :math:`p_e = \frac{Y}{2}(1 - a^2/b^2)` the wall is elastic (Lamé); at
 import numpy as np
 from scipy.optimize import brentq
 
-from easyfea import paths, models, simulations, viz, ElemType
+from easyfea import paths, simulations, viz, ElemType
 from easyfea.geoms import Circle, CircleArc, Contour, Line
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -88,9 +89,9 @@ nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
 bore = mesh.get_nodes_circle(Circle((0, 0), diam=2 * a))
 
 # perfectly plastic, as Hill assumes
-material = models.mechanics.inelastic.Plasticity(
-    models.mechanics.elastic.Isotropic(E=E, v=v),
-    models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+material = inelastic.Plasticity(
+    elastic.Isotropic(E=E, v=v),
+    inelastic.yield_surfaces.VonMises(sigma_y),
 )
 
 

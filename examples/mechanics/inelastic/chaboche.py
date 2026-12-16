@@ -17,6 +17,7 @@ intermediate one for the curvature and a linear one (:math:`\gamma = 0`) for the
 import numpy as np
 
 from easyfea import models, viz
+from easyfea.models.mechanics import inelastic
 
 # ----------------------------------------------
 # Material
@@ -25,8 +26,6 @@ E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
 elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
 eps_y = sigma_y / E
-
-MP = models.mechanics.inelastic.MaterialPoint
 
 # three components: fast knee, intermediate curvature, linear tail
 components = [
@@ -44,9 +43,9 @@ laws = {
 
 def make_behaviour(kinematic):
     C_X, gamma = zip(*kinematic)
-    return models.mechanics.inelastic.Chaboche(
+    return inelastic.Chaboche(
         elastic,
-        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_X,
         gamma=gamma,
     )
@@ -67,7 +66,7 @@ path = np.concatenate(
 
 ax = viz.matplotlib.init_axes()
 for label, kinematic in laws.items():
-    res = MP(make_behaviour(kinematic)).run(strain={"xx": path})
+    res = inelastic.MaterialPoint(make_behaviour(kinematic)).run(strain={"xx": path})
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], lw=1.2, label=label)
 
 ax.set_xlabel("axial strain [%]")
@@ -80,7 +79,7 @@ ax.grid(alpha=0.3)
 # The components that make it up
 # ----------------------------------------------
 behaviour = make_behaviour(components)
-res = MP(behaviour).run(strain={"xx": path})
+res = inelastic.MaterialPoint(behaviour).run(strain={"xx": path})
 
 ax = viz.matplotlib.init_axes()
 total = np.zeros_like(res["strain"][:, 0])

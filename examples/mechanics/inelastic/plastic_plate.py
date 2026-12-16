@@ -15,8 +15,9 @@ there and spreads outwards as the load increases.
 
 import numpy as np
 
-from easyfea import paths, models, simulations, viz, ElemType
+from easyfea import paths, simulations, viz, ElemType
 from easyfea.geoms import Point, Points
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -54,10 +55,10 @@ nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L / 2)
 # ----------------------------------------------
 # Simulation
 # ----------------------------------------------
-material = models.mechanics.inelastic.Plasticity(
-    models.mechanics.elastic.Isotropic(E=E, v=v, is_plane_strain=False),
-    models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
-    models.mechanics.inelastic.isotropic_hardening.Voce(120.0, 40.0),
+material = inelastic.Plasticity(
+    elastic.Isotropic(E=E, v=v, is_plane_strain=False),
+    inelastic.yield_surfaces.VonMises(sigma_y),
+    inelastic.isotropic_hardening.Voce(120.0, 40.0),
 )
 
 simu = simulations.mechanics.Inelastic(mesh, material, thickness=thickness)

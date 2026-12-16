@@ -17,6 +17,7 @@ stays at :math:`2\sigma_y`.
 import numpy as np
 
 from easyfea import models, viz
+from easyfea.models.mechanics import inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -48,20 +49,20 @@ path = np.concatenate(
 # Prager is Chaboche with no recall; a Prager back-stress hardens like an isotropic
 # modulus of C under uniaxial tension, which the monotonic check below verifies
 laws = {
-    "isotropic": models.mechanics.inelastic.Plasticity(
+    "isotropic": inelastic.Plasticity(
         elastic,
-        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
-        models.mechanics.inelastic.isotropic_hardening.Linear(C_kin),
+        inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.isotropic_hardening.Linear(C_kin),
     ),
-    "kinematic (Prager)": models.mechanics.inelastic.Chaboche(
+    "kinematic (Prager)": inelastic.Chaboche(
         elastic,
-        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_kin,
         gamma=0.0,
     ),
-    "kinematic (ArmstrongFrederick)": models.mechanics.inelastic.Chaboche(
+    "kinematic (ArmstrongFrederick)": inelastic.Chaboche(
         elastic,
-        models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
+        inelastic.yield_surfaces.VonMises(sigma_y),
         C_X=C_kin,
         gamma=gamma,
     ),
@@ -79,7 +80,7 @@ def elastic_span(res) -> float:
 ax = viz.matplotlib.init_axes()
 runs = {}
 for label, law in laws.items():
-    res = models.mechanics.inelastic.MaterialPoint(law).run(strain={"xx": path})
+    res = inelastic.MaterialPoint(law).run(strain={"xx": path})
     runs[label] = res
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], label=label, lw=1.2)
 
