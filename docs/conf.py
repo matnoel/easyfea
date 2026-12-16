@@ -498,9 +498,23 @@ def _hide_scripts_from_nav(app, pagename, templatename, context, doctree):
     context["generate_toctree_html"] = generate_without_scripts
 
 
+def _github_source_link(app, docname, source):
+    """Link each example page to its script on GitHub, below the download link."""
+    if not docname.startswith("examples/"):
+        return
+    pattern = r"(    \.\. container:: sphx-glr-download sphx-glr-download-python\n\n.*\n)"
+    url = f"https://github.com/matnoel/EasyFEA/blob/{_GITHUB_REF}/{docname}.py"
+    link = (
+        "\n    .. container:: sphx-glr-download sphx-glr-download-github\n\n"
+        f"      `View source on GitHub <{url}>`_\n"
+    )
+    source[0] = re.sub(pattern, lambda m: m.group(1) + link, source[0], count=1)
+
+
 def setup(app):
     app.connect("builder-inited", _generate_nested_autosummary, priority=900)
     app.connect("builder-inited", _unset_mpl_backend)
     app.connect("autodoc-skip-member", skip_member_handler)
     app.connect("source-read", _toctree_under_title)
+    app.connect("source-read", _github_source_link)
     app.connect("html-page-context", _hide_scripts_from_nav, priority=900)
