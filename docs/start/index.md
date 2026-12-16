@@ -1,6 +1,6 @@
 (start)=
 
-# Start
+# Beginner's Guide
 
 ```{eval-rst}
 .. toctree::
