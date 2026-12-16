@@ -4,3 +4,15 @@ div.sphx-glr-download-jupyter {
 div.sphx-glr-download-zip {
     display: none;
 }
+
+/* One figure per row in example outputs */
+ul.sphx-glr-horizontal {
+    display: block;
+}
+ul.sphx-glr-horizontal li {
+    display: block;
+}
+ul.sphx-glr-horizontal img {
+    max-width: 100%;
+    height: auto;
+}
