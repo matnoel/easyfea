@@ -6,7 +6,7 @@
 import functools
 import os
 from pathlib import Path
-from typing import Callable
+from typing import Callable, Sequence
 
 import pytest
 
@@ -147,6 +147,71 @@ def unit_box() -> MakeMesh3D:
 def make_mesh_3d() -> MakeMesh3D:
     """Factory: build an extruded 3D mesh."""
     return _make_mesh_3d
+
+
+def _dim_of(elem_type: ElemType) -> int:
+    for dim in (1, 2, 3):
+        if elem_type in ElemType.get_list_elem_type(dim):
+            return dim
+    raise ValueError(f"{elem_type} is not a segment, a surface or a volume element")
+
+
+@functools.cache
+def _unit_cells_mesh(
+    elem_types: tuple[ElemType, ...], num_cells: tuple[int, ...], is_organised: bool
+) -> Mesh:
+    """Pristine mesh of `construct_mesh`: one block of unit cells per type, side by side along x."""
+    nx, ny, nz = (*num_cells, 1, 1)[:3]
+    blocks = []
+    for i, elem_type in enumerate(elem_types):
+        x0 = i * nx
+        if len(num_cells) == 1:
+            geom = Line((x0, 0), (x0 + nx, 0), 1)
+            block = geom.create_mesh_1d(elem_type)
+        elif len(num_cells) == 2:
+            geom = Domain((x0, 0), (x0 + nx, ny), 1)
+            block = geom.create_mesh_2d([], elem_type, is_organised=is_organised)
+        else:
+            geom = Domain((x0, 0), (x0 + nx, ny), 1)
+            block = geom.create_mesh_extrusion(
+                [],
+                (0, 0, nz),
+                [nz],
+                elem_type,
+                is_organised=is_organised,
+            )
+        blocks.append(block)
+    return blocks[0] if len(blocks) == 1 else Mesh.merge(blocks)
+
+
+@pytest.fixture(scope="session")
+def construct_mesh() -> Callable[..., Mesh]:
+    """`construct_mesh(*elem_types, num_cells=1, is_organised=True)`: a mesh of unit cells, `[0, nx] × [0, ny] (× [0, nz])`.
+
+    The dimension comes from the element type (segment, square, cube). `num_cells` is an int, or one count per direction. Several types give one block each, side by side along x, one group each. `is_organised=False` is gmsh's free mesh at size 1. Every call returns a copy of a cached mesh.
+    """
+
+    def construct(
+        *elem_types: ElemType,
+        num_cells: int | Sequence[int] = 1,
+        is_organised: bool = True,
+    ) -> Mesh:
+        if not elem_types:
+            raise ValueError("construct_mesh needs at least one element type")
+        dims = {_dim_of(elem_type) for elem_type in elem_types}
+        if len(dims) > 1:
+            raise ValueError(f"{elem_types} do not share a dimension")
+        (dim,) = dims
+        counts = (num_cells,) * dim if isinstance(num_cells, int) else tuple(num_cells)
+        if len(counts) != dim:
+            raise ValueError(
+                f"num_cells {num_cells} needs {dim} counts, one per direction"
+            )
+        if min(counts) < 1:
+            raise ValueError(f"num_cells {num_cells} must be positive")
+        return _unit_cells_mesh(elem_types, counts, is_organised).copy()
+
+    return construct
 
 
 def elem_type_mesh_of(elem_type: ElemType) -> Mesh:
