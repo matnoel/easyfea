@@ -19,7 +19,7 @@ exact uniaxial comparison is in :ref:`stress_strain`.
 import numpy as np
 
 from easyfea import paths, models, simulations, viz, ElemType
-from easyfea.geoms import Point, Line, CircleArc, Contour, Domain
+from easyfea.geoms import CircleArc, Contour, Domain, Line, Point
 
 # ----------------------------------------------
 # Configuration

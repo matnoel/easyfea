@@ -120,7 +120,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # A kinematics to evaluate them on
     # ----------------------------------------------
-    mesh = Domain(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5).create_mesh_extrusion(
+    domain = Domain(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5)
+    mesh = domain.create_mesh_extrusion(
         [],
         [0, 0, 1],
         [2],

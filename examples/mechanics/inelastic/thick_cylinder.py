@@ -24,7 +24,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from easyfea import paths, models, simulations, viz, ElemType
-from easyfea.geoms import CircleArc, Contour, Line, Circle
+from easyfea.geoms import Circle, CircleArc, Contour, Line
 
 # ----------------------------------------------
 # Configuration

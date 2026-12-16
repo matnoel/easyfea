@@ -849,7 +849,7 @@ class HolzapfelOgden(_Hyperelastic):
         dI6dC = kinematics.compute_dI6dC(T2)
         dI8dC = kinematics.compute_dI8dC(T1, T2)
 
-        # see: examples/Hyperelastic/HyperElasticLaws.py
+        # see: examples/mechanics/hyperelastic/compute_hyperelastic_laws.py
         # Common subexpressions factored once (bit-identical to inlining).
         # fmt: off
         I3_13 = I3**(1/3)

@@ -19,7 +19,7 @@ then with the self-weight.
 from typing import NamedTuple
 
 from easyfea import models, simulations, viz, ElemType
-from easyfea.geoms import Point, Line, Contour
+from easyfea.geoms import Contour, Line, Point
 from easyfea.models.mechanics.inelastic import _Behavior, ONE
 from easyfea.utilities import _params
 

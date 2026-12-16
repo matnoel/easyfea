@@ -19,8 +19,8 @@ from easyfea import paths, terminal, models, simulations, io, viz
 from easyfea.geoms import Point, Points
 from easyfea.fem import (
     ElemType,
-    Mesh,
     MatrixType,
+    Mesh,
     assemble_projector,
     optimize_mesh,
 )
