@@ -39,6 +39,8 @@ These guides address specific tasks that arise when working with EasyFEA.
 
     simulations/add_boundary_conditions
     simulations/choose_a_solver
+    simulations/choose_a_time_scheme
+    simulations/choose_a_nonlinear_strategy
 ```
 
 ```{eval-rst}

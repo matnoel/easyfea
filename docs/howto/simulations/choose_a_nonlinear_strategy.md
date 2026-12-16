@@ -1,0 +1,101 @@
+(howto-choose-a-nonlinear-strategy)=
+
+# Choose a nonlinear strategy
+
+Set how a {py:class}`~easyfea.simulations._Simu` iterates on a nonlinear problem, and when it decides it has converged.
+
+`Hyperelastic`, `IncompressibleHyperelastic` and `Inelastic` already come with a strategy, so most scripts only tune its tolerances.
+
+______________________________________________________________________
+
+(howto-choose-a-nonlinear-strategy-newton)=
+
+## Strategies
+
+A strategy is given to {py:meth}`~easyfea.simulations._Simu.set_solver_nonlinear_strategy`. EasyFEA ships one:
+
+- {py:class}`~easyfea.solvers.Newton`: Newton-Raphson. Each iteration reassembles the tangent and residual and solves for a correction.
+
+Its options are keyword arguments:
+
+- `abs_tol` (default `1e-6`): tolerance on the residual norm.
+- `rel_tol` (default `1e-10`): tolerance on that norm over the first iteration's.
+- `inc_tol` (default `1e-11`): tolerance on the norm of the correction.
+- `max_iter` (default `20`): iterations before giving up.
+- `verbosity` (default `True`): print the relative norm at each iteration.
+
+The three tolerances must lie in `]0, 1[`. The nonlinear simulations take the tolerances and `max_iter` in their constructor and build the `Newton` for you; any other simulation is given one.
+
+______________________________________________________________________
+
+(howto-choose-a-nonlinear-strategy-minimal-example)=
+
+## Minimal example
+
+```{eval-rst}
+.. jupyter-execute::
+
+    from easyfea import ElemType, models, simulations
+    from easyfea.geoms import Domain
+    from easyfea.solvers import Newton
+
+    domain = Domain((0, 0), (2, 1), mesh_size=0.25)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+    material = models.mechanics.hyperelastic.NeoHookean(K=1000.0)
+    simu = simulations.mechanics.Hyperelastic(mesh, material)
+
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_x2 = mesh.get_nodes_where(lambda x, y, z: x == 2)
+    simu.add_dirichlet(nodes_x0, [0, 0], ["x", "y"])
+    simu.add_dirichlet(nodes_x2, [0.5], ["x"])
+
+    simu.set_solver_nonlinear_strategy(Newton(abs_tol=1e-8, max_iter=15))
+    _ = simu.solve()
+```
+
+______________________________________________________________________
+
+## Read the convergence
+
+Each iteration solves for the correction $\Delta \urm$ and adds it ($\urm \leftarrow \urm + \Delta \urm$), as {ref}`howto-pipeline-nonlinear-operators` describes:
+
+$$\Arm(\urm) \, \Delta \urm = - \Rrm(\urm)$$
+
+Three quantities are measured, named as in {ref}`howto-pipeline-newton`:
+
+- `norm`: the 2-norm of the reduced right-hand side, over the free dofs only (at a prescribed dof the residual is the reaction, which never vanishes).
+- `rel_norm`: `norm` over the first iteration's `norm`. The printed `relative norm` is this one, so it is $1$ at iteration 1.
+- `norm_delta_u`: the 2-norm of the full correction $\Delta \urm$, prescribed dofs included, not normalised.
+
+Prescribed values are imposed as increments, so the first `norm` carries the whole boundary jump; the pipeline page explains why. Iteration stops as soon as one criterion holds:
+
+$$
+\texttt{norm} < \texttt{abs\_tol}, \qquad
+\texttt{rel\_norm} < \texttt{rel\_tol}, \qquad
+\texttt{norm\_delta\_u} < \texttt{inc\_tol}.
+$$
+
+`abs_tol` is in the units of your forces, so on a large or stiff model `rel_tol` may do the work.
+
+With the exact tangent the convergence is quadratic: from the second iteration on, the printed relative norms of the example above fall as $7 \times 10^{-3} \to 1 \times 10^{-4} \to 3 \times 10^{-8} \to 2 \times 10^{-15}$.
+
+______________________________________________________________________
+
+## When it does not converge
+
+Running out of `max_iter` raises {py:class}`~easyfea.solvers.NotConvergedError`; no partial solution is returned.
+
+- **Load in smaller steps**, solving between increments so each starts from the last converged solution.
+- **Raise `max_iter`** only if the norms keep decreasing.
+- **Loosen `abs_tol`** if the residual is already small in your units.
+
+```{warning}
+- **Bounds and Newton do not mix.** A phase-field simulation with `Irreversibility.BOUND_CONSTRAIN` cannot use a nonlinear strategy: `solve()` raises `NotImplementedError`. Use `HISTORY` or `HISTORY_DAMAGE`.
+- **`NotConvergedError` is an `AssertionError`.** An `except AssertionError` around a solve catches it, and anything else asserting.
+- **The simulation's `verbosity` does not silence Newton.** Pass `Newton(verbosity=False)`.
+- **A strategy needs a displacement time scheme.** One that solves for the velocity or acceleration raises an `AssertionError`.
+```
+
+______________________________________________________________________
+
+Next: {ref}`howto-choose-a-solver` for the linear solve inside each iteration, {ref}`howto-choose-a-time-scheme` for dynamics, and {ref}`howto-create-hyperelastic-model` for the material.
