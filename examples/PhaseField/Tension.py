@@ -24,6 +24,7 @@ from easyfea import (
     io,
 )
 from easyfea.geoms import Point, Points, Domain, Line, Contour
+from easyfea.models.mechanics.fracture import phasefield as pf
 
 if __name__ == "__main__":
     # ----------------------------------------------
@@ -47,14 +48,14 @@ if __name__ == "__main__":
     # phasefield
     max_iter = 1000
     tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
-    pfm_solver = models.PhaseField.SolverType.HISTORY
+    pfm_solver = pf.PhaseField.SolverType.HISTORY
 
     # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
     #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
-    split = models.PhaseField.SplitType.BOURDIN
+    split = pf.PhaseField.SplitType.BOURDIN
 
     # Available regus: AT1, AT2
-    regu = models.PhaseField.ReguType.AT1
+    regu = pf.PhaseField.ReguType.AT1
 
     # ----------------------------------------------
     # Geometry
@@ -151,7 +152,7 @@ if __name__ == "__main__":
         material = models.mechanics.elastic.Isotropic(
             dim, E=E, v=v, plane_stress=False, thickness=thickness
         )
-        pfm = models.PhaseField(material, split, regu, Gc=Gc, l0=l0, solver=pfm_solver)
+        pfm = pf.PhaseField(material, split, regu, Gc=Gc, l0=l0, solver=pfm_solver)
 
         # ----------------------------------------------
         # Boundary conditions

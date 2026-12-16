@@ -7,7 +7,6 @@
 
 from . import mechanics
 from . import scalar
-from ._phasefield import PhaseField
 from ._weakforms import WeakForms
 
 from ._utils import _IModel, create_heterogeneous_array

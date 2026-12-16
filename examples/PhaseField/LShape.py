@@ -23,6 +23,7 @@ from easyfea import (
     io,
 )
 from easyfea.geoms import Point, Points, Domain, Circle
+from easyfea.models.mechanics.fracture import phasefield as pf
 
 if __name__ == "__main__":
     terminal.clear()
@@ -53,8 +54,8 @@ if __name__ == "__main__":
     E = 2e4  # MPa
     v = 0.18
 
-    split = models.PhaseField.SplitType.MIEHE
-    regu = models.PhaseField.ReguType.AT1
+    split = pf.PhaseField.SplitType.MIEHE
+    regu = pf.PhaseField.ReguType.AT1
     Gc = 130  # J/m2
     Gc *= 1000 / 1e6  # mJ/mm2
 
@@ -134,7 +135,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(dim, E, v, True, ep)
-    pfm = models.PhaseField(material, split, regu, Gc, l0)
+    pfm = pf.PhaseField(material, split, regu, Gc, l0)
 
     folder_save = simulations.PhaseField.get_folder(
         f"{folder}{dim}D",

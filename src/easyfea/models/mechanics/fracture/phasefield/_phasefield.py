@@ -10,30 +10,30 @@ from typing import TYPE_CHECKING
 # utilities
 import numpy as np
 
-from ..utilities import Tic
+from .....utilities import Tic
 
 # fem
 if TYPE_CHECKING:
-    from ..fem import Kinematics
-from ..fem import det, FeArray, norm, tensor_prod, trace
-from ..fem._kelvin_mandel import (
+    from .....fem import Kinematics
+from .....fem import det, FeArray, norm, tensor_prod, trace
+from .....fem._kelvin_mandel import (
     IDX,
     INDEX,
     expand_vector,
     vector_to_matrix,
     matrix_to_vector,
 )
-from ..utilities import _params, _types
+from .....utilities import _params, _types
 
 # others
-from ._utils import (
+from ...._utils import (
     _IModel,
 )
 
 # ----------------------------------------------
 # Elasticity
 # ----------------------------------------------
-from .mechanics.elastic._laws import Isotropic, _Elastic
+from ...elastic._laws import Isotropic, _Elastic
 
 # ----------------------------------------------
 # Phase field

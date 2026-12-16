@@ -54,7 +54,8 @@ With this module, you can construct:
   each with its formulation from
   {py:mod}`~easyfea.models.mechanics.structural.beam.formulations`, in
   {py:class}`models.mechanics.structural.beam <easyfea.models.mechanics.structural.beam>`.
-- Phase-field materials with {py:class}`~easyfea.models.PhaseField`.
+- Phase-field materials with
+  {py:class}`~easyfea.models.mechanics.fracture.phasefield.PhaseField`.
 - Heat conduction materials with {py:class}`~easyfea.models.scalar.Heat`.
 - Weak forms with {py:class}`~easyfea.models.WeakForms`.
 
@@ -82,6 +83,8 @@ With this module, you can construct:
 .. automodule:: easyfea.models.mechanics.structural.beam
     :imported-members:
 .. automodule:: easyfea.models.mechanics.structural.beam.formulations
+.. automodule:: easyfea.models.mechanics.fracture.phasefield
+    :imported-members:
 .. automodule:: easyfea.models.scalar
     :imported-members:
 ```

@@ -15,11 +15,11 @@ from easyfea.models.mechanics.elastic import (
     TransverselyIsotropic,
     Anisotropic,
 )
-from easyfea.models import PhaseField
+from easyfea.models.mechanics.fracture.phasefield import PhaseField
 from easyfea.fem._kelvin_mandel import IDX, reduce_vector
 
 from tests._numerics import rel_error
-from ._reference import GRAD_U, affine_kinematics, at_every_point
+from ...._reference import GRAD_U, affine_kinematics, at_every_point
 
 TOL = 1e-12
 

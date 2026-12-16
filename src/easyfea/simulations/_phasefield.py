@@ -89,7 +89,11 @@ class PhaseField(_Simu):
     """quadrature of psi+ and of the history field H, shared by the damage reaction and source that read them; mass, otherwise they are under-integrated"""
 
     def __init__(
-        self, mesh: Mesh, model: models.PhaseField, folder: str = "", verbosity=False
+        self,
+        mesh: Mesh,
+        model: models.mechanics.fracture.phasefield.PhaseField,
+        folder: str = "",
+        verbosity=False,
     ):
         """Creates a damage simulation.
 
@@ -105,7 +109,9 @@ class PhaseField(_Simu):
             If True, the simulation can write in the terminal. Defaults to False.
         """
 
-        assert isinstance(model, models.PhaseField), "model must be a phase field model"
+        assert isinstance(model, models.mechanics.fracture.phasefield.PhaseField), (
+            "model must be a phase field model"
+        )
         super().__init__(mesh, model, folder, verbosity)
 
         self.request_update()
@@ -151,7 +157,10 @@ class PhaseField(_Simu):
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         if problem_type == self.D:
             solver = self.phase_field_model.solver
-            if solver == models.PhaseField.SolverType.BOUND_CONSTRAIN:
+            if (
+                solver
+                == models.mechanics.fracture.phasefield.PhaseField.SolverType.BOUND_CONSTRAIN
+            ):
                 lb = self.damage
                 lb[np.where(lb >= 1)] = 1 - np.finfo(float).eps
                 ub = np.ones(lb.shape)
@@ -163,7 +172,7 @@ class PhaseField(_Simu):
         return lb, ub
 
     @property
-    def phase_field_model(self) -> models.PhaseField:
+    def phase_field_model(self) -> models.mechanics.fracture.phasefield.PhaseField:
         """damage model"""
         return self.model  # type: ignore [return-value]
 
@@ -223,7 +232,10 @@ class PhaseField(_Simu):
         d_tn = self.damage
 
         solver = self.phase_field_model.solver
-        if solver == models.PhaseField.SolverType.BOUND_CONSTRAIN:
+        if (
+            solver
+            == models.mechanics.fracture.phasefield.PhaseField.SolverType.BOUND_CONSTRAIN
+        ):
             if mpi.SIZE > 1:
                 raise NotImplementedError(
                     "BOUND_CONSTRAIN bounds the damage with lsq_linear, which is serial: use HISTORY or HISTORY_DAMAGE under MPI."
@@ -308,7 +320,7 @@ class PhaseField(_Simu):
             else:
                 converged = conv_iter <= tol_conv
 
-        solver_types = models.PhaseField.SolverType
+        solver_types = models.mechanics.fracture.phasefield.PhaseField.SolverType
 
         if solver == solver_types.HISTORY_DAMAGE:
             d_tn_and_d_new = np.zeros((d_new.shape[0], 2))
@@ -409,7 +421,10 @@ class PhaseField(_Simu):
     def __compute_driving_energy(self, group_elem: _GroupElem) -> FeArray:
         """Damage driving energy on `group_elem` of the displacement's space: psi^+, with the History solver its running max with the committed history field H."""
         psip_e_q = self.__compute_psi_plus(group_elem)
-        if self.phase_field_model.solver != models.PhaseField.SolverType.HISTORY:
+        if (
+            self.phase_field_model.solver
+            != models.mechanics.fracture.phasefield.PhaseField.SolverType.HISTORY
+        ):
             return psip_e_q
         # none before the first solve, nor on a new mesh's groups
         H_e_q = self._state.dict_internals.get(group_elem.elem_type, {}).get("H")
@@ -431,7 +446,10 @@ class PhaseField(_Simu):
 
     def _compute_trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
         """The history field H per group of the displacement's space, with the History solver."""
-        if self.phase_field_model.solver != models.PhaseField.SolverType.HISTORY:
+        if (
+            self.phase_field_model.solver
+            != models.mechanics.fracture.phasefield.PhaseField.SolverType.HISTORY
+        ):
             return {}
         return {
             group_elem: {"H": self.__compute_driving_energy(group_elem)}
@@ -780,7 +798,9 @@ class PhaseField(_Simu):
             name += "_optimMesh"
 
         if solver != "HISTORY" and solver != "":
-            assert solver in models.PhaseField.get_solvers()
+            assert (
+                solver in models.mechanics.fracture.phasefield.PhaseField.get_solvers()
+            )
             name += "_" + solver
 
         if tol_conv < 1:

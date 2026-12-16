@@ -23,6 +23,7 @@ from easyfea import (
     io,
 )
 from easyfea.geoms import Domain, Circle
+from easyfea.models.mechanics.fracture import phasefield as pf
 
 if __name__ == "__main__":
     # ----------------------------------------------
@@ -45,16 +46,16 @@ if __name__ == "__main__":
 
     # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
     #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
-    split = models.PhaseField.SplitType.MIEHE
+    split = pf.PhaseField.SplitType.MIEHE
 
     # Available regus: AT1, AT2
-    regu = models.PhaseField.ReguType.AT1
+    regu = pf.PhaseField.ReguType.AT1
 
     l0 = 0.12e-3  # m
 
     # convergence
     solver = (
-        models.PhaseField.SolverType.HISTORY
+        pf.PhaseField.SolverType.HISTORY
     )  # HISTORY, HISTORY_DAMAGE, BOUND_CONSTRAIN
     max_iter = 1000
     tol_conv = 1e-0
@@ -93,8 +94,8 @@ if __name__ == "__main__":
             cl2 = l0 * 4
             refine_zone = diam * 1.5 / 2
             if split in (
-                models.PhaseField.SplitType.BOURDIN,
-                models.PhaseField.SplitType.AMOR,
+                pf.PhaseField.SplitType.BOURDIN,
+                pf.PhaseField.SplitType.AMOR,
             ):
                 refine_geom = Domain(
                     (0, h / 2 - refine_zone), (L, h / 2 + refine_zone), cl1
@@ -125,7 +126,7 @@ if __name__ == "__main__":
         material = models.mechanics.elastic.Isotropic(
             2, E, v, plane_stress=False, thickness=thickness
         )
-        pfm = models.PhaseField(material, split, regu, Gc, l0, solver=solver)
+        pfm = pf.PhaseField(material, split, regu, Gc, l0, solver=solver)
 
         # ----------------------------------------------
         # Boundary conditions

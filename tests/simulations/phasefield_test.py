@@ -45,7 +45,7 @@ def _simu(
 ) -> simulations.PhaseField:
     """A bar pulled by `strain`, its exact displacement and a uniform damage `d` injected: never solved."""
     material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
-    pfm = models.PhaseField(
+    pfm = models.mechanics.fracture.phasefield.PhaseField(
         material,
         split,
         regularization,
@@ -72,7 +72,9 @@ def _simu(
 def test_phase_field_bounded_damage_refuses_a_nonlinear_strategy(make_mesh_2d):
     mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
-    simu.phase_field_model.solver = models.PhaseField.SolverType.BOUND_CONSTRAIN
+    simu.phase_field_model.solver = (
+        models.mechanics.fracture.phasefield.PhaseField.SolverType.BOUND_CONSTRAIN
+    )
     simu.set_solver_nonlinear_strategy(Newton())
 
     with pytest.raises(NotImplementedError, match="bounds"):
@@ -84,7 +86,9 @@ def test_phase_field_refuses_bound_constrain_over_the_ranks(make_mesh_2d):
     pytest.importorskip("petsc4py")
     mesh = _quad4(make_mesh_2d)
     simu = _simu(mesh)
-    simu.phase_field_model.solver = models.PhaseField.SolverType.BOUND_CONSTRAIN
+    simu.phase_field_model.solver = (
+        models.mechanics.fracture.phasefield.PhaseField.SolverType.BOUND_CONSTRAIN
+    )
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 
@@ -100,7 +104,7 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
     """Unsplit, the history is E·eps²/2; d = f / r then balances the damage system, its gradient term vanishing."""
     mesh = _quad4(make_mesh_2d)
     psip = E * STRAIN**2 / 2
-    for regularization in models.PhaseField.ReguType:
+    for regularization in models.mechanics.fracture.phasefield.PhaseField.ReguType:
         with subtests.test(regularization=str(regularization)):
             simu = _simu(mesh, regularization=regularization)
             Kd, _, _, Fd = simu.assemble(simu.D)
@@ -404,7 +408,9 @@ def _pulled_steps(
 
 def _two_groups() -> simulations.PhaseField:
     material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True)
-    pfm = models.PhaseField(material, "BOURDIN", "AT2", GC, L0)
+    pfm = models.mechanics.fracture.phasefield.PhaseField(
+        material, "BOURDIN", "AT2", GC, L0
+    )
     return simulations.PhaseField(bar_mesh("QUAD4+TRI3"), pfm)
 
 
@@ -447,7 +453,7 @@ def _affine_phasefield(
     mesh: Mesh, split: str, d: float = DAMAGE
 ) -> simulations.PhaseField:
     material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=False)
-    pfm = models.PhaseField(
+    pfm = models.mechanics.fracture.phasefield.PhaseField(
         material,
         split,
         "AT2",

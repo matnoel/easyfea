@@ -23,6 +23,7 @@ from easyfea import (
     io,
 )
 from easyfea.geoms import Point, Points, Circle, Line, Contour, Domain
+from easyfea.models.mechanics.fracture import phasefield as pf
 
 if __name__ == "__main__":
     terminal.clear()
@@ -58,8 +59,8 @@ if __name__ == "__main__":
     Gc = 100
     num_l0 = 100
     l0 = L / num_l0
-    split = models.PhaseField.SplitType.MIEHE
-    regu = models.PhaseField.ReguType.AT1
+    split = pf.PhaseField.SplitType.MIEHE
+    regu = pf.PhaseField.ReguType.AT1
 
     folder_save = simulations.PhaseField.get_folder(
         f"{folder}{dim}D",
@@ -168,7 +169,7 @@ if __name__ == "__main__":
         dim, thickness=thickness, plane_stress=True
     )
 
-    pfm = models.PhaseField(mat, split, regu, Gc, l0)
+    pfm = pf.PhaseField(mat, split, regu, Gc, l0)
 
     if do_simu:
         displacements = np.linspace(0, L / 40, 30)

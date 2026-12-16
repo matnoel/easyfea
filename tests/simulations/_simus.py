@@ -61,9 +61,9 @@ def measure(mesh: Mesh) -> float:
     return mesh.area if mesh.dim == 2 else mesh.volume
 
 
-def he_at1_model() -> models.PhaseField:
+def he_at1_model() -> models.mechanics.fracture.phasefield.PhaseField:
     """2D He split, AT1, Gc = 1, l0 = 0.01."""
-    return models.PhaseField(
+    return models.mechanics.fracture.phasefield.PhaseField(
         models.mechanics.elastic.Isotropic(2),
         "HE",
         "AT1",

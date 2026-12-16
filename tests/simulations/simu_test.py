@@ -137,7 +137,7 @@ def _heat_simu(transient: bool = False) -> simulations.scalar.Heat:
 
 def _phasefield(split: str = "HE") -> simulations.PhaseField:
     material = models.mechanics.elastic.Isotropic(2, E, v)
-    pfm = models.PhaseField(
+    pfm = models.mechanics.fracture.phasefield.PhaseField(
         material,
         split,
         "AT2",

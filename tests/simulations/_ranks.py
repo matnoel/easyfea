@@ -136,7 +136,7 @@ def _exact(simu) -> None:
 
 def _phasefield(folder: str = "") -> simulations.PhaseField:
     """Pulled until the damage grows around the crack, in one step, saved."""
-    pfm = models.PhaseField(
+    pfm = models.mechanics.fracture.phasefield.PhaseField(
         _steel(),
         "MIEHE",
         "AT2",
