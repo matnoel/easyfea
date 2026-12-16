@@ -137,7 +137,3 @@ def check_kelvin_6(e: FeArray) -> None:
         raise ValueError(
             f"e must be a Kelvin-Mandel 6 vector, got {e.shape[-1]} components."
         )
-
-
-def zeros_like_stiffness(c: FeArray) -> FeArray:
-    return FeArray.zeros(*c.shape)

@@ -3,7 +3,6 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-import os
 from typing import Callable
 
 import numpy as np
@@ -382,43 +381,46 @@ def test_phase_field__compute_sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe
     assert np.isfinite(_concatenate(simu._compute_sigma())).all()
 
 
-def test_phase_field_folder_names_the_run_after_its_options(tmp_path):
-    folder = str(tmp_path / "PhaseField")
+def test_phase_field_results_name_names_the_run_after_its_models(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d))
 
-    path = simulations.mechanics.fracture.PhaseField.get_folder(
-        folder,
-        "Steel",
-        "MIEHE",
-        "AT2",
-        "CP",
-        1e-3,
-        "HISTORY_DAMAGE",
-        test=True,
-        optim_mesh=True,
-        close_crack=True,
-        num_l0=100,
-        theta=30.0,
-    )
-
-    name = "Steel_MIEHE_AT2_CP_closeCrack_optimMesh_HISTORY_DAMAGE_conv0.001"
-    assert path == os.path.join(folder, "Test", f"{name} theta=30.0 nL=100")
-    assert os.path.isdir(folder)
+    assert simu.get_results_name() == "Isotropic_Bourdin_AT2_PlaneStress"
+    assert simu.get_results_name({}) == "Isotropic_Bourdin_AT2_PlaneStress"
 
 
-def test_phase_field_folder_omits_the_defaults(tmp_path):
-    path = simulations.mechanics.fracture.PhaseField.get_folder(
-        str(tmp_path),
-        "",
-        "HE",
-        "AT1",
-        "",
-        1.0,
-        "HISTORY",
-        test=False,
-        num_l0=2.5,
-    )
+def test_phase_field_results_name_appends_the_options_in_a_subfolder(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d))
 
-    assert path == os.path.join(str(tmp_path), "HE_AT1 nL=2.50")
+    name = simu.get_results_name({"tol_conv": 1e-2, "num_l0": 4})
+
+    assert name == "Isotropic_Bourdin_AT2_PlaneStress/tol_conv=0.01_num_l0=4"
+
+
+def test_phase_field_results_name_leaves_out_the_default_irreversibility(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d))
+    assert simu.irreversibility is Irreversibility.HISTORY
+    assert "HISTORY" not in simu.get_results_name()
+
+    simu.irreversibility = Irreversibility.HISTORY_DAMAGE
+
+    assert simu.get_results_name().endswith("_HISTORY_DAMAGE")
+
+
+def test_phase_field_results_name_shows_the_formulation(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d))
+    assert simu.get_results_name().endswith("_PlaneStress")
+
+    simu.material.is_plane_strain = True
+
+    assert simu.get_results_name().endswith("_PlaneStrain")
+
+
+def test_phase_field_results_name_creates_no_folder(make_mesh_2d, tmp_path):
+    simu = _simu(_quad4(make_mesh_2d))
+
+    simu.get_results_name({"tol_conv": 1e-2, "num_l0": 4})
+
+    assert list(tmp_path.iterdir()) == []
 
 
 UNLOADED = [1, 3, 2, 1]
@@ -519,7 +521,7 @@ def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
         splits.Zhang(),
         splits.MieheStress(),
     ):
-        with subtests.test(split):
+        with subtests.test(split=str(split)):
             simu_2d = _affine_phasefield(unit_square(), split)
             simu_3d = _affine_phasefield(unit_slab(), split)
 

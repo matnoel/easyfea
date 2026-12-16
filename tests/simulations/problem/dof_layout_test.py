@@ -21,7 +21,9 @@ D = simulations.mechanics.fracture.PhaseField.D
 
 
 def phasefield() -> simulations.mechanics.fracture.PhaseField:
-    return simulations.mechanics.fracture.PhaseField(unit_square(), he_at1_model())
+    return simulations.mechanics.fracture.PhaseField(
+        unit_square(), models.mechanics.elastic.Isotropic(), he_at1_model()
+    )
 
 
 def test_dof_layout_field_size_is_nodes_times_dofs_per_node():
@@ -121,7 +123,9 @@ def test_dof_layout_of_one_field_covers_its_dofs():
 
 def _partitioned() -> simulations.mechanics.fracture.PhaseField:
     return simulations.mechanics.fracture.PhaseField(
-        _ranks._cracked_plate(ElemType.TRI3), he_at1_model()
+        _ranks._cracked_plate(ElemType.TRI3),
+        models.mechanics.elastic.Isotropic(),
+        he_at1_model(),
     )
 
 

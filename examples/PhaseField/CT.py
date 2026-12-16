@@ -13,15 +13,7 @@ Performs damage simulation on a CT specimen.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    ElemType,
-    simulations,
-    io,
-)
+from easyfea import paths, terminal, viz, models, ElemType, simulations, io
 from easyfea.geoms import Point, Points, Circle, Line, Contour, Domain
 from easyfea.models.mechanics.fracture import phasefield as pf
 
@@ -59,23 +51,8 @@ if __name__ == "__main__":
     Gc = 100
     num_l0 = 100
     l0 = L / num_l0
-    split = pf.PhaseField.SplitType.MIEHE
-    regu = pf.PhaseField.ReguType.AT1
-
-    folder_save = simulations.mechanics.fracture.PhaseField.get_folder(
-        f"{folder}{dim}D",
-        "",
-        split,
-        regu,
-        "",
-        1,
-        "",
-        mesh_test,
-        optim_mesh,
-        num_l0=num_l0,
-    )
-
-    terminal.print_color(folder_save, "green", end="\n")
+    split = pf.split.Miehe()
+    regularization = pf.regularization.AT1()
 
     # ----------------------------------------------
     # Geom
@@ -167,9 +144,23 @@ if __name__ == "__main__":
 
     mat = models.mechanics.elastic.Isotropic(is_plane_strain=False)
 
-    pfm = pf.PhaseField(mat, split, regu, Gc, l0)
+    pfm = pf.PhaseField(Gc, l0, split=split, regularization=regularization)
+
+    simu = simulations.mechanics.fracture.PhaseField(
+        mesh, mat, pfm, thickness=thickness
+    )
+
+    folder_save = paths.join(
+        f"{folder}{dim}D",
+        simu.get_results_name(
+            {"mesh_test": mesh_test, "optim_mesh": optim_mesh, "num_l0": num_l0}
+        ),
+    )
+
+    terminal.print_color(folder_save, "green", end="\n")
 
     if do_simu:
+        simu.folder = folder_save
         displacements = np.linspace(0, L / 40, 30)
 
         config = """
@@ -185,9 +176,6 @@ if __name__ == "__main__":
                 simu.add_dirichlet(nodes_2, [0,dep, 0], ["x", "y", "z"])
         """
 
-        simu = simulations.mechanics.fracture.PhaseField(
-            mesh, pfm, folder=folder_save, thickness=thickness
-        )
         simu.set_results_bc_summary(config)
 
         if plot_iter:

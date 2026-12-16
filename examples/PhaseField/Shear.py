@@ -14,16 +14,7 @@ Damage simulation for a plate subjected to shear.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    Tic,
-    ElemType,
-    simulations,
-    io,
-)
+from easyfea import paths, terminal, viz, models, Tic, ElemType, simulations, io
 from easyfea.geoms import Point, Points, Domain, Line, Contour
 from easyfea.models.mechanics.fracture import phasefield as pf
 
@@ -53,14 +44,14 @@ if __name__ == "__main__":
 
     tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
 
-    pfm_solver = pf.PhaseField.SolverType.HISTORY
+    irreversibility = simulations.mechanics.fracture.Irreversibility.HISTORY
 
-    # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
-    #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
-    split = pf.PhaseField.SplitType.MIEHE
+    # Available splits: Bourdin, Amor, Miehe, MieheStress (isotropic)
+    #                   He, SpectralStrain, SpectralStress, Zhang (anisotropic)
+    split = pf.split.Miehe()
 
-    # Available regus: AT1, AT2
-    regu = pf.PhaseField.ReguType.AT1
+    # Available regularizations: AT1, AT2
+    regularization = pf.regularization.AT1()
 
     # ----------------------------------------------
     # Geometry
@@ -76,86 +67,88 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 2.7e3  # J/m2
 
-    folder_save = simulations.mechanics.fracture.PhaseField.get_folder(
+    # ----------------------------------------------
+    # Mesh
+    # ----------------------------------------------
+    cl1 = l0 * 2 if mesh_test else l0 / 2
+    if optim_mesh:
+        cl2 = cl1 * 4
+        gap = L * 0.05
+        h = L if isinstance(split, pf.split.Bourdin) else L / 2 + gap
+        refine_domain = Domain(Point(L / 2 - gap, 0), Point(L, h, thickness), cl1)
+    else:
+        cl2 = cl1
+        refine_domain = None
+
+    pt1 = Point()
+    pt2 = Point(L)
+    pt3 = Point(L, L)
+    pt4 = Point(0, L)
+    contour = Points([pt1, pt2, pt3, pt4], cl2)
+
+    if dim == 2:
+        pt_c1 = Point(0, L / 2, is_open=open_crack)
+        pt_c2 = Point(L / 2, L / 2)
+        cracks = [Line(pt_c1, pt_c2, cl1, is_open=open_crack)]
+    elif dim == 3:
+        mesh_size = cl2 if optim_mesh else cl1
+        pt_c1 = Point(0, L / 2, 0, is_open=open_crack)
+        pt_c2 = Point(L / 2, L / 2, 0)
+        pt_c3 = Point(L / 2, L / 2, thickness)
+        pt_c4 = Point(0, L / 2, thickness, is_open=open_crack)
+        l1 = Line(pt_c1, pt_c2, mesh_size, open_crack)
+        l2 = Line(pt_c2, pt_c3, mesh_size, False)
+        l3 = Line(pt_c3, pt_c4, mesh_size, open_crack)
+        l4 = Line(pt_c4, pt_c1, mesh_size, open_crack)
+        cracks = [Contour([l1, l2, l3, l4], is_open=open_crack)]
+
+    if dim == 2:
+        mesh = contour.create_mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
+    elif dim == 3:
+        mesh = contour.create_mesh_extrusion(
+            [],
+            [0, 0, thickness],
+            [4],
+            ElemType.PRISM6,
+            cracks,
+            [refine_domain],
+            additional_lines=[l1],
+        )
+
+    # Nodes
+    nodes_crack = mesh.get_nodes_where(lambda x, y, z: (y == L / 2) & (x <= L / 2))
+    nodes_upper = mesh.get_nodes_where(lambda x, y, z: y == L)
+    nodes_lower = mesh.get_nodes_where(lambda x, y, z: y == 0)
+    nodes_left = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y > 0) & (y < L))
+    nodes_right = mesh.get_nodes_where(lambda x, y, z: (x == L) & (y > 0) & (y < L))
+    nodes_edges = np.concatenate([nodes_lower, nodes_right, nodes_upper])
+
+    # ----------------------------------------------
+    # Material
+    # ----------------------------------------------
+    material = models.mechanics.elastic.Isotropic(
+        E=E,
+        v=v,
+        is_plane_strain=True,
+    )
+    pfm = pf.PhaseField(Gc, l0, split=split, regularization=regularization)
+    simu = simulations.mechanics.fracture.PhaseField(
+        mesh,
+        material,
+        pfm,
+        irreversibility=irreversibility,
+        thickness=thickness,
+    )
+    folder_save = paths.join(
         folder,
-        "",
-        split,
-        regu,
-        "",
-        tol_conv,
-        pfm_solver,
-        mesh_test,
-        optim_mesh,
-        not open_crack,
+        simu.get_results_name(
+            {"tol_conv": tol_conv, "mesh_test": mesh_test, "open_crack": open_crack}
+        ),
     )
     terminal.print_color(folder_save, "green", end="\n")
 
     if do_simu:
-        # ----------------------------------------------
-        # Mesh
-        # ----------------------------------------------
-        cl1 = l0 * 2 if mesh_test else l0 / 2
-        if optim_mesh:
-            cl2 = cl1 * 4
-            gap = L * 0.05
-            h = L if split == pf.PhaseField.SplitType.BOURDIN else L / 2 + gap
-            refine_domain = Domain(Point(L / 2 - gap, 0), Point(L, h, thickness), cl1)
-        else:
-            cl2 = cl1
-            refine_domain = None
-
-        pt1 = Point()
-        pt2 = Point(L)
-        pt3 = Point(L, L)
-        pt4 = Point(0, L)
-        contour = Points([pt1, pt2, pt3, pt4], cl2)
-
-        if dim == 2:
-            pt_c1 = Point(0, L / 2, is_open=open_crack)
-            pt_c2 = Point(L / 2, L / 2)
-            cracks = [Line(pt_c1, pt_c2, cl1, is_open=open_crack)]
-        elif dim == 3:
-            mesh_size = cl2 if optim_mesh else cl1
-            pt_c1 = Point(0, L / 2, 0, is_open=open_crack)
-            pt_c2 = Point(L / 2, L / 2, 0)
-            pt_c3 = Point(L / 2, L / 2, thickness)
-            pt_c4 = Point(0, L / 2, thickness, is_open=open_crack)
-            l1 = Line(pt_c1, pt_c2, mesh_size, open_crack)
-            l2 = Line(pt_c2, pt_c3, mesh_size, False)
-            l3 = Line(pt_c3, pt_c4, mesh_size, open_crack)
-            l4 = Line(pt_c4, pt_c1, mesh_size, open_crack)
-            cracks = [Contour([l1, l2, l3, l4], is_open=open_crack)]
-
-        if dim == 2:
-            mesh = contour.create_mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
-        elif dim == 3:
-            mesh = contour.create_mesh_extrusion(
-                [],
-                [0, 0, thickness],
-                [4],
-                ElemType.PRISM6,
-                cracks,
-                [refine_domain],
-                additional_lines=[l1],
-            )
-
-        # Nodes
-        nodes_crack = mesh.get_nodes_where(lambda x, y, z: (y == L / 2) & (x <= L / 2))
-        nodes_upper = mesh.get_nodes_where(lambda x, y, z: y == L)
-        nodes_lower = mesh.get_nodes_where(lambda x, y, z: y == 0)
-        nodes_left = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y > 0) & (y < L))
-        nodes_right = mesh.get_nodes_where(lambda x, y, z: (x == L) & (y > 0) & (y < L))
-        nodes_edges = np.concatenate([nodes_lower, nodes_right, nodes_upper])
-
-        # ----------------------------------------------
-        # Material
-        # ----------------------------------------------
-        material = models.mechanics.elastic.Isotropic(
-            E=E,
-            v=v,
-            is_plane_strain=True,
-        )
-        pfm = pf.PhaseField(material, split, regu, Gc, l0, pfm_solver)
+        simu.folder = folder_save
 
         # ----------------------------------------------
         # Boundary conditions
@@ -190,9 +183,6 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Simulation
         # ----------------------------------------------
-        simu = simulations.mechanics.fracture.PhaseField(
-            mesh, pfm, folder=folder_save, thickness=thickness
-        )
         simu.set_results_bc_summary(config)
 
         dofs_x_upper = simu.get_nodes_dofs(nodes_upper, ["x"])

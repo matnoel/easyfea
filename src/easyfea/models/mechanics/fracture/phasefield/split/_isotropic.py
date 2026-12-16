@@ -25,7 +25,6 @@ from ._split import (
     build_response,
     check_kelvin_6,
     get_stiffness,
-    zeros_like_stiffness,
 )
 
 
@@ -72,7 +71,7 @@ class Bourdin(_IsotropicSplit):
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
         cp = get_stiffness(law, e, dim)
-        cm = zeros_like_stiffness(cp)
+        cm = FeArray.zeros(*cp.shape)
         return build_response(e, cp, cm)
 
 

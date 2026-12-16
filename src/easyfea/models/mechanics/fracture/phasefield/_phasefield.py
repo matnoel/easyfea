@@ -207,7 +207,7 @@ class PhaseField(_IModel):
             )
 
         assert isinstance(law, Isotropic)
-        lamb = FeArray.broadcast_coef(law.get_lambda(), ne, nq)
+        lamb = kinematics.broadcast_coef(law.get_lambda())
 
         if isinstance(split, splits.Miehe):
             epsilon_e_q = kinematics.compute_epsilon()
@@ -215,9 +215,7 @@ class PhaseField(_IModel):
             return lamb * np.maximum(trace, 0), lamb * np.minimum(trace, 0)
 
         if isinstance(split, splits.MieheStress):
-            S_e_q = FeArray.broadcast(
-                law.get_compliance(2), ne, nq, tensor_shape=(3, 3)
-            )
+            S_e_q = kinematics.broadcast(law.get_compliance(2), tensor_shape=(3, 3))
             ep_e_q = S_e_q @ response.sp
             em_e_q = S_e_q @ response.sm
             return lamb * (ep_e_q[..., 0] + ep_e_q[..., 1]), lamb * (

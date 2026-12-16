@@ -13,15 +13,7 @@ Damage simulation for a plate with a hole subjected to compression.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    ElemType,
-    simulations,
-    io,
-)
+from easyfea import paths, terminal, viz, models, ElemType, simulations, io
 from easyfea.geoms import Domain, Circle
 from easyfea.models.mechanics.fracture import phasefield as pf
 
@@ -44,19 +36,18 @@ if __name__ == "__main__":
     make_paraview = False
     make_movie = True
 
-    # Available splits: Bourdin, Amor, Miehe, Stress (isotropic)
-    #                   He, AnisotStrain, AnisotStress, Zhang (anisotropic)
-    split = pf.PhaseField.SplitType.MIEHE
+    # Available splits: Bourdin, Amor, Miehe, MieheStress (isotropic)
+    #                   He, SpectralStrain, SpectralStress, Zhang (anisotropic)
+    split = pf.split.Miehe()
 
-    # Available regus: AT1, AT2
-    regu = pf.PhaseField.ReguType.AT1
+    # Available regularizations: AT1, AT2
+    regularization = pf.regularization.AT1()
 
     l0 = 0.12e-3  # m
 
     # convergence
-    solver = (
-        pf.PhaseField.SolverType.HISTORY
-    )  # HISTORY, HISTORY_DAMAGE, BOUND_CONSTRAIN
+    irreversibility = simulations.mechanics.fracture.Irreversibility.HISTORY
+    # HISTORY, HISTORY_DAMAGE, BOUND_CONSTRAIN
     max_iter = 1000
     tol_conv = 1e-0
 
@@ -80,51 +71,57 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 1.4  # J/m2
 
-    folder_save = simulations.mechanics.fracture.PhaseField.get_folder(
-        folder, "", split, regu, "", tol_conv, solver, mesh_test, optim_mesh
+    # ----------------------------------------------
+    # Mesh
+    # ----------------------------------------------
+    cl1 = l0 * 2 if mesh_test else l0 / 2
+    if optim_mesh:
+        cl2 = l0 * 4
+        refine_zone = diam * 1.5 / 2
+        if isinstance(split, (pf.split.Bourdin, pf.split.Amor)):
+            refine_geom = Domain(
+                (0, h / 2 - refine_zone), (L, h / 2 + refine_zone), cl1
+            )
+        else:
+            refine_geom = Domain(
+                (L / 2 - refine_zone, 0), (L / 2 + refine_zone, h), cl1
+            )
+    else:
+        cl2 = l0 if mesh_test else l0 / 2
+        refine_geom = None
+
+    domain = Domain((0, 0), (L, h), cl2)
+    circle = Circle((L / 2, h / 2), diam, cl2)
+    mesh = domain.create_mesh_2d([circle], ElemType.TRI3, refine_geoms=[refine_geom])
+
+    # Nodes
+    nodes_lower = mesh.get_nodes_where(lambda x, y, z: y == 0)
+    nodes_upper = mesh.get_nodes_where(lambda x, y, z: y == h)
+    nodes_x0y0 = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y == 0))
+    nodes_edges = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
+
+    # ----------------------------------------------
+    # Material
+    # ----------------------------------------------
+    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=True)
+    pfm = pf.PhaseField(Gc, l0, split=split, regularization=regularization)
+    simu = simulations.mechanics.fracture.PhaseField(
+        mesh,
+        material,
+        pfm,
+        irreversibility=irreversibility,
+        thickness=thickness,
+    )
+    folder_save = paths.join(
+        folder,
+        simu.get_results_name(
+            {"tol_conv": tol_conv, "mesh_test": mesh_test, "optim_mesh": optim_mesh}
+        ),
     )
     terminal.print_color(folder_save, "green", end="\n")
 
     if do_simu:
-        # ----------------------------------------------
-        # Mesh
-        # ----------------------------------------------
-        cl1 = l0 * 2 if mesh_test else l0 / 2
-        if optim_mesh:
-            cl2 = l0 * 4
-            refine_zone = diam * 1.5 / 2
-            if split in (
-                pf.PhaseField.SplitType.BOURDIN,
-                pf.PhaseField.SplitType.AMOR,
-            ):
-                refine_geom = Domain(
-                    (0, h / 2 - refine_zone), (L, h / 2 + refine_zone), cl1
-                )
-            else:
-                refine_geom = Domain(
-                    (L / 2 - refine_zone, 0), (L / 2 + refine_zone, h), cl1
-                )
-        else:
-            cl2 = l0 if mesh_test else l0 / 2
-            refine_geom = None
-
-        domain = Domain((0, 0), (L, h), cl2)
-        circle = Circle((L / 2, h / 2), diam, cl2)
-        mesh = domain.create_mesh_2d(
-            [circle], ElemType.TRI3, refine_geoms=[refine_geom]
-        )
-
-        # Nodes
-        nodes_lower = mesh.get_nodes_where(lambda x, y, z: y == 0)
-        nodes_upper = mesh.get_nodes_where(lambda x, y, z: y == h)
-        nodes_x0y0 = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y == 0))
-        nodes_edges = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
-
-        # ----------------------------------------------
-        # Material
-        # ----------------------------------------------
-        material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=True)
-        pfm = pf.PhaseField(material, split, regu, Gc, l0, solver=solver)
+        simu.folder = folder_save
 
         # ----------------------------------------------
         # Boundary conditions
@@ -149,9 +146,6 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Simulation
         # ----------------------------------------------
-        simu = simulations.mechanics.fracture.PhaseField(
-            mesh, pfm, folder=folder_save, thickness=thickness
-        )
         simu.set_results_bc_summary(config)
 
         dofs_y_upper = simu.get_nodes_dofs(nodes_upper, ["y"])

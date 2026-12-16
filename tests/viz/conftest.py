@@ -41,9 +41,12 @@ def phasefield_simu(make_mesh_2d) -> simulations.mechanics.fracture.PhaseField:
     mesh = make_mesh_2d(L=L, H=H, elem_type=ElemType.QUAD4, is_organised=True)
     material = models.mechanics.elastic.Isotropic(210e3, 0.3, is_plane_strain=False)
     pfm = models.mechanics.fracture.phasefield.PhaseField(
-        material, "BOURDIN", "AT2", 2.7, 0.1
+        2.7,
+        0.1,
+        split=models.mechanics.fracture.phasefield.split.Bourdin(),
+        regularization=models.mechanics.fracture.phasefield.regularization.AT2(),
     )
-    simu = simulations.mechanics.fracture.PhaseField(mesh, pfm)
+    simu = simulations.mechanics.fracture.PhaseField(mesh, material, pfm)
     x = mesh.coord[:, 0]
     for d_max in (0.5, 1.0):
         u = np.zeros((mesh.num_nodes, 2))

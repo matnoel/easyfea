@@ -4,11 +4,11 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 from enum import Enum
-import os
+from typing import Any
 import numpy as np
 
 # utilities
-from ....utilities import paths, Tic, _params, _types
+from ....utilities import Tic, _params, _types
 from ....utilities import mpi
 
 # fem
@@ -496,7 +496,7 @@ class PhaseField(_Simu):
         H_e_q = self._state.dict_internals.get(group_elem.elem_type, {}).get("H")
         if H_e_q is None:
             return psip_e_q
-        return np.maximum(psip_e_q, H_e_q)  # type: ignore [return-value]
+        return FeArray.asfearray(np.maximum(psip_e_q, H_e_q))
 
     def __get_displacement_group_facing(self, group_elem: _GroupElem) -> _GroupElem:
         """The displacement's group facing `group_elem` of the damage's space: u and d share one order, their groups pair up in order."""
@@ -770,18 +770,15 @@ class PhaseField(_Simu):
             return degrade(material.compute_sigma_3d(kinematics)[..., INDEX["zz"]])
 
         assert isinstance(material, Isotropic)
-        ne, nq, num_strains = sigma_e_q.shape
-        lamb = FeArray.broadcast_coef(material.get_lambda(), ne, nq)
+        num_strains = sigma_e_q.shape[-1]
+        lamb = kinematics.broadcast_coef(material.get_lambda())
         if isinstance(split, splits.Miehe):
             epsilon_e_q = kinematics.compute_epsilon()
             return lamb * degrade(epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
 
         # MieheStress: g·ε⁺ + ε⁻, whose zz is 0 for ν ≥ 0
-        S_e_q = FeArray.broadcast(
-            material.get_compliance(2),
-            ne,
-            nq,
-            tensor_shape=(num_strains, num_strains),
+        S_e_q = kinematics.broadcast(
+            material.get_compliance(2), tensor_shape=(num_strains, num_strains)
         )
         epsilon_e_q = S_e_q @ sigma_e_q
         return lamb * (epsilon_e_q[..., 0] + epsilon_e_q[..., 1])
@@ -905,64 +902,31 @@ class PhaseField(_Simu):
 
         return coord
 
-    @staticmethod
-    def get_folder(
-        folder: str,
-        material: str,
-        split: str,
-        regu: str,
-        simpli_2d: str,
-        tol_conv: float,
-        solver: str,
-        test: bool,
-        optim_mesh=False,
-        close_crack=False,
-        num_l0=0,
-        theta=0.0,
-    ) -> str:
-        """Creates a phase field folder based on the specified arguments."""
+    def get_results_name(self, dict_options: dict[str, Any] | None = None) -> str:
+        """Names a run from what ran: the law, split, regularization, formulation and irreversibility, plus options.
 
-        os.makedirs(folder, exist_ok=True)
+        The model part is the law's class name, ``str(split)``, ``str(regularization)``, the
+        formulation's class name and the irreversibility unless it is HISTORY, joined with
+        ``_``. A non-empty ``dict_options`` is appended after ``/`` as ``key=value`` items
+        joined with ``_``, in order: ``Isotropic_Miehe_AT1_PlaneStrain/tol_conv=0.01``.
+        A script that mixes runs with and without options should always pass some, so
+        that a run's files never sit beside option subfolders.
 
-        name = ""
-
-        if material != "":
-            name += f"{material}"
-
-        if split != "":
-            start = "" if name == "" else "_"
-            name += f"{start}{split}"
-
-        if regu != "":
-            name += f"_{regu}"
-
-        if simpli_2d != "":
-            name += f"_{simpli_2d}"
-
-        if close_crack:
-            name += "_closeCrack"
-
-        if optim_mesh:
-            name += "_optimMesh"
-
-        if solver != "HISTORY" and solver != "":
-            assert solver in [str(member) for member in Irreversibility]
-            name += "_" + solver
-
-        if tol_conv < 1:
-            name += f"_conv{tol_conv}"
-
-        if theta != 0.0:
-            name = f"{name} theta={theta}"
-
-        if num_l0 != 0:
-            assert num_l0 > 0
-            if isinstance(num_l0, float):
-                name = f"{name} nL={num_l0:.2f}"
-            else:
-                name = f"{name} nL={num_l0}"
-
-        if test:
-            return paths.join(folder, "Test", name)
-        else:
-            return paths.join(folder, name)
+        This creates no folder: assign it, ``simu.folder = paths.join(root, simu.get_results_name(...))``.
+        """
+        material = self.material
+        formulation = "PlaneStrain" if material.is_plane_strain else "PlaneStress"
+        model = self.phase_field_model
+        parts = [
+            type(material).__name__,
+            str(model.split),
+            str(model.regularization),
+            formulation,
+        ]
+        if self.irreversibility is not Irreversibility.HISTORY:
+            parts.append(str(self.irreversibility))
+        name = "_".join(parts)
+        if dict_options:
+            options = "_".join(f"{key}={value}" for key, value in dict_options.items())
+            name = f"{name}/{options}"
+        return name

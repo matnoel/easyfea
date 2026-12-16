@@ -30,12 +30,16 @@ def elastic():
 
 
 def phasefield():
-    simu = simulations.mechanics.fracture.PhaseField(unit_square(), he_at1_model())
+    simu = simulations.mechanics.fracture.PhaseField(
+        unit_square(), models.mechanics.elastic.Isotropic(), he_at1_model()
+    )
     return simu, simu._Simu__get_problem((U, D))
 
 
 def test_problem_rejects_a_field_given_twice():
-    simu = simulations.mechanics.fracture.PhaseField(unit_square(), he_at1_model())
+    simu = simulations.mechanics.fracture.PhaseField(
+        unit_square(), models.mechanics.elastic.Isotropic(), he_at1_model()
+    )
 
     with pytest.raises(ValueError, match="twice"):
         simu._Simu__get_problem((U, U))

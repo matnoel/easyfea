@@ -135,16 +135,17 @@ def _heat_simu(transient: bool = False) -> simulations.scalar.Heat:
     return simu
 
 
-def _phasefield(split: str = "HE") -> simulations.mechanics.fracture.PhaseField:
+def _phasefield(
+    split: models.mechanics.fracture.phasefield.split._Split | None = None,
+) -> simulations.mechanics.fracture.PhaseField:
     material = models.mechanics.elastic.Isotropic(E, v)
     pfm = models.mechanics.fracture.phasefield.PhaseField(
-        material,
-        split,
-        "AT2",
-        Gc=1.0,
-        l0=0.5,
+        1.0,
+        0.5,
+        split=split or models.mechanics.fracture.phasefield.split.He(),
+        regularization=models.mechanics.fracture.phasefield.regularization.AT2(),
     )
-    simu = simulations.mechanics.fracture.PhaseField(_bar(), pfm)
+    simu = simulations.mechanics.fracture.PhaseField(_bar(), material, pfm)
     _reference.pull_bar(simu, 1e-2)
     return simu
 
@@ -1369,7 +1370,9 @@ def test_simu_num_iter_counts_the_saved_iterations():
 def test_simu_get_lb_ub_bounds_only_a_bound_constrained_damage():
     simu = _phasefield()
     assert [b.size for b in simu.get_lb_ub(simu.D)] == [0, 0]
-    simu.phase_field_model.solver = simu.phase_field_model.SolverType.BOUND_CONSTRAIN
+    simu.irreversibility = (
+        simulations.mechanics.fracture.Irreversibility.BOUND_CONSTRAIN
+    )
     solver = simu.solver
 
     lb, ub = simu.get_lb_ub(simu.D)
@@ -1916,8 +1919,10 @@ class _RecordingNewton:
 
 def _phasefield_bounded() -> simulations.mechanics.fracture.PhaseField:
     """Unsplit (u linear given d), solved directly, the damage bounded by `lsq_linear`."""
-    simu = _phasefield("BOURDIN")
-    simu.phase_field_model.solver = simu.phase_field_model.SolverType.BOUND_CONSTRAIN
+    simu = _phasefield(models.mechanics.fracture.phasefield.split.Bourdin())
+    simu.irreversibility = (
+        simulations.mechanics.fracture.Irreversibility.BOUND_CONSTRAIN
+    )
     simu.solver = SolverType.SCIPY
     return simu
 

@@ -13,15 +13,7 @@ Damage simulation for a L-part.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    ElemType,
-    simulations,
-    io,
-)
+from easyfea import paths, terminal, viz, models, ElemType, simulations, io
 from easyfea.geoms import Point, Points, Domain, Circle
 from easyfea.models.mechanics.fracture import phasefield as pf
 
@@ -54,8 +46,8 @@ if __name__ == "__main__":
     E = 2e4  # MPa
     v = 0.18
 
-    split = pf.PhaseField.SplitType.MIEHE
-    regu = pf.PhaseField.ReguType.AT1
+    split = pf.split.Miehe()
+    regularization = pf.regularization.AT1()
     Gc = 130  # J/m2
     Gc *= 1000 / 1e6  # mJ/mm2
 
@@ -135,27 +127,20 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
-    pfm = pf.PhaseField(material, split, regu, Gc, l0)
+    pfm = pf.PhaseField(Gc, l0, split=split, regularization=regularization)
+    simu = simulations.mechanics.fracture.PhaseField(mesh, material, pfm, thickness=ep)
 
-    folder_save = simulations.mechanics.fracture.PhaseField.get_folder(
+    folder_save = paths.join(
         f"{folder}{dim}D",
-        "",
-        pfm.split,
-        pfm.regularization,
-        "",
-        tol_conv,
-        "",
-        mesh_test,
-        optim_mesh,
-        num_l0=num_l0,
+        simu.get_results_name(
+            {"tol_conv": tol_conv, "num_l0": num_l0, "mesh_test": mesh_test}
+        ),
     )
 
     terminal.print_color(folder_save, "green", end="\n")
 
     if do_simu:
-        simu = simulations.mechanics.fracture.PhaseField(
-            mesh, pfm, folder=folder_save, thickness=ep
-        )
+        simu.folder = folder_save
         simu.set_results_bc_summary(config)
 
         dofs_y_load = simu.get_nodes_dofs(nodes_load, ["y"])
