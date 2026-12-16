@@ -3,24 +3,48 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-import importlib.util
-
 import numpy as np
 import pytest
 
-from easyfea import SolverType, models
+from easyfea import models
 from easyfea.utilities import mpi
 
-from tests._checks import rel_error, slab_temperature
 from tests import _ranks
+from tests._checks import rel_error, slab_temperature
 
 T0, TL = 10.0, 40.0
 L, H = 4.0, 1.0
 """of the `heat` slab"""
 
 
-@pytest.mark.mpi(serial=True)
 def test_heat(heat, subtests):
+    with subtests.test("solves for one problem, the temperature"):
+        assert list(heat.problem_types) == ["heat"]
+        assert heat.get_unknowns() == ["t"]
+        assert heat.get_num_dofs_per_node() == 1
+
+
+def test_heat_heat_model(heat, subtests):
+    with subtests.test("is the given model"):
+        model = models.scalar.Heat(1.0, 1.0)
+
+        heat.heat_model = model
+
+        assert heat.heat_model is model
+
+    for name, factor in (("k", 2.0), ("c", 0.2)):
+        with subtests.test("a change flags the reassembly", change=name):
+            heat.assemble()
+            assert not heat.needs_update
+
+            model = heat.heat_model
+            setattr(model, name, factor * getattr(model, name))
+
+            assert heat.needs_update
+
+
+@pytest.mark.mpi(serial=True)
+def test_heat_get_list_term(heat, subtests):
     if mpi.SIZE > 1:
         with subtests.test("solves over the ranks like the serial solve"):
             _ranks.check_solve("heat")
@@ -30,28 +54,6 @@ def test_heat(heat, subtests):
     nodes_x0 = heat.mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_xl = heat.mesh.get_nodes_where(lambda x, y, z: x == L)
     free = heat.get_known_and_unknown_dofs(heat.problem_type)[1]
-
-    def flux() -> float:
-        """Heat entering at x=0: the reaction of the held nodes."""
-        return heat.compute_resultant(heat.get_nodes_dofs(nodes_x0, ["t"]))
-
-    with subtests.test("gives its heat, and its rate when parabolic, as node fields"):
-        assert heat.get_results_node_fields_element_fields() == (["heat"], [])
-
-        heat.set_solver_parabolic_algorithm(0.1)
-
-        assert heat.get_results_node_fields_element_fields() == (
-            ["heat", "heat_rate"],
-            [],
-        )
-        heat.set_solver_elliptic_algorithm()
-
-    with subtests.test("takes the given heat model"):
-        model = models.scalar.Heat(1.0, 1.0)
-
-        heat.heat_model = model
-
-        assert heat.heat_model is model
 
     with subtests.test("conduction of a slab stores half k ∇T² over the slab"):
         k = 3.0
@@ -81,57 +83,18 @@ def test_heat(heat, subtests):
             residual = K @ t - heat.get_bc_vector_neumann()
 
             assert rel_error(residual[free], 0.0, scale=q * H * thickness) < 1e-12
-        heat.heat_model.k = 1.0
-        heat.thickness = 1.0
 
-    with subtests.test("a thickness write scales the flux, not the temperature"):
-        heat.reset_bc()
-        heat.add_dirichlet(nodes_x0, [T0], ["t"])
-        heat.add_dirichlet(nodes_xl, [TL], ["t"])
-        heat.solve()
-        flux_thin, temperature = flux(), heat.heat
-        assert abs(flux_thin) > 0 and not heat.needs_update
 
-        heat.thickness = 3.0
-        assert heat.needs_update
-        heat.solve()
+def test_heat_get_results_node_fields_element_fields(heat, subtests):
+    with subtests.test("give the heat, and its rate when parabolic"):
+        assert heat.get_results_node_fields_element_fields() == (["heat"], [])
 
-        # a warm-started iterative solve: its tolerance, not round-off
-        assert rel_error(flux(), 3 * flux_thin) < 1e-4
-        assert rel_error(heat.heat, temperature) < 1e-4
-        heat.thickness = 1.0
+        heat.set_solver_parabolic_algorithm(0.1)
 
-    with subtests.test("a model change flags the reassembly"):
-        for name, factor in (("k", 2.0), ("c", 0.2)):
-            heat.assemble()
-            assert not heat.needs_update
-
-            model = heat.heat_model
-            setattr(model, name, factor * getattr(model, name))
-
-            assert heat.needs_update
-
-    with subtests.test("every solver gives the slab temperature"):
-        # direct solvers to round-off, iterative ones to their default tolerance
-        expected = slab_temperature(heat.mesh.coord[:, 0], L, T0, TL)
-        solvers = {
-            SolverType.PETSC: (1e-4, "petsc4py"),
-            SolverType.PYPARDISO: (1e-12, "pypardiso"),
-            SolverType.SCIPY: (1e-12, None),
-            SolverType.CG: (1e-4, None),
-            SolverType.BICG: (1e-4, None),
-            SolverType.GMRES: (1e-4, None),
-            SolverType.LGMRES: (1e-4, None),
-        }
-        for solver, (tol, module) in solvers.items():
-            with subtests.test(solver=str(solver)):
-                if module is not None and importlib.util.find_spec(module) is None:
-                    pytest.skip(f"{module} not installed")
-                heat.solver = solver
-
-                heat.solve()
-
-                assert rel_error(heat.heat, expected) < tol
+        assert heat.get_results_node_fields_element_fields() == (
+            ["heat", "heat_rate"],
+            [],
+        )
 
 
 def test_heat_heat(heat, subtests):

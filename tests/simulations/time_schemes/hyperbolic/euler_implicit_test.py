@@ -17,27 +17,37 @@ hyperbolic = time_schemes.hyperbolic
 DT = 0.1
 
 
-def test_euler_implicit(subtests):
-    scheme = hyperbolic.EulerImplicit(DT)
-    u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
+def test_euler_implicit_unknown(subtests):
+    with subtests.test("is u"):
+        assert hyperbolic.EulerImplicit(DT).unknown == "u"
 
-    with subtests.test("solves for u"):
-        assert scheme.unknown == "u"
 
+def test_euler_implicit_evaluate_t(subtests):
+    with subtests.test("evaluates the equation at the end of the step"):
+        u_tn, v_tn, a_tn, x = np.random.default_rng(1).standard_normal((4, 6))
+        scheme = hyperbolic.EulerImplicit(DT)
+
+        for t, tnp1 in zip(
+            scheme.evaluate_t(x, u_tn, v_tn, a_tn),
+            scheme.evaluate_tnp1(x, u_tn, v_tn, a_tn),
+        ):
+            assert np.array_equal(t, tnp1)
+
+
+def test_euler_implicit_evaluate_tnp1(subtests):
     with subtests.test("differences the step"):
-        u, v, a = scheme.evaluate_tnp1(u_tnp1, u_tn, v_tn, a_tn)
+        u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
+
+        u, v, a = hyperbolic.EulerImplicit(DT).evaluate_tnp1(u_tnp1, u_tn, v_tn, a_tn)
 
         v_expected = (u_tnp1 - u_tn) / DT
         assert rel_error(u, u_tnp1) < 1e-14
         assert rel_error(v, v_expected) < 1e-14
         assert rel_error(a, (v_expected - v_tn) / DT) < 1e-14
 
-    with subtests.test("evaluates the equation at the end of the step"):
-        for t, tnp1 in zip(
-            scheme.evaluate_t(u_tnp1, u_tn, v_tn, a_tn),
-            scheme.evaluate_tnp1(u_tnp1, u_tn, v_tn, a_tn),
-        ):
-            assert np.array_equal(t, tnp1)
 
-    with subtests.test("coefs"):
-        assert scheme.coefs == pytest.approx((1.0, 1 / DT, 1 / DT**2))
+def test_euler_implicit_coefs(subtests):
+    with subtests.test("are the finite-difference factors"):
+        assert hyperbolic.EulerImplicit(DT).coefs == pytest.approx(
+            (1.0, 1 / DT, 1 / DT**2)
+        )

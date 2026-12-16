@@ -23,6 +23,8 @@ def test_simu_state_create_initial(initial_state, subtests):
         assert initial_state.get_solved_load(elastic) is None
         assert initial_state.dict_iter_record == {"num_newton_iterations": 0}
 
+
+def test_simu_state(initial_state, subtests):
     with subtests.test("is frozen"):
         with pytest.raises(Exception):
             initial_state.dict_iter_record = {}  # type: ignore[misc]
@@ -81,6 +83,10 @@ def test_simu_state_with_committed_state(initial_state, full_state, subtests):
     with subtests.test("raises on a missing external"):
         with pytest.raises(AssertionError, match="set_external"):
             initial_state.with_committed_state({}, ("T",))
+
+
+def test_simu_state_get_solved_externals(initial_state, subtests):
+    with subtests.test("raises on a missing external"):
         with pytest.raises(AssertionError, match="set_external"):
             initial_state.get_solved_externals(("T",))
 

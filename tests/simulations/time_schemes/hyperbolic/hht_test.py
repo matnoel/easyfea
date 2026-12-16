@@ -30,7 +30,15 @@ def test_hht(subtests):
         amplification = np.column_stack([step(*row) for row in np.eye(3)])
         return float(np.abs(np.linalg.eigvals(amplification)).max())
 
-    with subtests.test("evaluates t by shifting the displacement only"):
+    with subtests.test("damps the high frequencies"):
+        omega = 1000 / DT
+
+        assert spectral_radius(hyperbolic.Newmark(DT), omega) > 1 - 1e-9
+        assert spectral_radius(hyperbolic.HHT(DT, alpha=1 / 6), omega) < 0.9
+
+
+def test_hht_evaluate_t(subtests):
+    with subtests.test("shifts the displacement only"):
         alpha = 0.2
         scheme = hyperbolic.HHT(DT, alpha=alpha)
         u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
@@ -40,9 +48,3 @@ def test_hht(subtests):
 
         assert rel_error(u_t, (1 - alpha) * u_tnp1 + alpha * u_tn) < 1e-14
         assert np.array_equal(v_t, v_tnp1) and np.array_equal(a_t, a_tnp1)
-
-    with subtests.test("damps the high frequencies"):
-        omega = 1000 / DT
-
-        assert spectral_radius(hyperbolic.Newmark(DT), omega) > 1 - 1e-9
-        assert spectral_radius(hyperbolic.HHT(DT, alpha=1 / 6), omega) < 0.9

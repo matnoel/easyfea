@@ -72,5 +72,7 @@ def test_time_scheme_coefs(subtests):
         with subtests.test("are the chain-rule factors", scheme=name):
             assert np.allclose(scheme(DT, **params).coefs, expected, rtol=1e-14)
 
-    with subtests.test("of the parabolic scheme", alpha=0.5):
+
+def test_parabolic_coefs(subtests):
+    with subtests.test("of the alpha scheme", alpha=0.5):
         assert time_schemes.Parabolic(DT, alpha=0.5).coefs == (1, 1 / (0.5 * DT), 0)

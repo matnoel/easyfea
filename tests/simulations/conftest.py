@@ -19,6 +19,8 @@ from easyfea.solvers import Backend, Newton
 from easyfea.simulations.problem import Problem
 from easyfea.utilities import _params, mpi
 
+from tests._checks import nearest_rows, node_dofs
+
 FlagsReassembly = Callable[[_Simu, Callable[[], None]], None]
 
 
@@ -374,7 +376,20 @@ def box_simu(elastic_of):
             minlength=simu.displacement.size,
         )
 
+    def p2_pair(select, load) -> tuple[np.ndarray, np.ndarray]:
+        """The load vector of `load` on the nodes `select` picks, for P2 u on a TETRA4 mesh and for the straight TETRA10 mesh it is the same as, both over the P2 DOFs of the first."""
+        run = elastic_of(ElemType.TETRA4, num_cells=2, order=2)
+        iso = elastic_of(ElemType.TETRA10, num_cells=2)
+        load(run, run.mesh.get_nodes_where(select))
+        load(iso, iso.mesh.get_nodes_where(select))
+        coord = run.mesh._get_function_space(run.problem_type).get_mesh().coord
+        dofs = node_dofs(
+            nearest_rows(coord, iso.mesh.coord), run.get_num_dofs_per_node()
+        )
+        return load_vector(run), load_vector(iso)[dofs]
+
     make.total, make.depth, make.load_vector = total, depth, load_vector
+    make.p2_pair = p2_pair
     return make
 
 

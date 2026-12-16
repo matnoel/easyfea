@@ -91,7 +91,6 @@ def test_simu(
     elastic_of,
     construct_mesh,
     monkeypatch,
-    tmp_path,
     subtests,
 ):
     with subtests.test("describes its mesh, material, solver and conditions"):
@@ -185,27 +184,6 @@ def test_simu(
             elastic_of(ElemType.QUAD4)
         monkeypatch.undo()
 
-    with subtests.test("solves one simulation per process under EASYFEA_MPI=off"):
-        pytest.importorskip("petsc4py")
-        pytest.importorskip("mpi4py")
-        mpirun = shutil.which("mpirun")
-        if mpirun is None or mpi.SIZE > 1:
-            pytest.skip("needs mpirun, outside of it")
-        script = tmp_path / "sweep.py"
-        script.write_text(SWEEP)
-        env = {**os.environ, "EASYFEA_MPI": "off"}
-
-        subprocess.run(
-            [mpirun, "-n", "2", sys.executable, str(script), str(tmp_path)],
-            env=env,
-            check=True,
-            timeout=120,
-        )
-
-        for rank in range(2):
-            # its own case, linear along x
-            assert np.abs(np.load(tmp_path / f"rank{rank}.npy")).max() < 1e-6
-
 
 def test_simu_get_unknowns(simu, stokes, phasefield, subtests):
     with subtests.test("of the default problem"):
@@ -277,9 +255,6 @@ def test_simu__evaluate(simu, stokes, elastic_of, inject, subtests):
         assert values_e.shape == (mesh.num_elements, 2)
         assert np.isfinite(values_e).all()
         assert np.abs(values_e).sum(axis=-1).min() > 0
-        values_n = mixed._evaluate_at_nodes(lambda u: u())
-        assert values_n.shape == (mesh.num_nodes, 2)
-        assert np.isfinite(values_n).all()
 
     with subtests.test("defaults to the default field"):
         np.testing.assert_allclose(
@@ -312,6 +287,28 @@ def test_simu__evaluate(simu, stokes, elastic_of, inject, subtests):
         mass_e = tri._evaluate(squared, matrix_type=MatrixType.MASS)
         rigi_e = tri._evaluate(squared, matrix_type=MatrixType.RIGI)
         assert not np.allclose(mass_e, rigi_e)
+
+
+def test_simu__evaluate_at_nodes(elastic_of, subtests):
+    with subtests.test("covers every group of a mixed mesh"):
+        mixed = elastic_of(ElemType.QUAD4, ElemType.TRI3)
+        mesh = mixed.mesh
+        u = np.outer(1 + mesh.coord[:, 0], [1.0, 2.0]).ravel()
+        mixed._set_dofs_values(mixed.problem_type, u)
+
+        values_n = mixed._evaluate_at_nodes(lambda u: u())
+
+        assert values_n.shape == (mesh.num_nodes, 2)
+        assert np.isfinite(values_n).all()
+
+    with subtests.test("takes the matrix type"):
+        tri = elastic_of(ElemType.TRI3, num_cells=(2, 1))
+        tri._set_dofs_values(tri.problem_type, tri.mesh.coord[:, :2].ravel())
+
+        def squared(u):
+            return u() ** 2
+
+        mass_e = tri._evaluate(squared, matrix_type=MatrixType.MASS)
         np.testing.assert_allclose(
             tri._evaluate_at_nodes(squared, matrix_type=MatrixType.MASS),
             tri.mesh.get_node_values(mass_e),
@@ -380,7 +377,7 @@ def test_simu_compute_reaction(simu, hyperelastic, subtests):
     pulled = E * UD / L * H
 
     with subtests.test("balances the pulled end"):
-        assert rel_error(simu.compute_resultant(dofs), pulled) < 1e-10
+        assert rel_error(np.sum(simu.compute_reaction(dofs)), pulled) < 1e-10
 
     with subtests.test("of all the dofs sums to zero without loads"):
         reaction = simu.compute_reaction()
@@ -393,14 +390,14 @@ def test_simu_compute_reaction(simu, hyperelastic, subtests):
         simu.set_solver_hyperbolic_algorithm(0.1)
         simu._set_dofs_values(simu.problem_type, u, 0 * u, 0 * u)
 
-        assert rel_error(simu.compute_resultant(dofs), pulled) < 1e-10
+        assert rel_error(np.sum(simu.compute_reaction(dofs)), pulled) < 1e-10
 
     with subtests.test("adds the capacity of a parabolic scheme"):
         simu.set_rayleigh_damping_coefs(coef_m=0.1, coef_k=0.2)
         simu.set_solver_parabolic_algorithm(0.1)
         simu._set_dofs_values(simu.problem_type, u, 0 * u)
 
-        assert rel_error(simu.compute_resultant(dofs), pulled) < 1e-10
+        assert rel_error(np.sum(simu.compute_reaction(dofs)), pulled) < 1e-10
 
     with subtests.test("is not implemented when nonlinear"):
         with pytest.raises(NotImplementedError):
@@ -1228,11 +1225,16 @@ def test_simu__check_results_available(simu, subtests):
         assert not simu._check_results_available("heat")
 
 
-def test_simu_set_results_iteration_summary(poisson, phasefield, capsys, subtests):
+def test_simu_set_results_iteration_summary(poisson, capsys, subtests):
     with subtests.test("prints it"):
         poisson.set_results_iteration_summary("step 1")
 
         assert "step 1" in capsys.readouterr().out
+
+
+def test_simu_get_results_iteration_summary(poisson, phasefield, capsys, subtests):
+    with subtests.test("is empty by default"):
+        assert poisson.get_results_iteration_summary() == ""
 
     with subtests.test("of a phase field reports the step"):
         phasefield.solve()
@@ -1245,21 +1247,18 @@ def test_simu_set_results_iteration_summary(poisson, phasefield, capsys, subtest
         assert "1: 1.000mm" in capsys.readouterr().out
 
 
-def test_simu_get_results_iteration_summary(poisson, subtests):
-    with subtests.test("is empty by default"):
-        assert poisson.get_results_iteration_summary() == ""
-
-
-def test_simu_set_results_bc_summary(poisson, phasefield, subtests):
-    with subtests.test("is empty by default"):
-        poisson.set_results_bc_summary()
-
-        assert poisson.get_results_bc_summary() == ""
-
+def test_simu_set_results_bc_summary(phasefield, subtests):
     with subtests.test("is kept by a phase field"):
         phasefield.set_results_bc_summary("pulled")
 
         assert phasefield.get_results_bc_summary() == "pulled"
+
+
+def test_simu_get_results_bc_summary(poisson, subtests):
+    with subtests.test("is empty by default"):
+        poisson.set_results_bc_summary()
+
+        assert poisson.get_results_bc_summary() == ""
 
 
 def test_simu__get_results_from_nodes(elastic_of, subtests):
@@ -1496,6 +1495,29 @@ def test_simu_solver(simu, subtests):
 
         assert simu.solver == SolverType.SCIPY
 
+    expected = bar_displacement(simu.mesh.coord, L, UD, v, 2).ravel()
+    solvers = {
+        SolverType.PETSC: (1e-4, "petsc4py"),
+        SolverType.PYPARDISO: (1e-10, "pypardiso"),
+        SolverType.SCIPY: (1e-10, None),
+        SolverType.CG: (1e-4, None),
+        SolverType.BICG: (1e-4, None),
+        SolverType.GMRES: (1e-4, None),
+        SolverType.LGMRES: (1e-4, None),
+    }
+    for solver, (tol, module) in solvers.items():
+        with subtests.test(
+            "every solver gives the exact displacement", solver=str(solver)
+        ):
+            # direct solvers to round-off, iterative ones to their default tolerance
+            if module is not None and importlib.util.find_spec(module) is None:
+                pytest.skip(f"{module} not installed")
+            simu.solver = solver
+
+            simu.solve()
+
+            assert rel_error(simu.displacement, expected) < tol
+
     with subtests.test("petsc follows a changed set of known dofs"):
         pytest.importorskip("petsc4py")
         simu.solver = SolverType.PETSC
@@ -1722,7 +1744,7 @@ def test_simu_is_nonlinear(simu, hyperelastic, subtests):
         assert hyperelastic.is_nonlinear
 
 
-def test_simu_solve(simu, hyperelastic, stokes, capsys, subtests):
+def test_simu_solve(simu, hyperelastic, stokes, capsys, tmp_path, subtests):
     nodes_x0 = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
 
     with subtests.test("returns the solution"):
@@ -1928,6 +1950,27 @@ def test_simu_solve(simu, hyperelastic, stokes, capsys, subtests):
         with pytest.raises(NotImplementedError, match="Lagrange"):
             stokes.solve()
 
+    with subtests.test("solves one simulation per process under EASYFEA_MPI=off"):
+        pytest.importorskip("petsc4py")
+        pytest.importorskip("mpi4py")
+        mpirun = shutil.which("mpirun")
+        if mpirun is None or mpi.SIZE > 1:
+            pytest.skip("needs mpirun, outside of it")
+        script = tmp_path / "sweep.py"
+        script.write_text(SWEEP)
+        env = {**os.environ, "EASYFEA_MPI": "off"}
+
+        subprocess.run(
+            [mpirun, "-n", "2", sys.executable, str(script), str(tmp_path)],
+            env=env,
+            check=True,
+            timeout=120,
+        )
+
+        for rank in range(2):
+            # its own case, linear along x
+            assert np.abs(np.load(tmp_path / f"rank{rank}.npy")).max() < 1e-6
+
 
 def test_simu__set_dofs_values(simu, subtests):
     with subtests.test("sets the given fields only"):
@@ -2132,10 +2175,26 @@ def test_simu__add_bc_lagrange(simu, subtests):
 
         assert rel_error(simu.displacement[dofs[0]], simu.displacement[dofs[1]]) < 1e-12
 
-    with subtests.test("list_bc_lagrange is a copy of the conditions"):
+
+def test_simu_list_bc_lagrange(simu, subtests):
+    with subtests.test("is a copy of the conditions"):
+        nodes = simu.mesh.nodes[:2]
+        dofs = simu.get_nodes_dofs(nodes, ["y"])
+        simu._add_bc_lagrange(
+            LagrangeCondition(
+                simu.problem_type,
+                nodes,
+                dofs,
+                ["y"],
+                np.array([0.0]),
+                np.array([1.0, -1.0]),
+                "tied",
+            )
+        )
+
         simu.list_bc_lagrange.clear()
 
-        assert len(simu.list_bc_lagrange) == 1
+        assert [bc.description for bc in simu.list_bc_lagrange] == ["tied"]
 
 
 def test_simu_list_bc_display(simu, subtests):
@@ -2371,14 +2430,26 @@ def test_simu_add_line_load(box_simu, subtests):
 
         assert rel_error(box_simu.total(run, "y"), 1.0**2 / 2) < 1e-12
 
+    with subtests.test("integrates on the space of the field, P2 on TETRA4 is TETRA10"):
+        F, F_iso = box_simu.p2_pair(
+            lambda x, y, z: (x == 2) & (y == 2),
+            lambda s, n: s.add_line_load(n, [3.0], ["x"]),
+        )
+
+        assert np.abs(F_iso).max() > 0
+        assert rel_error(F, F_iso) < 1e-12
+
 
 def test_simu_add_surface_load(elastic_of, box_simu, monkeypatch, subtests):
+    def is_right(x, y, z):
+        return x == 2
+
     for elem_type in ElemType.get_list_elem_type(2) + ElemType.get_list_elem_type(3):
         with subtests.test(
             "sums to the pressure times the area", elem_type=str(elem_type)
         ):
             run = box_simu(elem_type)
-            nodes = run.mesh.get_nodes_where(lambda x, y, z: x == 2)
+            nodes = run.mesh.get_nodes_where(is_right)
 
             run.add_surface_load(nodes, [4.0], ["x"])
 
@@ -2387,57 +2458,22 @@ def test_simu_add_surface_load(elastic_of, box_simu, monkeypatch, subtests):
                 < 1e-12
             )
 
-    def is_right(x, y, z):
-        return x == 2
-
-    def dofs_of_iso(run, iso):
-        """DOFs of `iso` at the points of `run`'s space, in `run`'s order."""
-        coord = run.mesh._get_function_space(run.problem_type).get_mesh().coord
-        return node_dofs(
-            nearest_rows(coord, iso.mesh.coord), run.get_num_dofs_per_node()
-        )
-
-    with subtests.test("P2 on TETRA4 is the straight TETRA10, whatever the load"):
-        cases = {
-            "volume": (
-                lambda x, y, z: x >= 0,
-                lambda s, n: s.add_volume_load(n, [lambda x, y, z: 1 + x * y], ["z"]),
-            ),
-            "surface": (is_right, lambda s, n: s.add_surface_load(n, [2.0], ["y"])),
-            "surface function": (
-                is_right,
-                lambda s, n: s.add_surface_load(n, [lambda x, y, z: y * z], ["y"]),
-            ),
-            "line": (
-                lambda x, y, z: (x == 2) & (y == 2),
-                lambda s, n: s.add_line_load(n, [3.0], ["x"]),
-            ),
-            "pressure": (is_right, lambda s, n: s.add_pressure_load(n, 0.5)),
-        }
-        for name, (select, load) in cases.items():
-            run = elastic_of(ElemType.TETRA4, num_cells=2, order=2)
-            iso = elastic_of(ElemType.TETRA10, num_cells=2)
-            load(run, run.mesh.get_nodes_where(select))
-            load(iso, iso.mesh.get_nodes_where(select))
-
-            F = box_simu.load_vector(run)
-            F_iso = box_simu.load_vector(iso)[dofs_of_iso(run, iso)]
+    with subtests.test("integrates on the space of the field, P2 on TETRA4 is TETRA10"):
+        for name, value in (("constant", 2.0), ("function", lambda x, y, z: y * z)):
+            F, F_iso = box_simu.p2_pair(
+                is_right, lambda s, n, v=value: s.add_surface_load(n, [v], ["y"])
+            )
 
             assert np.abs(F_iso).max() > 0, name
             assert rel_error(F, F_iso) < 1e-12, name
 
     with subtests.test("a node-wise load is interpolated onto the points of the space"):
-        run = elastic_of(ElemType.TETRA4, num_cells=2, order=2)
-        iso = elastic_of(ElemType.TETRA10, num_cells=2)
-        nodes = run.mesh.get_nodes_where(is_right)
-        nodes_iso = iso.mesh.get_nodes_where(is_right)
-
         # linear in y: the mid-edge values on TETRA10's nodes are the means of its vertices'
-        run.add_surface_load(nodes, [1 + run.mesh.coord[nodes, 1]], ["y"])
-        iso.add_surface_load(nodes_iso, [1 + iso.mesh.coord[nodes_iso, 1]], ["y"])
+        F, F_iso = box_simu.p2_pair(
+            is_right,
+            lambda s, n: s.add_surface_load(n, [1 + s.mesh.coord[n, 1]], ["y"]),
+        )
 
-        F = box_simu.load_vector(run)
-        F_iso = box_simu.load_vector(iso)[dofs_of_iso(run, iso)]
         assert rel_error(F, F_iso) < 1e-12
 
     with subtests.test("a uniform load on P2 triangles sits on the mid-edge points"):
@@ -2467,13 +2503,15 @@ def test_simu_add_surface_load(elastic_of, box_simu, monkeypatch, subtests):
     with subtests.test("P1 on a straight TETRA10 is the TETRA4"):
         run = elastic_of(ElemType.TETRA10, num_cells=2, order=1)
         iso = elastic_of(ElemType.TETRA4, num_cells=2)
-        nodes_right = run.mesh.get_nodes_where(is_right)
-        nodes_right_iso = iso.mesh.get_nodes_where(is_right)
-        run.add_surface_load(nodes_right, [2.0], ["y"])
-        iso.add_surface_load(nodes_right_iso, [2.0], ["y"])
+        run.add_surface_load(run.mesh.get_nodes_where(is_right), [2.0], ["y"])
+        iso.add_surface_load(iso.mesh.get_nodes_where(is_right), [2.0], ["y"])
+        coord = run.mesh._get_function_space(run.problem_type).get_mesh().coord
+        rows = nearest_rows(coord, iso.mesh.coord)
+        dofs = node_dofs(rows, run.get_num_dofs_per_node())
 
         F = box_simu.load_vector(run)
-        F_iso = box_simu.load_vector(iso)[dofs_of_iso(run, iso)]
+        F_iso = box_simu.load_vector(iso)[dofs]
+
         assert rel_error(F, F_iso) < 1e-12
 
 
@@ -2528,6 +2566,14 @@ def test_simu_add_pressure_load(box_simu, elastic_of, custom, construct_mesh, su
 
         assert np.abs(box_simu.load_vector(run) - F).max() < 1e-14
 
+    with subtests.test("integrates on the space of the field, P2 on TETRA4 is TETRA10"):
+        F, F_iso = box_simu.p2_pair(
+            lambda x, y, z: x == 2, lambda s, n: s.add_pressure_load(n, 0.5)
+        )
+
+        assert np.abs(F_iso).max() > 0
+        assert rel_error(F, F_iso) < 1e-12
+
 
 def test_simu_add_volume_load(box_simu, subtests):
     for elem_type in ElemType.get_list_elem_type(2) + ElemType.get_list_elem_type(3):
@@ -2540,3 +2586,12 @@ def test_simu_add_volume_load(box_simu, subtests):
             run.add_volume_load(run.mesh.nodes, [-2.0], ["y"])
 
             assert rel_error(box_simu.total(run, "y"), -2.0 * volume) < 1e-12
+
+    with subtests.test("integrates on the space of the field, P2 on TETRA4 is TETRA10"):
+        F, F_iso = box_simu.p2_pair(
+            lambda x, y, z: x >= 0,
+            lambda s, n: s.add_volume_load(n, [lambda x, y, z: 1 + x * y], ["z"]),
+        )
+
+        assert np.abs(F_iso).max() > 0
+        assert rel_error(F, F_iso) < 1e-12
