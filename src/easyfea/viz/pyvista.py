@@ -95,6 +95,8 @@ def plot(
     show_grid: bool = False,
     bounds: _types.Numbers | None = None,
     camera_position: str | tuple = "xy",
+    clip_axis: str | _types.Numbers | None = None,
+    clip_center: _types.Numbers | None = None,
     plotter: pv.Plotter | None = None,
     style: str = "surface",
     scalar_bar_kwargs: dict | None = None,
@@ -152,6 +154,10 @@ def plot(
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
     camera_position : str | tuple, optional
         camera position of the active render window: a view name (``"xy"``, ``"iso"``…) or a ``(position, focal_point, view_up)`` tuple, by default "xy"
+    clip_axis : str | sequence[float], optional
+        clips the mesh with a plane of this normal (e.g. ``"z"``), keeping the side opposite the normal, to reveal the interior, by default None (no clip)
+    clip_center : sequence[float], optional
+        point the clipping plane passes through, by default the mesh center
     plotter : pv.Plotter, optional
         The pyvista plotter, by default None and create a new Plotter instance
     style : str, optional
@@ -204,7 +210,14 @@ def plot(
         result = result if result in pv_mesh.array_names else None
 
     else:
-        pv_mesh = _create_pv_mesh(obj, result, deform_factor, at_nodes)
+        pv_mesh = _create_pv_mesh(
+            obj,
+            result,
+            deform_factor,
+            at_nodes,
+            clip_axis,
+            clip_center,
+        )
         in_dim = _init_obj(obj)[-1]
         if plot_mesh:
             edges = _create_pv_edges(_init_obj(obj)[1], pv_mesh.points)
