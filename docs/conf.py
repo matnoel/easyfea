@@ -6,6 +6,7 @@
 import os
 import re
 import string
+import subprocess
 import inspect
 import sys
 
@@ -77,6 +78,23 @@ autodoc_default_options = {
     "member-order": "groupwise",
 }
 maximum_signature_line_length = 88
+
+
+def _github_ref() -> str:
+    """The release tag when the sources are exactly a release, `main` otherwise."""
+    try:
+        return subprocess.run(
+            ["git", "describe", "--exact-match", "--tags", "HEAD"],
+            cwd=os.path.dirname(__file__),
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except Exception:
+        return "main"
+
+
+_GITHUB_REF = _github_ref()
 
 
 def linkcode_resolve(
@@ -160,7 +178,7 @@ def linkcode_resolve(
 
     blob_or_edit = "edit" if edit else "blob"
     github = "https://github.com/matnoel/EasyFEA"
-    link = f"{github}/{blob_or_edit}/main/src/easyfea/{fn}{linespec}"
+    link = f"{github}/{blob_or_edit}/{_GITHUB_REF}/src/easyfea/{fn}{linespec}"
     return link
 
 
@@ -301,7 +319,7 @@ html_theme_options = {
 html_context = {
     "github_user": "matnoel",
     "github_repo": "EasyFEA",
-    "github_version": "main",
+    "github_version": _GITHUB_REF,
     "doc_path": "docs/",
 }
 
