@@ -89,7 +89,7 @@ class Inelastic(_Simu):
         return self._get_u(self.problem_type)
 
     def get_unknowns(self, problem_type=None) -> list[str]:
-        return {2: ["x", "y"], 3: ["x", "y", "z"]}[self.dim]
+        return {2: ["x", "y"], 3: ["x", "y", "z"]}[self.mesh.dim]
 
     def get_results_node_fields_element_fields(
         self, details=False
@@ -109,7 +109,7 @@ class Inelastic(_Simu):
         if not internals:
             nq = group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points
             return self.material.create_virgin_internals_at_quadrature_points(
-                group_elem.num_elements, nq, self.dim
+                group_elem.num_elements, nq, self.mesh.dim
             )
         internal = internals.get(group_elem.elem_type)
         # they could be projected onto the new mesh instead
@@ -209,15 +209,15 @@ class Inelastic(_Simu):
 
     def __get_scalar_states(self) -> list[str]:
         virgin = self.material.create_virgin_internals_at_quadrature_points(
-            1, 1, self.dim
+            1, 1, self.mesh.dim
         )
         return [name for name, v in virgin.items() if v.shape == (1, 1)]
 
     def get_results_available(self) -> list[str]:
         results = [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.dim),
-            *get_strain_names(self.material, self.dim),
+            *get_stress_names(self.material, self.mesh.dim),
+            *get_strain_names(self.material, self.mesh.dim),
         ]
         # scalar internal variables are plottable
         results.extend(self.__get_scalar_states())
@@ -240,11 +240,11 @@ class Inelastic(_Simu):
             )
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_stress_names(self.material, self.dim):
+        elif result in get_stress_names(self.material, self.mesh.dim):
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_strain_names(self.material, self.dim):
+        elif result in get_strain_names(self.material, self.mesh.dim):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )
@@ -257,5 +257,5 @@ class Inelastic(_Simu):
         nn = self.mesh.num_nodes
         matrix = np.zeros((nn, 3))
         space = self._get_function_space()
-        matrix[:, : self.dim] = space.get_mesh_values(self.displacement, self.dim)
+        matrix[:, : self.mesh.dim] = space.get_mesh_values(self.displacement, self.mesh.dim)
         return matrix

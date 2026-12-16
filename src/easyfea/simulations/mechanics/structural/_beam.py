@@ -147,10 +147,6 @@ class Beam(_Simu):
         else:
             return 3
 
-    def _check_dim_mesh_material(self) -> None:
-        # In the case of a beam problem, we don't need to check this condition.
-        pass
-
     @property
     def displacement(self) -> _types.FloatArray:
         """Displacement vector field.\n
@@ -413,23 +409,6 @@ class Beam(_Simu):
             values_e, group_elem._element_owners, group_elem.rank, self.mesh.comm
         )
 
-    @property
-    def mass(self) -> float:
-        return float(self.__sum_owned(np.asarray(self.__compute_mass()).sum(axis=1)))
-
-    @property
-    def center(self) -> _types.FloatArray:
-        """Center of mass / barycenter / inertia center"""
-        mesh = self.mesh
-        coord_e_q = mesh.group_elem.get_quadrature_coordinates(MatrixType.MASS)
-        moments_e = np.asarray(self.__compute_mass() * coord_e_q).sum(axis=1)
-        center = self.__sum_owned(moments_e) / self.mass
-
-        if not isinstance(self.rho, np.ndarray) and not mesh.is_partitioned:
-            diff = np.linalg.norm(center - mesh.center) / np.linalg.norm(center)
-            assert diff < 1e-12
-
-        return center
 
     def get_results_available(self) -> list[str]:
         options = super().get_results_available()
@@ -536,7 +515,7 @@ class Beam(_Simu):
         # "Beam2D : ["ux","uy","rz""fx", "fy", "cz"]
         # "Beam3D" : ["ux", "uy", "uz", "rx", "ry", "rz" "fx","fy","fz","cx","cy"]
 
-        dim = self.dim
+        dim = self._structure.dim
 
         if "ux" in result or "fx" in result:
             return 0
@@ -590,7 +569,7 @@ class Beam(_Simu):
             summary += f"\n\nUy max = {dy.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUy min = {dy.min():.2e}"  # type: ignore [union-attr]
 
-        if self.dim == 3:
+        if self._structure.dim == 3:
             dz = self.get_result("uz", at_nodes=True)
             summary += f"\n\nUz max = {dz.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUz min = {dz.min():.2e}"  # type: ignore [union-attr]

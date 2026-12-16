@@ -36,7 +36,7 @@ def zz1_error(simu: simulations.mechanics.Elastic) -> tuple[float, np.ndarray]:
     thickness = simu.thickness
     list_kinematics = [
         Kinematics(group_elem, simu.displacement, MatrixType.RIGI)
-        for group_elem in mesh.get_list_group_elem(simu.dim)
+        for group_elem in mesh.get_list_group_elem(simu.mesh.dim)
     ]
     list_Sigma = [material.compute_sigma(kinematics) for kinematics in list_kinematics]
     # element stresses averaged at the nodes

@@ -132,7 +132,7 @@ class IncompressibleHyperelastic(_Simu):
     def get_unknowns(self, problem_type: ProblemType | None = None) -> list[str]:
         if problem_type == self.P:
             return ["p"]
-        return ["x", "y", "z"][: self.dim]
+        return ["x", "y", "z"][: self.mesh.dim]
 
     @property
     def matrix_type(self) -> MatrixType:
@@ -243,8 +243,8 @@ class IncompressibleHyperelastic(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.dim, "piola_kirchhoff"),
-            *get_strain_names(self.material, self.dim, "green_lagrange"),
+            *get_stress_names(self.material, self.mesh.dim, "piola_kirchhoff"),
+            *get_strain_names(self.material, self.mesh.dim, "green_lagrange"),
             "strain_energy",
             "strain_energy_e",
             "J",
@@ -253,10 +253,10 @@ class IncompressibleHyperelastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material, self.dim, "piola_kirchhoff"):
+        if result in get_stress_names(self.material, self.mesh.dim, "piola_kirchhoff"):
             field = self._compute_second_piola_kirchhoff()
             values_e = get_result_strain_or_stress_field(field, result)
-        elif result in get_strain_names(self.material, self.dim, "green_lagrange"):
+        elif result in get_strain_names(self.material, self.mesh.dim, "green_lagrange"):
             field = self._compute_green_lagrange()
             values_e = get_result_strain_or_stress_field(field, result)
         elif result == "strain_energy":
@@ -333,9 +333,9 @@ class IncompressibleHyperelastic(_Simu):
 
     def get_results_displacement_matrix(self) -> _types.FloatArray:
         space_u = self._get_function_space(self.U)
-        values = space_u.get_mesh_values(self.displacement, self.dim)
+        values = space_u.get_mesh_values(self.displacement, self.mesh.dim)
         matrix = np.zeros((self.mesh.num_nodes, 3))
-        matrix[:, : self.dim] = values
+        matrix[:, : self.mesh.dim] = values
         return matrix
 
     def get_results_node_fields_element_fields(

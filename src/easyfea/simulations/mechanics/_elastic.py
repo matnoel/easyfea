@@ -106,7 +106,7 @@ class Elastic(_Simu):
 
     def get_unknowns(self, problem_type=None) -> list[str]:
         dict_unknowns = {2: ["x", "y"], 3: ["x", "y", "z"]}
-        return dict_unknowns[self.dim]
+        return dict_unknowns[self.mesh.dim]
 
     @property
     def material(self) -> _Elastic:
@@ -139,14 +139,14 @@ class Elastic(_Simu):
         stiffness = Term(
             "K",
             operators.bilinear.linearized_elasticity,
-            C=self.material.get_stiffness(self.dim),
+            C=self.material.get_stiffness(self.mesh.dim),
             constant=True,
         )
         mass = Term(
             "M",
             operators.bilinear.uv,
             coef=self.rho,
-            num_dofs_per_node=self.dim,
+            num_dofs_per_node=self.mesh.dim,
             constant=True,
         )
         terms = [stiffness, mass]
@@ -168,8 +168,8 @@ class Elastic(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.dim),
-            *get_strain_names(self.material, self.dim),
+            *get_stress_names(self.material, self.mesh.dim),
+            *get_strain_names(self.material, self.mesh.dim),
             "strain_energy",
             "strain_energy_e",
         ]
@@ -177,9 +177,9 @@ class Elastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material, self.dim):
+        if result in get_stress_names(self.material, self.mesh.dim):
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
-        elif result in get_strain_names(self.material, self.dim):
+        elif result in get_strain_names(self.material, self.mesh.dim):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )
@@ -228,7 +228,7 @@ class Elastic(_Simu):
             group_elem: material.compute_sigma_3d(Kinematics(group_elem, u))
             if material.has_sigma3d
             else expand_vector(
-                material.compute_sigma(Kinematics(group_elem, u)), self.dim
+                material.compute_sigma(Kinematics(group_elem, u)), self.mesh.dim
             )
             for group_elem in self._get_list_group_elem()
         }
@@ -262,7 +262,7 @@ class Elastic(_Simu):
         summary += f"\n\nUy max = {dy.max():.2e}"  # type: ignore [union-attr]
         summary += f"\nUy min = {dy.min():.2e}"  # type: ignore [union-attr]
 
-        if self.dim == 3:
+        if self.mesh.dim == 3:
             dz = self.get_result("uz", at_nodes=True)
             summary += f"\n\nUz max = {dz.max():.2e}"  # type: ignore [union-attr]
             summary += f"\nUz min = {dz.min():.2e}"  # type: ignore [union-attr]
@@ -272,7 +272,7 @@ class Elastic(_Simu):
     def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
         space = self._get_function_space()
-        coord = space.get_mesh_values(self.displacement, self.dim)
+        coord = space.get_mesh_values(self.displacement, self.mesh.dim)
         dim = coord.shape[1]
 
         displacement_matrix = np.zeros((nn, 3))

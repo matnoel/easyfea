@@ -17,8 +17,6 @@ from ...utilities import _params
 class Heat(_IModel):
     """Heat class."""
 
-    dim: int = _params.ParameterInValues([1])
-
     # anisotropic conduction (one coefficient per direction) would make k a matrix
     k = _params.PositiveParameter()
     """conductivity [W m^-1 K^-1]"""
@@ -36,7 +34,6 @@ class Heat(_IModel):
         c : float, optional
             mass heat capacity [J K^-1 kg^-1], by default 0.0
         """
-        self.dim = 1
         self.k = k
         self.c = c
 

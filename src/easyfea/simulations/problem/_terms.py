@@ -104,7 +104,7 @@ class Term:
 
     ``slots`` names where the returned arrays go — one letter of ``KCMFR`` per array, in order, so an operator returning two arrays takes exactly two letters. Slots *route* arrays; they never copy one into several, so ``"KC"`` on an operator returning a single matrix is an error, not a request to damp with the stiffness::
 
-        Term("K", bilinear.linearized_elasticity, C=material.get_stiffness(simu.dim))
+        Term("K", bilinear.linearized_elasticity, C=material.get_stiffness(simu.mesh.dim))
         Term("KR", self.__stress)                # R is an *internal* force: F -= R
 
     ``fn`` is called as ``fn(group_elem, **kwargs)``, so any operator whose first positional argument is a ``_GroupElem`` can be named directly. Anything needing per-group work — a hyperelastic state, a contact projection — is a named method of the simulation with the same shape.

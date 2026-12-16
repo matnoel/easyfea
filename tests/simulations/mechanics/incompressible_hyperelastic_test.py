@@ -86,10 +86,10 @@ def test_incompressible_hyperelastic_puts_p_on_the_vertices_of_u_elements(subtes
         with subtests.test(name):
             simu = incompressible(mesh)
             space = simu._get_function_space(PRESSURE)
-            group_elem = simu.mesh.get_list_group_elem(simu.dim)[0]
+            group_elem = simu.mesh.get_list_group_elem(simu.mesh.dim)[0]
             vertices = group_elem.connect[:, : group_elem.num_vertices]
 
-            assert space.get_list_group_elem(simu.dim)[0].elem_type == pressure_elem
+            assert space.get_list_group_elem(simu.mesh.dim)[0].elem_type == pressure_elem
             assert simu.pressure.shape == (np.unique(vertices).size,)
             assert simu._get_monolithic_problems() == [(U, PRESSURE)]
 
@@ -358,8 +358,8 @@ def _exact_stretch_u(
     simu: simulations.mechanics.IncompressibleHyperelastic,
 ) -> np.ndarray:
     """u of the free uniaxial state, whatever the law: fixed by J = 1 and the symmetry."""
-    coord = simu._get_function_space(U).coord[:, : simu.dim]
-    expected = (_exact_stretch(simu.dim)[0] - 1) * coord
+    coord = simu._get_function_space(U).coord[:, : simu.mesh.dim]
+    expected = (_exact_stretch(simu.mesh.dim)[0] - 1) * coord
     expected[:, 0] = (STRETCH - 1) * coord[:, 0]
     return expected.ravel()
 
@@ -374,7 +374,7 @@ def test_incompressible_hyperelastic_solve_recovers_a_uniaxial_stretch_exactly(
 
             u = simu.solve()
 
-            _, p, Sxx = _exact_stretch(simu.dim)
+            _, p, Sxx = _exact_stretch(simu.mesh.dim)
             assert np.array_equal(u, simu.displacement)
             assert np.abs(u - _exact_stretch_u(simu)).max() < 1e-10
             assert np.abs(simu.pressure - p).max() < 1e-10
@@ -447,7 +447,7 @@ def test_incompressible_hyperelastic_result_p_on_elements_is_the_vertex_mean(sub
                     ],
                     axis=1,
                 )
-                for group_elem in simu.mesh.get_list_group_elem(simu.dim)
+                for group_elem in simu.mesh.get_list_group_elem(simu.mesh.dim)
             ]
             assert np.abs(values - np.concatenate(expected)).max() < 1e-14
 
@@ -605,7 +605,7 @@ def _inf_sup(
         mesh.coord = _smooth_map(mesh.coord)
     space_u = simu._get_function_space(U)
     space_p = simu._get_function_space(PRESSURE)
-    dim = simu.dim
+    dim = simu.mesh.dim
     nu, np_ = space_u.num_nodes * dim, space_p.num_nodes
 
     K_pu = _assembled(simu, np.zeros(nu + np_))[0][nu:, :nu]
@@ -792,7 +792,7 @@ def _at_exact_stretch(
 ) -> simulations.mechanics.IncompressibleHyperelastic:
     """`incompressible` of `build()`, u and p injected at the free uniaxial state: never solved."""
     simu = incompressible(build(), K_LAW)
-    p = _exact_stretch(simu.dim)[1]
+    p = _exact_stretch(simu.mesh.dim)[1]
     simu._set_dofs_values(U, _exact_stretch_u(simu))
     simu._set_dofs_values(PRESSURE, np.full(simu.pressure.size, p))
     return simu
@@ -840,7 +840,7 @@ def test_incompressible_hyperelastic_pressure_is_one_per_vertex(subtests):
         with subtests.test(name):
             simu = _at_exact_stretch(build)
             assert simu.pressure.size == vertices
-            assert np.all(simu.pressure == _exact_stretch(simu.dim)[1])
+            assert np.all(simu.pressure == _exact_stretch(simu.mesh.dim)[1])
 
 
 def test_incompressible_hyperelastic__compute_strain_energy_of_the_stretch_is_k_i1_minus_3_v(
@@ -849,8 +849,8 @@ def test_incompressible_hyperelastic__compute_strain_energy_of_the_stretch_is_k_
     for name in ("QUAD9", "TRI6+QUAD9", "P2 on TETRA4"):
         with subtests.test(name):
             simu = _at_exact_stretch(PAIRS[name])
-            t = _exact_stretch(simu.dim)[0]
-            I1 = STRETCH**2 + t**2 + (1 if simu.dim == 2 else t**2)
+            t = _exact_stretch(simu.mesh.dim)[0]
+            I1 = STRETCH**2 + t**2 + (1 if simu.mesh.dim == 2 else t**2)
             expected = K_LAW * (I1 - 3) * measure(simu.mesh)
 
             W_e = _concatenate(simu._compute_strain_energy())
@@ -946,7 +946,7 @@ def test_incompressible_hyperelastic_solve_under_mpi_is_the_exact_stretch():
 
     simu.solve()
 
-    t, p, _ = _exact_stretch(simu.dim)
+    t, p, _ = _exact_stretch(simu.mesh.dim)
     points = owned_nodes(simu._get_function_space(U))
     coord = simu._get_function_space(U).coord[points, :2]
     u = simu.displacement.reshape(-1, 2)[points]
@@ -967,7 +967,7 @@ def test_incompressible_hyperelastic_gather_gives_rank_0_the_exact_stretch():
 
     if not is_root:
         return
-    _, p, _ = _exact_stretch(simu.dim)
+    _, p, _ = _exact_stretch(simu.mesh.dim)
     assert np.abs(simu.displacement - _exact_stretch_u(simu)).max() < 1e-10
     assert np.abs(simu.pressure - p).max() < 1e-10
 

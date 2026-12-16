@@ -134,7 +134,7 @@ class Hyperelastic(_Simu):
 
     def get_unknowns(self, problem_type=None) -> list[str]:
         dict_unknowns = {2: ["x", "y"], 3: ["x", "y", "z"]}
-        return dict_unknowns[self.dim]
+        return dict_unknowns[self.mesh.dim]
 
     @property
     def matrix_type(self) -> MatrixType:
@@ -193,7 +193,7 @@ class Hyperelastic(_Simu):
                     "M",
                     operators.bilinear.uv,
                     coef=self.rho,
-                    num_dofs_per_node=self.dim,
+                    num_dofs_per_node=self.mesh.dim,
                     constant=True,
                 )
             )
@@ -237,8 +237,8 @@ class Hyperelastic(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.dim, "piola_kirchhoff"),
-            *get_strain_names(self.material, self.dim, "green_lagrange"),
+            *get_stress_names(self.material, self.mesh.dim, "piola_kirchhoff"),
+            *get_strain_names(self.material, self.mesh.dim, "green_lagrange"),
             "strain_energy",
             "strain_energy_e",
             "J",
@@ -247,10 +247,10 @@ class Hyperelastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material, self.dim, "piola_kirchhoff"):
+        if result in get_stress_names(self.material, self.mesh.dim, "piola_kirchhoff"):
             field = self._compute_second_piola_kirchhoff()
             values_e = get_result_strain_or_stress_field(field, result)
-        elif result in get_strain_names(self.material, self.dim, "green_lagrange"):
+        elif result in get_strain_names(self.material, self.mesh.dim, "green_lagrange"):
             field = self._compute_green_lagrange()
             values_e = get_result_strain_or_stress_field(field, result)
         elif result == "strain_energy":
@@ -324,7 +324,7 @@ class Hyperelastic(_Simu):
 
     def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
-        coord = self._get_function_space().get_mesh_values(self.displacement, self.dim)
+        coord = self._get_function_space().get_mesh_values(self.displacement, self.mesh.dim)
         dim = coord.shape[1]
 
         displacement_matrix = np.zeros((nn, 3))

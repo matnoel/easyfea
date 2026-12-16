@@ -26,7 +26,7 @@ def _get_space_coord(
     nn = coord.shape[0]
     space_coord[:nn] = coord
     dpn = simu.get_num_dofs_per_node(problem_type)
-    if deform_factor != 0 and space_coord.shape[0] > nn and dpn == simu.dim:
+    if deform_factor != 0 and space_coord.shape[0] > nn and dpn == simu.mesh.dim:
         u = space.get_node_values(simu._get_u(problem_type), dpn)
         space_coord[nn:, :dpn] += u.reshape(-1, dpn)[nn:] * np.abs(deform_factor)
     return space_coord

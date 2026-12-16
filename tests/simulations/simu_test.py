@@ -91,20 +91,6 @@ def _elastic_bar(
     return simu
 
 
-def test_simu_dim_is_the_mesh_one_for_a_model_without_dim():
-    mesh = _bar()
-    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
-
-    simu = simulations.mechanics.Elastic(mesh, material)
-
-    assert not hasattr(material, "dim")
-    assert simu.dim == mesh.dim
-
-
-def test_simu_dim_is_the_model_one_when_it_has_one():
-    assert simulations.scalar.Heat(_bar(), models.scalar.Heat(1.0)).dim == 1
-
-
 def _hyperelastic(dynamic: bool) -> simulations.mechanics.Hyperelastic:
     material = models.mechanics.hyperelastic.NeoHookean(K=5e4)
     simu = simulations.mechanics.Hyperelastic(_bar(), material)
@@ -1062,14 +1048,6 @@ def test_simu__check_dofs_rejects_an_unknown_direction():
         simu._check_dofs(simu.problem_type, ["z"])
 
 
-def test_simu__check_dim_mesh_material_rejects_a_model_of_another_dimension():
-    class Declaring3D(models.mechanics.elastic.Isotropic):
-        """A model that says its dimension, as ``Heat``, ``Beam`` and ``WeakForms`` do."""
-
-        dim = 3
-
-    with pytest.raises(AssertionError, match="same dimensions"):
-        simulations.mechanics.Elastic(_bar(), Declaring3D())
 
 
 def test_simu_model_is_the_given_model():
@@ -1093,14 +1071,17 @@ def test_simu_mass_is_rho_times_the_volume():
         thickness=thickness,
     )
     block = simulations.mechanics.Elastic(_box(), models.mechanics.elastic.Isotropic())
-    beam = _beam(2)
-    for simu in (plate, block, beam):
+    for simu in (plate, block):
         simu.rho = rho
 
     assert rel_error(plate.mass, rho * L * H * thickness) < 1e-12
     assert rel_error(block.mass, rho * L * H * B) < 1e-12
-    assert rel_error(beam.mass, rho * 10 * 1) < 1e-12
-    assert _beam(1).mass is not None and _heat_simu().mass is None
+    assert _beam(1).mass is None
+    assert _beam(2).mass is None
+
+    line = Mesher().create_mesh_1d([Line((0, 0), (1, 0), 3)], ElemType.SEG2)
+    bar = simulations.scalar.Heat(line, models.scalar.Heat(1.0))
+    assert bar.mass is None
 
 
 def test_simu_center_is_the_centroid():
@@ -1109,8 +1090,12 @@ def test_simu_center_is_the_centroid():
 
     assert rel_error(plate.center, [L / 2, H / 2, 0]) < 1e-12
     assert rel_error(block.center, [L / 2, H / 2, B / 2]) < 1e-12
-    assert rel_error(_beam(2).center, [5, 0, 0]) < 1e-12
-    assert _heat_simu().center is None
+    assert _beam(1).center is None
+    assert _beam(2).center is None
+
+    line = Mesher().create_mesh_1d([Line((0, 0), (1, 0), 3)], ElemType.SEG2)
+    bar = simulations.scalar.Heat(line, models.scalar.Heat(1.0))
+    assert bar.center is None
 
 
 def test_simu_folder_is_created_and_can_be_unset(tmp_path):
@@ -1224,10 +1209,9 @@ def test_simu__gather_keeps_the_mesh_in_serial():
     assert simu.mesh is mesh
 
 
-def test_simu_dim_is_the_model_dimension():
-    assert _elastic_bar().dim == 2
-    assert _heat_simu().dim == 1
-    assert _beam(3).dim == 3
+def test_simu_dim_raises_attribute_error():
+    with pytest.raises(AttributeError):
+        _ = _elastic_bar().dim
 
 
 def test_simu_thickness_defaults_to_one():
@@ -2445,7 +2429,7 @@ THICKNESS = 3.0
 
 def _depth(simu: simulations._Simu) -> float:
     """Out-of-plane length of a `_box_simu`."""
-    return THICKNESS if simu.dim == 2 else B
+    return THICKNESS if simu.mesh.dim == 2 else B
 
 
 def _box_simu(elem_type: ElemType) -> simulations.mechanics.Elastic:
@@ -2489,7 +2473,7 @@ def test_simu_add_dirichlet_imposes_the_value_exactly(subtests):
                 simu.reset_bc()
 
                 simu.add_dirichlet(
-                    nodes, [value, 0, 0][: simu.dim], simu.get_unknowns()
+                    nodes, [value, 0, 0][: simu.mesh.dim], simu.get_unknowns()
                 )
 
                 expected = value(*coord.T) if callable(value) else value

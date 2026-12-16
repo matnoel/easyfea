@@ -95,7 +95,7 @@ if __name__ == "__main__":
     print(f"Penalty contact solve in {dim}D (Newton per step):")
     for i in range(N):
         # udpate load
-        dep = [0.0] * simu.dim
+        dep = [0.0] * simu.mesh.dim
         dep[1] = -(i + 1) / N * delta
         # solve contact
         simu.reset_bc()

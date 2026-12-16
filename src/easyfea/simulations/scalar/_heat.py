@@ -85,9 +85,6 @@ class Heat(_Simu):
     def get_unknowns(self, problem_type=None) -> list[str]:
         return ["t"]
 
-    def _check_dim_mesh_material(self) -> None:
-        pass
-
     def get_results_node_fields_element_fields(
         self, details=False
     ) -> tuple[list[str], list[str]]:

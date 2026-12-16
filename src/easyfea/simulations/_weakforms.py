@@ -78,9 +78,6 @@ class WeakForms(_Simu):
                 Newton(abs_tol=tol_conv, max_iter=max_iter)
             )
 
-    def _check_dim_mesh_material(self) -> None:
-        pass
-
     def get_unknowns(self, problem_type=None) -> list[str]:
 
         dpn = self.weak_forms.field.num_dofs_per_node

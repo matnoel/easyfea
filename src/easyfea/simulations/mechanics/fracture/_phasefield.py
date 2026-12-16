@@ -152,7 +152,7 @@ class PhaseField(_Simu):
             return ["d"]
         elif problem_type in [self.U, None]:
             _dict_unknowns = {2: ["x", "y"], 3: ["x", "y", "z"]}
-            return _dict_unknowns[self.dim]
+            return _dict_unknowns[self.mesh.dim]
         else:
             raise ValueError("problem error")
 
@@ -400,7 +400,7 @@ class PhaseField(_Simu):
         u = self.displacement
         d = self.damage
 
-        num_u_dofs = self._get_function_space(self.U).num_nodes * self.dim
+        num_u_dofs = self._get_function_space(self.U).num_nodes * self.mesh.dim
         num_d_dofs = self._get_function_space(self.D).num_nodes
         testu = isinstance(u, np.ndarray) and (u.shape[0] == num_u_dofs)
         testd = isinstance(d, np.ndarray) and (d.shape[0] == num_d_dofs)
@@ -467,7 +467,7 @@ class PhaseField(_Simu):
             group_elem, pfm.get_reaction(psip_e_q), matrix_type=matrix_type
         )
         diffusion_e = operators.bilinear.grad_u_a_grad_v(
-            group_elem, np.eye(self.dim) if pfm.A is None else pfm.A, pfm.k
+            group_elem, np.eye(self.mesh.dim) if pfm.A is None else pfm.A, pfm.k
         )
         source_e = operators.linear.v(
             group_elem, pfm.get_source(psip_e_q), matrix_type=matrix_type
@@ -516,8 +516,8 @@ class PhaseField(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.phase_field_model, self.dim),
-            *get_strain_names(self.phase_field_model, self.dim),
+            *get_stress_names(self.phase_field_model, self.mesh.dim),
+            *get_strain_names(self.phase_field_model, self.mesh.dim),
             "psip",
             "psi_crack",
             "strain_energy",
@@ -543,12 +543,12 @@ class PhaseField(_Simu):
             )
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_stress_names(self.phase_field_model, self.dim):
+        elif result in get_stress_names(self.phase_field_model, self.mesh.dim):
             # damaged stress, group by group
             values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_strain_names(self.phase_field_model, self.dim):
+        elif result in get_strain_names(self.phase_field_model, self.mesh.dim):
             values_e = get_result_strain_or_stress_field(
                 self._compute_epsilon(), result
             )
@@ -627,7 +627,7 @@ class PhaseField(_Simu):
             group_elem: model.compute_sigma_3d(Kinematics(group_elem, u), d)
             if model.has_sigma3d
             else expand_vector(
-                model.compute_sigma(Kinematics(group_elem, u), d), self.dim
+                model.compute_sigma(Kinematics(group_elem, u), d), self.mesh.dim
             )
             for group_elem in self._get_list_group_elem(self.U)
         }
@@ -738,7 +738,7 @@ class PhaseField(_Simu):
     def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
         space = self._get_function_space(self.U)
-        coord = space.get_mesh_values(self.displacement, self.dim)
+        coord = space.get_mesh_values(self.displacement, self.mesh.dim)
         dim = coord.shape[1]
 
         if dim == 1:

@@ -610,12 +610,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             f"This type of problem is not available in this simulation ({self.problem_types})"
         )
 
-    def _check_dim_mesh_material(self) -> None:
-        """Checks that the material dim matches the mesh dim."""
-        dim = getattr(self.__model, "dim", self.__mesh.dim)
-        assert dim == self.__mesh.dim and dim == self.__mesh.in_dim, (
-            "Material and mesh must share the same dimensions and belong to the same space."
-        )
 
     def __str__(self) -> str:
         """Returns a string representation of the simulation; "" off rank 0."""
@@ -704,9 +698,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.folder = folder
 
-        self.__dim: int = getattr(model, "dim", mesh.dim)
-        """Simulation dimension."""
-
         self.__list_results = []
         """Saved iterations, see :data:`_iterations.Entry`."""
         self.__state = _SimuState.create_initial({}, {})
@@ -715,8 +706,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.mesh = mesh
 
         self.rho = 1.0
-
-        self._check_dim_mesh_material()
 
         self._verbosity: bool = verbosity
         """The simulation can write in the terminal"""
@@ -772,18 +761,18 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return moments * self.thickness
 
     @property
-    def mass(self) -> float:
+    def mass(self) -> float | None:
         """Mass of the simulated body. Collective on `mesh.comm`."""
-        if self.dim == 1:
-            return None  # type: ignore [return-value]
+        if self.mesh.dim == 1:
+            return None
         return float(self.__get_mass_moments()[0])
 
     @property
-    def center(self) -> _types.FloatArray:
+    def center(self) -> _types.FloatArray | None:
         """Center of mass / barycenter / inertia center. Collective on `mesh.comm`."""
 
-        if self.dim == 1:
-            return None  # type: ignore [return-value]
+        if self.mesh.dim == 1:
+            return None
 
         moments = self.__get_mass_moments()
         return moments[1:] / moments[0]
@@ -1014,10 +1003,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
         ]
 
-    @property
-    def dim(self) -> int:
-        """simulation's dimension"""
-        return self.__dim
 
     _thickness: float = _params.StrictlyPositiveScalarParameter()
 
@@ -1049,7 +1034,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if event is Event.MODEL_MODIFIED:
             self.request_update()
         elif event is Event.MESH_MODIFIED:
-            self._check_dim_mesh_material()
             self.__forget_mesh()
             if observable is self.__mesh:
                 self.__fork_mesh()
@@ -2361,7 +2345,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__check_problem_types(problem_type)
 
-        if self.dim == 1:
+        if self.mesh.dim == 1:
             terminal.print_error("Cant apply pressure on 1D mesh.")
             return
 
