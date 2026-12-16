@@ -33,9 +33,7 @@ def test_heat(heat, subtests):
         ]
         assert keys == [{"heat"}, {"heat", "heat_rate"}]
 
-
-def test_heat_heat_model(heat, subtests):
-    with subtests.test("is the given model"):
+    with subtests.test("holds the given heat model"):
         model = models.scalar.Heat(1.0, 1.0)
 
         heat.heat_model = model
@@ -43,7 +41,9 @@ def test_heat_heat_model(heat, subtests):
         assert heat.heat_model is model
 
     for name, factor in (("k", 2.0), ("c", 0.2)):
-        with subtests.test("a change flags the reassembly", change=name):
+        with subtests.test(
+            "a change of the heat model flags the reassembly", change=name
+        ):
             heat.assemble()
             assert not heat.needs_update
 
