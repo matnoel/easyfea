@@ -1375,3 +1375,24 @@ def test_optimize_mesh(do_mesh, aspect_criterion, subtests):
             )  # type: ignore [arg-type]
 
         assert calls == []
+
+
+@pytest.mark.mpi(serial=True)
+def test_Mesh_str(construct_mesh, subtests):
+    mesh = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
+    text = str(mesh)
+
+    with subtests.test("names the counts"):
+        assert "num_elements" in text and "num_nodes" in text
+    if mpi.SIZE == 1:
+        with subtests.test("serial prints plain counts"):
+            assert f"num_nodes: {mesh.num_nodes}" in text
+    else:
+        with subtests.test(
+            "partitioned prints the whole mesh, this rank in parentheses"
+        ):
+            node_owners = next(iter(mesh.dict_group_elem.values()))._node_owners
+            owned = int(np.count_nonzero(node_owners == mpi.RANK))
+            total = mesh.comm.allreduce(owned)
+            assert total > mesh.num_nodes or mpi.SIZE == 1
+            assert f"{total} ({mpi.RANK}: {mesh.num_nodes})" in text

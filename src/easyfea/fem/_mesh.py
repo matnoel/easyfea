@@ -121,13 +121,33 @@ class Mesh(Observable):
         list_elem_type = [group_elem.elem_type for group_elem in list_group_elem]
         text = f"elem_type: {'+'.join(list_elem_type)}"
 
-        list_ne = [str(group_elem.num_elements) for group_elem in list_group_elem]
-        # local counts (no collective: printing on one rank must not hang the others)
-        on_rank = (
-            "" if not self.is_partitioned else f" (rank {mpi.RANK}, ghosts included)"
-        )
-        text += f"\nnum_elements{on_rank}: {'+'.join(list_ne)}"
-        text += f"\nnum_nodes{on_rank}: {self.num_nodes}"
+        list_ne = [group_elem.num_elements for group_elem in list_group_elem]
+        num_nodes = self.num_nodes
+        if self.is_partitioned:
+            # whole-mesh counts, this rank's in parentheses; collective on `comm`,
+            # so every rank must call it
+            rank = mpi.RANK
+            owned_e = [
+                mpi.sum_owned(
+                    np.ones(group_elem.num_elements),
+                    group_elem._element_owners,
+                    group_elem.rank,
+                    self.comm,
+                )
+                for group_elem in list_group_elem
+            ]
+            node_owners = next(iter(self.__dict_group_elem.values()))._node_owners
+            owned_n = mpi.sum_owned(np.ones(num_nodes), node_owners, rank, self.comm)
+            ne_text = "+".join(
+                f"{int(n_all)} ({rank}: {n_loc})"
+                for n_all, n_loc in zip(owned_e, list_ne)
+            )
+            nn_text = f"{int(owned_n)} ({rank}: {num_nodes})"
+            text += f"\nnum_elements: {ne_text}"
+            text += f"\nnum_nodes: {nn_text}"
+        else:
+            text += f"\nnum_elements: {'+'.join(map(str, list_ne))}"
+            text += f"\nnum_nodes: {num_nodes}"
         return text
 
     def get_list_group_elem(self, dim=None) -> list["_GroupElem"]:
