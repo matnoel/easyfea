@@ -18,7 +18,6 @@ from tests._checks import (
     rel_error,
     scatter,
     uniaxial_stretch,
-    uniaxial_stretch_u,
 )
 
 U = simulations.mechanics.Hyperelastic.problem_type
@@ -27,50 +26,14 @@ K_LAW = 1.0
 STRETCH = 1.1
 
 
-def _at_stretch(simu) -> np.ndarray:
-    """u of the free uniaxial state on the space of `simu`."""
-    coord = simu._get_function_space(U).coord
-    return uniaxial_stretch_u(coord, simu.mesh.dim, STRETCH, K_LAW)
-
-
-def _holzapfel_ogden(K: float) -> models.mechanics.hyperelastic.HolzapfelOgden:
-    """Both fibres along x: transversely isotropic, so a stretch along x stays uniaxial."""
-    return models.mechanics.hyperelastic.HolzapfelOgden(
-        C0=1.0,
-        C1=1.0,
-        C2=1.0,
-        C3=1.0,
-        C4=1.0,
-        C5=1.0,
-        C6=1.0,
-        C7=1.0,
-        K=K,
-        Mu1=1.0,
-        Mu2=1.0,
-        T1=np.array([1.0, 0, 0]),
-        T2=np.array([1.0, 0, 0]),
-    )
-
-
-@pytest.fixture
-def at_exact_stretch(make_incompressible, pair_meshes):
-    """`at_exact_stretch(name)`: the pair `name` of u and p injected at the free uniaxial state: never solved."""
-
-    def make(name: str):
-        simu = make_incompressible(
-            pair_meshes[name](), models.mechanics.hyperelastic.NeoHookean(K_LAW)
-        )
-        p = uniaxial_stretch(simu.mesh.dim, STRETCH, K_LAW)[1]
-        simu._set_dofs_values(U, _at_stretch(simu))
-        simu._set_dofs_values(PRESSURE, np.full(simu.pressure.size, p))
-        return simu
-
-    return make
-
-
 @pytest.mark.mpi(serial=True)
 def test_incompressible_hyperelastic(
-    make_incompressible, construct_mesh, pair_meshes, kuhn_cube, subtests
+    holzapfel_ogden,
+    make_incompressible,
+    construct_mesh,
+    pair_meshes,
+    kuhn_cube,
+    subtests,
 ):
     if mpi.SIZE > 1:
         with subtests.test("solves over the ranks like the serial run"):
@@ -176,7 +139,7 @@ def test_incompressible_hyperelastic(
             "SaintVenantKirchhoff",
             models.mechanics.hyperelastic.SaintVenantKirchhoff(1.0, 1.0, K=2.0),
         ),
-        ("HolzapfelOgden", _holzapfel_ogden(2.0)),
+        ("HolzapfelOgden", holzapfel_ogden(2.0)),
         (
             "one entry of an array",
             models.mechanics.hyperelastic.MooneyRivlin(
@@ -196,7 +159,7 @@ def test_incompressible_hyperelastic(
             "SaintVenantKirchhoff",
             models.mechanics.hyperelastic.SaintVenantKirchhoff(1.0, 1.0),
         ),
-        ("HolzapfelOgden", _holzapfel_ogden(0.0)),
+        ("HolzapfelOgden", holzapfel_ogden(0.0)),
         (
             "array of zeros",
             models.mechanics.hyperelastic.MooneyRivlin(1.0, 1.0, K=np.zeros(1)),
@@ -276,15 +239,20 @@ def test_incompressible_hyperelastic_matrix_type(
         assert simu.needs_update
 
 
-def test_incompressible_hyperelastic_displacement(at_exact_stretch, subtests):
+def test_incompressible_hyperelastic_displacement(
+    stretch_u,
+    at_exact_stretch,
+    subtests,
+):
     with subtests.test("is on the u space"):
         simu = at_exact_stretch("P2 on TETRA4")
 
         assert simu.displacement.size == 3 * simu._get_function_space(U).coord.shape[0]
-        assert np.array_equal(simu.displacement, _at_stretch(simu))
+        assert np.array_equal(simu.displacement, stretch_u(simu))
 
 
 def test_incompressible_hyperelastic_pressure(
+    stretch_u,
     at_exact_stretch,
     make_incompressible,
     pair_meshes,
@@ -332,7 +300,7 @@ def test_incompressible_hyperelastic_pressure(
 
             _, p, Sxx = uniaxial_stretch(simu.mesh.dim, STRETCH, K_LAW)
             assert np.array_equal(u, simu.displacement)
-            assert np.abs(u - _at_stretch(simu)).max() < 1e-10
+            assert np.abs(u - stretch_u(simu)).max() < 1e-10
             assert np.abs(simu.pressure - p).max() < 1e-10
             assert np.abs(simu.get_result("pressure") - p).max() < 1e-10
             assert np.abs(simu.get_result("Sxx", at_nodes=False) - Sxx).max() < 1e-10
@@ -357,6 +325,7 @@ def test_incompressible_hyperelastic_add_dirichlet(
 
 
 def test_incompressible_hyperelastic_get_list_term(
+    block,
     make_incompressible,
     construct_mesh,
     pair_meshes,

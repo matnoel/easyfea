@@ -21,6 +21,7 @@ from tests._checks import (
     rect_iz,
     rel_error,
     timoshenko,
+    x_nodes_and_centers,
 )
 
 # Floor is round-off in high-degree shape functions: SEG2 ~1e-13 ... SEG5 ~3e-9.
@@ -41,62 +42,6 @@ STRAINS = {2: ["ux'", "rz'", "gy"], 3: ["ux'", "rx'", "ry'", "rz'", "gy", "gz"]}
 # Stocky (L/h ≈ 1.5): shear is ~33 % of the deflection. Exact once the degree reaches uy's.
 TOLS_TIP = {"SEG2": 2e-3, "SEG3": 1e-11, "SEG4": 1e-11, "SEG5": 1e-11}
 TOLS_DISTRIBUTED = {"SEG2": 2e-2, "SEG3": 1e-5, "SEG4": 1e-6, "SEG5": 1e-11}
-
-
-def _x_nodes_and_centers(mesh) -> tuple[np.ndarray, np.ndarray]:
-    x_n = mesh.coord[:, 0]
-    return x_n, x_n[mesh.connect].mean(1)
-
-
-@pytest.fixture
-def two_beams(beam_of, clamp):
-    """`two_beams(beam_dim, formulations=(EulerBernoulli, EulerBernoulli))`: two collinear beams meeting at x = a = `A_JOINT`, clamped at x = 0 and x = 2a, and the joint's nodes."""
-
-    def make(beam_dim: int, formulations=None):
-        a = A_JOINT
-        if formulations is None:
-            formulations = (EulerBernoulli(), EulerBernoulli())
-        simu = beam_of(
-            [((0, 0), (a, 0)), ((a, 0), (2 * a, 0))],
-            beam_dim,
-            ElemType.SEG3,
-            list(formulations),
-            kappa=KAPPA,
-        )
-        clamp(simu, 0.0)
-        clamp(simu, 2 * a)
-        return simu, simu.mesh.get_nodes_point((a, 0))
-
-    return make
-
-
-@pytest.fixture
-def load_the_joint():
-    """`load_the_joint(simu, nodes_joint)`: solves under F at the joint."""
-
-    def load(simu, nodes_joint) -> None:
-        assert nodes_joint.size == 2
-        simu.add_neumann(nodes_joint, [F], ["y"])
-        simu.solve()
-
-    return load
-
-
-@pytest.fixture
-def tip_loaded(beam_of, clamp):
-    """`tip_loaded(beam_dim, unknowns=("y",), elem_type=SEG3)`: a cantilever of length L_EB under the tip load F on `unknowns` ("all": every one), solved."""
-
-    def make(beam_dim: int, unknowns=("y",), elem_type=ElemType.SEG3):
-        simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, elem_type, kappa=KAPPA)
-        clamp(simu, 0.0)
-        if unknowns == "all":
-            unknowns = simu.get_unknowns()
-        nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
-        simu.add_neumann(nodes_tip, [F] * len(unknowns), list(unknowns))
-        simu.solve()
-        return simu
-
-    return make
 
 
 @pytest.mark.mpi(serial=True)
@@ -421,7 +366,7 @@ def test_beam_get_list_term(
                 ):
                     # nodal uy and rz are exact; so are the element shear forces and, under a point load, the piecewise-linear moment
                     simu = solve_beam(case, elem_type, beam_dim, L_EB)
-                    x_n, x_e = _x_nodes_and_centers(simu.mesh)
+                    x_n, x_e = x_nodes_and_centers(simu.mesh)
                     exact = case.fields
 
                     assert rel_error(simu.get_result("uy"), exact.uy(x_n)) < TOL
@@ -453,7 +398,7 @@ def test_beam_get_list_term(
                     simu = solve_beam(
                         case, elem_type, beam_dim, L_TIMOSHENKO, Timoshenko()
                     )
-                    x_n, x_e = _x_nodes_and_centers(simu.mesh)
+                    x_n, x_e = x_nodes_and_centers(simu.mesh)
 
                     assert rel_error(simu.get_result("uy"), exact.uy(x_n)) < tol
                     assert rel_error(simu.get_result("urz"), exact.rz(x_n)) < tol
@@ -478,7 +423,7 @@ def test_beam_get_list_term(
         simu.add_neumann(nodes_tip, [F], ["y"])
         simu.solve()
 
-        x_n, x_e = _x_nodes_and_centers(simu.mesh)
+        x_n, x_e = x_nodes_and_centers(simu.mesh)
         exact = timoshenko(cantilever_tip(L_EB, F, EI), kGA)
         assert rel_error(simu.get_result("uy"), exact.uy(x_n)) < 1e-9
         assert rel_error(simu.get_result("urz"), exact.rz(x_n)) < 1e-9
@@ -509,7 +454,7 @@ def test_beam_get_list_term(
                 simu.add_neumann(nodes_tip, [P], ["x"])
                 simu.solve()
 
-                x_n, x_e = _x_nodes_and_centers(simu.mesh)
+                x_n, x_e = x_nodes_and_centers(simu.mesh)
                 assert simu.mass is None
                 assert rel_error(simu.get_result("ux"), exact.ux(x_n)) < TOL
                 N = simu.get_result("N", at_nodes=False)
@@ -667,7 +612,7 @@ def test_beam__get_result(
 def test_beam__compute_internal_forces(tip_loaded, subtests):
     with subtests.test("of a tip-loaded cantilever are its shear and moment"):
         simu = tip_loaded(2, elem_type=ElemType.SEG2)
-        x_e = _x_nodes_and_centers(simu.mesh)[1]
+        x_e = x_nodes_and_centers(simu.mesh)[1]
 
         forces = np.asarray(simu._compute_internal_forces()).mean(1)
 
@@ -700,7 +645,7 @@ def test_beam__compute_epsilon(tip_loaded, subtests):
 
     with subtests.test("the curvature is the moment over EI"):
         simu = tip_loaded(2, elem_type=ElemType.SEG2)
-        Mz = cantilever_tip(L_EB, F, EI).Mz(_x_nodes_and_centers(simu.mesh)[1])
+        Mz = cantilever_tip(L_EB, F, EI).Mz(x_nodes_and_centers(simu.mesh)[1])
         field = simu._compute_epsilon()
         assert isinstance(field, FeArray)
         nq = simu.mesh.group_elem.get_quadrature(MatrixType.BEAM).num_quadrature_points
@@ -715,7 +660,7 @@ def test_beam__compute_sigma(tip_loaded, subtests):
     with subtests.test("the bending stress follows the moment"):
         # Euler-Bernoulli: Sxx proportional to Mz, Sxy = 0
         simu = tip_loaded(2, elem_type=ElemType.SEG2)
-        Mz = cantilever_tip(L_EB, F, EI).Mz(_x_nodes_and_centers(simu.mesh)[1])
+        Mz = cantilever_tip(L_EB, F, EI).Mz(x_nodes_and_centers(simu.mesh)[1])
         sigma = simu._compute_sigma()
 
         Sxx = np.asarray(sigma[..., 0]).mean(1)

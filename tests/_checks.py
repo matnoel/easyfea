@@ -410,3 +410,14 @@ def inf_sup_beta(
     eigenvalues = linalg.eigh(S, M.toarray(), eigvals_only=True)
     zeros = int((eigenvalues < 1e-8 * eigenvalues.max()).sum())
     return float(np.sqrt(eigenvalues[zeros])), zeros
+
+
+def green_lagrange_xx(strain: float) -> float:
+    """Green-Lagrange Exx of a stretch `strain` along x, its only non-zero component."""
+    return strain + strain**2 / 2
+
+
+def x_nodes_and_centers(mesh) -> tuple[np.ndarray, np.ndarray]:
+    """x of the nodes and of the element centers."""
+    x_n = mesh.coord[:, 0]
+    return x_n, x_n[mesh.connect].mean(1)

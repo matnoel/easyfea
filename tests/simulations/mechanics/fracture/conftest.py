@@ -10,7 +10,7 @@ from typing import Callable
 import numpy as np
 import pytest
 
-from easyfea import Mesh, models, simulations
+from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import FeArray
 from easyfea.models.mechanics.fracture import phasefield
 
@@ -22,6 +22,12 @@ DAMAGE = 0.3
 STRAIN = 0.02  # past the AT1 threshold, so both regularizations damage
 
 PhaseField = simulations.mechanics.fracture.PhaseField
+
+
+@pytest.fixture
+def bar(construct_mesh) -> Mesh:
+    """4 QUAD4 in a row."""
+    return construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
 
 
 class _AllTensile(phasefield.split._Split):
@@ -95,7 +101,7 @@ def affine_phasefield(make_phasefield, inject_affine) -> Callable[..., PhaseFiel
 
 
 @pytest.fixture
-def two_groups(make_phasefield, bar_meshes) -> Callable[[], PhaseField]:
+def two_groups(make_phasefield, construct_mesh) -> Callable[[], PhaseField]:
     """`two_groups()`: a Bourdin AT2 phase field (plane stress) on a bar of QUAD4 beside TRI3: two groups."""
 
     def make() -> PhaseField:
@@ -105,7 +111,8 @@ def two_groups(make_phasefield, bar_meshes) -> Callable[[], PhaseField]:
             split=phasefield.split.Bourdin(),
             regularization=phasefield.regularization.AT2(),
         )
-        return make_phasefield(bar_meshes["QUAD4+TRI3"], model=pfm)
+        mesh = construct_mesh(ElemType.QUAD4, ElemType.TRI3, num_cells=(2, 1))
+        return make_phasefield(mesh, model=pfm)
 
     return make
 

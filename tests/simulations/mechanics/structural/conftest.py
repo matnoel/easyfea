@@ -12,6 +12,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, Mesher, models, simulations
 from easyfea.geoms import Domain, Line, Point
+from easyfea.models.mechanics.structural.beam import EulerBernoulli
 
 from tests._checks import (
     BeamFields,
@@ -27,6 +28,8 @@ E, v = 210000.0, 0.3
 B = H = 13.0
 F, Q = -800.0, -10.0  # point and distributed loads in y, downward
 KAPPA = 5 / 6
+L_EB = 120.0
+A_JOINT = L_EB / 2
 
 Beam = simulations.mechanics.structural.Beam
 
@@ -170,3 +173,54 @@ def solve_beam(beam_of) -> Callable[..., Beam]:
         return simu
 
     return solve
+
+
+@pytest.fixture
+def two_beams(beam_of, clamp):
+    """`two_beams(beam_dim, formulations=(EulerBernoulli, EulerBernoulli))`: two collinear beams meeting at x = a = `A_JOINT`, clamped at x = 0 and x = 2a, and the joint's nodes."""
+
+    def make(beam_dim: int, formulations=None):
+        a = A_JOINT
+        if formulations is None:
+            formulations = (EulerBernoulli(), EulerBernoulli())
+        simu = beam_of(
+            [((0, 0), (a, 0)), ((a, 0), (2 * a, 0))],
+            beam_dim,
+            ElemType.SEG3,
+            list(formulations),
+            kappa=KAPPA,
+        )
+        clamp(simu, 0.0)
+        clamp(simu, 2 * a)
+        return simu, simu.mesh.get_nodes_point((a, 0))
+
+    return make
+
+
+@pytest.fixture
+def load_the_joint():
+    """`load_the_joint(simu, nodes_joint)`: solves under F at the joint."""
+
+    def load(simu, nodes_joint) -> None:
+        assert nodes_joint.size == 2
+        simu.add_neumann(nodes_joint, [F], ["y"])
+        simu.solve()
+
+    return load
+
+
+@pytest.fixture
+def tip_loaded(beam_of, clamp):
+    """`tip_loaded(beam_dim, unknowns=("y",), elem_type=SEG3)`: a cantilever of length L_EB under the tip load F on `unknowns` ("all": every one), solved."""
+
+    def make(beam_dim: int, unknowns=("y",), elem_type=ElemType.SEG3):
+        simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, elem_type, kappa=KAPPA)
+        clamp(simu, 0.0)
+        if unknowns == "all":
+            unknowns = simu.get_unknowns()
+        nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
+        simu.add_neumann(nodes_tip, [F] * len(unknowns), list(unknowns))
+        simu.solve()
+        return simu
+
+    return make

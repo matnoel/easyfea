@@ -29,19 +29,6 @@ G = np.array([[1e-3, 2e-3, 0.0], [0.0, -1e-3, 3e-3], [1e-3, 0.0, 2e-3]])
 """An affine displacement u = G x for the patch tests."""
 
 
-def _rotated_transversely_isotropic(plane_stress: bool = False):
-    return models.mechanics.elastic.TransverselyIsotropic(
-        El=30e3,
-        Et=10e3,
-        Gl=5e3,
-        vl=0.25,
-        vt=0.35,
-        axis_l=(np.cos(0.4), np.sin(0.4), 0),
-        axis_t=(-np.sin(0.4), np.cos(0.4), 0),
-        is_plane_strain=not plane_stress,
-    )
-
-
 @pytest.mark.mpi(serial=True)
 def test_elastic(
     make_elastic, construct_mesh, assert_change_flags_reassembly, subtests
@@ -405,7 +392,12 @@ def test_elastic_get_results_node_fields_element_fields(
         ]
 
 
-def test_elastic_get_results_available(make_elastic, construct_mesh, subtests):
+def test_elastic_get_results_available(
+    block,
+    make_elastic,
+    construct_mesh,
+    subtests,
+):
     def block(available, names):
         """Whether `names` come in a row in `available`."""
         start = available.index(names[0])
@@ -442,7 +434,13 @@ def test_elastic_get_results_available(make_elastic, construct_mesh, subtests):
 
 
 def test_elastic__get_result(
-    make_elastic, construct_mesh, pulled_bar, inject, inject_affine, subtests
+    rotated_transversely_isotropic,
+    make_elastic,
+    construct_mesh,
+    pulled_bar,
+    inject,
+    inject_affine,
+    subtests,
 ):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
 
@@ -478,7 +476,7 @@ def test_elastic__get_result(
 
     for name, material in {
         "Isotropic": lambda: models.mechanics.elastic.Isotropic(E, v),
-        "rotated TransverselyIsotropic": _rotated_transversely_isotropic,
+        "rotated TransverselyIsotropic": rotated_transversely_isotropic,
     }.items():
         with subtests.test("a 2D plane strain state is the 3D one", material=name):
             simu_2d = affine_elastic(square, material())
@@ -511,14 +509,14 @@ def test_elastic__get_result(
         assert np.allclose(result_e(simu, "Evm"), evm, rtol=1e-12)
 
     with subtests.test("a rotated orthotropic plane stress has no out-of-plane stress"):
-        simu = affine_elastic(square, _rotated_transversely_isotropic(True))
+        simu = affine_elastic(square, rotated_transversely_isotropic(True))
 
         stress = result_e(simu, "stress").reshape(square.num_elements, 6)
 
         assert np.abs(stress[:, 2:5]).max() <= 1e-12 * np.abs(stress).max()
 
     with subtests.test("a 2D-only C offers no out-of-plane stress"):
-        C = _rotated_transversely_isotropic().get_stiffness(2)
+        C = rotated_transversely_isotropic().get_stiffness(2)
         simu = affine_elastic(square, models.mechanics.elastic.Anisotropic(C, False))
 
         available = simu.get_results_available()

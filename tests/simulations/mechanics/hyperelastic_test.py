@@ -15,6 +15,7 @@ from easyfea.utilities import mpi
 from tests import _ranks
 from tests._checks import (
     GRAD,
+    green_lagrange_xx,
     STRAIN_NAMES,
     STRESS_NAMES,
     assert_same_results,
@@ -26,26 +27,6 @@ from tests._checks import (
 LMBDA, MU = 1e5, 8e4
 STRAIN = 1e-4
 HYPERELASTIC = simulations.mechanics.Hyperelastic.problem_type
-
-
-def _exx(strain: float) -> float:
-    """Green-Lagrange Exx of a stretch along x, its only non-zero component."""
-    return strain + strain**2 / 2
-
-
-@pytest.fixture
-def svk_bar(make_hyperelastic):
-    """`svk_bar(mesh, strain=1e-4)`: a Saint-Venant-Kirchhoff bar stretched along x alone (ux = strain·x), injected: never solved."""
-
-    def make(mesh, strain: float = STRAIN):
-        material = models.mechanics.hyperelastic.SaintVenantKirchhoff(LMBDA, MU)
-        simu = make_hyperelastic(mesh, material)
-        u = np.zeros((mesh.num_nodes, mesh.dim))
-        u[:, 0] = strain * mesh.coord[:, 0]
-        simu._set_dofs_values(simu.problem_type, u.ravel())
-        return simu
-
-    return make
 
 
 @pytest.mark.mpi(serial=True)
@@ -88,7 +69,7 @@ def test_hyperelastic_matrix_type(svk_bar, construct_mesh, subtests):
 
         assert simu.needs_update
         Exx = component(simu._compute_green_lagrange(), simu.mesh, 0, MatrixType.MASS)
-        assert rel_error(Exx, _exx(STRAIN)) < 1e-10
+        assert rel_error(Exx, green_lagrange_xx(STRAIN)) < 1e-10
 
 
 def test_hyperelastic_displacement(make_hyperelastic, construct_mesh, subtests):
@@ -272,7 +253,10 @@ def test_hyperelastic_get_list_term(
 
 
 def test_hyperelastic_get_results_available(
-    make_hyperelastic, construct_mesh, subtests
+    block,
+    make_hyperelastic,
+    construct_mesh,
+    subtests,
 ):
     def block(available, names):
         """Whether `names` come in a row in `available`."""
@@ -345,7 +329,7 @@ def test_hyperelastic__compute_strain_energy(svk_bar, bar_meshes, subtests):
             mesh = bar_meshes[name]
             simu = svk_bar(mesh, strain)
             volume = mesh.area if mesh.dim == 2 else mesh.volume
-            expected = (LMBDA + 2 * MU) * _exx(strain) ** 2 / 2 * volume
+            expected = (LMBDA + 2 * MU) * green_lagrange_xx(strain) ** 2 / 2 * volume
 
             W_e = _concatenate(simu._compute_strain_energy())
 
@@ -390,13 +374,13 @@ def test_hyperelastic__compute_green_lagrange(svk_bar, bar_meshes, subtests):
 
             Exx = component(simu._compute_green_lagrange(), mesh, 0)
 
-            assert rel_error(Exx, _exx(STRAIN)) < 1e-10
+            assert rel_error(Exx, green_lagrange_xx(STRAIN)) < 1e-10
 
 
 def test_hyperelastic__compute_second_piola_kirchhoff(
     svk_bar, make_hyperelastic, bar_meshes, subtests
 ):
-    Exx = _exx(STRAIN)
+    Exx = green_lagrange_xx(STRAIN)
     for name, mesh in bar_meshes.items():
         with subtests.test("of an SVK stretch is lmbda tr(E) + 2mu E", mesh=name):
             simu = svk_bar(mesh)

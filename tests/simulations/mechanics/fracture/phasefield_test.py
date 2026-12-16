@@ -37,16 +37,6 @@ UNLOADED = [1, 3, 2]
 """Bar end displacements at its bottom, in units of `L0`: loaded then unloaded, so that the history field outlives psi+."""
 
 
-@pytest.fixture
-def bar(construct_mesh):
-    """4 QUAD4 in a row."""
-    return construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
-
-
-def _measure(mesh) -> float:
-    return mesh.area if mesh.dim == 2 else mesh.volume
-
-
 def test_irreversibility(subtests):
     with subtests.test("has the three ways of enforcing it"):
         assert [str(m) for m in Irreversibility] == [
@@ -158,7 +148,7 @@ def test_phase_field(
                 simulations.mechanics.fracture.PhaseField.U, order
             )._with_function_space(simulations.mechanics.fracture.PhaseField.D, order)
             simu = bar_phasefield(mesh, d=d)
-            area = _measure(mesh)
+            area = mesh.area
 
             Sxx = simu.get_result("Sxx", at_nodes=False)
             damage = simu.get_result("damage")
@@ -447,6 +437,25 @@ def test_phase_field__compute_sigma(
         simu = bar_phasefield(mesh, pf.split.Miehe(), d=0.3)
 
         assert np.isfinite(_concatenate(simu._compute_sigma())).all()
+
+
+def test_phase_field__compute_trial_internals(bar_phasefield, bar_meshes, subtests):
+    mesh = bar_meshes["QUAD4+TRI3"]
+    simu = bar_phasefield(mesh)
+
+    with subtests.test("is the history field H of each group with the History rule"):
+        trial = simu._compute_trial_internals()
+
+        assert list(trial) == mesh.get_list_group_elem()
+        psip = E * STRAIN**2 / 2
+        for internals in trial.values():
+            assert list(internals) == ["H"]
+            assert rel_error(np.asarray(internals["H"]), psip) < 1e-12
+
+    with subtests.test("is empty with another irreversibility"):
+        simu.irreversibility = Irreversibility.BOUND_CONSTRAIN
+
+        assert simu._compute_trial_internals() == {}
 
 
 def test_phase_field_has_sigma3d(make_phasefield, construct_mesh, subtests):

@@ -17,7 +17,11 @@ from scipy import sparse
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import GroupElemFactory, operators
 from easyfea.geoms import Circle
-from easyfea.models.mechanics.inelastic import ONE, _Behavior
+from easyfea.models.mechanics.inelastic import ONE, Maxwell, Plasticity, _Behavior
+from easyfea.models.mechanics.inelastic.isotropic_hardening import (
+    Linear as LinearHardening,
+)
+from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 from easyfea.simulations import _Simu
 
 from tests._checks import (
@@ -25,6 +29,8 @@ from tests._checks import (
     affine_u,
     bar_displacement,
     inf_sup_beta,
+    uniaxial_stretch,
+    uniaxial_stretch_u,
     nearest_rows,
     node_dofs,
     scatter,
@@ -436,3 +442,131 @@ def commit_step(add_bar_supports) -> Callable[..., None]:
             simu.save_iter()
 
     return step
+
+
+@pytest.fixture
+def plate(construct_mesh) -> Mesh:
+    """4 QUAD4 in a row, in one group."""
+    return construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+
+
+@pytest.fixture
+def block(construct_mesh) -> Mesh:
+    """4 HEXA8 in a row."""
+    return construct_mesh(ElemType.HEXA8, num_cells=(4, 1, 1))
+
+
+@pytest.fixture
+def plastic() -> Callable[..., Plasticity]:
+    """`plastic(elastic=None)`: von Mises plasticity (yield 250, linear hardening 2000) of `elastic` (default isotropic, E = 210e3, v = 0.3)."""
+
+    def make(elastic=None) -> Plasticity:
+        if elastic is None:
+            elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
+        return Plasticity(elastic, VonMises(250.0), LinearHardening(2000.0))
+
+    return make
+
+
+@pytest.fixture
+def relaxed_plate(
+    make_inelastic, construct_mesh, commit_step
+) -> Callable[[], simulations.mechanics.Inelastic]:
+    """`relaxed_plate()`: a Maxwell plate (plane stress, dt = 0.5) pulled and relaxed in 2 saved steps."""
+
+    def make():
+        plate = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+        elastic = models.mechanics.elastic.Isotropic(E=E, v=v, is_plane_strain=False)
+        simu = make_inelastic(plate, Maxwell(elastic, [0.3, 0.2], [1.0, 10.0]))
+        simu.dt = 0.5
+        for _ in range(2):
+            commit_step(simu, 1 / 120, clamped=True, save=True)
+        return simu
+
+    return make
+
+
+@pytest.fixture
+def rotated_transversely_isotropic() -> Callable[
+    ..., models.mechanics.elastic.TransverselyIsotropic
+]:
+    """`rotated_transversely_isotropic(plane_stress=False)`: a transversely isotropic law whose axes are turned by 0.4 rad in plane."""
+
+    def make(plane_stress: bool = False):
+        return models.mechanics.elastic.TransverselyIsotropic(
+            El=30e3,
+            Et=10e3,
+            Gl=5e3,
+            vl=0.25,
+            vt=0.35,
+            axis_l=(np.cos(0.4), np.sin(0.4), 0),
+            axis_t=(-np.sin(0.4), np.cos(0.4), 0),
+            is_plane_strain=not plane_stress,
+        )
+
+    return make
+
+
+@pytest.fixture
+def svk_bar(make_hyperelastic) -> Callable[..., simulations.mechanics.Hyperelastic]:
+    """`svk_bar(mesh, strain=1e-4)`: a Saint-Venant-Kirchhoff bar (lmbda = 1e5, mu = 8e4) stretched along x alone (ux = strain·x), injected: never solved."""
+
+    def make(mesh: Mesh, strain: float = 1e-4):
+        material = models.mechanics.hyperelastic.SaintVenantKirchhoff(1e5, 8e4)
+        simu = make_hyperelastic(mesh, material)
+        u = np.zeros((mesh.num_nodes, mesh.dim))
+        u[:, 0] = strain * mesh.coord[:, 0]
+        simu._set_dofs_values(simu.problem_type, u.ravel())
+        return simu
+
+    return make
+
+
+@pytest.fixture
+def holzapfel_ogden() -> Callable[
+    [float], models.mechanics.hyperelastic.HolzapfelOgden
+]:
+    """`holzapfel_ogden(K)`: both fibres along x: transversely isotropic, so a stretch along x stays uniaxial."""
+
+    def make(K: float):
+        return models.mechanics.hyperelastic.HolzapfelOgden(
+            C0=1.0,
+            C1=1.0,
+            C2=1.0,
+            C3=1.0,
+            C4=1.0,
+            C5=1.0,
+            C6=1.0,
+            C7=1.0,
+            K=K,
+            Mu1=1.0,
+            Mu2=1.0,
+            T1=np.array([1.0, 0, 0]),
+            T2=np.array([1.0, 0, 0]),
+        )
+
+    return make
+
+
+@pytest.fixture
+def stretch_u() -> Callable[[_Simu], np.ndarray]:
+    """`stretch_u(simu)`: u of the free uniaxial state (`STRETCH` along x, K = 1) on the space of `simu`."""
+    return lambda simu: uniaxial_stretch_u(
+        simu._get_function_space(U).coord, simu.mesh.dim, STRETCH, 1.0
+    )
+
+
+@pytest.fixture
+def at_exact_stretch(
+    make_incompressible, pair_meshes, stretch_u
+) -> Callable[[str], simulations.mechanics.IncompressibleHyperelastic]:
+    """`at_exact_stretch(name)`: the pair `name` of u and p injected at the free uniaxial state (NeoHookean K = 1, `STRETCH`): never solved."""
+
+    def make(name: str):
+        simu = make_incompressible(pair_meshes[name]())
+        p = uniaxial_stretch(simu.mesh.dim, STRETCH, 1.0)[1]
+        simu._set_dofs_values(U, stretch_u(simu))
+        simu._set_dofs_values(P, np.full(simu.pressure.size, p))
+        return simu
+
+    return make

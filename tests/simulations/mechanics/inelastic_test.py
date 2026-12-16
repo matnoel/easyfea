@@ -48,42 +48,15 @@ PULL = 1 / 120
 ALPHA = 1e-5
 
 
-def _plastic(elastic=ELASTIC) -> Plasticity:
-    return Plasticity(elastic, VonMises(SIGMA_Y), LinearHardening(HM))
-
-
-@pytest.fixture
-def plate(construct_mesh):
-    """4 QUAD4 in a row, in one group."""
-    return construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
-
-
-@pytest.fixture
-def block(construct_mesh):
-    """4 HEXA8 in a row."""
-    return construct_mesh(ElemType.HEXA8, num_cells=(4, 1, 1))
-
-
-@pytest.fixture
-def relaxed(make_inelastic, plate, commit_step):
-    """A Maxwell plate (plane stress, dt = 0.5) pulled and relaxed in 2 saved steps."""
-    behavior = Maxwell(Isotropic(E=E, v=nu, is_plane_strain=False), G, TAU)
-    simu = make_inelastic(plate, behavior)
-    simu.dt = DT
-    for _ in range(2):
-        commit_step(simu, PULL, clamped=True, save=True)
-    return simu
-
-
 @pytest.mark.mpi(serial=True)
 def test_inelastic(
+    plastic,
     make_inelastic,
     make_elastic,
     linear_behavior,
     commit_step,
     construct_mesh,
-    plate,
-    relaxed,
+    relaxed_plate,
     tmp_path,
     subtests,
 ):
@@ -94,12 +67,15 @@ def test_inelastic(
             _ranks.check_ghost_rows("inelastic")
         return
 
+    plate = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+    relaxed = relaxed_plate()
+
     with subtests.test("rejects a model that is not a behavior"):
         with pytest.raises(TypeError, match="_Behavior"):
             make_inelastic(plate, Isotropic())
 
     with subtests.test("holds the given behavior"):
-        behavior = _plastic()
+        behavior = plastic()
 
         assert make_inelastic(plate, behavior).material is behavior
 
@@ -124,9 +100,9 @@ def test_inelastic(
             else:
                 new_mesh = construct_mesh(ElemType.QUAD4, num_cells=mesh)
             elastic = Isotropic(E=E, v=nu)
-            fresh = make_inelastic(new_mesh, _plastic(elastic))
+            fresh = make_inelastic(new_mesh, plastic(elastic))
             commit_step(fresh, PULL, clamped=True)
-            simu = make_inelastic(plate, _plastic(elastic))
+            simu = make_inelastic(plate, plastic(elastic))
             commit_step(simu, PULL, clamped=True)
 
             simu.mesh = new_mesh
@@ -139,7 +115,7 @@ def test_inelastic(
             )
 
     with subtests.test("the internal variables are reset by setting the same mesh"):
-        simu = make_inelastic(plate, _plastic(Isotropic(E=E, v=nu)))
+        simu = make_inelastic(plate, plastic(Isotropic(E=E, v=nu)))
         commit_step(simu, PULL / 2, clamped=True)
         p = simu.get_result("p", at_nodes=False)
 
@@ -208,7 +184,6 @@ def test_inelastic__external_names(
     make_inelastic,
     thermo_behavior,
     plate,
-    relaxed,
     commit_step,
     construct_mesh,
     tmp_path,
@@ -307,9 +282,15 @@ def test_inelastic__external_names(
                 assert np.isclose(s.get_result("ux").max(), (1 + nu) * ALPHA * T * L)
 
 
-def test_inelastic_displacement(make_inelastic, plate, inject_bar, subtests):
+def test_inelastic_displacement(
+    plastic,
+    make_inelastic,
+    plate,
+    inject_bar,
+    subtests,
+):
     with subtests.test("is the dof vector"):
-        simu = inject_bar(make_inelastic(plate, _plastic()), 1e-4)
+        simu = inject_bar(make_inelastic(plate, plastic()), 1e-4)
 
         ux = simu.displacement.reshape(plate.num_nodes, 2)[:, 0]
 
@@ -317,16 +298,22 @@ def test_inelastic_displacement(make_inelastic, plate, inject_bar, subtests):
         assert np.array_equal(simu.get_result("ux"), ux)
 
 
-def test_inelastic_get_unknowns(make_inelastic, construct_mesh, subtests):
+def test_inelastic_get_unknowns(
+    plastic,
+    make_inelastic,
+    construct_mesh,
+    subtests,
+):
     with subtests.test("follow the dimension"):
-        square = make_inelastic(construct_mesh(ElemType.QUAD4), _plastic())
-        cube = make_inelastic(construct_mesh(ElemType.HEXA8), _plastic())
+        square = make_inelastic(construct_mesh(ElemType.QUAD4), plastic())
+        cube = make_inelastic(construct_mesh(ElemType.HEXA8), plastic())
 
         assert square.get_unknowns() == ["x", "y"]
         assert cube.get_unknowns() == ["x", "y", "z"]
 
 
 def test_inelastic_get_list_term(
+    plastic,
     make_inelastic,
     make_elastic,
     linear_behavior,
@@ -363,13 +350,15 @@ def test_inelastic_get_list_term(
     with subtests.test("a second solve under the same load is one more step"):
         # rate-independent: nothing more flows
         eps_xx = 5 * SIGMA_Y / E
-        plastic = make_inelastic(block, _plastic())
-        commit_step(plastic, eps_xx)
-        p = plastic.get_result("p", at_nodes=False)
-        commit_step(plastic, eps_xx)
+        rate_independent = make_inelastic(block, plastic())
+        commit_step(rate_independent, eps_xx)
+        p = rate_independent.get_result("p", at_nodes=False)
+        commit_step(rate_independent, eps_xx)
 
         assert np.all(p > 0)
-        assert np.allclose(plastic.get_result("p", at_nodes=False), p, rtol=1e-12)
+        assert np.allclose(
+            rate_independent.get_result("p", at_nodes=False), p, rtol=1e-12
+        )
 
         # viscous: one more dt of relaxation, as at a material point
         eps_xx = 1e-3
@@ -391,7 +380,7 @@ def test_inelastic_get_list_term(
         # without save_iter too: each solve commits
         eps_target = 5 * SIGMA_Y / E
         expected = E * (SIGMA_Y + HM * eps_target) / (E + HM)
-        simu = make_inelastic(block, _plastic())
+        simu = make_inelastic(block, plastic())
         for step, eps_xx in enumerate(np.linspace(eps_target / 4, eps_target, 4)):
             commit_step(simu, eps_xx, save=step % 2 == 0)
 
@@ -401,7 +390,7 @@ def test_inelastic_get_list_term(
 
     with subtests.test("an unconverged solve commits nothing"):
         # on the clamped plate: the uniaxial bar converges in one iteration whatever the load
-        simu = make_inelastic(plate, _plastic(Isotropic(E=E, v=nu)))
+        simu = make_inelastic(plate, plastic(Isotropic(E=E, v=nu)))
         commit_step(simu, PULL / 2, clamped=True)
         p = simu.get_result("p", at_nodes=False)
         simu.set_solver_nonlinear_strategy(
@@ -415,7 +404,7 @@ def test_inelastic_get_list_term(
 
     with subtests.test("every assembly integrates from the last committed state"):
         # the internal state z handed to the behavior is the one the last solve committed, never a Newton iterate's
-        behavior = _plastic(Isotropic(E=E, v=nu))
+        behavior = plastic(Isotropic(E=E, v=nu))
         simu = make_inelastic(plate, behavior)
         num_groups = len(plate.get_list_group_elem(2))
         calls: list[tuple[dict, dict]] = []
@@ -454,7 +443,7 @@ def test_inelastic_get_list_term(
         U = simulations.mechanics.Inelastic.U
 
         def past_yield(mesh):
-            simu = make_inelastic(mesh, _plastic(Isotropic(E, nu)))
+            simu = make_inelastic(mesh, plastic(Isotropic(E, nu)))
             for strain in np.array([1, 4]) * SIGMA_Y / E:
                 commit_step(simu, strain, clamped=True, save=True)
             return simu
@@ -476,13 +465,19 @@ def test_inelastic_get_list_term(
         assert simu.get_result("ux").shape == (mesh.num_nodes,)
 
 
-def test_inelastic__compute_epsilon(make_inelastic, bar_meshes, inject_bar, subtests):
+def test_inelastic__compute_epsilon(
+    plastic,
+    make_inelastic,
+    bar_meshes,
+    inject_bar,
+    subtests,
+):
     for name in ("QUAD4+TRI3", "HEXA8+PRISM6"):
         with subtests.test("is per group and matches the bar", mesh=name):
             mesh = bar_meshes[name]
             simu = inject_bar(
                 make_inelastic(
-                    mesh, _plastic(models.mechanics.elastic.Isotropic(E, nu))
+                    mesh, plastic(models.mechanics.elastic.Isotropic(E, nu))
                 ),
                 1e-4,
                 nu / (1 - nu) if mesh.dim == 2 else nu,
@@ -493,14 +488,20 @@ def test_inelastic__compute_epsilon(make_inelastic, bar_meshes, inject_bar, subt
             assert rel_error(Exx, 1e-4) < 1e-10
 
 
-def test_inelastic__compute_sigma(make_inelastic, bar_meshes, inject_bar, subtests):
+def test_inelastic__compute_sigma(
+    plastic,
+    make_inelastic,
+    bar_meshes,
+    inject_bar,
+    subtests,
+):
     strain = 1e-4  # below the plastic yield strain
     for name in ("QUAD4+TRI3", "HEXA8+PRISM6"):
         with subtests.test("is per group and uniaxial", mesh=name):
             mesh = bar_meshes[name]
             simu = inject_bar(
                 make_inelastic(
-                    mesh, _plastic(models.mechanics.elastic.Isotropic(E, nu))
+                    mesh, plastic(models.mechanics.elastic.Isotropic(E, nu))
                 ),
                 strain,
                 nu / (1 - nu) if mesh.dim == 2 else nu,
@@ -514,7 +515,7 @@ def test_inelastic__compute_sigma(make_inelastic, bar_meshes, inject_bar, subtes
             assert rel_error(component(stress, mesh, 1), 0.0, scale=Sxx) < 1e-10
 
     with subtests.test("lives at the rigi points"):
-        simu = make_inelastic(bar_meshes["QUAD4+TRI3"], _plastic(Isotropic(E=E, v=nu)))
+        simu = make_inelastic(bar_meshes["QUAD4+TRI3"], plastic(Isotropic(E=E, v=nu)))
 
         with pytest.raises(AssertionError, match="rigi"):
             simu._compute_sigma(MatrixType.MASS)
@@ -525,11 +526,13 @@ def test_inelastic__compute_trial_internals(
     linear_behavior,
     plate,
     block,
-    relaxed,
+    relaxed_plate,
     inject,
     commit_step,
     subtests,
 ):
+    relaxed = relaxed_plate()
+
     with subtests.test("the stress is the same before and after save_iter"):
         commit_step(relaxed, PULL, clamped=True)
         trial = relaxed.get_result("Sxx", at_nodes=False)
@@ -591,10 +594,14 @@ def test_inelastic__compute_trial_internals(
 
 
 def test_inelastic_get_results_available(
-    make_inelastic, thermo_behavior, plate, subtests
+    plastic,
+    make_inelastic,
+    thermo_behavior,
+    plate,
+    subtests,
 ):
     with subtests.test("list the scalar internals and the externals"):
-        simu = make_inelastic(plate, _plastic())
+        simu = make_inelastic(plate, plastic())
         thermo = make_inelastic(plate, thermo_behavior(ELASTIC))
 
         assert {"p", "Sxx", "Exx", "displacement_matrix"} <= set(
@@ -605,11 +612,16 @@ def test_inelastic_get_results_available(
 
 
 def test_inelastic__get_result(
-    make_inelastic, construct_mesh, inject, commit_step, subtests
+    plastic,
+    make_inelastic,
+    construct_mesh,
+    inject,
+    commit_step,
+    subtests,
 ):
     with subtests.test("computes every available result"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
-        simu = inject(make_inelastic(mesh, _plastic()))
+        simu = inject(make_inelastic(mesh, plastic()))
         for result in simu.get_results_available():
             for at_nodes, N in ((True, mesh.num_nodes), (False, mesh.num_elements)):
                 values = simu.get_result(result, at_nodes=at_nodes)
@@ -675,11 +687,15 @@ def test_inelastic__get_result(
 
 
 def test_inelastic_get_results_displacement_matrix(
-    make_inelastic, construct_mesh, inject, subtests
+    plastic,
+    make_inelastic,
+    construct_mesh,
+    inject,
+    subtests,
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
         with subtests.test("is one row per node and three columns", dim=dim):
-            simu = inject(make_inelastic(construct_mesh(elem_type), _plastic()))
+            simu = inject(make_inelastic(construct_mesh(elem_type), plastic()))
             nn = simu.mesh.num_nodes
 
             matrix = simu.get_results_displacement_matrix()
@@ -690,10 +706,14 @@ def test_inelastic_get_results_displacement_matrix(
 
 
 def test_inelastic_get_results_node_fields_element_fields(
-    make_inelastic, thermo_behavior, plate, subtests
+    plastic,
+    make_inelastic,
+    thermo_behavior,
+    plate,
+    subtests,
 ):
     for name, behavior in (
-        ("plastic", _plastic()),
+        ("plastic", plastic()),
         ("thermal", thermo_behavior(ELASTIC)),
     ):
         simu = make_inelastic(plate, behavior)
