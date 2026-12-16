@@ -11,7 +11,7 @@ from pxr import Usd
 
 from easyfea import ElemType, io
 
-from tests._checks import read_usd_points
+from tests.io._checks import read_usd_points
 
 
 def test__get_triangles(construct_mesh):

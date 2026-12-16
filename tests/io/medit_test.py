@@ -8,7 +8,7 @@ import numpy as np
 
 from easyfea import ElemType, io
 
-from tests._checks import assert_same_mesh, tag_names
+from tests.io._checks import assert_same_mesh, tag_names
 
 # serendipity elements have no medit keyword
 SERENDIPITY = (ElemType.QUAD8, ElemType.HEXA20, ElemType.PRISM15)

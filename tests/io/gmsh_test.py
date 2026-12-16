@@ -8,7 +8,7 @@ import numpy as np
 
 from easyfea import ElemType, io
 
-from tests._checks import (
+from tests.io._checks import (
     assert_same_mesh,
     assert_same_tags,
     read_gmsh_views,

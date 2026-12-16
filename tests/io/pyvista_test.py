@@ -9,7 +9,8 @@ import pyvista as pv
 
 from easyfea import ElemType, io
 
-from tests._checks import assert_same_mesh, boundary_area, rel_error, tag_names
+from tests._checks import rel_error
+from tests.io._checks import assert_same_mesh, boundary_area, tag_names
 
 # pyvista has no Lagrange triangle: TRI10 and TRI15 go out as their TRI3 sub-triangles
 SUBDIVIDED = (ElemType.TRI10, ElemType.TRI15)

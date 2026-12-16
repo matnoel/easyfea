@@ -11,7 +11,7 @@ import pyvista as pv
 
 from easyfea import ElemType, io
 
-from tests._checks import assert_same_mesh, tag_names
+from tests.io._checks import assert_same_mesh, tag_names
 
 
 def test_save_mesh(construct_mesh, tmp_path, subtests):

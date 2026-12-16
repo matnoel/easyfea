@@ -8,7 +8,7 @@ import pytest
 
 from easyfea import ElemType, io
 
-from tests._checks import read_vizir_solution
+from tests.io._checks import read_vizir_solution
 
 
 def test__get_barycentric_coordinates(construct_mesh, subtests):

@@ -14,7 +14,8 @@ from easyfea import ElemType, io
 from easyfea.utilities import mpi
 
 from tests import _ranks
-from tests._checks import read_paraview_steps, rel_error
+from tests._checks import rel_error
+from tests.io._checks import read_paraview_steps
 
 
 @pytest.mark.mpi(serial=True)

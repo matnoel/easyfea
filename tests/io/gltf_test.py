@@ -15,7 +15,7 @@ from pygltflib.validator import validate
 from easyfea import ElemType, io
 from easyfea.io.gltf import Data, Type, Component, StructFormat, Target
 
-from tests._checks import read_gltf_accessor
+from tests.io._checks import read_gltf_accessor
 
 # validate() warns that it is provisional on every call; any other warning still surfaces
 pytestmark = pytest.mark.filterwarnings(
