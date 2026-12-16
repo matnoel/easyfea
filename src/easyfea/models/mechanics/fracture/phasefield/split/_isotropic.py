@@ -5,6 +5,8 @@
 
 """Isotropic energy splits: Bourdin, Amor, Miehe and MieheStress."""
 
+from abc import abstractmethod
+
 import numpy as np
 
 from ......fem import FeArray
@@ -13,12 +15,11 @@ from ......fem._kelvin_mandel import (
     compute_spectral_projectors,
     compute_trace_signs,
 )
-
-from ....elastic._laws import Isotropic, _Elastic
 from ......utilities import _types
 
+from ....elastic._laws import Isotropic, _Elastic
+
 from ._split import (
-    _Split,
     SplitResponse,
     _InPlaneSplit,
     broadcast_coef,
@@ -28,28 +29,12 @@ from ._split import (
 )
 
 
-def get_lambda_bulk(
-    law: Isotropic, dim: int
-) -> tuple[float | _types.FloatArray, float | _types.FloatArray]:
-    """(lambda, bulk) in ``dim``: the 3D coefficients in 3D, the reduced stiffness' ones in 2D (lambda2 = C[0, 1], bulk2 = lambda2 + mu), whatever the 2D hypothesis."""
-    if dim == 3:
-        return law.get_lambda(), law.get_bulk()
-    lamb = law.get_stiffness(2)[..., 0, 1]
-    return lamb, lamb + law.get_mu()
+class _BuiltinSplit(_InPlaneSplit):
+    """A built-in split with one code path shared by the in-plane and the 3D computation, selected by ``dim``."""
 
-
-def check_isotropic(split: _Split, law: _Elastic) -> Isotropic:
-    """Raises ``TypeError`` unless ``law`` is isotropic; returns it narrowed."""
-    if not isinstance(law, Isotropic):
-        raise TypeError(f"{split} is only implemented for Isotropic laws.")
-    return law
-
-
-class _IsotropicSplit(_InPlaneSplit):
-    """A built-in split shared in-plane and 3D code path, selected by ``dim``."""
-
+    @abstractmethod
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        raise NotImplementedError
+        """The split on the Kelvin-Mandel ``dim`` strain ``e`` (3 in-plane, 6 in 3D)."""
 
     def compute(self, law: _Elastic, e: FeArray) -> SplitResponse:
         check_kelvin_6(e)
@@ -63,10 +48,32 @@ class _IsotropicSplit(_InPlaneSplit):
         return self._compute(law, e, 2)
 
 
-class Bourdin(_IsotropicSplit):
+class _IsotropicSplit(_BuiltinSplit):
+    """A built-in split implemented for isotropic laws only."""
+
+    def check(self, law: _Elastic) -> None:
+        self._check_isotropic(law)
+
+    def _check_isotropic(self, law: _Elastic) -> Isotropic:
+        """Raises ``TypeError`` unless ``law`` is isotropic; returns it narrowed."""
+        if not isinstance(law, Isotropic):
+            raise TypeError(f"{self} is only implemented for Isotropic laws.")
+        return law
+
+    def _get_lambda_bulk(
+        self, law: Isotropic, dim: int
+    ) -> tuple[float | _types.FloatArray, float | _types.FloatArray]:
+        """(lambda, bulk) in ``dim``: the 3D coefficients in 3D, the reduced stiffness' ones in 2D (lambda2 = C[0, 1], bulk2 = lambda2 + mu), whatever the 2D hypothesis."""
+        if dim == 3:
+            return law.get_lambda(), law.get_bulk()
+        lamb = law.get_stiffness(2)[..., 0, 1]
+        return lamb, lamb + law.get_mu()
+
+
+class Bourdin(_BuiltinSplit):
     """[Bourdin 2000] DOI : 10.1016/S0022-5096(99)00028-9
 
-    The whole undamaged energy is tensile: psi+ = psi0, psi- = 0.
+    The whole undamaged energy is tensile: psi+ = psi0, psi- = 0; any law.
     """
 
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
@@ -81,22 +88,19 @@ class Amor(_IsotropicSplit):
     Derived from a potential; the compressive part is driven by the sign of the trace.
     """
 
-    def check(self, law: _Elastic) -> None:
-        check_isotropic(self, law)
-
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        law = check_isotropic(self, law)
+        law = self._check_isotropic(law)
         rp, rm = compute_trace_signs(e)
 
         ixi = compute_ixi(dim)
 
         mu = broadcast_coef(law.get_mu(), e)
-        _, bulk = get_lambda_bulk(law, dim)
+        _, bulk = self._get_lambda_bulk(law, dim)
         bulk = broadcast_coef(bulk, e)
 
         cp = bulk * (rp * ixi) + 2 * mu * (np.eye(ixi.shape[0]) - 1 / dim * ixi)
         cm = bulk * (rm * ixi)
-        return build_response(e, FeArray.asfearray(cp), FeArray.asfearray(cm))
+        return build_response(e, cp, cm)
 
 
 class Miehe(_IsotropicSplit):
@@ -105,23 +109,20 @@ class Miehe(_IsotropicSplit):
     Derived from a potential; the spectral split of the strain.
     """
 
-    def check(self, law: _Elastic) -> None:
-        check_isotropic(self, law)
-
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        law = check_isotropic(self, law)
+        law = self._check_isotropic(law)
         projP, projM = compute_spectral_projectors(e)
         rp, rm = compute_trace_signs(e)
 
         ixi = compute_ixi(dim)
 
         mu = broadcast_coef(law.get_mu(), e)
-        lamb, _ = get_lambda_bulk(law, dim)
+        lamb, _ = self._get_lambda_bulk(law, dim)
         lamb = broadcast_coef(lamb, e)
 
         cp = lamb * (rp * ixi) + 2 * mu * projP
         cm = lamb * (rm * ixi) + 2 * mu * projM
-        return build_response(e, FeArray.asfearray(cp), FeArray.asfearray(cm))
+        return build_response(e, cp, cm)
 
 
 class MieheStress(_IsotropicSplit):
@@ -130,11 +131,8 @@ class MieheStress(_IsotropicSplit):
     Derived from a potential for an isotropic law; the spectral split of the stress.
     """
 
-    def check(self, law: _Elastic) -> None:
-        check_isotropic(self, law)
-
     def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        law = check_isotropic(self, law)
+        law = self._check_isotropic(law)
         C = get_stiffness(law, e, dim)
         sigma = C @ e
 
@@ -164,4 +162,4 @@ class MieheStress(_IsotropicSplit):
 
         cp = C.T @ sP @ C
         cm = C.T @ sM @ C
-        return build_response(e, FeArray.asfearray(cp), FeArray.asfearray(cm))
+        return build_response(e, cp, cm)

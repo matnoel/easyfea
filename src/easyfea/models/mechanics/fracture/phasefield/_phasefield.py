@@ -280,7 +280,7 @@ class PhaseField(_IModel):
         g_e_q = self.get_degradation(kinematics, d)
         sigma_e_q = FeArray.asfearray(g_e_q * response.sp + response.sm)
         if kinematics.dim == 2 and sigma_e_q.shape[-1] == 6:
-            return reduce_vector(sigma_e_q, 2)
+            return FeArray.asfearray(reduce_vector(sigma_e_q, 2))
         return sigma_e_q
 
     def compute_damaged_stiffness(
@@ -291,5 +291,5 @@ class PhaseField(_IModel):
         g_e_q = self.get_degradation(kinematics, d)
         c_e_q = FeArray.asfearray(g_e_q * response.cp + response.cm)
         if kinematics.dim == 2 and c_e_q.shape[-1] == 6:
-            return reduce_matrix(c_e_q, 2)
+            return FeArray.asfearray(reduce_matrix(c_e_q, 2))
         return c_e_q
