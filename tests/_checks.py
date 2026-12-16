@@ -1079,3 +1079,26 @@ def read_gmsh_views(path: str) -> tuple[list[int], dict[str, np.ndarray]]:
         views[name] = np.asarray(steps)
     gmsh.finalize()
     return element_types, views
+
+
+def read_paraview_steps(pvd_file: str) -> list:
+    """Every .vtu of the .pvd in timestep order, via VTK (meshio misreads raw appended data)."""
+    import xml.etree.ElementTree as ET
+    from pathlib import Path
+
+    import pyvista as pv
+
+    folder = Path(pvd_file).parent
+    data_sets = ET.parse(pvd_file).getroot().iter("DataSet")
+    return [pv.read(folder / data_set.attrib["file"]) for data_set in data_sets]
+
+
+def read_vizir_solution(
+    path: str, keyword: str, num_rows: int, num_header: int = 3
+) -> np.ndarray:
+    """The `num_rows` value rows after `keyword` and its `num_header` lines (count, type, order) of a .sol file."""
+    from pathlib import Path
+
+    lines = Path(path).read_text(encoding="utf-8").splitlines()
+    start = lines.index(keyword) + 1 + num_header
+    return np.loadtxt(lines[start : start + num_rows], ndmin=2)
