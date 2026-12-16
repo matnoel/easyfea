@@ -192,7 +192,7 @@ if __name__ == "__main__":
                 iter, ud * unit, unit_u, ud / u_max, True
             )
 
-            if simu.detect_damage(nodes_edges, 1):
+            if simu.detect_damage(nodes_edges):
                 num_detect += 1
                 if num_detect == 10:
                     break

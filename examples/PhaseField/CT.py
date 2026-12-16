@@ -215,7 +215,7 @@ if __name__ == "__main__":
 
             simu.save_iter()
 
-            if simu.detect_damage(nodes_x_l, 1):
+            if simu.detect_damage(nodes_x_l):
                 break
 
             if plot_iter:

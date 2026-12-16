@@ -89,7 +89,7 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Mesh
         # ----------------------------------------------
-        cl1 = l0 * 2 if mesh_test else l0 / 2
+        cl1 = l0 * 1.5 if mesh_test else l0 / 2
         if optim_mesh:
             cl2 = cl1 * 4
             gap = L * 0.05
@@ -220,7 +220,7 @@ if __name__ == "__main__":
             list_dep.append(dep)
             list_f.append(f)
 
-            if simu.detect_damage(nodes_edges, 1):
+            if simu.detect_damage(nodes_edges):
                 num_detect += 1
                 if num_detect == 10:
                     break
