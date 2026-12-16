@@ -10,8 +10,12 @@ import pytest
 
 from easyfea import simulations, time_schemes
 from easyfea.fem import LagrangeCondition
+from easyfea.simulations.problem._assembly import Assembly
 from easyfea.solvers._backends import get_backend
 from easyfea.solvers._constraints import ResolType
+from easyfea.solvers._system import System
+
+from tests._checks import rel_error
 
 U = simulations.mechanics.fracture.PhaseField.U
 D = simulations.mechanics.fracture.PhaseField.D
@@ -27,6 +31,186 @@ def test_Problem(phasefield, elastic, subtests):
         problem = elastic._Simu__get_problem()
 
         assert elastic._Simu__get_problem() is problem
+
+
+def test_Problem_system(elastic, subtests):
+    problem = elastic._Simu__get_problem()
+
+    with subtests.test("is the linear system of the dof layout"):
+        assert isinstance(problem.system, System)
+        assert problem.system.get_exchange(problem.comm) is None  # not partitioned
+
+    with subtests.test("is built once"):
+        assert problem.system is problem.system
+
+    with subtests.test("numbers the unknowns of the layout"):
+        unknown = problem.get_unknown_mask()
+
+        problem.system.set_known(~unknown, problem.comm)
+
+        assert np.array_equal(problem.system.rows, np.flatnonzero(unknown))
+
+
+def test_Problem_assembly(elastic, subtests):
+    problem = elastic._Simu__get_problem()
+
+    with subtests.test("is the assembly of the dof layout"):
+        assert isinstance(problem.assembly, Assembly)
+        assert problem.assembly.num_dofs == problem.dof_layout.num_dofs
+
+    with subtests.test("is built once"):
+        assert problem.assembly is problem.assembly
+
+
+def test_Problem_free(elastic, subtests):
+    problem = elastic._Simu__get_problem()
+
+    with subtests.test("builds no system to destroy"):
+        problem.free()
+
+        assert "system" not in problem.__dict__
+
+    with subtests.test("destroys the system it kept"):
+        calls = []
+        system = problem.system
+        with pytest.MonkeyPatch.context() as monkeypatch:
+            monkeypatch.setattr(system, "free", lambda: calls.append(1))
+
+            problem.free()
+
+        assert calls == [1]
+        assert problem.system is system
+
+    with subtests.test("can be called twice"):
+        problem.free()
+        problem.free()
+
+
+def test_Problem_get_contributions(elastic, heated, pinned_pressure, subtests):
+    with subtests.test("holds the terms of the problem, integrated"):
+        problem = elastic._Simu__get_problem()
+        assert problem.needs_update
+
+        contributions = problem.get_contributions()
+
+        assert not problem.needs_update
+        assert {c.slot for c in contributions} >= {"K"}
+
+    with subtests.test("keeps a linear problem's contributions"):
+        assert problem.get_contributions() is contributions
+
+    with subtests.test("integrates them again once stale"):
+        problem.request_update()
+
+        fresh = problem.get_contributions()
+
+        assert fresh is not contributions
+        assert not problem.needs_update
+
+    with subtests.test("follows what a user simulation changes"):
+        problem = heated._Simu__get_problem()
+        before = problem.assembly.get_load(problem.get_contributions())
+
+        heated.source = 3.0
+
+        assert problem.needs_update
+        after = problem.assembly.get_load(problem.get_contributions())
+        assert np.allclose(after, 3.0 * before)
+
+    with subtests.test("integrates a nonlinear problem at the committed state"):
+        problem = pinned_pressure._Simu__get_problem()
+        assert problem.is_nonlinear
+        n = problem.dof_layout.num_dofs
+        K_rest = problem.assembly.get_operator(problem.get_contributions(), "K")
+        assert problem.get_contributions() is not problem.get_contributions()
+
+        u = np.zeros(n)
+        u[: n // 2] = 1e-2 * np.arange(n // 2)
+        pinned_pressure._set_dofs_values(problem.problem_types, u)
+
+        K_moved = problem.assembly.get_operator(problem.get_contributions(), "K")
+        assert abs(K_moved - K_rest).max() > 1e-6 * abs(K_rest).max()
+
+
+def test_Problem_get_product(elastic, heated, subtests):
+    rng = np.random.default_rng(0)
+
+    with subtests.test("is K u of the stiffness"):
+        problem = elastic._Simu__get_problem()
+        n = problem.dof_layout.num_dofs
+        u = rng.standard_normal(n)
+        K = problem.assembly.get_operator(problem.get_contributions(), "K")
+
+        product = problem.get_product((u, None, None))
+
+        assert rel_error(product, K @ u) < 1e-12
+
+    with subtests.test("does not resist a translation"):
+        translation = np.tile([1.0, 0.0], elastic.mesh.num_nodes)
+
+        product = problem.get_product((translation, None, None))
+
+        assert np.abs(product).max() < 1e-9 * abs(K).max()
+
+    with subtests.test("adds K u, C v and M a"):
+        problem = heated._Simu__get_problem()
+        n = problem.dof_layout.num_dofs
+        u, v, a = rng.standard_normal((3, n))
+        contributions = problem.get_contributions()
+        K, C, M = (problem.assembly.get_operator(contributions, s) for s in "KCM")
+        assert abs(C).max() > 0
+
+        assert rel_error(problem.get_product((u, v, a)), K @ u + C @ v + M @ a) < 1e-12
+        assert rel_error(problem.get_product((u, v, None)), K @ u + C @ v) < 1e-12
+
+    with subtests.test("skips a field that is None"):
+        assert rel_error(problem.get_product((None, v, None)), C @ v) < 1e-12
+        assert not problem.get_product((None, None, None)).any()
+
+
+def test_Problem_warn_orphan_conditions(
+    elastic, elastic_with_orphans, capsys, subtests
+):
+    simu = elastic_with_orphans
+    problem = simu._Simu__get_problem()
+    orphans = simu.mesh.get_nodes_where(lambda x, y, z: x == 2)
+    orphan_dofs = (2 * orphans[:, None] + [0, 1]).ravel()
+    # known, though nothing loads or prescribes them yet
+    assert not problem.get_unknown_mask()[orphan_dofs].any()
+
+    with subtests.test("is silent without an orphan dof"):
+        elastic._Simu__get_problem().warn_orphan_conditions()
+
+        assert capsys.readouterr().out == ""
+
+    with subtests.test("is silent when no condition touches an orphan dof"):
+        problem.warn_orphan_conditions()
+
+        assert capsys.readouterr().out == ""
+
+    with subtests.test("warns about a Dirichlet condition on orphan dofs"):
+        simu.add_dirichlet(orphans, [0.0], ["x"])
+
+        problem.warn_orphan_conditions()
+
+        assert f"{orphans.size} dofs in no element" in capsys.readouterr().out
+
+    with subtests.test("warns about a load on orphan dofs, counting each dof once"):
+        simu.reset_bc()
+        simu.add_neumann(orphans, [1.0, 2.0], ["x", "y"])
+
+        problem.warn_orphan_conditions()
+
+        assert f"{2 * orphans.size} dofs in no element" in capsys.readouterr().out
+
+    with subtests.test("is silent when the conditions are on connected dofs"):
+        simu.reset_bc()
+        nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
+        simu.add_dirichlet(nodes, [0.0, 0.0], ["x", "y"])
+
+        problem.warn_orphan_conditions()
+
+        assert capsys.readouterr().out == ""
 
 
 def test_Problem_comm(elastic):

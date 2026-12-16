@@ -1575,6 +1575,35 @@ def test__GroupElem__get_containing_elements(
             group_elem._get_containing_elements(np.array([[1.2, 0.5, 0]]))
 
 
+def test_GroupElemFactory(subtests):
+    with subtests.test("reads its tables both ways"):
+        for gmsh_id, (elem_type, *infos) in GroupElemFactory.DICT_GMSH_DATA.items():
+            assert GroupElemFactory.DICT_ELEMTYPE[elem_type] == (gmsh_id, *infos)
+        assert len(GroupElemFactory.DICT_ELEMTYPE) == len(
+            GroupElemFactory.DICT_GMSH_DATA
+        )
+
+    with subtests.test("knows every element type"):
+        for elem_type in [ElemType.POINT] + ALL:
+            assert elem_type in GroupElemFactory.DICT_ELEMTYPE
+            assert GroupElemFactory.GROUP_CLASS_MAP[elem_type].__name__ == (
+                elem_type.name
+            )
+
+    with subtests.test("its element infos give each group's nodes and dimension"):
+        for elem_type in [ElemType.POINT] + ALL:
+            _, npe, dim, order, *_ = GroupElemFactory.DICT_ELEMTYPE[elem_type]
+            group_elem = GroupElemFactory.create(
+                elem_type, np.arange(npe)[None], np.zeros((npe, 3))
+            )
+
+            assert (
+                group_elem.num_nodes_per_element,
+                group_elem.dim,
+                group_elem.order,
+            ) == (npe, dim, order)
+
+
 def test_GroupElemFactory_create(reference_element, subtests):
     with subtests.test("creates the element class"):
         for elem_type in [ElemType.POINT] + ALL:

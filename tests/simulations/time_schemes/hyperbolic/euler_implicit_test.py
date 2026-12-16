@@ -6,6 +6,7 @@
 """`EulerImplicit`: backward Euler, u the unknown, v and a by finite differences."""
 
 import numpy as np
+import pytest
 
 from easyfea import time_schemes
 
@@ -16,10 +17,23 @@ hyperbolic = time_schemes.hyperbolic
 DT = 0.1
 
 
-def test_EulerImplicit_evaluate_t(subtests):
+def test_EulerImplicit(subtests):
+    with subtests.test("integrates u, v and a"):
+        assert hyperbolic.EulerImplicit(DT).roles == ("u", "v", "a")
+
     with subtests.test("solves for u"):
         assert hyperbolic.EulerImplicit(DT).unknown == "u"
 
+    with subtests.test("keeps dt"):
+        assert hyperbolic.EulerImplicit(0.25).dt == 0.25
+
+    for dt in (0.0, -1.0):
+        with subtests.test("rejects a dt that is not strictly positive", dt=dt):
+            with pytest.raises(Exception):
+                hyperbolic.EulerImplicit(dt)
+
+
+def test_EulerImplicit_evaluate_t(subtests):
     with subtests.test("evaluates the equation at the end of the step"):
         u_tn, v_tn, a_tn, x = np.random.default_rng(1).standard_normal((4, 6))
         scheme = hyperbolic.EulerImplicit(DT)

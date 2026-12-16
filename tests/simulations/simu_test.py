@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from easyfea import ElemType, SolverType, simulations, time_schemes
+from easyfea import ElemType, SolverType, models, simulations, time_schemes
 from easyfea.fem import Field, LagrangeCondition, MatrixType, load_mesh
 from easyfea.simulations import ProblemType, integrate_terms
 from easyfea.solvers import Newton
@@ -103,10 +103,6 @@ def test__Simu(
             _ = simu.dim
         with pytest.raises(AttributeError):
             _ = simu.model
-
-    with subtests.test("raises on an unhandled event"):
-        with pytest.raises(NotImplementedError, match="Elastic.*SIMULATION_MODIFIED"):
-            simu._update(simu.material, Event.SIMULATION_MODIFIED)
 
     for name, new_name in (
         ("get_terms", "get_list_term"),
@@ -2514,3 +2510,735 @@ def test__Simu_add_volume_load(box_simu, subtests):
 
         assert np.abs(F_iso).max() > 0
         assert rel_error(F, F_iso) < 1e-12
+
+
+def test__Simu__get_list_group_elem(simu, stokes, subtests):
+    with subtests.test("is the mesh's groups for an isoparametric field"):
+        groups = simu._get_list_group_elem()
+
+        assert [group.elem_type for group in groups] == [ElemType.QUAD4]
+        assert groups[0].num_elements == simu.mesh.num_elements
+
+    with subtests.test("is the groups of each problem type's space"):
+        assert [g.elem_type for g in stokes._get_list_group_elem(U)] == [ElemType.TRI6]
+        assert [g.elem_type for g in stokes._get_list_group_elem(P)] == [ElemType.TRI3]
+
+    with subtests.test("is the simulation's problem type by default"):
+        assert [g.elem_type for g in stokes._get_list_group_elem()] == [ElemType.TRI6]
+
+
+def test__Simu__get_node_values(simu, stokes, inject, subtests):
+    with subtests.test("is the current unknowns of an isoparametric field"):
+        inject(simu)
+
+        assert np.array_equal(simu._get_node_values(), simu._get_u(simu.problem_type))
+
+    with subtests.test("is the values given, indexed by node id"):
+        values = np.arange(2 * simu.mesh.num_nodes, dtype=float)
+
+        assert np.array_equal(simu._get_node_values(simu.problem_type, values), values)
+
+    with subtests.test("holds 0 on the nodes a lower order field has no dof on"):
+        space = stokes._get_function_space(P)
+        values = 1.0 + np.arange(space.num_nodes)
+
+        node_values = stokes._get_node_values(P, values)
+
+        assert node_values.shape == (stokes.mesh.num_nodes,)
+        assert np.count_nonzero(node_values) == values.size
+        assert node_values.sum() == values.sum()
+
+
+def test__Simu__get_results_scalars(simu, subtests):
+    with subtests.test("is the scalars of the last saved iteration"):
+        simu._iter_record(num_newton_iterations=3)
+        simu.save_iter()
+        simu._iter_record(num_newton_iterations=5)
+        simu.save_iter()
+
+        assert simu._get_results_scalars()["num_newton_iterations"] == 5
+        assert simu._get_results_scalars()["index_mesh"] == 0
+
+    with subtests.test("reads the iteration asked"):
+        assert simu._get_results_scalars(0)["num_newton_iterations"] == 3
+
+    with subtests.test("is a copy"):
+        simu._get_results_scalars(0)["num_newton_iterations"] = 99
+
+        assert simu._get_results_scalars(0)["num_newton_iterations"] == 3
+
+    with subtests.test("is held by the saved iterations only"):
+        with pytest.raises(Exception):
+            simu._get_results_scalars(5)
+
+
+def test__Simu__iter_visit(simu, inject, subtests):
+    inject(simu, 1.0)
+    simu.save_iter()
+    inject(simu, 2.0)
+    now = simu.displacement.copy()
+    problem = simu._Simu__get_problem()
+
+    with subtests.test("lets set_iter read a saved iteration inside"):
+        with simu._iter_visit():
+            simu.set_iter(0)
+
+            assert rel_error(simu.displacement, now / 2) < 1e-14
+
+    with subtests.test("puts the simulation back on exit"):
+        assert np.array_equal(simu.displacement, now)
+        assert simu._Simu__get_problem() is problem
+
+    with subtests.test("starts with no problem"):
+        with simu._iter_visit():
+            assert simu._Simu__get_problem() is not problem
+
+    with subtests.test("puts the simulation back when the visit raises"):
+        with pytest.raises(RuntimeError, match="visit"):
+            with simu._iter_visit():
+                simu.set_iter(0)
+                raise RuntimeError("visit")
+
+        assert np.array_equal(simu.displacement, now)
+
+
+def test__Simu__get_component_name(simu, subtests):
+    with subtests.test("is the role then the unknown"):
+        assert simu._get_component_name(simu.problem_type, "u", "x") == "ux"
+        assert simu._get_component_name(simu.problem_type, "v", "y") == "vy"
+        assert simu._get_component_name(simu.problem_type, "a", "z") == "az"
+
+    with subtests.test("names the components a result lists"):
+        simu.set_solver_hyperbolic_algorithm(0.1)
+        results = simu.get_results_available()
+
+        for role in "uva":
+            for unknown in simu.get_unknowns():
+                name = simu._get_component_name(simu.problem_type, role, unknown)
+                assert name in results
+
+
+def test__Simu__get_result(simu, stokes, poisson, subtests):
+    rng = np.random.default_rng(0)
+    nn = stokes.mesh.num_nodes
+    u = rng.standard_normal(2 * nn)
+    stokes._set_dofs_values((U, P), np.concatenate([u, 1 + np.arange(9.0)]))
+
+    with subtests.test("is the dof field of a scalar field"):
+        n_poisson = poisson.mesh.num_nodes
+        poisson._set_dofs_values(poisson.problem_type, np.arange(float(n_poisson)))
+
+        assert np.array_equal(poisson._get_result("u"), np.arange(float(n_poisson)))
+
+    with subtests.test("is the dof field of a vector field, one row per node"):
+        assert np.array_equal(stokes._get_result("u"), u)
+
+    with subtests.test("is a component of the field"):
+        values = u.reshape(-1, 2)
+
+        assert np.array_equal(stokes._get_result("ux"), values[:, 0])
+        assert np.array_equal(stokes._get_result("uy"), values[:, 1])
+
+    with subtests.test("is the norm of the field"):
+        assert (
+            rel_error(
+                stokes._get_result("u_norm"), np.linalg.norm(u.reshape(-1, 2), axis=1)
+            )
+            < 1e-14
+        )
+
+    with subtests.test("is the average on each element at the elements"):
+        values_e = stokes._get_result("ux", at_nodes=False)
+
+        expected = stokes._get_results_from_nodes(u.reshape(-1, 2)[:, 0], False)
+        assert values_e.shape == (stokes.mesh.num_elements,)
+        assert np.array_equal(values_e, expected)
+
+    with subtests.test("is the displacement matrix"):
+        matrix = stokes._get_result("displacement_matrix")
+
+        assert np.array_equal(matrix, stokes.get_results_displacement_matrix())
+        assert matrix.shape == (nn, 3)
+
+    with subtests.test("refuses a result it does not compute"):
+        with pytest.raises(NotImplementedError, match="does not compute"):
+            poisson._get_result("nothing")
+
+    with subtests.test("is the one get_result checks and reads"):
+        assert np.array_equal(stokes.get_result("uy"), stokes._get_result("uy"))
+
+
+def test__Simu__get_u(simu, stokes, subtests):
+    rng = np.random.default_rng(0)
+    n = 2 * simu.mesh.num_nodes
+
+    with subtests.test("is zero before any step"):
+        assert not simu._get_u(simu.problem_type).any()
+
+    with subtests.test("is the dof values of a problem type"):
+        u, v, a = rng.standard_normal((3, n))
+        simu._set_dofs_values(simu.problem_type, u, v, a)
+
+        assert np.array_equal(simu._get_u(simu.problem_type), u)
+
+    with subtests.test("is a copy"):
+        simu._get_u(simu.problem_type)[:] = 0.0
+
+        assert np.array_equal(simu._get_u(simu.problem_type), u)
+
+    with subtests.test("is the problem types end to end"):
+        nu, npress = 2 * stokes.mesh.num_nodes, 9
+        values = rng.standard_normal(nu + npress)
+        stokes._set_dofs_values((U, P), values)
+
+        assert np.array_equal(stokes._get_u((U, P)), values)
+        assert np.array_equal(stokes._get_u(U), values[:nu])
+        assert np.array_equal(stokes._get_u(P), values[nu:])
+
+
+def test__Simu__get_v(simu, stokes, subtests):
+    rng = np.random.default_rng(1)
+    n = 2 * simu.mesh.num_nodes
+
+    with subtests.test("is zero before any step"):
+        assert not simu._get_v(simu.problem_type).any()
+
+    with subtests.test("is the speeds of a problem type"):
+        u, v, a = rng.standard_normal((3, n))
+        simu._set_dofs_values(simu.problem_type, u, v, a)
+
+        assert np.array_equal(simu._get_v(simu.problem_type), v)
+
+    with subtests.test("is a copy"):
+        simu._get_v(simu.problem_type)[:] = 0.0
+
+        assert np.array_equal(simu._get_v(simu.problem_type), v)
+
+    with subtests.test("is the problem types end to end"):
+        nu, npress = 2 * stokes.mesh.num_nodes, 9
+        u, v = rng.standard_normal((2, nu + npress))
+        stokes._set_dofs_values((U, P), u, v)
+
+        assert np.array_equal(stokes._get_v((U, P)), v)
+        assert np.array_equal(stokes._get_v(P), v[nu:])
+
+
+def test__Simu__get_a(simu, stokes, subtests):
+    rng = np.random.default_rng(2)
+    n = 2 * simu.mesh.num_nodes
+
+    with subtests.test("is zero before any step"):
+        assert not simu._get_a(simu.problem_type).any()
+
+    with subtests.test("is the accelerations of a problem type"):
+        u, v, a = rng.standard_normal((3, n))
+        simu._set_dofs_values(simu.problem_type, u, v, a)
+
+        assert np.array_equal(simu._get_a(simu.problem_type), a)
+
+    with subtests.test("is a copy"):
+        simu._get_a(simu.problem_type)[:] = 0.0
+
+        assert np.array_equal(simu._get_a(simu.problem_type), a)
+
+    with subtests.test("is the problem types end to end"):
+        nu, npress = 2 * stokes.mesh.num_nodes, 9
+        u, a = rng.standard_normal((2, nu + npress))
+        stokes._set_dofs_values((U, P), u, a=a)
+
+        assert np.array_equal(stokes._get_a((U, P)), a)
+        assert np.array_equal(stokes._get_a(U), a[:nu])
+
+
+def test__Simu__get_committed_load(simu, stokes, subtests):
+    rng = np.random.default_rng(3)
+    n = 2 * simu.mesh.num_nodes
+
+    with subtests.test("is unknown before any step"):
+        assert simu._get_committed_load(simu.problem_type) is None
+
+    with subtests.test("is the load the values were solved under"):
+        u, load = rng.standard_normal((2, n))
+        simu._set_dofs_values(simu.problem_type, u, load=load)
+
+        assert np.array_equal(simu._get_committed_load(simu.problem_type), load)
+
+    with subtests.test("is a copy"):
+        simu._get_committed_load(simu.problem_type)[:] = 0.0
+
+        assert np.array_equal(simu._get_committed_load(simu.problem_type), load)
+
+    with subtests.test("is unknown again once the values are set without it"):
+        simu._set_dofs_values(simu.problem_type, u)
+
+        assert simu._get_committed_load(simu.problem_type) is None
+
+    with subtests.test("is the problem types end to end"):
+        size = 2 * stokes.mesh.num_nodes + 9
+        u, load = rng.standard_normal((2, size))
+        stokes._set_dofs_values((U, P), u, load=load)
+
+        assert np.array_equal(stokes._get_committed_load((U, P)), load)
+        assert np.array_equal(stokes._get_committed_load(P), load[-9:])
+
+
+def test__Simu__assemble_ranks(rank_pieces, subtests):
+    material = models.mechanics.elastic.Isotropic(E, v)
+    simus = [simulations.mechanics.Elastic(piece, material) for piece in rank_pieces(2)]
+    for simu in simus:
+        space = simu.mesh._get_function_space()
+        u = simu.mesh.coord[:, :2].copy()
+        # a rank holds the values of the rows it owns
+        u[space._dof_owners != space.rank] = np.nan
+        simu._set_dofs_values(simu.problem_type, u.ravel())
+    pieces = [simu.mesh for simu in simus]
+    whole = simus[0]
+
+    whole._assemble_ranks(simus)
+
+    with subtests.test("turns the first simulation whole and serial"):
+        assert whole.is_gathered and not whole.mesh.is_partitioned
+        assert whole.mesh.num_nodes > max(piece.num_nodes for piece in pieces)
+
+    with subtests.test("places each rank's owned values at the global nodes"):
+        u = whole.displacement.reshape(-1, 2)
+
+        assert not np.isnan(u).any()
+        assert np.allclose(u, whole.mesh.coord[:, :2])
+
+
+def test__Simu__update(simu, stokes, subtests):
+    simu.assemble()
+    assert not simu.needs_update
+
+    with subtests.test("a model event needs an update"):
+        simu._update(simu.material, Event.MODEL_MODIFIED)
+
+        assert simu.needs_update
+
+    with subtests.test("a mesh event forgets the problems built on the mesh"):
+        problem = simu._Simu__get_problem()
+
+        simu._update(simu.mesh, Event.MESH_MODIFIED)
+
+        assert simu._Simu__get_problem() is not problem
+
+    with subtests.test("raises on an unhandled event"):
+        with pytest.raises(NotImplementedError, match="Elastic.*SIMULATION_MODIFIED"):
+            simu._update(simu.material, Event.SIMULATION_MODIFIED)
+
+    with subtests.test("is told by the mesh and the model it observes"):
+        simu.assemble()
+        assert not simu.needs_update
+
+        simu.material.E = 70e3
+
+        assert simu.needs_update
+
+
+def test__Simu_request_update(simu, phasefield, subtests):
+    with subtests.test("stales every problem by default"):
+        simu.assemble()
+        assert not simu.needs_update
+
+        simu.request_update()
+
+        assert simu.needs_update
+
+    with subtests.test("stales the problems sharing a field with a problem type"):
+        pf = phasefield
+        U_, D_ = pf.problem_types
+        pf.assemble(U_)
+        pf.assemble(D_)
+        problems = {pt: pf._Simu__get_problem(pt) for pt in (U_, D_)}
+        assert not problems[U_].needs_update and not problems[D_].needs_update
+
+        pf.request_update(D_)
+
+        assert problems[D_].needs_update and not problems[U_].needs_update
+
+    with subtests.test("accepts a tuple of problem types"):
+        pf.assemble(U_)
+        pf.assemble(D_)
+
+        pf.request_update((U_, D_))
+
+        assert problems[D_].needs_update and problems[U_].needs_update
+
+    with subtests.test("makes the next assembly integrate again"):
+        simu.assemble()
+        problem = simu._Simu__get_problem()
+        contributions = problem.get_contributions()
+
+        simu.request_update()
+
+        assert problem.get_contributions() is not contributions
+
+
+def test__Simu_needs_update(simu, phasefield, subtests):
+    with subtests.test("is true before any assembly"):
+        assert simu.needs_update
+
+    with subtests.test("is false once assembled"):
+        simu.assemble()
+
+        assert not simu.needs_update
+
+    with subtests.test("is true once its material changes"):
+        simu.material.E = 70e3
+
+        assert simu.needs_update
+
+    with subtests.test("is true when one problem is stale"):
+        phasefield.assemble(phasefield.problem_types[0])
+
+        assert phasefield.needs_update
+
+
+def test__Simu__get_list_contribution(stokes, subtests):
+    committed = stokes._get_committed_unknown_values()
+
+    with subtests.test("integrates each term of the problem types"):
+        contributions = stokes._get_list_contribution((U, P), committed)
+
+        assert len(contributions) == 3
+        assert {c.slot for c in contributions} == {"K"}
+        assert {c.block for c in contributions} == {(U, U), (U, P), (P, U)}
+
+    with subtests.test("refuses a block coupling to a problem type left out"):
+        with pytest.raises(ValueError, match=r"couples to p.*assemble \(u, p\)"):
+            stokes._get_list_contribution((U,), committed)
+
+    with subtests.test("refuses a problem type no term fills"):
+        with pytest.raises(ValueError, match=r"No term fills p.*assemble \(u, p\)"):
+            stokes._get_list_contribution((P,), committed)
+
+
+def test__Simu__set_solver(simu, stokes, monkeypatch, subtests):
+    pt = simu.problem_type
+
+    with subtests.test("sets the solver of one problem"):
+        simu._set_solver(SolverType.CG, pt)
+
+        assert simu._Simu__get_solver(pt) == SolverType.CG
+        assert simu.solver == SolverType.SCIPY
+
+    with subtests.test("takes the problem types of a monolithic problem"):
+        stokes._set_solver(SolverType.CG, (U, P))
+
+        assert stokes._Simu__get_solver((U, P)) == SolverType.CG
+        assert stokes._Simu__get_solver(U) == stokes._Simu__get_solver((U,))
+
+    with subtests.test("None gives the problem back the simulation's solver"):
+        simu._set_solver(None, pt)
+
+        assert simu._Simu__get_solver(pt) == simu.solver
+
+    with subtests.test("frees the kept solver of a problem leaving petsc"):
+        problem = simu._Simu__get_problem()
+        freed = []
+        monkeypatch.setattr(problem, "free", lambda: freed.append(1))
+
+        simu._set_solver(SolverType.PETSC, pt)
+        assert freed == []
+
+        simu._set_solver(SolverType.SCIPY, pt)
+        assert freed == [1]
+
+
+def test__Simu__set_solver_time_scheme(simu, hyperelastic, subtests):
+    with subtests.test("sets the time scheme"):
+        scheme = time_schemes.Parabolic(0.1)
+
+        simu._set_solver_time_scheme(scheme)
+
+        assert simu.time_scheme is scheme
+
+    with subtests.test("refuses what is not a time scheme"):
+        with pytest.raises(TypeError, match="not a _TimeScheme"):
+            simu._set_solver_time_scheme("newmark")  # type: ignore [arg-type]
+
+        assert simu.time_scheme is scheme
+
+    with subtests.test("refuses a scheme not solving for u when nonlinear"):
+        assert hyperelastic.is_nonlinear
+
+        with pytest.raises(AssertionError, match="only for linear"):
+            hyperelastic._set_solver_time_scheme(hyperbolic.EulerExplicit(0.1))
+
+        assert hyperelastic.time_scheme == time_schemes.Elliptic()
+
+    with subtests.test("accepts one solving for u when nonlinear"):
+        hyperelastic._set_solver_time_scheme(hyperbolic.Newmark(0.1))
+
+        assert hyperelastic.time_scheme == hyperbolic.Newmark(0.1)
+
+
+def test__Simu__get_committed_unknown_values(simu, stokes, subtests):
+    rng = np.random.default_rng(4)
+
+    with subtests.test("is the committed u of each problem type when elliptic"):
+        nu = 2 * stokes.mesh.num_nodes
+        values = rng.standard_normal(nu + 9)
+        stokes._set_dofs_values((U, P), values)
+
+        unknown = stokes._get_committed_unknown_values()
+
+        assert set(unknown) == {U, P}
+        assert np.array_equal(unknown[U], values[:nu])
+        assert np.array_equal(unknown[P], values[nu:])
+
+    with subtests.test("is what the time scheme solves for"):
+        simu.set_solver_hyperbolic_algorithm(0.1, hyperbolic.EulerExplicit)
+        u, v, a = rng.standard_normal((3, 2 * simu.mesh.num_nodes))
+        simu._set_dofs_values(simu.problem_type, u, v, a)
+
+        unknown = simu._get_committed_unknown_values()
+
+        assert list(unknown) == [simu.problem_type]
+        assert np.array_equal(unknown[simu.problem_type], a)
+
+
+def test__Simu__get_solver_nonlinear_strategy(simu, stokes, recording_newton, subtests):
+    with subtests.test("is None when linear"):
+        assert simu._get_solver_nonlinear_strategy() is None
+        assert simu._get_solver_nonlinear_strategy(simu.problem_type) is None
+
+    with subtests.test("is the strategy of the monolithic problem"):
+        stokes.set_solver_nonlinear_strategy(recording_newton)
+
+        assert stokes._get_solver_nonlinear_strategy() is recording_newton
+        assert stokes._get_solver_nonlinear_strategy((U, P)) is recording_newton
+
+    with subtests.test("holds one problem type of a monolithic problem"):
+        assert stokes._get_solver_nonlinear_strategy(P) is recording_newton
+
+    with subtests.test("is None again once set so"):
+        stokes.set_solver_nonlinear_strategy(None)
+
+        assert stokes._get_solver_nonlinear_strategy() is None
+
+    with subtests.test("refuses a problem the simulation has not"):
+        with pytest.raises(ValueError, match="not a problem"):
+            simu._get_solver_nonlinear_strategy(P)
+
+
+def test__Simu__state(simu, subtests):
+    n = 2 * simu.mesh.num_nodes
+    u, v, a = np.random.default_rng(5).standard_normal((3, n))
+
+    with subtests.test("holds the dof values of the simulation"):
+        simu._set_dofs_values(simu.problem_type, u, v, a)
+
+        for role, values in zip("uva", (u, v, a)):
+            stored = simu._state.get_dofs_values(role, simu.problem_type)
+            assert np.array_equal(stored, values)
+
+    with subtests.test("is rebound on a change, never written in place"):
+        before = simu._state
+
+        simu._set_dofs_values(simu.problem_type, 2 * u)
+
+        assert simu._state is not before
+        assert np.array_equal(before.get_dofs_values("u", simu.problem_type), u)
+
+    with subtests.test("holds the record of the last solve"):
+        simu._iter_record(num_newton_iterations=2)
+
+        assert simu._state.dict_iter_record == {"num_newton_iterations": 2}
+
+
+def test__Simu__external_names(simu, externals, subtests):
+    with subtests.test("is none by default"):
+        assert simu._external_names == ()
+
+    with subtests.test("is the variables a simulation reads"):
+        assert externals._external_names == ("T",)
+
+
+def test__Simu_external(simu, externals, subtests):
+    nn = externals.mesh.num_nodes
+
+    with subtests.test("is empty before anything is set"):
+        assert externals.external == {}
+        assert simu.external == {}
+
+    with subtests.test("is the nodal variables set for the next solves"):
+        externals.set_external(T=np.arange(float(nn)))
+
+        assert list(externals.external) == ["T"]
+        assert np.array_equal(externals.external["T"], np.arange(float(nn)))
+
+    with subtests.test("is a copy"):
+        externals.external["T"][:] = -1.0
+
+        assert np.array_equal(externals.external["T"], np.arange(float(nn)))
+
+
+def test__Simu_set_external(simu, externals, subtests):
+    nn = externals.mesh.num_nodes
+
+    with subtests.test("spreads a scalar over the nodes"):
+        externals.set_external(T=20.0)
+
+        assert np.array_equal(externals.external["T"], np.full(nn, 20.0))
+
+    with subtests.test("copies a nodal field"):
+        field = np.linspace(0.0, 1.0, nn)
+
+        externals.set_external(T=field)
+        field[:] = 0.0
+
+        assert np.array_equal(externals.external["T"], np.linspace(0.0, 1.0, nn))
+
+    with subtests.test("refuses a variable the simulation does not read"):
+        with pytest.raises(AssertionError, match="reads no 'P'"):
+            externals.set_external(P=1.0)
+        with pytest.raises(AssertionError, match="reads no 'T'"):
+            simu.set_external(T=1.0)
+
+    with subtests.test("refuses a field of another size"):
+        with pytest.raises(AssertionError, match="scalar or a"):
+            externals.set_external(T=np.ones(nn + 1))
+
+    with subtests.test("leaves the solved variables to the next commit"):
+        externals._commit_internal_and_external_states()
+        externals.set_external(T=5.0)
+
+        solved = externals._state.get_solved_externals(("T",))["T"]
+
+        assert np.array_equal(solved, np.linspace(0.0, 1.0, nn))
+
+
+def test__Simu__iter_record(simu, subtests):
+    with subtests.test("replaces the entries the next iteration stores"):
+        simu._iter_record(num_newton_iterations=1, time_iter=0.5)
+        simu._iter_record(num_newton_iterations=2)
+
+        assert simu._state.dict_iter_record == {"num_newton_iterations": 2}
+
+    with subtests.test("is saved with the iteration"):
+        simu.save_iter()
+        simu._iter_record(num_newton_iterations=7)
+        simu.save_iter()
+
+        assert simu._get_dict_results(0)["num_newton_iterations"] == 2
+        assert simu._get_dict_results(1)["num_newton_iterations"] == 7
+
+    with subtests.test("is restored by set_iter"):
+        simu.set_iter(0)
+
+        assert simu._state.dict_iter_record == {"num_newton_iterations": 2}
+
+
+def test__Simu__compute_trial_internals(simu, poisson, subtests):
+    with subtests.test("is none by default"):
+        assert poisson._compute_trial_internals() == {}
+        assert simu._compute_trial_internals() == {}
+
+
+def test__Simu__commit_internal_and_external_states(externals, subtests):
+    nn = externals.mesh.num_nodes
+
+    with subtests.test("refuses a variable never committed"):
+        with pytest.raises(AssertionError, match="set_external"):
+            externals._state.get_solved_externals(("T",))
+
+    with subtests.test("makes the external variables set the committed ones"):
+        externals.set_external(T=np.arange(float(nn)))
+
+        externals._commit_internal_and_external_states()
+
+        solved = externals._state.get_solved_externals(("T",))["T"]
+        assert np.array_equal(solved, np.arange(float(nn)))
+
+    with subtests.test("keeps the committed ones until the next commit"):
+        externals.set_external(T=1.0)
+
+        solved = externals._state.get_solved_externals(("T",))["T"]
+        assert np.array_equal(solved, np.arange(float(nn)))
+
+        externals._commit_internal_and_external_states()
+
+        solved = externals._state.get_solved_externals(("T",))["T"]
+        assert np.array_equal(solved, np.ones(nn))
+
+    with subtests.test("has no internal variable to commit by default"):
+        assert externals._state.dict_internals == {}
+
+
+def test__Simu__solve_problem_type(simu, subtests):
+    exact = bar_displacement(simu.mesh.coord, L, UD, v, 2).ravel()
+    pt = simu.problem_type
+
+    with subtests.test("solves the problem and sets its dof values"):
+        u = simu._solve_problem_type(pt)
+
+        assert rel_error(u, exact) < 1e-10
+        assert np.array_equal(simu._get_u(pt), u)
+
+    with subtests.test("sets the speed and acceleration of the time scheme"):
+        scheme = hyperbolic.Newmark(DT)
+        simu.set_solver_hyperbolic_algorithm(DT, hyperbolic.Newmark)
+        simu._set_dofs_values(pt, np.zeros_like(exact))
+
+        u = simu._solve_problem_type(pt)
+
+        _, v_tnp1, a_tnp1 = scheme.evaluate_tnp1(u, 0.0, 0.0, 0.0)
+        assert np.array_equal(simu._get_u(pt), u)
+        assert rel_error(simu._get_v(pt), v_tnp1) < 1e-12
+        assert rel_error(simu._get_a(pt), a_tnp1) < 1e-12
+
+
+def test__Simu__get_committed_unknown(simu, stokes, subtests):
+    rng = np.random.default_rng(6)
+    pt = simu.problem_type
+    u, v, a = rng.standard_normal((3, 2 * simu.mesh.num_nodes))
+    simu._set_dofs_values(pt, u, v, a)
+
+    with subtests.test("is u when elliptic"):
+        assert np.array_equal(simu._get_committed_unknown(pt), u)
+
+    with subtests.test("is a copy"):
+        simu._get_committed_unknown(pt)[:] = 0.0
+
+        assert np.array_equal(simu._get_committed_unknown(pt), u)
+
+    with subtests.test("is a when the scheme solves for a"):
+        simu.set_solver_hyperbolic_algorithm(0.1, hyperbolic.EulerExplicit)
+
+        assert np.array_equal(simu._get_committed_unknown(pt), a)
+
+    with subtests.test("is the problem types end to end"):
+        nu = 2 * stokes.mesh.num_nodes
+        values = rng.standard_normal(nu + 9)
+        stokes._set_dofs_values((U, P), values)
+
+        assert np.array_equal(stokes._get_committed_unknown((U, P)), values)
+        assert np.array_equal(stokes._get_committed_unknown(P), values[nu:])
+
+
+def test__Simu__get_solver_load(simu, stokes, subtests):
+    n = 2 * simu.mesh.num_nodes
+
+    with subtests.test("is zero of the problem's size without a load"):
+        assert simu._get_solver_load().shape == (n,)
+        assert not simu._get_solver_load().any()
+
+    with subtests.test("is the Neumann load of the problem"):
+        nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
+        simu.add_neumann(nodes, [5.0], ["y"])
+
+        load = simu._get_solver_load()
+
+        # 5 over the edge of height H
+        assert load[1::2].sum() == pytest.approx(5.0 * H)
+        assert not load[0::2].any()
+        assert np.array_equal(load, simu._Simu__get_problem().get_load())
+
+    with subtests.test("is of the monolithic problem's size"):
+        size = 2 * stokes.mesh.num_nodes + 9
+
+        assert stokes._get_solver_load().shape == (size,)
+        assert stokes._get_solver_load((U, P)).shape == (size,)
+        assert stokes._get_solver_load(P).shape == (size,)

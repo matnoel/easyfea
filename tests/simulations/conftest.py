@@ -290,6 +290,20 @@ class _Poisson(_Simu):
         return ["u"], []
 
 
+class _Externals(_Poisson):
+    """`_Poisson` reading one external variable, `T`."""
+
+    @property
+    def _external_names(self) -> tuple[str, ...]:
+        return ("T",)
+
+
+@pytest.fixture
+def externals(construct_mesh) -> _Externals:
+    """A user `_Simu` on the bar [0, 4] × [0, 1] reading the external variable `T`, none set."""
+    return _Externals(construct_mesh(ElemType.QUAD4, num_cells=(4, 1)))
+
+
 @pytest.fixture
 def thermo_elastic(construct_mesh) -> _ThermoElastic:
     """A user `_Simu` on the bar [0, 4] × [0, 1], with an `Isotropic` material and a `Heat` model (k = c = 1)."""

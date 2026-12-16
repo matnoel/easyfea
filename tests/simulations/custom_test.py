@@ -228,6 +228,59 @@ def test_Custom_get_unknowns(custom, construct_mesh, subtests):
             custom(mesh, [Field(U, 4)], []).get_unknowns()
 
 
+def test_Custom__get_monolithic_problems(custom, construct_mesh, subtests):
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+
+    with subtests.test("is one problem for a field alone"):
+        assert custom(mesh, [Field(U, 1)], [])._get_monolithic_problems() == [(U,)]
+
+    with subtests.test("is one problem holding every field, in order"):
+        simu = custom(mesh, [Field(U, 2), Field(P, 1), Field(W, 1)], [])
+
+        assert simu._get_monolithic_problems() == [(U, P, W)]
+
+    with subtests.test("is the problem the solver assembles"):
+        simu = custom(mesh, [Field(U, 2), Field(P, 1)], [])
+
+        assert simu._Simu__get_problem().problem_types == (U, P)
+
+
+def test_Custom_get_results_node_fields_element_fields(
+    custom, construct_mesh, subtests
+):
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+    simu = custom(mesh, [Field(U, 2), Field(W, 1)], [])
+
+    with subtests.test("give every field's displacement, no element field"):
+        assert simu.get_results_node_fields_element_fields() == (["u", "w"], [])
+
+    with subtests.test("add the rates the time scheme integrates"):
+        simu.set_solver_parabolic_algorithm(0.1)
+
+        assert simu.get_results_node_fields_element_fields()[0] == [
+            "u",
+            "du_dt",
+            "w",
+            "dw_dt",
+        ]
+
+        simu.set_solver_hyperbolic_algorithm(0.1)
+
+        assert simu.get_results_node_fields_element_fields()[0] == [
+            "u",
+            "du_dt",
+            "d2u_dt2",
+            "w",
+            "dw_dt",
+            "d2w_dt2",
+        ]
+
+    with subtests.test("are the same with details"):
+        assert simu.get_results_node_fields_element_fields(details=True) == (
+            simu.get_results_node_fields_element_fields()
+        )
+
+
 def test_Custom_get_list_term(custom, construct_mesh, subtests):
     @operators.bilinear.form
     def laplacian(u, v):
