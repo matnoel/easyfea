@@ -1,0 +1,57 @@
+# Copyright (C) 2021-2024 Université Gustave Eiffel.
+# Copyright (C) 2025-2026 Université Gustave Eiffel, INRIA.
+# This file is part of the EasyFEA project.
+# EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
+
+"""AT1 and AT2 against their closed forms."""
+
+import pickle
+
+import numpy as np
+
+from easyfea.fem import FeArray
+from easyfea.models.mechanics.fracture.phasefield.regularization import (
+    AT1,
+    AT2,
+    _Regularization,
+)
+
+from tests._numerics import rel_error
+
+TOL = 1e-12
+GC, L0 = 2.0, 0.5
+PSI = FeArray.asfearray(np.array([[0.0, 0.5, 3.0]]))
+D = FeArray.asfearray(np.array([[0.0, 0.25, 1.0]]))
+
+
+def test_at1_is_the_linear_crack_density():
+    at1 = AT1()
+    assert isinstance(at1, _Regularization)
+    assert at1.c_w == 8 / 3
+    assert rel_error(at1.compute_w(D), D) < TOL
+    assert rel_error(at1.get_reaction(PSI, GC, L0), 2 * PSI) < TOL
+    expected_source = np.maximum(2 * PSI - 3 * GC / (8 * L0), 0.0)
+    assert rel_error(at1.get_source(PSI, GC, L0), expected_source) < TOL
+
+
+def test_at2_is_the_quadratic_crack_density():
+    at2 = AT2()
+    assert isinstance(at2, _Regularization)
+    assert at2.c_w == 2
+    assert rel_error(at2.compute_w(D), D**2) < TOL
+    assert rel_error(at2.get_reaction(PSI, GC, L0), 2 * PSI + GC / L0) < TOL
+    assert rel_error(at2.get_source(PSI, GC, L0), 2 * PSI) < TOL
+
+
+def test_regularization_diffusion_is_two_gc_l0_over_c_w():
+    assert np.isclose(2 * GC * L0 / AT1().c_w, 3 / 4 * GC * L0)
+    assert np.isclose(2 * GC * L0 / AT2().c_w, GC * L0)
+
+
+def test_regularizations_print_compare_and_pickle():
+    assert str(AT1()) == "AT1"
+    assert str(AT2()) == "AT2"
+    assert AT1() == AT1()
+    assert AT1() != AT2()
+    for regu in (AT1(), AT2()):
+        assert pickle.loads(pickle.dumps(regu)) == regu

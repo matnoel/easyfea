@@ -24,6 +24,7 @@ from ...._utils import (
     _IModel,
 )
 
+from . import regularization as regularizations
 from . import split as splits
 
 # ----------------------------------------------
@@ -100,6 +101,15 @@ class PhaseField(_IModel, _IObserver):
     def _get_split(self) -> splits._Split:
         """The split class of this model's ``SplitType``."""
         return self._SPLITS[self.split]()
+
+    _REGULARIZATIONS = {
+        ReguType.AT1: regularizations.AT1,
+        ReguType.AT2: regularizations.AT2,
+    }
+
+    def _get_regularization(self) -> regularizations._Regularization:
+        """The regularization class of this model's ``ReguType``."""
+        return self._REGULARIZATIONS[self.regularization]()
 
     class SolverType(str, Enum):
         """Solver used to manage crack irreversibility."""
@@ -213,54 +223,16 @@ class PhaseField(_IModel, _IObserver):
 
     @property
     def k(self) -> float | _types.FloatArray:
-        """get diffusion therm"""
+        """get diffusion therm, in J/m"""
+        return 2 * self.Gc * self.l0 / self.c_w
 
-        Gc = self.Gc
-        l0 = self.l0
-
-        # J/m
-        if self.regularization == self.ReguType.AT1:
-            k = 3 / 4 * Gc * l0
-        elif self.regularization == self.ReguType.AT2:
-            k = Gc * l0
-        else:
-            raise TypeError("regu error")
-
-        return k
-
-    def get_reaction(self, psip_e_q: _types.FloatArray) -> FeArray.FeArrayALike:
+    def get_reaction(self, psip_e_q: FeArray) -> FeArray:
         """Returns reaction therm"""
+        return self._get_regularization().get_reaction(psip_e_q, self.Gc, self.l0)
 
-        Gc = FeArray.broadcast_coef(self.Gc, *psip_e_q.shape[:2])
-        l0 = self.l0
-
-        # J/m3
-        if self.regularization == self.ReguType.AT1:
-            r = 2 * psip_e_q
-        elif self.regularization == self.ReguType.AT2:
-            r = 2 * psip_e_q + (Gc / l0)
-        else:
-            raise TypeError("regu error")
-
-        return r
-
-    def get_source(self, psip_e_q: _types.FloatArray) -> FeArray.FeArrayALike:
+    def get_source(self, psip_e_q: FeArray) -> FeArray:
         """Returns source therm"""
-
-        Gc = FeArray.broadcast_coef(self.Gc, *psip_e_q.shape[:2])
-        l0 = self.l0
-
-        # J/m3
-        if self.regularization == self.ReguType.AT1:
-            f = 2 * psip_e_q - ((3 * Gc) / (8 * l0))
-            abs_f = np.abs(f)
-            f = (f + abs_f) / 2
-        elif self.regularization == self.ReguType.AT2:
-            f = 2 * psip_e_q
-        else:
-            raise TypeError("regu error")
-
-        return f
+        return self._get_regularization().get_source(psip_e_q, self.Gc, self.l0)
 
     def get_degradation(
         self,
@@ -294,15 +266,9 @@ class PhaseField(_IModel, _IObserver):
         return self.__material
 
     @property
-    def c_w(self):
+    def c_w(self) -> float:
         """scaling parameter for accurate dissipation of crack energy"""
-        if self.regularization == self.ReguType.AT1:
-            c_w = 8 / 3
-        elif self.regularization == self.ReguType.AT2:
-            c_w = 2
-        else:
-            raise TypeError("regu error")
-        return c_w
+        return self._get_regularization().c_w
 
     def _get_split_response(self, kinematics: "Kinematics") -> splits.SplitResponse:
         """The split response at the kinematics: on a 2D mesh the private in-plane path keeps the 9.0.0 numbers, otherwise the stiffness the staggered scheme freezes."""
