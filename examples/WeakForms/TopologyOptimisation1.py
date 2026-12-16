@@ -17,8 +17,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, paths, ElemType, models, simulations
-from easyfea.fem import FeArray, _Field, BiLinearForm, sym_grad, trace
+from easyfea.fem import FeArray, Field, sym_grad, trace
+from easyfea.fem.operators import bilinear
 from easyfea.geoms import Domain
+from easyfea.simulations import ProblemType, Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -71,21 +73,12 @@ if __name__ == "__main__":
     coord_e = mesh.coord[mesh.connect].mean(1)
 
     # compute Hij
-    elements = mesh.group_elem.elements
     Hij = np.array(
         [
             np.maximum(0, r_min - np.linalg.norm(coord_e[i] - coord_e, axis=-1) + 1e-12)
             for i in range(mesh.num_elements)
         ]
     )
-
-    # # plot neighbor elements
-    # elem = 100
-    # ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
-    # viz.matplotlib.plot_elements(
-    #     mesh, mesh.connect[Hij[elem] != 0].ravel(), 2, color="blue", ax=ax
-    # )
-    # viz.matplotlib.plot_elements(mesh, mesh.connect[elem].ravel(), 2, ax=ax)
 
     # ----------------------------------------------
     # Formulations
@@ -95,31 +88,44 @@ if __name__ == "__main__":
     mu = elastic.get_mu()
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
 
-    def s(u: _Field) -> FeArray:
+    def s(u, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
+    # the densities, updated in place: the term reads this array at each assembly
     p_e = np.ones(mesh.num_elements, dtype=float) * vol_frac
 
-    @BiLinearForm
-    def compute_k(u: _Field, v: _Field):
-        sig = s(u)
-        eps = sym_grad(v)
-        return sig.ddot(eps)
+    @bilinear.form
+    def compute_k(u, v, *, mu, lmbda):
+        return s(u, mu, lmbda).ddot(sym_grad(v))
 
-    @BiLinearForm
-    def compute_penalized_k(u: _Field, v: _Field):
-        simp_scaling = FeArray.asfearray(np.reshape(p_e**penal, (-1, 1)))
-        return simp_scaling * compute_k(u, v)
+    @bilinear.form
+    def compute_penalized_k(u, v, *, p, penal, mu, lmbda):
+        simp_scaling = FeArray.asfearray(np.reshape(p**penal, (-1, 1)))
+        return simp_scaling * compute_k(u, v, mu=mu, lmbda=lmbda)
 
-    field = _Field(mesh.group_elem, dim)
-    model = models.WeakForms(field, compute_penalized_k)
+    U = ProblemType("u")
+    field = Field(U, dim)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, model, thickness=H)
+    simu = simulations.Custom(
+        mesh,
+        [field],
+        [
+            Term(
+                "K",
+                compute_penalized_k,
+                p=p_e,
+                penal=penal,
+                mu=mu,
+                lmbda=lmbda,
+            )
+        ],
+        thickness=H,
+    )
 
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
     simu.add_neumann(nodes_load, [-1], ["y"])
@@ -143,8 +149,8 @@ if __name__ == "__main__":
         simu.save_iter()
 
         # compute compliance for elements
-        u_e = field.group_elem.locate_sol(u, dim)
-        K_e = compute_k.integrate_over_elements(field)
+        u_e = mesh.group_elem.locate_sol(u, dim)
+        K_e = compute_k(mesh.group_elem, u=field, v=field, mu=mu, lmbda=lmbda)
         uku_e = np.einsum("ei,eij,ej->e", u_e, K_e, u_e, optimize="optimal")
         c = (p_e**penal * uku_e).sum()
 
@@ -179,9 +185,9 @@ if __name__ == "__main__":
             else:
                 lmax = lmid
 
-        # get updated density and compliance
-        p_e = p_new_e
-        list_p_e.append(p_e)
+        # get updated density and compliance, in place so the term reads them
+        p_e[:] = p_new_e
+        list_p_e.append(p_e.copy())
         list_compliance.append(c)
 
         # compute relative error : || p_e - p_old_e || / || p_old_e ||

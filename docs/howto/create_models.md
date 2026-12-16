@@ -356,22 +356,30 @@ mat = pf.PhaseField(
 
 ______________________________________________________________________
 
-## WeakForms model
+## Form terms in a simulation
 
-{py:class}`~easyfea.models.WeakForms` takes the bilinear and linear form functions
-defined with `@BiLinearForm` / `@LinearForm` decorators:
+A form is a plain function of its trial and test (or test only), decorated with
+`@bilinear.form` / `@linear.form`, and given to a simulation as a `Term`. A
+simulation subclass extends its own physics by adding one in `get_list_term`:
 
 ```python
-from easyfea.fem import Field, BiLinearForm
+from easyfea.fem.operators import bilinear
+from easyfea.simulations import Term
 
-field = Field(mesh.group_elem, num_dofs_per_node=1)
 
-@BiLinearForm
-def a(u: Field, v: Field):
-    return u.grad.dot(v.grad)
+@bilinear.form
+def mass(u, v, *, rho):
+    return rho * u.dot(v)
 
-model = models.WeakForms(field, compute_k=a)
+
+class MyElastic(simulations.mechanics.Elastic):
+
+    def get_list_term(self, x, problem_type=None):
+        return super().get_list_term(x, problem_type) + [Term("M", mass, rho=1.0)]
 ```
+
+`simu.get_field(problem_type)` gives the field of a problem type, to pass one as a
+keyword named after the form's parameter. See {ref}`custom-simulation`.
 
 ______________________________________________________________________
 

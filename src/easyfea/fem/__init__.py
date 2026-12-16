@@ -4,7 +4,6 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 from ._boundary_conditions import BoundaryCondition, LagrangeCondition
-from ._forms import _Form, BiLinearForm, LinearForm
 from ._quadrature import Quadrature
 from ._group_elem import _GroupElem, GroupElemFactory
 from ._fearray import FeArray, transpose, trace, det, inv, tensor_prod, norm, normalize

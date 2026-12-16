@@ -22,16 +22,13 @@ Each simulation declares its models as attributes:
 | `Inelastic`                  | {py:attr}`~easyfea.simulations.mechanics.Inelastic.material`                    |
 | `PhaseField`                 | {py:attr}`~easyfea.simulations.mechanics.fracture.PhaseField.phase_field_model` |
 | `Heat`                       | {py:attr}`~easyfea.simulations.scalar.Heat.heat_model`                          |
-| `WeakForms`                  | {py:attr}`~easyfea.simulations.WeakForms.weak_forms`                            |
 | `Beam`                       | {py:attr}`~easyfea.simulations.mechanics.structural.Beam._structure`            |
 
 A mechanics simulation holds its model as `simu.material` (the other simulations under
 their attribute names): `simu.material is material`, and assigning another one,
 `simu.material = other`, makes the next solve use it. There is no `simu.model`.
 `simu.thickness` is the out-of-plane thickness the integrals are multiplied by on a 2D
-mesh, 1.0 otherwise (ignored on a 1D or 3D mesh); only `WeakForms` overrides it, keyed
-on the ambient dimension, because a form written on a surface embedded in 3D already
-integrates over that surface. It is a constructor keyword:
+mesh, 1.0 otherwise (ignored on a 1D or 3D mesh). It is a constructor keyword:
 `Elastic(mesh, model, thickness=h)`.
 
 With this module, you can construct:
@@ -52,9 +49,36 @@ With this module, you can construct:
 - PhaseField damage simulations for quasi-static brittle fracture with
   {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`.
 - Heat simulations with {py:class}`~easyfea.simulations.scalar.Heat`.
-- Weak form simulations with {py:class}`~easyfea.simulations.WeakForms`.
+- Generic simulations over declared fields and terms with
+  {py:class}`~easyfea.simulations.Custom`.
+
+(custom-simulation)=
+
+## Custom simulations
+
+{py:class}`~easyfea.simulations.Custom` solves a PDE EasyFEA does not ship with:
+declare its unknowns as {py:class}`~easyfea.fem.Field` objects and its terms as
+{py:class}`~easyfea.simulations.Term` objects, then solve them as one monolithic
+problem.
+
+```python
+from easyfea import simulations
+from easyfea.fem import Field
+from easyfea.simulations import ProblemType, Term
+
+U = ProblemType("u")
+simu = simulations.Custom(mesh, [Field(U, 1)], [Term("K", stiffness, k=k)])
+```
+
+- {py:meth}`~easyfea.simulations._Simu.get_list_term` is what a simulation declares
+  its terms in; {py:meth}`~easyfea.simulations._Simu.get_field` gives the
+  {py:class}`~easyfea.fem.Field` of a problem type.
+- {py:meth}`~easyfea.simulations._Simu.evaluate_at_elements` and
+  {py:meth}`~easyfea.simulations._Simu.evaluate_at_nodes` evaluate a function of a
+  solved field on every group, so post-processing needs no group either.
 
 ```{seealso}
+- {ref}`fem-fields`
 - {ref}`howto-boundary-conditions` 
 - {ref}`howto-pipeline`
 ```

@@ -16,8 +16,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, ElemType, models, simulations, viz
-from easyfea.fem import _Field, BiLinearForm, FeArray, sym_grad, trace
+from easyfea.fem import Field, FeArray, sym_grad, trace
+from easyfea.fem.operators import bilinear
 from easyfea.geoms import Domain
+from easyfea.simulations import ProblemType, Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -68,36 +70,40 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    field = _Field(mesh.group_elem, dim)
+    U = ProblemType("u")
+    field = Field(U, dim)
 
-    def s(u: _Field) -> FeArray:
+    def s(u, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
-    @BiLinearForm
-    def compute_k(u: _Field, v: _Field):
-        sig = s(u)
-        eps = sym_grad(v)
-        return sig.ddot(eps)
+    @bilinear.form
+    def compute_k(u, v, *, mu, lmbda):
+        return s(u, mu, lmbda).ddot(sym_grad(v))
 
-    @BiLinearForm
-    def compute_m(u: _Field, v: _Field):
+    @bilinear.form
+    def compute_m(u, v, *, rho):
         return rho * u.dot(v)
 
-    @BiLinearForm
-    def compute_c(u: _Field, v: _Field):
-        K = compute_k(u, v)
-        M = compute_m(u, v)
-        C = K * 1e-3 + M * 1e-3
-        return C
-
-    weak_forms = models.WeakForms(field, compute_k, compute_c, compute_m)
+    @bilinear.form
+    def compute_c(u, v, *, mu, lmbda, rho):
+        K = compute_k(u, v, mu=mu, lmbda=lmbda)
+        M = compute_m(u, v, rho=rho)
+        return K * 1e-3 + M * 1e-3
 
     # ----------------------------------------------
     # Simulations
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, weak_forms)
+    simu = simulations.Custom(
+        mesh,
+        [field],
+        [
+            Term("K", compute_k, mu=mu, lmbda=lmbda),
+            Term("M", compute_m, rho=rho),
+            Term("C", compute_c, mu=mu, lmbda=lmbda, rho=rho),
+        ],
+    )
 
     # static simulation
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())

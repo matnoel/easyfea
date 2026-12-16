@@ -7,7 +7,7 @@
 Poisson2
 ========
 
-Poisson equation with unit load.
+Poisson equation with a sine load.
 
 Reference: https://scikit-fem.readthedocs.io/en/latest/gettingstarted.html
 """
@@ -15,9 +15,11 @@ Reference: https://scikit-fem.readthedocs.io/en/latest/gettingstarted.html
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, ElemType, models, simulations
-from easyfea.fem import _Field, BiLinearForm, LinearForm
+from easyfea import terminal, viz, ElemType, simulations
+from easyfea.fem import Field
+from easyfea.fem.operators import bilinear, linear
 from easyfea.geoms import Domain
+from easyfea.simulations import ProblemType, Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -36,25 +38,28 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    field = _Field(mesh.group_elem, 1)
+    U = ProblemType("u")
+    field = Field(U, 1)
 
-    @BiLinearForm
-    def bilinear_form(u: _Field, v: _Field):
+    @bilinear.form
+    def bilinear_form(u, v):
         return u.grad.dot(v.grad)
 
-    @LinearForm
-    def linear_form(v: _Field):
+    @linear.form
+    def linear_form(v):
         x, y, _ = v.get_coords()
         f = np.sin(np.pi * x) * np.sin(np.pi * y)
         return f * v
-
-    weak_forms = models.WeakForms(field, compute_k=bilinear_form, compute_f=linear_form)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, weak_forms)
+    simu = simulations.Custom(
+        mesh,
+        [field],
+        [Term("K", bilinear_form), Term("F", linear_form)],
+    )
 
     simu.add_dirichlet(nodes, [0], ["u"])
 
@@ -69,6 +74,7 @@ if __name__ == "__main__":
     # compute error
     x, y, z = mesh.coord.T
     u_an = 1 / 2 / np.pi**2 * np.sin(np.pi * x) * np.sin(np.pi * y)
-    error = np.linalg.norm(u_an - simu.u) / np.linalg.norm(u_an)
+    error = np.linalg.norm(u_an - simu.get_result("u")) / np.linalg.norm(u_an)
+    print(f"Relative error: {error:.3e}")
 
     plt.show()

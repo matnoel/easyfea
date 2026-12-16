@@ -5,7 +5,6 @@
 
 """The generic simulation: fields and declared terms, solved as one monolithic problem."""
 
-
 import numpy as np
 
 from ..fem import Field, Mesh

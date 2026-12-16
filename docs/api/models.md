@@ -58,7 +58,6 @@ With this module, you can construct:
 - Phase-field materials with
   {py:class}`~easyfea.models.mechanics.fracture.phasefield.PhaseField`.
 - Heat conduction materials with {py:class}`~easyfea.models.scalar.Heat`.
-- Weak forms with {py:class}`~easyfea.models.WeakForms`.
 
 ```{seealso}
 - {ref}`howto-models`

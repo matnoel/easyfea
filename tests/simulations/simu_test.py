@@ -28,7 +28,7 @@ from easyfea import (
 )
 from easyfea.fem import Field, LagrangeCondition, load_mesh, operators
 from easyfea.geoms import Domain, Line
-from easyfea.simulations import integrate_terms
+from easyfea.simulations import ProblemType, Term, integrate_terms
 from easyfea.simulations.problem import Problem
 from easyfea.solvers import Backend, Newton
 from easyfea.utilities import Event, _params, mpi
@@ -176,9 +176,9 @@ def _beam(
     return simu
 
 
-def _weakforms(hyperbolic: bool = False) -> simulations.WeakForms:
+def _custom(hyperbolic: bool = False) -> simulations.Custom:
     mesh = _bar()
-    simu = simulations.WeakForms(mesh, laplacian(mesh))
+    simu = laplacian(mesh)
     if hyperbolic:
         simu.set_solver_hyperbolic_algorithm(0.1)
     _heat(simu, simu.get_unknowns())
@@ -204,7 +204,7 @@ SIMULATIONS: dict[str, Callable[[], simulations._Simu]] = {
     "Beam 3D Timoshenko": lambda: _beam(
         3, models.mechanics.structural.beam.Timoshenko()
     ),
-    "WeakForms": _weakforms,
+    "Custom": _custom,
 }
 if HAS_JAX:
     SIMULATIONS["Inelastic"] = _inelastic
@@ -275,7 +275,7 @@ PROBLEM_TYPES = {
     "Heat": ["heat"],
     "PhaseField": ["displacement", "damage"],
     "Beam": ["displacement"],
-    "WeakForms": ["weakForm"],
+    "Custom": ["u"],
 }
 
 
@@ -303,7 +303,7 @@ UNKNOWNS = {
     "Beam 3D": ["x", "y", "z", "rx", "ry", "rz"],
     "Beam 2D Timoshenko": ["x", "y", "rz"],
     "Beam 3D Timoshenko": ["x", "y", "z", "rx", "ry", "rz"],
-    "WeakForms": ["u"],
+    "Custom": ["u"],
 }
 
 
@@ -324,8 +324,8 @@ def test_simu_get_unknowns_of_each_problem():
 def test_simu_get_unknowns_of_a_vector_weak_form():
     plate, block = _bar(), _box()
 
-    plate_simu = simulations.WeakForms(plate, laplacian(plate, 2))
-    block_simu = simulations.WeakForms(block, laplacian(block, 3))
+    plate_simu = laplacian(plate, 2)
+    block_simu = laplacian(block, 3)
 
     assert plate_simu.get_unknowns() == ["x", "y"]
     assert block_simu.get_unknowns() == ["x", "y", "z"]
@@ -856,8 +856,8 @@ SAVED_KEYS = {
     "Beam 3D": {"displacement"},
     "Beam 2D Timoshenko": {"displacement"},
     "Beam 3D Timoshenko": {"displacement"},
-    "WeakForms": {"u"},
-    "WeakForms hyperbolic": {"u", "v", "a"},
+    "Custom": {"u"},
+    "Custom hyperbolic": {"u", "du_dt", "d2u_dt2"},
     "Inelastic": {"displacement"} | NEWTON_KEYS,
     "IncompressibleHyperelastic": {"displacement", "pressure"} | NEWTON_KEYS,
 }
@@ -866,7 +866,7 @@ SAVED_KEYS = {
 
 EVERY_SIMULATION = {
     **SIMULATIONS,
-    "WeakForms hyperbolic": lambda: _weakforms(hyperbolic=True),
+    "Custom hyperbolic": lambda: _custom(hyperbolic=True),
     "IncompressibleHyperelastic": lambda: incompressible_square(),
 }
 
@@ -1529,10 +1529,15 @@ def test_simu_thickness_scales_only_plane_problems():
     )
     heat = simulations.scalar.Heat(_bar(), models.scalar.Heat(1), thickness=3.0)
     mesh = _bar()
-    weak_forms = models.WeakForms(Field(mesh.group_elem, 1), laplacian_form())
+    custom = simulations.Custom(
+        mesh,
+        [Field(ProblemType("u"), 1)],
+        [Term("K", laplacian_form)],
+        thickness=3.0,
+    )
 
     assert plate.thickness == heat.thickness == 3.0
-    assert simulations.WeakForms(mesh, weak_forms, thickness=3.0).thickness == 3.0
+    assert custom.thickness == 3.0
     assert (
         simulations.mechanics.Elastic(
             _box(), models.mechanics.elastic.Isotropic()
@@ -1626,7 +1631,8 @@ def test_simu_assembly_rejects_a_field_given_twice():
 def test_simu__solver_assemble_system_takes_the_matrices_of_a_term_declaring_no_r_at_the_newton_iterate():
     domain = Domain((0, 0), (1, 1))
     mesh = domain.create_mesh_2d()
-    simu = simulations.WeakForms(mesh, laplacian(mesh), is_nonlinear=True)
+    simu = laplacian(mesh)
+    simu.set_solver_nonlinear_strategy(Newton())
     u = np.arange(mesh.num_nodes, dtype=float)
 
     K = simu.assemble()[0]
@@ -1639,8 +1645,9 @@ def test_simu__solver_assemble_system_takes_the_matrices_of_a_term_declaring_no_
 def test_simu__solver_assemble_system_reads_the_newton_iterate_on_the_field_space():
     domain = Domain((0, 0), (1, 1))
     mesh = domain.create_mesh_2d([], ElemType.TRI6)
-    mesh_p1 = mesh._with_function_space(simulations.WeakForms.problem_type, 1)
-    simu = simulations.WeakForms(mesh_p1, laplacian(mesh_p1), is_nonlinear=True)
+    mesh_p1 = mesh._with_function_space(ProblemType("u"), 1)
+    simu = laplacian(mesh_p1)
+    simu.set_solver_nonlinear_strategy(Newton())
     # the vertices only: fewer DOFs than nodes
     u = np.arange(mesh_p1._get_function_space(simu.problem_type).num_nodes, dtype=float)
 

@@ -128,6 +128,37 @@ when a damping matrix comes too. The derivation of each is in its docstring, bel
   $\varepsilon_n$ over the active zone where the signed gap $g_n < 0$; cf.
   {py:func}`~easyfea.fem.operators.bilinear.mass_along_normal`.
 
+## Fields and forms
+
+A {py:class}`~easyfea.fem.Field` is the unknown of a problem type: its number of
+components and, optionally, its space order (`order=None` is the mesh's
+isoparametric space). It is immutable, hashable and equal by value.
+
+```python
+from easyfea.fem import Field
+from easyfea.simulations import ProblemType
+
+U = ProblemType("u")
+u = Field(U, num_dofs_per_node=2, order=2)   # a P2 vector unknown
+p = Field(ProblemType("p"), num_dofs_per_node=1)  # isoparametric scalar
+```
+
+A form is a plain function of its trial and test ({py:func}`~easyfea.fem.operators.bilinear.form`)
+or of its test only ({py:func}`~easyfea.fem.operators.linear.form`). Coefficients are
+keyword-only:
+
+```python
+from easyfea.fem.operators import bilinear, linear
+
+@bilinear.form
+def viscous(u, v, *, mu):
+    return mu * u.grad.ddot(v.grad)
+
+@linear.form
+def source(v, *, f):
+    return f.dot(v)
+```
+
 ## FEM API
 
 ```{eval-rst}

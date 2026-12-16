@@ -12,9 +12,10 @@ from typing import Callable
 
 import numpy as np
 
-from .._field import _Field
+from .._field import Field, _Field
 from .._function_space import _FunctionSpace
 from .._group_elem import _GroupElem
+from .._utils import MatrixType
 from ...utilities import _types
 
 
@@ -96,22 +97,33 @@ class _FormOperator:
         fields: dict[str, _Field] = {}
         for name in self.__field_names:
             field = kwargs.get(name)
-            if not isinstance(field, _Field):
+            if isinstance(field, _Field):
+                if field.group_elem in groups:
+                    group = field.group_elem
+                elif len(groups) == 1:
+                    group = groups[0]
+                else:
+                    raise ValueError(
+                        f"{name!r} is on {field.group_elem.elem_type}, not one of the "
+                        f"groups {[group.elem_type for group in groups]}."
+                    )
+                matrix_type = field.matrix_type
+            elif isinstance(field, Field):
+                # a declaration: only a direct call on one group can place it
+                if len(groups) != 1:
+                    raise ValueError(
+                        f"{name!r} is a Field declaration: give one group to place it, "
+                        f"not {len(groups)}."
+                    )
+                group = groups[0]
+                matrix_type = MatrixType.MASS
+            else:
                 raise TypeError(
                     f"{getattr(self.__fn, '__name__', self.__fn)}: {name!r} must be a "
-                    f"field on a group, not {type(field).__name__}."
-                )
-            if field.group_elem in groups:
-                group = field.group_elem
-            elif len(groups) == 1:
-                group = groups[0]
-            else:
-                raise ValueError(
-                    f"{name!r} is on {field.group_elem.elem_type}, not one of the groups "
-                    f"{[group.elem_type for group in groups]}."
+                    f"field, not {type(field).__name__}."
                 )
             # fresh per-group functions: two fields never share their active dof state
-            fields[name] = _Field(group, field.num_dofs_per_node, field.matrix_type)
+            fields[name] = _Field(group, field.num_dofs_per_node, matrix_type)
         # one quadrature rule for every field: the test's, on its own group, as an
         # explicit order so a trial field on another space samples the same points
         test = fields[self.__field_names[-1]]

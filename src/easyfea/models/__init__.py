@@ -7,6 +7,5 @@
 
 from . import mechanics
 from . import scalar
-from ._weakforms import WeakForms
 
 from ._utils import _IModel, create_heterogeneous_array

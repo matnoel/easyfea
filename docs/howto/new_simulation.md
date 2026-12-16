@@ -27,7 +27,7 @@ before writing custom code — new physics contributions are very welcome.
 For problems outside the built-in classes, EasyFEA provides three extension points, from
 easiest to most flexible:
 
-1. **{py:class}`~easyfea.simulations.WeakForms`** — define any PDE in variational form
+1. **{py:class}`~easyfea.simulations.Custom`** — define any PDE in variational form
    with a few lines of Python. Covers scalar problems (Poisson), vector problems
    (elasticity), and transient or non-linear problems. No FEM assembly knowledge
    required.
@@ -38,7 +38,7 @@ easiest to most flexible:
    {ref}`howto-new-simulation-extend`.
 3. **Subclass {py:class}`~easyfea.simulations._Simu`** — provides full control over the
    assembly at the element level for problems that are difficult to model in
-   {py:class}`~easyfea.simulations.WeakForms`, or to improve performance. Knowledge of
+   {py:class}`~easyfea.simulations.Custom`, or to improve performance. Knowledge of
    finite element methods is required.
 
 EasyFEA supports multi-physics problems such as phase-field fracture simulations, which
@@ -50,7 +50,7 @@ coupling—assembling all physics into a single global system—is not currently
 implemented, but there is no fundamental limitation preventing it.
 
 ```{note}
-{py:class}`~easyfea.simulations.WeakForms` is still evolving. Contributions
+{py:class}`~easyfea.simulations.Custom` is still evolving. Contributions
 are welcome to extend its capabilities — in particular, support for contact
 mechanics and elastoplastic simulations would benefit greatly from community
 involvement. See the
@@ -72,8 +72,9 @@ the mesh elements.
 
 ### Available operators
 
-{py:class}`~easyfea.fem.Field` represents the unknown and test fields. The following
-operators from `easyfea.fem` act on `Field` objects and return
+A form receives the private per-group field of each unknown; declare the unknowns
+themselves with {py:class}`~easyfea.fem.Field`. The following operators act on the field
+a form receives and return
 {py:class}`~easyfea.fem.FeArray` tensors:
 
 | Operator            | Description                                                               |
@@ -272,7 +273,7 @@ zero: neither is yours to write. A problem without time derivatives declares u a
 e.g. `{U: ("displacement",), P: ("pressure",)}`. The names are the keys of
 `simu._get_dict_results(i)`, and the base results: each name the scheme integrates, then
 `<name>_norm` and one component per unknown, `<role><unknown>` (`ux`, `vy`), when a node
-carries several dofs.
+carries several dofs. A component is `<role><unknown>` by default; {py:class}`~easyfea.simulations.Custom` names it after its field (`ux`, `dux_dt`, `d2ux_dt2`).
 
 ### Internal and external variables
 
@@ -506,6 +507,6 @@ Declare only the terms the formulation actually has: a parabolic problem
 
 ```{note}
 Implementing `get_list_term` requires familiarity with FEM
-formulations.  For most new physics, the weak-form approach described above
+formulations.  For most new physics, the form-term approach described above
 is simpler and should be preferred.
 ```

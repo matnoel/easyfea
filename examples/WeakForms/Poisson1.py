@@ -14,9 +14,11 @@ Reference: https://scikit-fem.readthedocs.io/en/latest/listofexamples.html#examp
 
 import matplotlib.pyplot as plt
 
-from easyfea import terminal, viz, ElemType, models, simulations
-from easyfea.fem import _Field, BiLinearForm, LinearForm
+from easyfea import terminal, viz, ElemType, simulations
+from easyfea.fem import Field
+from easyfea.fem.operators import bilinear, linear
 from easyfea.geoms import Domain
+from easyfea.simulations import ProblemType, Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -35,23 +37,26 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    field = _Field(mesh.group_elem, 1)
+    U = ProblemType("u")
+    field = Field(U, 1)
 
-    @BiLinearForm
-    def bilinear_form(u: _Field, v: _Field):
+    @bilinear.form
+    def bilinear_form(u, v):
         return u.grad.dot(v.grad)
 
-    @LinearForm
-    def linear_form(v: _Field):
+    @linear.form
+    def linear_form(v):
         return 1.0 * v
-
-    weak_forms = models.WeakForms(field, compute_k=bilinear_form, compute_f=linear_form)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, weak_forms)
+    simu = simulations.Custom(
+        mesh,
+        [field],
+        [Term("K", bilinear_form), Term("F", linear_form)],
+    )
 
     simu.add_dirichlet(nodes, [0], ["u"])
 

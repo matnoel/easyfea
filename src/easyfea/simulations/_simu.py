@@ -90,7 +90,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         - ``simulations.mechanics.fracture.PhaseField``
         - ``simulations.mechanics.structural.Beam``
         - ``simulations.scalar.Heat``
-        - ``simulations.WeakForms``
+        - ``simulations.Custom``
 
     To create new simulation classes, you can take inspiration from existing implementations.\n
     Make sure to follow this interface.\n
@@ -124,7 +124,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     Thickness:
     ----------
 
-        The out-of-plane thickness is the simulation's, ``simu.thickness``: the value given to the constructor on a 2D mesh, 1.0 otherwise (ignored on a 1D or 3D mesh). ``integrate_terms`` scales every 2D contribution by it once, so a planar solid or heat simulation passes ``thickness`` to ``super().__init__`` and nothing else. Only ``simulations.WeakForms`` overrides ``thickness``, on the ambient dimension, since a form written on a surface embedded in 3D already integrates over that surface.
+        The out-of-plane thickness is the simulation's, ``simu.thickness``: the value given to the constructor on a 2D mesh, 1.0 otherwise (ignored on a 1D or 3D mesh). ``integrate_terms`` scales every 2D contribution by it once, so a planar solid or heat simulation passes ``thickness`` to ``super().__init__`` and nothing else.
 
     General:
     --------

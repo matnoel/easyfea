@@ -16,8 +16,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, ElemType, models, simulations
-from easyfea.fem import _Field, BiLinearForm, FeArray, sym_grad, trace
+from easyfea.fem import Field, FeArray, sym_grad, trace
+from easyfea.fem.operators import bilinear
 from easyfea.geoms import Domain
+from easyfea.simulations import ProblemType, Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -63,25 +65,26 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    field = _Field(mesh.group_elem, dim)
+    U = ProblemType("u")
+    field = Field(U, dim)
 
-    def s(u: _Field) -> FeArray:
+    def sig(u, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
-    @BiLinearForm
-    def compute_k(u: _Field, v: _Field):
-        sig = s(u)
-        eps = sym_grad(v)
-        return sig.ddot(eps)
-
-    weak_forms = models.WeakForms(field, compute_k)
+    @bilinear.form
+    def compute_k(u, v, *, mu, lmbda):
+        return sig(u, mu, lmbda).ddot(sym_grad(v))
 
     # ----------------------------------------------
     # Simulations
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, weak_forms)
+    simu = simulations.Custom(
+        mesh,
+        [field],
+        [Term("K", compute_k, mu=mu, lmbda=lmbda)],
+    )
 
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
     simu.add_surface_load(nodes_xl, [F / h**2], ["y"])
@@ -95,7 +98,7 @@ if __name__ == "__main__":
     viz.matplotlib.plot(simu, "uy", 10, plot_mesh=True)
 
     def von_mises_stress(u):
-        stress = s(u)
+        stress = sig(u, mu, lmbda)
         if dim == 2:
             xx = stress[..., 0, 0]
             yy = stress[..., 1, 1]
@@ -105,7 +108,7 @@ if __name__ == "__main__":
             stress_d = stress - 1 / 3 * trace(stress) * np.eye(3)
             return np.sqrt(3 / 2 * stress_d.ddot(stress_d))
 
-    svm_e = field.evaluate_at_elements(von_mises_stress, simu.u)
+    svm_e = simu.evaluate_at_elements(von_mises_stress)
 
     viz.matplotlib.plot(simu, svm_e, plot_mesh=True, num_colors=11)
 
