@@ -336,8 +336,8 @@ ______________________________________________________________________
 
 ## Phase-field model
 
-{py:class}`~easyfea.models.mechanics.fracture.phasefield.PhaseField` wraps an
-{py:mod}`~easyfea.models.mechanics.elastic` model and adds the fracture parameters:
+{py:class}`~easyfea.models.mechanics.fracture.phasefield.PhaseField` holds the fracture
+parameters. The elastic model stays separate and goes to the simulation with it:
 
 ```python
 from easyfea import models
@@ -345,12 +345,11 @@ from easyfea.models.mechanics.fracture import phasefield as pf
 
 mat_elas = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
 
-mat = pf.PhaseField(
-    material=mat_elas,
-    split=pf.PhaseField.SplitType.BOURDIN,   # energy split
-    regularization=pf.PhaseField.ReguType.AT2,
+pfm = pf.PhaseField(
     Gc=0.07,   # critical energy release rate [J/m²]
     l0=0.01,   # half crack width [m]
+    split=pf.split.Bourdin(),   # energy split
+    regularization=pf.regularization.AT2(),
 )
 ```
 
