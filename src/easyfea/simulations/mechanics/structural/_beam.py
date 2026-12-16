@@ -55,7 +55,7 @@ class Beam(_Simu):
     """the displacement and rotation problem"""
 
     problem_types = (U,)
-    dict_dofs_values_names = {U: ("displacement", "speed", "accel")}
+    dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
     _structure: _BeamStructure = _params.ObservedParameter(_BeamStructure)
     """the beams as one model"""

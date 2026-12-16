@@ -145,7 +145,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     Iterations:
     -----------
 
-        - dict_dofs_values_names = {U: ("displacement", "speed", "accel")}
+        - dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
         The names of each problem type's fields in a saved iteration, by role: u, then v and a when the simulation has them. `save_iter` stores the roles the algorithm integrates (elliptic u, parabolic u and v, hyperbolic u, v and a), `set_iter` restores them, a role not saved as zero. The names are the keys of `_get_dict_results`.
 

@@ -761,9 +761,9 @@ NEWTON_KEYS = {"num_newton_iterations", "time_iter", "list_residual_norms"}
 
 SAVED_KEYS = {
     "Elastic": {"displacement"},
-    "Elastic hyperbolic": {"displacement", "speed", "accel"},
+    "Elastic hyperbolic": {"displacement", "velocity", "accel"},
     "Hyperelastic": {"displacement"} | NEWTON_KEYS,
-    "Hyperelastic hyperbolic": {"displacement", "speed", "accel"} | NEWTON_KEYS,
+    "Hyperelastic hyperbolic": {"displacement", "velocity", "accel"} | NEWTON_KEYS,
     "Heat": {"heat"},
     "Heat parabolic": {"heat", "heat_rate"},
     "PhaseField": {

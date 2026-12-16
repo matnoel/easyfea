@@ -263,7 +263,7 @@ them:
 
 ```python
 problem_types = (U,)
-dict_dofs_values_names = {U: ("displacement", "speed", "accel")}
+dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 ```
 
 `save_iter` stores the roles the algorithm integrates (u when elliptic, u and v when

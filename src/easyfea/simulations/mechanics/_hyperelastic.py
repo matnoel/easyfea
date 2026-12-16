@@ -75,7 +75,7 @@ class Hyperelastic(_Simu):
     """the displacement problem"""
 
     problem_types = (U,)
-    dict_dofs_values_names = {U: ("displacement", "speed", "accel")}
+    dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
     material: _Hyperelastic = _params.ObservedParameter(_Hyperelastic)
     """the hyperelastic material"""
@@ -338,5 +338,5 @@ class Hyperelastic(_Simu):
         else:
             elements_field = ["piola_kirchhoff"]
         if isinstance(self.time_scheme, hyperbolic._Hyperbolic):
-            nodes_field.extend(["speed", "accel"])
+            nodes_field.extend(["velocity", "accel"])
         return nodes_field, elements_field

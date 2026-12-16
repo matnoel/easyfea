@@ -339,7 +339,7 @@ def test_elastic_results_get_iteration_summary_reports_the_energy_and_extremes(
     assert "Uz max" in summary
 
 
-def test_elastic_results_node_fields_element_fields_adds_speed_and_accel_when_dynamic(
+def test_elastic_results_node_fields_element_fields_adds_velocity_and_accel_when_dynamic(
     make_mesh_2d,
 ):
     simu = simulations.mechanics.Elastic(
@@ -352,7 +352,7 @@ def test_elastic_results_node_fields_element_fields_adds_speed_and_accel_when_dy
     assert static == (["displacement"], ["Svm", "stress", "strain"])
     assert simu.get_results_node_fields_element_fields()[0] == [
         "displacement",
-        "speed",
+        "velocity",
         "accel",
     ]
 

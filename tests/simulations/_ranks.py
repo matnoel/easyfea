@@ -243,7 +243,7 @@ class _Case(NamedTuple):
 
 CASES = {
     "elastic": _Case(elastic, ["displacement", "Svm"]),
-    "newmark": _Case(_newmark, ["displacement", "speed", "accel", "Svm"]),
+    "newmark": _Case(_newmark, ["displacement", "velocity", "accel", "Svm"]),
     "newton": _Case(_newton, ["displacement", "Svm"]),
     "inelastic": _Case(_inelastic, ["displacement", "Svm", "p"]),
     "monolithic": _Case(_monolithic, ["displacement", "pressure", "Svm"]),
