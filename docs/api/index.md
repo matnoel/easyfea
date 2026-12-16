@@ -11,7 +11,7 @@ experienced users and developers.
 ```{eval-rst}
 .. toctree::
     :maxdepth: 1
-    :caption: Modules:
+    :caption: Guides:
 
     fem
     geoms
@@ -22,4 +22,12 @@ experienced users and developers.
     io
     viz
     utilities
+```
+
+```{eval-rst}
+.. toctree::
+    :maxdepth: 2
+    :caption: Reference:
+
+    easyfea
 ```

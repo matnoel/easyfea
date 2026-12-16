@@ -164,15 +164,3 @@ def source(v: Field, *, f):
 A form receives the private per-group field of each unknown. Annotate its parameters
 with `Field`: your editor then completes the per-group API (`grad`, `div`, `dot`,
 `ddot`, `get_coords`, `interpolate`) the form actually runs on.
-
-## fem API
-
-```{eval-rst}
-.. automodule:: easyfea.fem
-    :imported-members:
-.. automodule:: easyfea.fem.elems
-    :imported-members:
-.. automodule:: easyfea.fem.operators.bilinear
-.. automodule:: easyfea.fem.operators.linear
-.. automodule:: easyfea.fem.operators.nonlinear
-```

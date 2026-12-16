@@ -15,16 +15,3 @@ module per format family, read as `io.gmsh.load_mesh(...)`:
 - {ref}`howto-import-mesh`
 - {ref}`howto-postprocess`
 ```
-
-## io API
-
-```{eval-rst}
-.. automodule:: easyfea.io.gmsh
-.. automodule:: easyfea.io.medit
-.. automodule:: easyfea.io.ensight
-.. automodule:: easyfea.io.pyvista
-.. automodule:: easyfea.io.paraview
-.. automodule:: easyfea.io.vizir
-.. automodule:: easyfea.io.usd
-.. automodule:: easyfea.io.gltf
-```

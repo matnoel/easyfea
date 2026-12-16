@@ -64,7 +64,7 @@ _LAGRANGE = {
     2: [(0, 0)],
     3: [(0, 0), (3, 1)],
 }
-"""Lagrange-interpolated unknowns per space dimension, as (unknown, strain row of its derivative): u with ux', rx with rx'"""
+"""Lagrange-interpolated unknowns per space dimension, as (dof index, strain row of its derivative): u with ux', rx with rx'"""
 
 
 def _get_hermite_coefs(xi_n: _types.FloatArray) -> _types.FloatArray:

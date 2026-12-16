@@ -60,17 +60,10 @@ suppress_warnings = [
     "config.cache",
 ]
 
-# ipykernel warns on every unencrypted TCP kernel: jupyter-execute keeps only errors
-jupyter_execute_kwargs = {
-    "allow_errors": True,
-    "timeout": -1,
-    "store_widget_state": True,
-    "extra_arguments": ["--IPKernelApp.log_level=ERROR"],
-}
-
 # -- Auto doc ---------------------------------------------------
 
 templates_path = ["_templates"]
+autosummary_generate = True
 exclude_patterns = ["_build", "_cache", "Thumbs.db", ".DS_Store"]
 
 # https://www.sphinx-doc.org/en/master/usage/extensions/autodoc.html#automatically-document-modules
@@ -439,6 +432,14 @@ mathjax3_config = {
 # -- Setup -------------------------------------------------
 
 
+def _resolve_module(name: str):
+    """The module `easyfea.a.b` names, also when it is an alias (`easyfea.time_schemes`)."""
+    obj = easyfea
+    for part in name.split(".")[1:]:
+        obj = getattr(obj, part)
+    return obj
+
+
 def skip_member_handler(app, obj_type, name, obj, skip, options):
     # https://www.sphinx-doc.org/en/master/usage/extensions/autodoc.html#event-autodoc-skip-member
     # app: the Sphinx application object
@@ -457,6 +458,23 @@ def skip_member_handler(app, obj_type, name, obj, skip, options):
     if module and not module.startswith("easyfea"):
         return True
 
+    # document a class or function once, on its home: the public module that defines
+    # it, or the package re-exporting it from its private modules. A generated page
+    # is named after its module (`api/generated/easyfea.fem.elems`).
+    if (
+        obj_type == "module"
+        and getattr(options, "imported_members", False)
+        and (inspect.isclass(obj) or inspect.isfunction(obj))
+    ):
+        home = []
+        for part in module.split("."):
+            if part.startswith("_"):
+                break
+            home.append(part)
+        documented = _resolve_module(app.env.docname.rsplit("/", 1)[-1]).__name__
+        if ".".join(home) != documented:
+            return True
+
     return skip  # default behavior
 
 
@@ -466,7 +484,19 @@ def _unset_mpl_backend(app):
     os.environ.pop("MPLBACKEND", None)
 
 
+def _generate_nested_autosummary(app):
+    # autosummary writes one level of `:recursive:` stubs per run: repeat it until no
+    # stub is new, so a clean build needs one pass.
+    from sphinx.ext.autosummary import process_generate_options
+
+    stubs = os.path.join(app.srcdir, "api", "generated")
+    count = -1
+    while count != (count := len(os.listdir(stubs)) if os.path.isdir(stubs) else 0):
+        process_generate_options(app)
+
+
 def setup(app):
+    app.connect("builder-inited", _generate_nested_autosummary, priority=900)
     app.connect("builder-inited", _unset_mpl_backend)
     app.connect("autodoc-skip-member", skip_member_handler)
     app.connect("source-read", _flatten_nested_galleries)

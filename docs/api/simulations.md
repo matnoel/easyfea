@@ -116,15 +116,15 @@ $$ (hyperbolic)
 
 Set with {py:func}`~easyfea.simulations._Simu.set_solver_hyperbolic_algorithm`.
 
-| Method         | `time_schemes.hyperbolic`                                  | Order | Stability                         | Notes                                                             |
-| -------------- | ---------------------------------------------------------- | ----- | --------------------------------- | ----------------------------------------------------------------- |
-| Newmark β      | {py:class}`~easyfea.time_schemes.hyperbolic.Newmark`       | 2nd   | Unconditionally stable            | Default; energy-conserving for **linear** problems (β=1/4, γ=1/2) |
-| Midpoint       | {py:class}`~easyfea.time_schemes.hyperbolic.Midpoint`      | 2nd   | Unconditionally stable            | Energy-conserving for **linear** problems                         |
-| HHT-α          | {py:class}`~easyfea.time_schemes.hyperbolic.HHT`           | 2nd   | Unconditionally stable            | Numerical damping (α ∈ [0, 1/3]), β and γ derived                 |
-| Euler implicit | {py:class}`~easyfea.time_schemes.hyperbolic.EulerImplicit` | 1st   | Unconditionally stable            | Dissipative                                                       |
-| Euler explicit | {py:class}`~easyfea.time_schemes.hyperbolic.EulerExplicit` | 1st   | Conditionally stable (dt < h_e/c) | Linear only                                                       |
+| Method         | `time_schemes.hyperbolic`                                              | Order | Stability                         | Notes                                                             |
+| -------------- | ---------------------------------------------------------------------- | ----- | --------------------------------- | ----------------------------------------------------------------- |
+| Newmark β      | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.Newmark`       | 2nd   | Unconditionally stable            | Default; energy-conserving for **linear** problems (β=1/4, γ=1/2) |
+| Midpoint       | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.Midpoint`      | 2nd   | Unconditionally stable            | Energy-conserving for **linear** problems                         |
+| HHT-α          | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.HHT`           | 2nd   | Unconditionally stable            | Numerical damping (α ∈ [0, 1/3]), β and γ derived                 |
+| Euler implicit | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.EulerImplicit` | 1st   | Unconditionally stable            | Dissipative                                                       |
+| Euler explicit | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.EulerExplicit` | 1st   | Conditionally stable (dt < h_e/c) | Linear only                                                       |
 
-A new scheme subclasses {py:class}`~easyfea.time_schemes._TimeScheme` (or
+A new scheme subclasses {py:class}`~easyfea.simulations.time_schemes._TimeScheme` (or
 `time_schemes.hyperbolic._Hyperbolic`) and implements `evaluate_t` and `evaluate_tnp1`.
 
 (simulations-inelastic)=
@@ -272,33 +272,4 @@ simple, uses both, and can serve as a good starting point.
 - {ref}`howto-new-simulation`
 - [easyfea/simulations/scalar/_heat.py](https://github.com/matnoel/EasyFEA/blob/main/src/easyfea/simulations/scalar/_heat.py) source code
 - {ref}`howto-pipeline`
-```
-
-## simulations API
-
-```{eval-rst}
-.. automodule:: easyfea.simulations
-    :imported-members:
-.. automodule:: easyfea.simulations.mechanics
-    :imported-members:
-.. automodule:: easyfea.simulations.mechanics.structural
-    :imported-members:
-.. automodule:: easyfea.simulations.mechanics.fracture
-    :imported-members:
-.. automodule:: easyfea.simulations.scalar
-    :imported-members:
-```
-
-## time_schemes API
-
-```{eval-rst}
-.. automodule:: easyfea.time_schemes
-   :members:
-
-.. automodule:: easyfea.time_schemes.hyperbolic
-   :members:
-```
-
-```{seealso}
-- {ref}`solvers`
 ```

@@ -13,10 +13,3 @@ viewers, imported as `from easyfea import viz`:
 - {ref}`howto-postprocess`
 - {ref}`easyfea-examples-meshes` examples
 ```
-
-## viz API
-
-```{eval-rst}
-.. automodule:: easyfea.viz.matplotlib
-.. automodule:: easyfea.viz.pyvista
-```

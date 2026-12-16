@@ -24,12 +24,3 @@ With this module, you can:
 ```{seealso}
 - {ref}`easyfea-examples-dic`
 ```
-
-## inverse API
-
-```{eval-rst}
-.. automodule:: easyfea.inverse
-    :imported-members:
-.. automodule:: easyfea.inverse.dic
-    :imported-members:
-```
