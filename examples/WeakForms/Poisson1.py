@@ -38,14 +38,14 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     U = ProblemType("u")
-    field = Field(U, 1)
+    u = Field(U, 1)
 
     @bilinear.form
-    def bilinear_form(u, v):
+    def bilinear_form(u: Field, v: Field):
         return u.grad.dot(v.grad)
 
     @linear.form
-    def linear_form(v):
+    def linear_form(v: Field):
         return 1.0 * v
 
     # ----------------------------------------------
@@ -54,7 +54,7 @@ if __name__ == "__main__":
 
     simu = simulations.Custom(
         mesh,
-        [field],
+        [u],
         [Term("K", bilinear_form), Term("F", linear_form)],
     )
 

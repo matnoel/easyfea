@@ -38,6 +38,26 @@ class Field:
         if self.order is not None and self.order < 1:
             raise ValueError(f"order must be positive or None, not {self.order}.")
 
+    if TYPE_CHECKING:
+        # A form receives the private per-group field, not a declaration. These
+        # members exist for the type checker only, so that a form parameter
+        # annotated `Field` completes (grad, dot, ...): at runtime a declaration
+        # has no group and evaluates none of them.
+
+        @property
+        def grad(self) -> FeArray: ...
+
+        @property
+        def div(self) -> FeArray: ...
+
+        def dot(self, other) -> FeArray: ...
+
+        def ddot(self, other) -> FeArray: ...
+
+        def get_coords(self, concatenate: bool = False): ...
+
+        def interpolate(self, dofs_values: np.ndarray) -> FeArray: ...
+
 
 class _Field:
     """One function on one group's basis: the field a form receives."""

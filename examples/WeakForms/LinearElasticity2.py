@@ -71,22 +71,22 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     U = ProblemType("u")
-    field = Field(U, dim)
+    u = Field(U, dim)
 
-    def s(u, mu, lmbda) -> FeArray:
+    def s(u: Field, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     @bilinear.form
-    def compute_k(u, v, *, mu, lmbda):
+    def compute_k(u: Field, v: Field, *, mu, lmbda):
         return s(u, mu, lmbda).ddot(sym_grad(v))
 
     @bilinear.form
-    def compute_m(u, v, *, rho):
+    def compute_m(u: Field, v: Field, *, rho):
         return rho * u.dot(v)
 
     @bilinear.form
-    def compute_c(u, v, *, mu, lmbda, rho):
+    def compute_c(u: Field, v: Field, *, mu, lmbda, rho):
         K = compute_k(u, v, mu=mu, lmbda=lmbda)
         M = compute_m(u, v, rho=rho)
         return K * 1e-3 + M * 1e-3
@@ -97,7 +97,7 @@ if __name__ == "__main__":
 
     simu = simulations.Custom(
         mesh,
-        [field],
+        [u],
         [
             Term("K", compute_k, mu=mu, lmbda=lmbda),
             Term("M", compute_m, rho=rho),

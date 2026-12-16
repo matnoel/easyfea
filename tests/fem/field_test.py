@@ -329,3 +329,11 @@ def test_field_declaration_checks_its_values():
         Field(ProblemType("u"), 0)
     with pytest.raises(ValueError, match="order"):
         Field(ProblemType("u"), 1, order=0)
+
+
+def test_field_declaration_has_no_per_group_api():
+    """The form API is a type-checking aid on Field, never on a declaration at runtime."""
+    field = Field(ProblemType("u"), 1)
+
+    assert not hasattr(field, "grad")
+    assert not hasattr(field, "div")

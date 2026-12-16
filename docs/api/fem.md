@@ -151,13 +151,17 @@ keyword-only:
 from easyfea.fem.operators import bilinear, linear
 
 @bilinear.form
-def viscous(u, v, *, mu):
+def viscous(u: Field, v: Field, *, mu):
     return mu * u.grad.ddot(v.grad)
 
 @linear.form
-def source(v, *, f):
+def source(v: Field, *, f):
     return f.dot(v)
 ```
+
+A form receives the private per-group field of each unknown. Annotate its
+parameters with `Field`: your editor then completes the per-group API (`grad`,
+`div`, `dot`, `ddot`, `get_coords`, `interpolate`) the form actually runs on.
 
 ## FEM API
 

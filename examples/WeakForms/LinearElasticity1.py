@@ -66,14 +66,14 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     U = ProblemType("u")
-    field = Field(U, dim)
+    u = Field(U, dim)
 
     def sig(u, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     @bilinear.form
-    def compute_k(u, v, *, mu, lmbda):
+    def compute_k(u: Field, v: Field, *, mu, lmbda):
         return sig(u, mu, lmbda).ddot(sym_grad(v))
 
     # ----------------------------------------------
@@ -82,7 +82,7 @@ if __name__ == "__main__":
 
     simu = simulations.Custom(
         mesh,
-        [field],
+        [u],
         [Term("K", compute_k, mu=mu, lmbda=lmbda)],
     )
 
@@ -97,7 +97,7 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot(simu, "uy", 10, plot_mesh=True)
 
-    def von_mises_stress(u):
+    def von_mises_stress(u: Field):
         stress = sig(u, mu, lmbda)
         if dim == 2:
             xx = stress[..., 0, 0]

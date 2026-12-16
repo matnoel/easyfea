@@ -88,7 +88,7 @@ if __name__ == "__main__":
     mu = elastic.get_mu()
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
 
-    def s(u, mu, lmbda) -> FeArray:
+    def s(u: Field, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
@@ -96,16 +96,16 @@ if __name__ == "__main__":
     p_e = np.ones(mesh.num_elements, dtype=float) * vol_frac
 
     @bilinear.form
-    def compute_k(u, v, *, mu, lmbda):
+    def compute_k(u: Field, v: Field, *, mu, lmbda):
         return s(u, mu, lmbda).ddot(sym_grad(v))
 
     @bilinear.form
-    def compute_penalized_k(u, v, *, p, penal, mu, lmbda):
+    def compute_penalized_k(u: Field, v: Field, *, p, penal, mu, lmbda):
         simp_scaling = FeArray.asfearray(np.reshape(p**penal, (-1, 1)))
         return simp_scaling * compute_k(u, v, mu=mu, lmbda=lmbda)
 
     U = ProblemType("u")
-    field = Field(U, dim)
+    u = Field(U, dim)
 
     # ----------------------------------------------
     # Simulation
@@ -113,7 +113,7 @@ if __name__ == "__main__":
 
     simu = simulations.Custom(
         mesh,
-        [field],
+        [u],
         [
             Term(
                 "K",
@@ -145,12 +145,12 @@ if __name__ == "__main__":
 
         # solve u
         simu.request_update()
-        u = simu.solve()
+        u_values = simu.solve()
         simu.save_iter()
 
         # compute compliance for elements
-        u_e = mesh.group_elem.locate_sol(u, dim)
-        K_e = compute_k(mesh.group_elem, u=field, v=field, mu=mu, lmbda=lmbda)
+        u_e = mesh.group_elem.locate_sol(u_values, dim)
+        K_e = compute_k(mesh.group_elem, u=u, v=u, mu=mu, lmbda=lmbda)
         uku_e = np.einsum("ei,eij,ej->e", u_e, K_e, u_e, optimize="optimal")
         c = (p_e**penal * uku_e).sum()
 
