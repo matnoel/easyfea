@@ -128,6 +128,8 @@ when a damping matrix comes too. The derivation of each is in its docstring, bel
   $\varepsilon_n$ over the active zone where the signed gap $g_n < 0$; cf.
   {py:func}`~easyfea.fem.operators.bilinear.mass_along_normal`.
 
+(fem-fields)=
+
 ## Fields and forms
 
 A {py:class}`~easyfea.fem.Field` is the unknown of a problem type: its number of
