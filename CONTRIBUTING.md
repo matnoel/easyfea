@@ -80,30 +80,34 @@ test of its own: it is tested through the names that use it.
 
 ## Rules
 
-1. **One test file per source file, one prefix per name.** The test file mirrors the
-   module that defines the name, and each test starts with the name it tests:
+1. **One test per name.** The test file mirrors the module that defines the name, and
+   the name has exactly one test, called after it:
 
    ```python
-   # src/easyfea/fem/_group_elem.py  ->  tests/fem/group_elem_test.py
-   def test_group_elem__get_mapping_inverts_a_distorted_element(): ...
+   # src/easyfea/fem/_mesh.py  ->  tests/fem/mesh_test.py
+   def test_mesh_area(construct_mesh, subtests): ...
    ```
 
-   Use `test_<name>_<behaviour>`, or `test_<class>_<member>_<behaviour>` for a method or
-   a property, all in snake_case (`GroupElem` reads `group_elem`); drop the class's
-   leading `_`, keep the member's. A method several classes inherit is tested once, in
-   its defining module's file, looping over the subclasses that override it. Shared
-   meshes go in `tests/conftest.py` (fixtures) or `tests/_builders.py` (functions); one
-   package's own stay in it.
+   Use `test_<name>`, or `test_<class>_<member>` for a method or a property, all in
+   snake_case (`GroupElem` reads `group_elem`); drop the class's leading `_`, keep the
+   member's (`test_simu__set_dofs_values`). No `_behaviour` suffix and no second test on
+   the same name. A method several classes inherit is tested once, in its defining
+   module's file. A member a simulation overrides is tested in that simulation's file
+   (`test_heat_assemble` in `tests/simulations/scalar/heat_test.py`).
 
-2. **Loop with `subtests` over `parametrize`.** When the same check applies to several
-   cases, write one test that loops over them. Each case still passes or fails on its
-   own, so one failure never hides the others:
+2. **Behaviours are subtests inside that test.** Set up once, then give each behaviour
+   its own `with subtests.test(...)` block. Each block passes or fails on its own, so
+   one failure never hides the others:
 
    ```python
-   def test_mesh_area_is_positive(subtests):
+   def test_mesh_area(construct_mesh, subtests):
        for elem_type in ElemType.get_list_elem_type(2):
-           with subtests.test(elem_type=elem_type):
-               ...
+           mesh = construct_mesh(elem_type, num_cells=(3, 2))
+           with subtests.test("fills the rectangle", elem_type=elem_type):
+               assert mesh.area == pytest.approx(6)
+           free = construct_mesh(elem_type, num_cells=(3, 2), is_organised=False)
+           with subtests.test("is the same on a free mesh", elem_type=elem_type):
+               assert free.area == pytest.approx(6)
    ```
 
    Reach for `parametrize` only when each case needs its own expensive setup.
@@ -133,3 +137,52 @@ test of its own: it is tested through the names that use it.
    Full simulations are covered by the examples, which the documentation build runs.
 
 5. **Plots only in `tests/viz/`.**
+
+6. **Fixtures, not helpers.** A `*_test.py` defines only `test_*` functions: no helper
+   function, no class. Meshes and simulations are fixtures in a `conftest.py`, and
+   `pixi run test-api` checks the layout:
+
+   - **Meshes** come from the session fixture
+     `construct_mesh(*elem_types, num_cells=1, is_organised=True)`. The cells are unit
+     (segment, square, cube) and the dimension comes from the element type; `num_cells`
+     is an int or one count per direction; several types give side-by-side blocks, one
+     group each; `is_organised=False` is gmsh's free mesh. Every call returns a copy, so
+     a test may edit its mesh.
+
+   - **A shape `construct_mesh` doesn't make** (hole, inclusion, crack, cylinder) is a
+     fixture named after the shape, coarse, in the `conftest.py` of its user, or in
+     `tests/conftest.py` once two packages share it. Build it once, return a copy:
+
+     ```python
+     @functools.cache
+     def _plate_with_hole() -> Mesh:
+         return Domain((0, 0), (4, 4), 1).create_mesh_2d([Circle((2, 2), 1, 1)])
+
+
+     @pytest.fixture
+     def plate_with_hole() -> Mesh:
+         return _plate_with_hole().copy()
+     ```
+
+     A test file builds no geometry or mesher: only `tests/geoms/` and
+     `tests/fem/mesher_test.py` do, because the geometry is under test.
+
+   - **Simulations** are built in the `conftest.py` of the package that mirrors them
+     (the heat one in `tests/simulations/scalar/`), on `construct_mesh`, never in a test
+     file. A package that only needs *a* simulation (`io` to save it, `viz` to draw it)
+     builds its own small one:
+
+     ```python
+     @pytest.fixture
+     def heat(construct_mesh) -> simulations.scalar.Heat:
+         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 2))
+         return simulations.scalar.Heat(mesh, models.scalar.Heat(k=1.0))
+     ```
+
+   - **No import of another test package**: its fixtures reach a test by name, and its
+     builders stay in it.
+
+   - **Two helper modules, no more.** `tests/_checks.py` holds plain functions that
+     compute or assert and build no mesh and no simulation (`rel_error`, tangent checks,
+     closed forms); `tests/_ranks.py` holds the MPI children, which a child process
+     imports.
