@@ -104,7 +104,7 @@ def incompressible(
     mesh: Mesh, K: float = 1.0
 ) -> simulations.mechanics.IncompressibleHyperelastic:
     """NeoHookean (`K` = μ/2) u/p simulation of `mesh`."""
-    material = models.mechanics.hyperelastic.NeoHookean(mesh.dim, K)
+    material = models.mechanics.hyperelastic.NeoHookean(K)
     return simulations.mechanics.IncompressibleHyperelastic(mesh, material)
 
 

@@ -85,7 +85,7 @@ def _newmark() -> simulations.mechanics.Elastic:
 def _newton() -> simulations.mechanics.Hyperelastic:
     simu = simulations.mechanics.Hyperelastic(
         _cracked_plate(ElemType.TRI3),
-        models.mechanics.hyperelastic.NeoHookean(2, K=5e3),
+        models.mechanics.hyperelastic.NeoHookean(K=5e3),
     )
     _clamped_and_pulled(simu, [0.4, 0.2], ["x", "y"])
     simu.solve()

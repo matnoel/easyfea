@@ -52,7 +52,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(3, lmbda, mu)
+    mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(lmbda, mu)
 
     simu = simulations.mechanics.Hyperelastic(mesh, mat)
 

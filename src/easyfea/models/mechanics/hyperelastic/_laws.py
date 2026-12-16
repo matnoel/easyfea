@@ -18,14 +18,30 @@ from ..._utils import _IModel
 from ....fem import _kelvin_mandel
 from ....fem._kelvin_mandel import matrix_to_vector, tensor_to_kelvin
 from ....fem._kinematics import _Kinematics3D
+from ....formulations.mechanics import PlaneStrain, PlaneStress
 from ....utilities import _params, _types
+from ....utilities._observers import Event, Observable, _IObserver
 
 # ----------------------------------------------
 # Hyper Elastic
 # ----------------------------------------------
 
 
-class _Hyperelastic(_IModel, ABC):
+class _PlaneStrainParameter(_params.ObservedParameter):
+    """A ``PlaneStrain`` the law holds: plane stress, which hyperelastic laws do not have, raises a clear error."""
+
+    def __init__(self):
+        super().__init__(PlaneStrain)
+
+    def _check_value(self, value):
+        if isinstance(value, PlaneStress):
+            raise TypeError(
+                "Hyperelastic plane stress is not supported: give a PlaneStrain formulation."
+            )
+        super()._check_value(value)
+
+
+class _Hyperelastic(_IModel, _IObserver, ABC):
     """Hyperelastic material.\n
     `NeoHookean`, `MooneyRivlin`, `SaintVenantKirchhoff` and `HolzapfelOgden` inherit from `_Hyperelastic` class. Their `K` is a scalar, or an ``(ne,)`` or ``(ne, nq)`` array.
     """
@@ -33,9 +49,13 @@ class _Hyperelastic(_IModel, ABC):
     _volumetric_parameters: tuple[str, ...] = ()
     """names of the parameters scaling the law's bulk term, which an incompressible simulation requires to be zero"""
 
-    dim: int = _params.ParameterInValues([1, 2, 3])
+    formulation: PlaneStrain = _PlaneStrainParameter()
+    """what a 2D mesh leaves out of the 3D body, ignored in 3D"""
 
-    thickness: float = _params.PositiveScalarParameter()
+    @property
+    def thickness(self) -> float:  # type: ignore[override]
+        """the formulation's thickness, read-only (until simu-container)"""
+        return self.formulation.thickness
 
     eta: float = _params.PositiveScalarParameter()
     """Kelvin–Voigt viscosity. ``0`` (default) → purely elastic
@@ -47,12 +67,19 @@ class _Hyperelastic(_IModel, ABC):
     When non-zero and the direction tensor has been registered via :meth:`set_active_stress_vec`, the PK2 contribution ``active_stress · (T̂ ⊗ T̂)`` is delivered by :func:`operators.nonlinear.active_stress_tensor` — **not** by :meth:`compute_dWde`, which stays the derivative of :meth:`compute_strain_energy` (see :meth:`compute_active_stress`).
     Typical cardiac use: precompute the fiber direction tensor once with :meth:`set_active_stress_vec`, then update only this scalar between :meth:`Solve` calls — ``material.active_stress = float(tau_values[i])``."""
 
-    def __init__(self, dim: int, thickness: float):
-        self.dim = dim
-        self.thickness = thickness
+    def __init__(self, formulation: PlaneStrain | None):
+        if formulation is None:
+            formulation = PlaneStrain()
+        self.formulation = formulation
         self.eta = 0.0
         self.active_stress = 0.0
         self.__txt = None
+
+    def _update(self, observable: Observable, event: Event) -> None:
+        if event is Event.FORMULATION_MODIFIED:
+            self.request_update()
+        else:
+            self._raise_unhandled(event)
 
     def set_active_stress_vec(self, T) -> None:
         r"""Registers the **direction** of the active PK2 contribution.
@@ -214,20 +241,23 @@ class NeoHookean(_Hyperelastic):
     K: float | _types.FloatArray = _params.PositiveParameter()
     """Shear coefficient"""
 
-    def __init__(self, dim: int, K: float | _types.FloatArray, thickness=1.0):
+    def __init__(
+        self,
+        K: float | _types.FloatArray,
+        *,
+        formulation: PlaneStrain | None = None,
+    ):
         """Creates an Neo-Hookean material.
 
         Parameters
         ----------
-        dim : int
-            dimension (e.g 2 or 3)
         K : float|_types.FloatArray
             Shear coefficient
-        thickness : float, optional
-            thickness, by default 1.0
+        formulation : PlaneStrain, optional
+            what a 2D mesh leaves out of the 3D body (plane strain; plane stress is not supported), ignored in 3D, by default a new ``PlaneStrain()``
         """
 
-        _Hyperelastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, formulation)
 
         self.K = K
 
@@ -303,29 +333,27 @@ class MooneyRivlin(_Hyperelastic):
 
     def __init__(
         self,
-        dim: int,
         K1: float | _types.FloatArray,
         K2: float | _types.FloatArray,
         K: float | _types.FloatArray = 0.0,
-        thickness=1.0,
+        *,
+        formulation: PlaneStrain | None = None,
     ):
         """Creates an Mooney-Rivlin material.
 
         Parameters
         ----------
-        dim : int
-            dimension (e.g 2 or 3)
         K1 : float|_types.FloatArray
             Kappa1
         K2 : float|_types.FloatArray
             Kappa2 -> Neo-Hoolkean if K2=0
         K : float|_types.FloatArray, optional
             Bulk modulus, by default 0.0
-        thickness : float, optional
-            thickness, by default 1.0
+        formulation : PlaneStrain, optional
+            what a 2D mesh leaves out of the 3D body (plane strain; plane stress is not supported), ignored in 3D, by default a new ``PlaneStrain()``
         """
 
-        _Hyperelastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, formulation)
 
         self.K1 = K1
         self.K2 = K2
@@ -438,29 +466,27 @@ class CiarletGeymonat(_Hyperelastic):
 
     def __init__(
         self,
-        dim: int,
         K1: float | _types.FloatArray,
         K2: float | _types.FloatArray,
         K: float | _types.FloatArray = 0.0,
-        thickness=1.0,
+        *,
+        formulation: PlaneStrain | None = None,
     ):
         """Creates an Ciarlet-Geymonat material.
 
         Parameters
         ----------
-        dim : int
-            dimension (e.g 2 or 3)
         K1 : float|_types.FloatArray
             Kappa1
         K2 : float|_types.FloatArray
             Kappa2 -> Neo-Hoolkean if K2=0
         K : float|_types.FloatArray, optional
             Bulk modulus, by default 0.0
-        thickness : float, optional
-            thickness, by default 1.0
+        formulation : PlaneStrain, optional
+            what a 2D mesh leaves out of the 3D body (plane strain; plane stress is not supported), ignored in 3D, by default a new ``PlaneStrain()``
         """
 
-        _Hyperelastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, formulation)
 
         self.K1 = K1
         self.K2 = K2
@@ -572,27 +598,27 @@ class SaintVenantKirchhoff(_Hyperelastic):
 
     def __init__(
         self,
-        dim: int,
         lmbda: float | _types.FloatArray,
         mu: float | _types.FloatArray,
         K: float | _types.FloatArray = 0.0,
-        thickness=1.0,
+        *,
+        formulation: PlaneStrain | None = None,
     ):
         """Creates Saint-Venant-Kirchhoff material.
 
         Parameters
         ----------
-        dim : int
-            dimension (e.g 2 or 3)
         lmbda : float|_types.FloatArray
             Lame's first parameter; penalises J − 1 as a bulk term does, though an incompressible simulation accepts it
         mu : float|_types.FloatArray
             Shear modulus
         K : float|_types.FloatArray, optional
             Bulk modulus, by default 0.0
+        formulation : PlaneStrain, optional
+            what a 2D mesh leaves out of the 3D body (plane strain; plane stress is not supported), ignored in 3D, by default a new ``PlaneStrain()``
         """
 
-        _Hyperelastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, formulation)
 
         self.lmbda = lmbda
         self.mu = mu
@@ -701,7 +727,6 @@ class HolzapfelOgden(_Hyperelastic):
 
     def __init__(
         self,
-        dim: int,
         C0: float,
         C1: float,
         C2: float,
@@ -716,14 +741,13 @@ class HolzapfelOgden(_Hyperelastic):
         T1: _types.FloatArray,
         T2: _types.FloatArray,
         ks: float = 100,
-        thickness=1.0,
+        *,
+        formulation: PlaneStrain | None = None,
     ):
         """Creates Holzapfel-Ogden material.
 
         Parameters
         ----------
-        dim : int
-            dimension (e.g 2 or 3)
         C0 : float
             C0
         C1 : float
@@ -754,11 +778,11 @@ class HolzapfelOgden(_Hyperelastic):
             Mu2
         ks : float, optional
             Fibre sigmoid switch: sharpness of ``1 / (1 + exp(−ks (I − 1)))``, which turns a fibre off in compression; not an incompressibility penalty.
-        thickness : float, optional
-            thickness, by default 1.0
+        formulation : PlaneStrain, optional
+            what a 2D mesh leaves out of the 3D body (plane strain; plane stress is not supported), ignored in 3D, by default a new ``PlaneStrain()``
         """
 
-        _Hyperelastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, formulation)
 
         self.C0 = C0
         self.C1 = C1
@@ -1029,28 +1053,26 @@ class AutoDiff(_Hyperelastic):
 
     def __init__(
         self,
-        dim: int,
         W: Callable,
         aux: tuple = (),
         in_axes: int | tuple = 0,
-        thickness: float = 1.0,
+        *,
+        formulation: PlaneStrain | None = None,
     ):
         """Creates a hyperelastic law from its potential alone.
 
         Parameters
         ----------
-        dim : int
-            dimension (e.g 2 or 3)
         W : Callable
             ``W(C, *aux)`` for one material point, with ``C`` the ``(3, 3)`` right Cauchy-Green tensor
         aux : tuple, optional
             fields ``W`` takes after ``C``, fibre directions for instance. Held here because the operators call ``compute_dWde(kinematics)`` with nothing else.
         in_axes : int | tuple, optional
             which arguments vary per point, as :func:`jax.vmap` reads it
-        thickness : float, optional
-            thickness, by default 1.0
+        formulation : PlaneStrain, optional
+            what a 2D mesh leaves out of the 3D body (plane strain; plane stress is not supported), ignored in 3D, by default a new ``PlaneStrain()``
         """
-        _Hyperelastic.__init__(self, dim, thickness)
+        _Hyperelastic.__init__(self, formulation)
 
         self.__potential = W
         self.__in_axes = in_axes

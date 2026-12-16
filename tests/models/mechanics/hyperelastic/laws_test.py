@@ -14,6 +14,8 @@ import pytest
 from easyfea import ElemType, MatrixType
 from easyfea.fem import FeArray, Kinematics
 from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
+from easyfea.formulations import Planar
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.geoms import Domain, Line
 from easyfea.models.mechanics.hyperelastic import (
     AutoDiff,
@@ -40,7 +42,7 @@ TOL = 1e-12
 LMBDA, MU = 121153.0, 80769.0
 E = (F_3D.T @ F_3D - np.eye(3)) / 2
 I_KELVIN = mandel(np.eye(3))
-SVK = SaintVenantKirchhoff(3, LMBDA, MU)
+SVK = SaintVenantKirchhoff(LMBDA, MU)
 
 
 def _kinematics(dim: int, seed: int = 0) -> Kinematics:
@@ -110,12 +112,12 @@ def test_hyperelastic_starts_undamped_and_passive():
 def _laws_of_k() -> dict:
     """Each law that has a `K`, as a function of it."""
     return {
-        "NeoHookean": lambda k_arg: NeoHookean(3, k_arg),
-        "MooneyRivlin": lambda k_arg: MooneyRivlin(3, K1, K2, k_arg),
-        "CiarletGeymonat": lambda k_arg: CiarletGeymonat(3, K1, K2, k_arg),
-        "SaintVenantKirchhoff": lambda k_arg: SaintVenantKirchhoff(3, LMBDA, MU, k_arg),
+        "NeoHookean": lambda k_arg: NeoHookean(k_arg),
+        "MooneyRivlin": lambda k_arg: MooneyRivlin(K1, K2, k_arg),
+        "CiarletGeymonat": lambda k_arg: CiarletGeymonat(K1, K2, k_arg),
+        "SaintVenantKirchhoff": lambda k_arg: SaintVenantKirchhoff(LMBDA, MU, k_arg),
         "HolzapfelOgden": lambda k_arg: HolzapfelOgden(
-            3, **{**HO, "K": k_arg}, T1=T1, T2=T2
+            **{**HO, "K": k_arg}, T1=T1, T2=T2
         ),
     }
 
@@ -263,31 +265,31 @@ def _holzapfel_ogden(C, T1, T2):
 LAWS = {
     "HolzapfelOgden": (
         _holzapfel_ogden,
-        lambda dim: HolzapfelOgden(dim, T1=T1, T2=T2, **HO),
+        lambda: HolzapfelOgden(T1=T1, T2=T2, **HO),
         (T1, T2),
         (0, None, None),
     ),
     "NeoHookean": (
         _neo_hookean,
-        lambda dim: NeoHookean(dim, K=K),
+        lambda: NeoHookean(K=K),
         (),
         0,
     ),
     "MooneyRivlin": (
         _mooney_rivlin,
-        lambda dim: MooneyRivlin(dim, K1=K1, K2=K2, K=K),
+        lambda: MooneyRivlin(K1=K1, K2=K2, K=K),
         (),
         0,
     ),
     "CiarletGeymonat": (
         _ciarlet_geymonat,
-        lambda dim: CiarletGeymonat(dim, K1=K1, K2=K2, K=K),
+        lambda: CiarletGeymonat(K1=K1, K2=K2, K=K),
         (),
         0,
     ),
     "SaintVenantKirchhoff": (
         _saint_venant_kirchhoff,
-        lambda dim: SaintVenantKirchhoff(dim, lmbda=LMBDA, mu=MU, K=K),
+        lambda: SaintVenantKirchhoff(lmbda=LMBDA, mu=MU, K=K),
         (),
         0,
     ),
@@ -305,8 +307,7 @@ J1, J2, J = I1 * I3 ** (-1 / 3), I2 * I3 ** (-2 / 3), np.sqrt(I3)
 
 def test_neo_hookean_compute_strain_energy_is_k_j1_minus_3(affine3: Kinematics):
     assert (
-        at_every_point(NeoHookean(3, K).compute_strain_energy(affine3), K * (J1 - 3))
-        < TOL
+        at_every_point(NeoHookean(K).compute_strain_energy(affine3), K * (J1 - 3)) < TOL
     )
 
 
@@ -314,8 +315,7 @@ def test_mooney_rivlin_compute_strain_energy_is_its_closed_form(affine3: Kinemat
     W = K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1) ** 2
 
     assert (
-        at_every_point(MooneyRivlin(3, K1, K2, K).compute_strain_energy(affine3), W)
-        < TOL
+        at_every_point(MooneyRivlin(K1, K2, K).compute_strain_energy(affine3), W) < TOL
     )
 
 
@@ -323,7 +323,7 @@ def test_ciarlet_geymonat_compute_strain_energy_is_its_closed_form(affine3: Kine
     W = K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1 - np.log(J))
 
     assert (
-        at_every_point(CiarletGeymonat(3, K1, K2, K).compute_strain_energy(affine3), W)
+        at_every_point(CiarletGeymonat(K1, K2, K).compute_strain_energy(affine3), W)
         < TOL
     )
 
@@ -341,7 +341,7 @@ def _assert_matches_autodiff(subtests, method: str):
         ]
         for dim in DIMS:
             with subtests.test(law=law, dim=dim):
-                actual = getattr(Material(dim), method)(kinematics[dim])
+                actual = getattr(Material(), method)(kinematics[dim])
                 assert rel_error(reference(kinematics[dim], *aux), actual) < TOL
 
 
@@ -363,7 +363,7 @@ def test_hyperelastic_compute_strain_energy_is_zero_at_rest(subtests):
     kinematics = affine_kinematics(3, scale=0.0).kinematics
     for name in ("NeoHookean", "MooneyRivlin", "CiarletGeymonat"):
         with subtests.test(law=name):
-            W = LAWS[name][1](3).compute_strain_energy(kinematics)
+            W = LAWS[name][1]().compute_strain_energy(kinematics)
             assert at_every_point(W, 0.0) < TOL
 
 
@@ -378,7 +378,7 @@ FIBER = np.array([1.0, 2.0, 2.0])
 def _active(kinematics: Kinematics, tau=TAU) -> _Hyperelastic:
     """SVK with a fibre along `FIBER`, 3 long, under the active stress `tau`."""
     ne, nq = kinematics.compute_jacobian().shape
-    material = SaintVenantKirchhoff(kinematics.dim, LMBDA, MU)
+    material = SaintVenantKirchhoff(LMBDA, MU)
     material.set_active_stress_vec(
         FeArray.asfearray(np.broadcast_to(FIBER, (ne, nq, 3)))
     )
@@ -436,7 +436,7 @@ def test_hyperelastic_compute_active_stress_rejects_a_field_of_another_mesh(
 
 
 def test_hyperelastic_compute_active_stress_needs_a_direction(kinematics):
-    material = SaintVenantKirchhoff(3, LMBDA, MU)
+    material = SaintVenantKirchhoff(LMBDA, MU)
     material.active_stress = TAU
 
     with pytest.raises(AssertionError, match="set_active_stress_vec"):
@@ -447,7 +447,7 @@ def test_hyperelastic_compute_dw_de_ignores_the_active_stress(kinematics):
     """compute_dWde stays dW/de."""
     assert np.array_equal(
         _active(kinematics).compute_dWde(kinematics),
-        SaintVenantKirchhoff(3, LMBDA, MU).compute_dWde(kinematics),
+        SaintVenantKirchhoff(LMBDA, MU).compute_dWde(kinematics),
     )
 
 
@@ -459,8 +459,8 @@ def test_hyperelastic_compute_dw_de_ignores_the_active_stress(kinematics):
 def test_holzapfel_ogden_accepts_fibre_fields(kinematics: Kinematics, subtests):
     """The fibre directions may vary per quadrature point, as a heart mesh supplies them; `AutoDiff` carries them to its kernel as `aux`."""
     T1_e_q, T2_e_q = _fibers(kinematics)
-    material = HolzapfelOgden(3, T1=T1_e_q, T2=T2_e_q, **HO)
-    autodiff = AutoDiff(3, _holzapfel_ogden, (T1_e_q, T2_e_q))
+    material = HolzapfelOgden(T1=T1_e_q, T2=T2_e_q, **HO)
+    autodiff = AutoDiff(_holzapfel_ogden, (T1_e_q, T2_e_q))
     for method in METHODS:
         with subtests.test(method=method):
             expected = getattr(autodiff, method)(kinematics)
@@ -469,8 +469,8 @@ def test_holzapfel_ogden_accepts_fibre_fields(kinematics: Kinematics, subtests):
 
 def test_holzapfel_ogden_normalizes_its_fibres(kinematics: Kinematics):
     T1_e_q, T2_e_q = _fibers(kinematics)
-    unit = HolzapfelOgden(3, T1=T1_e_q, T2=T2_e_q, **HO)
-    long = HolzapfelOgden(3, T1=3 * T1_e_q, T2=3 * T2_e_q, **HO)
+    unit = HolzapfelOgden(T1=T1_e_q, T2=T2_e_q, **HO)
+    long = HolzapfelOgden(T1=3 * T1_e_q, T2=3 * T2_e_q, **HO)
 
     assert rel_error(long.T1, unit.T1) < TOL and rel_error(long.T2, unit.T2) < TOL
     assert rel_error(long.compute_dWde(kinematics), unit.compute_dWde(kinematics)) < TOL
@@ -478,8 +478,8 @@ def test_holzapfel_ogden_normalizes_its_fibres(kinematics: Kinematics):
 
 def test_holzapfel_ogden_fibre_term_switches_off_in_compression(subtests):
     """chi(I4), a steep sigmoid, keeps the fibre energy only where the fibre is stretched."""
-    material = HolzapfelOgden(3, T1=T1, T2=T2, **HO)
-    without = HolzapfelOgden(3, T1=T1, T2=T2, **{**HO, "C2": 0.0})
+    material = HolzapfelOgden(T1=T1, T2=T2, **HO)
+    without = HolzapfelOgden(T1=T1, T2=T2, **{**HO, "C2": 0.0})
     for scale, active in [(5.0, True), (-5.0, False)]:
         with subtests.test(scale=scale):
             stretched = affine_kinematics(3, scale=scale).kinematics
@@ -499,7 +499,7 @@ def test_hyperelastic_potential_is_the_w_dw_de_d2w_de_of_a_point_potential(
     kinematics: Kinematics, subtests
 ):
     potential = create_hyperelastic_potential(_saint_venant_kirchhoff)
-    material = LAWS["SaintVenantKirchhoff"][1](3)
+    material = LAWS["SaintVenantKirchhoff"][1]()
     for reference, method in zip(potential, METHODS):
         with subtests.test(method=method):
             actual = getattr(material, method)(kinematics)
@@ -508,9 +508,9 @@ def test_hyperelastic_potential_is_the_w_dw_de_d2w_de_of_a_point_potential(
 
 def test_auto_diff_survives_a_pickle_round_trip(kinematics: Kinematics, subtests):
     """`Simu.save` pickles the whole simulation, material included."""
-    law = AutoDiff(3, _ciarlet_geymonat)
+    law = AutoDiff(_ciarlet_geymonat)
     reloaded = pickle.loads(pickle.dumps(law))
-    shipped = CiarletGeymonat(3, K1=K1, K2=K2, K=K)
+    shipped = CiarletGeymonat(K1=K1, K2=K2, K=K)
     for method in METHODS:
         with subtests.test(method=method):
             expected = getattr(shipped, method)(kinematics)
@@ -531,10 +531,10 @@ def _plane_strain(dim: int, scale: float = 1.0) -> Kinematics:
     return affine_kinematics(dim, scale=scale, grad_u=PLANE_GRAD_U).kinematics
 
 
-def _laws_3d() -> dict[str, Callable[[int], _Hyperelastic]]:
-    """Each law of `LAWS` as a function of the dimension, plus an `AutoDiff`."""
+def _laws_3d() -> dict[str, Callable[[], _Hyperelastic]]:
+    """Each law of `LAWS` as a function with no argument, plus an `AutoDiff`."""
     laws = {name: law for name, (_, law, _, _) in LAWS.items()}
-    laws["AutoDiff"] = lambda dim: AutoDiff(dim, _ciarlet_geymonat)
+    laws["AutoDiff"] = lambda: AutoDiff(_ciarlet_geymonat)
     return laws
 
 
@@ -549,18 +549,18 @@ def _von_mises(sigma: FeArray.FeArrayALike) -> np.ndarray:
 def test_hyperelastic_has_the_3d_fields(subtests):
     for name, law in _laws_3d().items():
         with subtests.test(name):
-            assert law(2).has_sigma3d and law(2).has_epsilon3d
+            assert law().has_sigma3d and law().has_epsilon3d
 
 
 def test_hyperelastic_compute_sigma_3d_is_the_3d_plane_strain_pk2(subtests):
     kinematics2, kinematics3 = _plane_strain(2), _plane_strain(3)
     for name, law in _laws_3d().items():
         with subtests.test(name):
-            sigma = law(2).compute_sigma_3d(kinematics2)
+            sigma = law().compute_sigma_3d(kinematics2)
 
             assert isinstance(sigma, FeArray) and sigma.shape == (1, 4, 6)
             assert np.abs(np.asarray(sigma)[..., ZZ]).max() > 0
-            expected = np.asarray(law(3).compute_dWde(kinematics3))[0, 0]
+            expected = np.asarray(law().compute_dWde(kinematics3))[0, 0]
             assert at_every_point(sigma, expected) < TOL
 
 
@@ -568,14 +568,14 @@ def test_hyperelastic_compute_sigma_3d_in_plane_parts_are_compute_dw_de(subtests
     kinematics = _kinematics(2)
     for name, law in _laws_3d().items():
         with subtests.test(name):
-            material = law(2)
+            material = law()
             sigma = material.compute_sigma_3d(kinematics)
             expected = material.compute_dWde(kinematics)
             assert rel_error(reduce_vector(sigma, 2), expected) < TOL
 
 
 def test_hyperelastic_compute_epsilon_3d_is_the_3d_plane_strain_green_lagrange():
-    epsilon = SaintVenantKirchhoff(2, LMBDA, MU).compute_epsilon_3d(_plane_strain(2))
+    epsilon = SaintVenantKirchhoff(LMBDA, MU).compute_epsilon_3d(_plane_strain(2))
 
     assert isinstance(epsilon, FeArray) and epsilon.shape == (1, 4, 6)
     assert not np.any(np.asarray(epsilon)[..., ZZ])
@@ -586,7 +586,7 @@ def test_hyperelastic_compute_epsilon_3d_is_the_3d_plane_strain_green_lagrange()
 def test_hyperelastic_compute_sigma_3d_adds_the_whole_active_stress():
     """FIBER leaves the plane: τ·T̂z² lands in Szz, τ·T̂yT̂z and τ·T̂xT̂z in the shears."""
     kinematics = _plane_strain(2)
-    passive = SaintVenantKirchhoff(2, LMBDA, MU).compute_sigma_3d(kinematics)
+    passive = SaintVenantKirchhoff(LMBDA, MU).compute_sigma_3d(kinematics)
 
     total = _active(kinematics).compute_sigma_3d(kinematics)
 
@@ -596,7 +596,7 @@ def test_hyperelastic_compute_sigma_3d_adds_the_whole_active_stress():
 
 def test_hyperelastic_compute_sigma_3d_pressure_adds_minus_p_j_c_inverse():
     kinematics, p = _plane_strain(2), 3.0
-    material = NeoHookean(2, K)
+    material = NeoHookean(K)
 
     pressure = material.compute_sigma_3d(kinematics, p) - material.compute_sigma_3d(
         kinematics
@@ -614,8 +614,101 @@ def test_hyperelastic_pure_pressure_has_no_von_mises():
     ne, nq = kinematics.compute_jacobian().shape
     p_e_q = FeArray.asfearray(np.full((ne, nq), p))
 
-    sigma = NeoHookean(2, K).compute_sigma_3d(kinematics, p_e_q)
+    sigma = NeoHookean(K).compute_sigma_3d(kinematics, p_e_q)
 
     assert at_every_point(sigma, -p * np.array([1, 1, 1, 0, 0, 0])) < TOL
     assert _von_mises(sigma).max() < TOL * p
     assert _von_mises(expand_vector(reduce_vector(sigma, 2), 2)).min() > 0.9 * p
+
+
+def _every_hyperelastic_law() -> dict[str, Callable[..., _Hyperelastic]]:
+    """Every shipped law and `AutoDiff`, built from its material parameters and the keyword options."""
+    return {
+        "NeoHookean": lambda **kw: NeoHookean(K, **kw),
+        "MooneyRivlin": lambda **kw: MooneyRivlin(K1, K2, K, **kw),
+        "CiarletGeymonat": lambda **kw: CiarletGeymonat(K1, K2, K, **kw),
+        "SaintVenantKirchhoff": lambda **kw: SaintVenantKirchhoff(LMBDA, MU, K, **kw),
+        "HolzapfelOgden": lambda **kw: HolzapfelOgden(T1=T1, T2=T2, **HO, **kw),
+        "AutoDiff": lambda **kw: AutoDiff(_ciarlet_geymonat, **kw),
+    }
+
+
+def test_hyperelastic_formulation_defaults_to_a_new_plane_strain_per_law(subtests):
+    for name, law in _every_hyperelastic_law().items():
+        with subtests.test(law=name):
+            a, b = law(), law()
+            assert type(a.formulation) is PlaneStrain
+            assert a.formulation.thickness == 1.0
+            assert a.formulation is not b.formulation
+            a.formulation.thickness = 5
+            assert b.formulation.thickness == 1.0
+
+
+def test_hyperelastic_plane_stress_raises_whatever_the_route(subtests):
+    for name, law in _every_hyperelastic_law().items():
+        with subtests.test(law=name):
+            with pytest.raises(TypeError, match="plane stress is not supported"):
+                law(formulation=PlaneStress())
+            material = law()
+            with pytest.raises(TypeError, match="plane stress is not supported"):
+                material.formulation = PlaneStress()
+            assert type(material.formulation) is PlaneStrain
+
+
+def test_hyperelastic_a_bare_planar_raises(subtests):
+    for name, law in _every_hyperelastic_law().items():
+        with subtests.test(law=name):
+            with pytest.raises(TypeError, match="PlaneStrain"):
+                law(formulation=Planar())
+
+
+def test_hyperelastic_removed_keywords_raise(subtests):
+    for name, law in _every_hyperelastic_law().items():
+        for keyword, value in (("thickness", 2.0), ("dim", 2)):
+            with subtests.test(law=name, keyword=keyword):
+                with pytest.raises(TypeError):
+                    law(**{keyword: value})
+    with pytest.raises(TypeError):
+        NeoHookean(2, K)  # dim as a leading positional argument
+
+
+def test_hyperelastic_thickness_is_the_formulation_thickness_and_read_only(subtests):
+    for name, law in _every_hyperelastic_law().items():
+        with subtests.test(law=name):
+            material = law(formulation=PlaneStrain(thickness=4))
+            assert material.thickness == 4
+            material.formulation.thickness = 6
+            assert material.thickness == 6
+            with pytest.raises(AttributeError):
+                material.thickness = 2.0
+
+
+def test_hyperelastic_a_formulation_change_requests_an_update(subtests):
+    for name, law in _every_hyperelastic_law().items():
+        with subtests.test(law=name):
+            material = law()
+            material.request_update(False)
+            material.formulation.thickness = 2
+            assert material.needs_update
+
+            material.request_update(False)
+            old = material.formulation
+            material.formulation = PlaneStrain(thickness=3)
+            assert material.needs_update
+            assert material.thickness == 3
+
+            # the old formulation no longer notifies the law
+            material.request_update(False)
+            old.thickness = 7
+            assert not material.needs_update
+
+
+def test_hyperelastic_a_formulation_shared_by_two_laws_updates_both():
+    shared = PlaneStrain()
+    a, b = NeoHookean(K, formulation=shared), MooneyRivlin(K1, K2, formulation=shared)
+    a.request_update(False)
+    b.request_update(False)
+
+    shared.thickness = 3
+
+    assert a.needs_update and b.needs_update

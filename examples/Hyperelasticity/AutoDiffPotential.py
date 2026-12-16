@@ -140,27 +140,21 @@ if __name__ == "__main__":
     # Every law, autodiff vs hand-written
     # ----------------------------------------------
     LAWS = (
-        (neo_hookean, models.mechanics.hyperelastic.NeoHookean(3, K=K), ()),
-        (
-            mooney_rivlin,
-            models.mechanics.hyperelastic.MooneyRivlin(3, K1=K1, K2=K2, K=K),
-            (),
-        ),
+        (neo_hookean, models.mechanics.hyperelastic.NeoHookean(K), ()),
+        (mooney_rivlin, models.mechanics.hyperelastic.MooneyRivlin(K1, K2, K), ()),
         (
             ciarlet_geymonat,
-            models.mechanics.hyperelastic.CiarletGeymonat(3, K1=K1, K2=K2, K=K),
+            models.mechanics.hyperelastic.CiarletGeymonat(K1, K2, K),
             (),
         ),
         (
             saint_venant_kirchhoff,
-            models.mechanics.hyperelastic.SaintVenantKirchhoff(
-                3, lmbda=lmbda, mu=mu, K=K
-            ),
+            models.mechanics.hyperelastic.SaintVenantKirchhoff(lmbda, mu, K),
             (),
-        ),  # fmt: skip
+        ),
         (
             holzapfel_ogden,
-            models.mechanics.hyperelastic.HolzapfelOgden(3, T1=T1, T2=T2, **HO),
+            models.mechanics.hyperelastic.HolzapfelOgden(**HO, T1=T1, T2=T2),
             (T1, T2),
         ),  # fmt: skip
     )

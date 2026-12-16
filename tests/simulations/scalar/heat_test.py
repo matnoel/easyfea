@@ -9,6 +9,8 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations, SolverType
+from easyfea.formulations import Planar
+from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.geoms import Domain
 
 from tests._numerics import rel_error
@@ -28,7 +30,7 @@ def _held_slab(k: float = 1.0, thickness: float = 1.0) -> simulations.scalar.Hea
     """Held at T0 on x=0 and TL on x=L, its steady temperature injected: never solved."""
     mesh = _slab_mesh()
     simu = simulations.scalar.Heat(
-        mesh, models.scalar.Heat(k, 1.0, thickness=thickness)
+        mesh, models.scalar.Heat(k, 1.0, formulation=Planar(thickness=thickness))
     )
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)
@@ -65,7 +67,7 @@ def test_heat_flux_through_a_slab_does_not_depend_on_the_thickness(subtests):
     for thickness in (1.0, 2.5):
         with subtests.test(thickness=thickness):
             simu = simulations.scalar.Heat(
-                mesh, models.scalar.Heat(k, thickness=thickness)
+                mesh, models.scalar.Heat(k, formulation=Planar(thickness=thickness))
             )
             simu.add_dirichlet(nodes_x0, [0], ["t"])
             simu.add_surface_load(nodes_xl, [q], ["t"])
@@ -75,6 +77,78 @@ def test_heat_flux_through_a_slab_does_not_depend_on_the_thickness(subtests):
 
             free = _free(simu)
             assert rel_error(residual[free], 0.0, scale=q * H * thickness) < 1e-12
+
+
+def _solved_slab(formulation: Planar | None = None) -> simulations.scalar.Heat:
+    """The slab held at T0 on x=0 and TL on x=L, solved."""
+    mesh = _slab_mesh()
+    simu = simulations.scalar.Heat(
+        mesh, models.scalar.Heat(2.0, formulation=formulation)
+    )
+    simu.add_dirichlet(mesh.get_nodes_where(lambda x, y, z: x == 0), [T0], ["t"])
+    simu.add_dirichlet(mesh.get_nodes_where(lambda x, y, z: x == L), [TL], ["t"])
+    simu.solve()
+    return simu
+
+
+def _flux(simu: simulations.scalar.Heat) -> float:
+    """Heat entering at x=0: the reaction of the held nodes."""
+    nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
+    return simu.compute_resultant(simu.get_nodes_dofs(nodes, ["t"]))
+
+
+def test_heat_thickness_scales_the_flux_but_not_the_temperature(subtests):
+    for formulation in (Planar, PlaneStrain, PlaneStress):
+        with subtests.test(formulation=formulation.__name__):
+            thin, thick = _solved_slab(formulation()), _solved_slab(formulation(3.0))
+
+            assert abs(_flux(thin)) > 0
+            assert rel_error(_flux(thick), 3 * _flux(thin)) < 1e-10
+            assert rel_error(thick.heat, thin.heat) < 1e-10
+
+
+def test_heat_a_thickness_write_is_used_by_the_next_solve():
+    simu = _solved_slab()
+    flux, heat = _flux(simu), simu.heat
+    assert not simu.needs_update
+
+    simu.heat_model.formulation.thickness = 4.0
+    assert simu.needs_update
+    simu.solve()
+
+    # a warm-started iterative solve: its tolerance, not round-off
+    assert rel_error(_flux(simu), 4 * flux) < 1e-4
+    assert rel_error(simu.heat, heat) < 1e-4
+
+
+def test_heat_a_formulation_swap_is_used_by_the_next_solve():
+    simu = _solved_slab()
+    flux = _flux(simu)
+    old = simu.heat_model.formulation
+    assert not simu.needs_update
+
+    simu.heat_model.formulation = PlaneStress(thickness=2.0)
+    assert simu.needs_update
+    simu.solve()
+    assert rel_error(_flux(simu), 2 * flux) < 1e-4  # iterative solver tolerance
+
+    old.thickness = 9.0  # the old formulation no longer notifies the simulation
+    assert not simu.needs_update
+
+
+def test_heat_a_formulation_shared_with_a_solid_updates_both_simulations():
+    shared = PlaneStrain()
+    mesh = _slab_mesh()
+    heat = simulations.scalar.Heat(mesh, models.scalar.Heat(1.0, formulation=shared))
+    solid = simulations.mechanics.Elastic(
+        mesh, models.mechanics.elastic.Isotropic(formulation=shared)
+    )
+    heat.request_update(False)
+    solid.request_update(False)
+
+    shared.thickness = 2.0
+
+    assert heat.needs_update and solid.needs_update
 
 
 def test_heat_heat_of_the_held_slab_is_its_result():

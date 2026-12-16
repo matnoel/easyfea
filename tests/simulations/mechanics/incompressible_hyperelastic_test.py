@@ -166,7 +166,6 @@ def test_incompressible_hyperelastic_mesh_setter_derives_p_on_the_new_mesh():
 def _holzapfel_ogden(K: float) -> models.mechanics.hyperelastic.HolzapfelOgden:
     """Both fibres along x: transversely isotropic, so a stretch along x stays uniaxial."""
     return models.mechanics.hyperelastic.HolzapfelOgden(
-        3,
         C0=1.0,
         C1=1.0,
         C2=1.0,
@@ -188,21 +187,21 @@ def test_incompressible_hyperelastic_refuses_a_law_with_a_bulk_term(subtests):
     cases = (
         (
             "MooneyRivlin",
-            models.mechanics.hyperelastic.MooneyRivlin(3, 1.0, 1.0, K=2.0),
+            models.mechanics.hyperelastic.MooneyRivlin(1.0, 1.0, K=2.0),
         ),
         (
             "CiarletGeymonat",
-            models.mechanics.hyperelastic.CiarletGeymonat(3, 1.0, 1.0, K=2.0),
+            models.mechanics.hyperelastic.CiarletGeymonat(1.0, 1.0, K=2.0),
         ),
         (
             "SaintVenantKirchhoff",
-            models.mechanics.hyperelastic.SaintVenantKirchhoff(3, 1.0, 1.0, K=2.0),
+            models.mechanics.hyperelastic.SaintVenantKirchhoff(1.0, 1.0, K=2.0),
         ),
         ("HolzapfelOgden", _holzapfel_ogden(2.0)),
         (
             "one entry of an array",
             models.mechanics.hyperelastic.MooneyRivlin(
-                3, 1.0, 1.0, K=np.array([0, 0, 2.0])
+                1.0, 1.0, K=np.array([0, 0, 2.0])
             ),
         ),
     )
@@ -218,7 +217,7 @@ def test_incompressible_hyperelastic_leaves_auto_diff_unchecked():
     def w_with_bulk_term(C: jax.Array) -> jax.Array:
         return 1e3 * (jax.numpy.sqrt(jax.numpy.linalg.det(C)) - 1) ** 2
 
-    material = models.mechanics.hyperelastic.AutoDiff(3, w_with_bulk_term)
+    material = models.mechanics.hyperelastic.AutoDiff(w_with_bulk_term)
 
     simu = simulations.mechanics.IncompressibleHyperelastic(
         _cube(ElemType.HEXA27), material
@@ -387,21 +386,21 @@ def test_incompressible_hyperelastic_solve_recovers_a_uniaxial_stretch_exactly(
 
 def test_incompressible_hyperelastic_accepts_a_law_without_a_bulk_term(subtests):
     cases = (
-        ("NeoHookean, K = μ/2", models.mechanics.hyperelastic.NeoHookean(3, 2.0)),
-        ("MooneyRivlin", models.mechanics.hyperelastic.MooneyRivlin(3, 1.0, 1.0)),
-        ("CiarletGeymonat", models.mechanics.hyperelastic.CiarletGeymonat(3, 1.0, 1.0)),
+        ("NeoHookean, K = μ/2", models.mechanics.hyperelastic.NeoHookean(2.0)),
+        ("MooneyRivlin", models.mechanics.hyperelastic.MooneyRivlin(1.0, 1.0)),
+        ("CiarletGeymonat", models.mechanics.hyperelastic.CiarletGeymonat(1.0, 1.0)),
         (
             "SaintVenantKirchhoff",
-            models.mechanics.hyperelastic.SaintVenantKirchhoff(3, 1.0, 1.0),
+            models.mechanics.hyperelastic.SaintVenantKirchhoff(1.0, 1.0),
         ),
         ("HolzapfelOgden", _holzapfel_ogden(0.0)),
         (
             "array of zeros",
-            models.mechanics.hyperelastic.MooneyRivlin(3, 1.0, 1.0, K=np.zeros(1)),
+            models.mechanics.hyperelastic.MooneyRivlin(1.0, 1.0, K=np.zeros(1)),
         ),
         (
             "NeoHookean per element",
-            models.mechanics.hyperelastic.NeoHookean(3, np.array([2.0])),
+            models.mechanics.hyperelastic.NeoHookean(np.array([2.0])),
         ),
     )
     for name, material in cases:
@@ -816,7 +815,7 @@ def test_incompressible_hyperelastic_matrix_type_defaults_to_mass_and_asks_for_a
 
 
 def test_incompressible_hyperelastic_material_is_the_given_law():
-    material = models.mechanics.hyperelastic.NeoHookean(2, K_LAW)
+    material = models.mechanics.hyperelastic.NeoHookean(K_LAW)
 
     simu = simulations.mechanics.IncompressibleHyperelastic(
         _square(ElemType.TRI6), material

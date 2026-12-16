@@ -57,7 +57,7 @@ FIBER = (1.0, 2.0, 2.0)
 
 def _material(group_elem, eta: float = 0.0, tau: float = 0.0) -> NeoHookean:
     """Neo-Hookean, viscous under `eta`, active along `FIBER` under `tau`."""
-    material = NeoHookean(group_elem.dim, K=1.0)
+    material = NeoHookean(K=1.0)
     material.eta = eta
     if tau:
         nq = group_elem.get_quadrature(MatrixType.RIGI).num_quadrature_points

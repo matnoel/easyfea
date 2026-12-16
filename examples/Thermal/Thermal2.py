@@ -13,6 +13,7 @@ Transient thermal simulation.
 # sphinx_gallery_thumbnail_number = -1
 
 from easyfea import terminal, paths, models, ElemType, simulations, viz
+from easyfea.formulations import Planar
 from easyfea.geoms import Circle, Domain, Point
 
 if __name__ == "__main__":
@@ -57,7 +58,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    heat_model = models.scalar.Heat(k=1, c=1, thickness=1)
+    heat_model = models.scalar.Heat(k=1, c=1, formulation=Planar(thickness=1))
     simu = simulations.scalar.Heat(mesh, heat_model)
     simu.rho = 1
 

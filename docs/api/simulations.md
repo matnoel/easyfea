@@ -183,7 +183,7 @@ mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 mesh_q2 = mesh._with_function_space(simulations.mechanics.IncompressibleHyperelastic.U, 2)
 
 # here K is a shear coefficient, not a bulk modulus: the pressure enforces J = 1
-material = models.mechanics.hyperelastic.NeoHookean(2, K=0.5)
+material = models.mechanics.hyperelastic.NeoHookean(K=0.5)
 simu = simulations.mechanics.IncompressibleHyperelastic(mesh_q2, material)
 
 U = simulations.mechanics.IncompressibleHyperelastic.U

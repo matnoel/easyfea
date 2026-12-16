@@ -27,6 +27,7 @@ from easyfea import (
     time_schemes,
 )
 from easyfea.fem import Field, LagrangeCondition, load_mesh
+from easyfea.formulations import Planar
 from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.geoms import Domain, Line
 from easyfea.simulations import integrate_terms
@@ -107,7 +108,7 @@ def test_simu_dim_is_the_model_one_when_it_has_one():
 
 
 def _hyperelastic(dynamic: bool) -> simulations.mechanics.Hyperelastic:
-    material = models.mechanics.hyperelastic.NeoHookean(2, K=5e4)
+    material = models.mechanics.hyperelastic.NeoHookean(K=5e4)
     simu = simulations.mechanics.Hyperelastic(_bar(), material)
     if dynamic:
         simu.set_solver_hyperbolic_algorithm(0.1)
@@ -1237,7 +1238,9 @@ def test_simu_thickness_scales_only_plane_problems():
         _bar(),
         models.mechanics.elastic.Isotropic(formulation=PlaneStrain(thickness=3.0)),
     )
-    heat = simulations.scalar.Heat(_bar(), models.scalar.Heat(1, thickness=3.0))
+    heat = simulations.scalar.Heat(
+        _bar(), models.scalar.Heat(1, formulation=Planar(thickness=3.0))
+    )
     mesh = _bar()
     weak_forms = models.WeakForms(
         Field(mesh.group_elem, 1), laplacian_form(), thickness=3.0
@@ -1790,7 +1793,7 @@ def test_simu_solve_newton_accepts_a_zero_first_residual(recwarn):
     """An unloaded solve starts at equilibrium: the relative norm must not divide by zero."""
     mesh = _bar()
     simu = simulations.mechanics.Hyperelastic(
-        mesh, models.mechanics.hyperelastic.NeoHookean(2, K=1e3)
+        mesh, models.mechanics.hyperelastic.NeoHookean(K=1e3)
     )
     nodes0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes0, [0, 0], simu.get_unknowns())

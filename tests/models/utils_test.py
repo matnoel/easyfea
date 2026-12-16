@@ -7,6 +7,7 @@ import numpy as np
 
 from easyfea.models import create_heterogeneous_array
 from easyfea.models.scalar import Heat
+from easyfea.formulations import Planar
 from easyfea.formulations.mechanics import PlaneStress
 from easyfea.models.mechanics.elastic import Isotropic
 
@@ -18,7 +19,7 @@ def test_i_model_dim_is_the_model_dimension():
 
 def test_i_model_thickness_is_the_given_one():
     assert Isotropic(formulation=PlaneStress(thickness=5.0)).thickness == 5.0
-    assert Heat(1.0, thickness=2.0).thickness == 2.0
+    assert Heat(1.0, formulation=Planar(thickness=2.0)).thickness == 2.0
 
 
 def test_i_model_is_heterogeneous_when_a_parameter_is_a_field():
