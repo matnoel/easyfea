@@ -15,7 +15,9 @@ from typing import Callable, NamedTuple, Sequence
 import numpy as np
 
 from easyfea import ElemType, Mesh, models, simulations
-from easyfea.fem import BiLinearForm, _Field, LinearForm
+from easyfea.fem import BiLinearForm, Field, _Field, LinearForm
+from easyfea.fem.operators import bilinear, linear
+from easyfea.simulations import ProblemType, Term
 from easyfea.geoms import Domain, Line
 from easyfea.models.mechanics.inelastic import Plasticity
 from easyfea.models.mechanics.inelastic.isotropic_hardening import (
@@ -182,6 +184,37 @@ def _source(v: _Field):
     return (1 + x * y) * v
 
 
+@bilinear.form
+def _custom_laplacian(u, v):
+    return u.grad.dot(v.grad)
+
+
+@linear.form
+def _custom_source(v):
+    x, y, _ = v.get_coords()
+    return (1 + x * y) * v
+
+
+CUSTOM_U = ProblemType("u")
+
+
+def _custom(folder: str = "") -> simulations.Custom:
+    """A Poisson problem written as a form term, ∫ ∇u·∇v = ∫ f v, u = 0 at x = 0."""
+    mesh = _cracked_plate(ElemType.TRI3)
+    simu = simulations.Custom(
+        mesh,
+        [Field(CUSTOM_U, 1)],
+        [Term("K", _custom_laplacian), Term("F", _custom_source)],
+        folder=folder,
+    )
+    _exact(simu)
+    nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
+    simu.add_dirichlet(nodes_clamped, [0], ["u"])
+    simu.solve()
+    simu.save_iter()
+    return simu
+
+
 def _weakforms(folder: str = "") -> simulations.WeakForms:
     """A Poisson problem written as forms, ∫ ∇u·∇v = ∫ f v, u = 0 at x = 0."""
     mesh = _cracked_plate(ElemType.TRI3)
@@ -251,6 +284,7 @@ CASES = {
     "phasefield": _Case(_phasefield, ["displacement", "damage", "Svm", "psip"]),
     "heat": _Case(_heat, ["heat", "heat_rate"]),
     "weakforms": _Case(_weakforms, ["u"]),
+    "custom": _Case(_custom, ["u"]),
 }
 
 # the runs saving their iterations, in the folder given if any

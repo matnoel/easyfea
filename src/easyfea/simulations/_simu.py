@@ -607,8 +607,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 if len(unknowns) > 1:
                     results[f"{name}_norm"] = (problem_type, role, "_norm")
                     for unknown in unknowns:
-                        results[f"{role}{unknown}"] = (problem_type, role, unknown)
+                        results[
+                            self._get_component_name(problem_type, role, unknown)
+                        ] = (problem_type, role, unknown)
         return results
+
+    def _get_component_name(
+        self, problem_type: ProblemType, role: Role, unknown: str
+    ) -> str:
+        """Name of a component result: today's ``<role><unknown>`` (``ux``, ``vy``)."""
+        return f"{role}{unknown}"
 
     def get_result(
         self, result: str, at_nodes: bool = True, iter: int | None = None
