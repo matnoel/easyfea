@@ -84,6 +84,10 @@ With this module, you can construct:
     :imported-members:
 .. automodule:: easyfea.models.mechanics.fracture.phasefield
     :imported-members:
+.. automodule:: easyfea.models.mechanics.fracture.phasefield.split
+    :imported-members:
+.. automodule:: easyfea.models.mechanics.fracture.phasefield.regularization
+    :imported-members:
 .. automodule:: easyfea.models.scalar
     :imported-members:
 ```

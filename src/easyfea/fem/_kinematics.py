@@ -288,7 +288,7 @@ class Kinematics:
 
             E_dot = sym(FT . gradv) = De(u) . flat(gradv)
 
-        - the same kinematic operator :meth:`compute_de` that maps flat(gradu_dot) to
+        The same kinematic operator :meth:`compute_de` that maps flat(gradu_dot) to
         the small-strain rate also maps flat(gradv) to E_dot_vec evaluated at the
         current u.
 
