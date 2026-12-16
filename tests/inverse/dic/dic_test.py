@@ -8,8 +8,10 @@
 import numpy as np
 import pytest
 
-from easyfea import ElemType, Mesh, simulations
+from easyfea import ElemType, Mesh
 from easyfea.geoms import Domain
+from easyfea.inverse.dic import DIC, load_dic
+from easyfea.inverse.dic._dic import CAN_USE_CV2
 
 from tests._numerics import rel_error
 
@@ -38,8 +40,8 @@ def _mesh() -> Mesh:
     return domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
-def _dic(lr: float = 0.0) -> simulations.DIC:
-    return simulations.DIC(_mesh(), _images()[0], lr)
+def _dic(lr: float = 0.0) -> DIC:
+    return DIC(_mesh(), _images()[0], lr)
 
 
 def _uniform(mesh: Mesh, ux: float, uy: float) -> np.ndarray:
@@ -51,7 +53,7 @@ def test_dic_rejects_a_3d_mesh():
     mesh = domain.create_mesh_extrusion([], [0, 0, 8], [1], ElemType.HEXA8)
 
     with pytest.raises(AssertionError, match="2D"):
-        simulations.DIC(mesh, _images()[0])
+        DIC(mesh, _images()[0])
 
 
 def test_dic_rejects_a_mesh_change():
@@ -68,13 +70,13 @@ def test_dic_refuses_a_mesh_shared_by_the_ranks():
     image = np.zeros((11, 21))
 
     with pytest.raises(ValueError, match="DIC is serial"):
-        simulations.DIC(mesh, image)
+        DIC(mesh, image)
 
 
 def test_dic_mesh_is_the_given_mesh():
     mesh = _mesh()
 
-    assert simulations.DIC(mesh, _images()[0]).mesh is mesh
+    assert DIC(mesh, _images()[0]).mesh is mesh
 
 
 def test_dic_ldic_is_eight_mean_element_sizes():
@@ -140,7 +142,7 @@ def test_dic_alpha_is_zero_without_regularization():
 def test_dic__get_coords_lists_the_pixels_row_by_row():
     img = np.zeros((2, 3))
 
-    coords = simulations.DIC._get_coords(img)
+    coords = DIC._get_coords(img)
 
     assert coords.tolist() == [
         [0, 0, 0],
@@ -155,7 +157,7 @@ def test_dic__get_coords_lists_the_pixels_row_by_row():
 def test_dic_roi_flags_the_pixels_inside_the_mesh():
     """An element holds its pixels on [min, max) along each axis."""
     dic = _dic()
-    coords = simulations.DIC._get_coords(_images()[0])
+    coords = DIC._get_coords(_images()[0])
     inside = (coords[:, :2] >= 8).all(1) & (coords[:, :2] < 56).all(1)
 
     assert np.array_equal(dic.roi, inside)
@@ -239,7 +241,7 @@ def test_dic_solve_recovers_the_rigid_translation(subtests):
 def test_dic_solve_from_zero_without_opencv():
     dic = _dic()
     g = _images()[1]
-    if simulations._dic.CAN_USE_CV2:
+    if CAN_USE_CV2:
         pytest.skip("starts from the optical flow")
 
     u = dic.solve(g, verbosity=False)
@@ -300,7 +302,7 @@ def test_load_dic_restores_a_usable_analysis(tmp_path):
     g = _images()[1]
     dic.save(str(tmp_path), "run")
 
-    loaded = simulations.load_dic(str(tmp_path), "run")
+    loaded = load_dic(str(tmp_path), "run")
 
     assert loaded._lr == 16.0 and np.array_equal(loaded.roi, dic.roi)
     u = loaded.solve(g, np.zeros(dic.mesh.num_nodes * 2), verbosity=False)
@@ -309,7 +311,7 @@ def test_load_dic_restores_a_usable_analysis(tmp_path):
 
 def test_load_dic_rejects_a_missing_file(tmp_path):
     with pytest.raises(Exception, match="does not exist"):
-        simulations.load_dic(str(tmp_path))
+        load_dic(str(tmp_path))
 
 
 def _disk(xc: float, yc: float, radius: float) -> np.ndarray:
@@ -318,7 +320,7 @@ def _disk(xc: float, yc: float, radius: float) -> np.ndarray:
 
 
 def test_dic_get_circle_finds_a_dark_disk():
-    XC, YC, radius = simulations.DIC.get_circle(_disk(30, 20, 8), threshold=100)
+    XC, YC, radius = DIC.get_circle(_disk(30, 20, 8), threshold=100)
 
     assert (XC, YC) == (30, 20)
     assert radius == 8
@@ -327,7 +329,7 @@ def test_dic_get_circle_finds_a_dark_disk():
 def test_dic_get_circle_looks_only_within_the_boundary():
     img = np.minimum(_disk(15, 15, 5), _disk(45, 45, 6))
 
-    XC, YC, radius = simulations.DIC.get_circle(
+    XC, YC, radius = DIC.get_circle(
         img, threshold=100, boundary=((30, 63), (30, 63)), radius_coef=2.0
     )
 

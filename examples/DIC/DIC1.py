@@ -23,8 +23,8 @@ from PIL import Image  # matplotlib dependency
 import numpy as np
 
 from easyfea import viz, paths, models
-from easyfea.simulations import DIC
 from easyfea.simulations.mechanics import Elastic
+from easyfea.inverse.dic import DIC
 from easyfea.geoms import Circle, Domain
 
 

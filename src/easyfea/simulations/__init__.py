@@ -18,8 +18,3 @@ from ._phasefield import PhaseField
 from ._beam import Beam
 from ._thermal import Thermal
 from ._weakforms import WeakForms
-
-# ------------------------------------------------------------------------------
-# DIC
-# ------------------------------------------------------------------------------
-from ._dic import DIC, load_dic

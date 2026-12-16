@@ -11,12 +11,12 @@ from scipy.sparse.linalg import SuperLU, splu
 import pickle
 
 # utilities
-from ..utilities import Tic, paths, terminal, _types
-from ..utilities._observers import Observable, _IObserver
-from ..utilities._requires import create_requires_decorator, _is_available
+from ...utilities import Tic, paths, terminal, _types
+from ...utilities._observers import Observable, _IObserver
+from ...utilities._requires import create_requires_decorator, _is_available
 
 # fem
-from ..fem import Mesh, BoundaryCondition, FeArray, MatrixType
+from ...fem import Mesh, BoundaryCondition, FeArray, MatrixType
 
 CAN_USE_CV2 = _is_available("cv2")
 requires_cv2 = create_requires_decorator("cv2", libraries=["opencv-python"])
