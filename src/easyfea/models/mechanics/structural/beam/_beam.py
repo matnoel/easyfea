@@ -48,10 +48,6 @@ class _Beam(_IModel):
         return self.__dim
 
     @property
-    def thickness(self) -> float:
-        return 1.0
-
-    @property
     def area(self) -> float:
         """cross-section area."""
         return self.__area
@@ -333,12 +329,6 @@ class _BeamStructure(_IModel):
         3D -> all
         """
         return self.__dim
-
-    @property
-    def thickness(self) -> float:
-        """The beam structure can have several beams and therefore different sections.\n
-        You need to look at the section of the beam you are interested in."""
-        return None  # type: ignore [return-value]
 
     def __str__(self) -> str:
         return "\n\n".join(str(beam) for beam in self.__list_beam)

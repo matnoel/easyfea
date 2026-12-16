@@ -406,17 +406,6 @@ def test_phase_field_plane_stress_compute_epsilon_3d_frees_sigma_zz(subtests):
                 assert np.abs(sigma[..., OUT_OF_PLANE]).max() <= TOL * scale_sigma
 
 
-def test_phase_field_thickness_is_the_material_formulation_one_and_read_only():
-    material = Isotropic(formulation=PlaneStress(thickness=3.0))
-    pfm = PhaseField(material, SPLIT.BOURDIN, AT2, GC, L0)
-
-    assert pfm.thickness == 3.0
-    material.formulation.thickness = 5.0
-    assert pfm.thickness == 5.0
-    with pytest.raises(AttributeError):
-        pfm.thickness = 1.0
-
-
 def test_phase_field_a_is_none_until_given():
     assert _isotropic().A is None
     A = np.diag([1.0, 2.0])

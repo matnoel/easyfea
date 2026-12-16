@@ -45,6 +45,8 @@ class WeakForms(_Simu):
         tol_conv=1e-5,
         max_iter=20,
         verbosity=False,
+        *,
+        thickness: float = 1.0,
     ):
         """Creates a weak form simulation.
 
@@ -64,10 +66,12 @@ class WeakForms(_Simu):
             Maximum iterations for convergence, by default 20
         verbosity : bool, optional
             If True, the simulation can write in the terminal. Defaults to False.
+        thickness : float, optional
+            out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
         assert isinstance(model, models.WeakForms), "model must be a weakf form manager"
-        super().__init__(mesh, model, folder, verbosity)
+        super().__init__(mesh, model, folder, verbosity, thickness)
 
         if is_nonlinear:
             self.set_solver_nonlinear_strategy(
@@ -122,8 +126,12 @@ class WeakForms(_Simu):
 
     @property
     def thickness(self) -> float:
-        """The weak form's own thickness, keyed on the **ambient** dimension: a form written on a surface embedded in 3D integrates over that surface already, so nothing is left to scale."""
-        return 1.0 if self.mesh.in_dim == 3 else self.weak_forms.thickness
+        """The simulation's thickness, but 1.0 keyed on the **ambient** dimension: a form written on a surface embedded in 3D integrates over that surface already, so nothing is left to scale."""
+        return 1.0 if self.mesh.in_dim == 3 else _Simu.thickness.fget(self)  # type: ignore [attr-defined]
+
+    @thickness.setter
+    def thickness(self, value: float) -> None:
+        _Simu.thickness.fset(self, value)  # type: ignore [attr-defined]
 
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One term per form the user supplied; :func:`~easyfea.simulations.problem._terms.integrate_terms` applies :py:attr:`thickness` to each.

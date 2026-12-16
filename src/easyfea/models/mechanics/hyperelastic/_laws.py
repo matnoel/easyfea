@@ -52,11 +52,6 @@ class _Hyperelastic(_IModel, _IObserver, ABC):
     formulation: PlaneStrain = _PlaneStrainParameter()
     """what a 2D mesh leaves out of the 3D body, ignored in 3D"""
 
-    @property
-    def thickness(self) -> float:  # type: ignore[override]
-        """the formulation's thickness, read-only (until simu-container)"""
-        return self.formulation.thickness
-
     eta: float = _params.PositiveScalarParameter()
     """Kelvin–Voigt viscosity. ``0`` (default) → purely elastic
     When ``> 0`` and a velocity field is available, the viscous contribution is delivered via the damping matrix :func:`operators.nonlinear.kelvin_voigt_damping`.

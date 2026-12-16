@@ -667,7 +667,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return text
 
     def __init__(
-        self, mesh: Mesh, model: _IModel, folder: str = "", verbosity: bool = True
+        self,
+        mesh: Mesh,
+        model: _IModel,
+        folder: str = "",
+        verbosity: bool = True,
+        thickness: float = 1.0,
     ):
         """Creates a simulation.
 
@@ -681,10 +686,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             save folder, by default "".
         verbosity : bool, optional
             If True, the simulation can write in the terminal. Defaults to True.
+        thickness : float, optional
+            out-of-plane thickness (strictly positive) the integrals are multiplied by on a 2D mesh, ignored otherwise, by default 1.0.
         """
 
         if verbosity:
             terminal.print_section("Simulation")
+
+        self._thickness = thickness
 
         self.__model = model
 
@@ -760,7 +769,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 for group_elem in self.mesh.get_list_group_elem()
             ]
         )
-        return moments * self.model.thickness if self.dim == 2 else moments
+        return moments * self.thickness
 
     @property
     def mass(self) -> float:
@@ -1010,10 +1019,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """simulation's dimension"""
         return self.__dim
 
+    _thickness: float = _params.StrictlyPositiveScalarParameter()
+
     @property
     def thickness(self) -> float:
-        """Out-of-plane thickness in 2D, 1 otherwise. Operators integrate over the element's own dimension, so every 2D contribution is scaled by this once, in :func:`~easyfea.simulations.problem._terms.integrate_terms`."""
-        return self.model.thickness if self.dim == 2 else 1.0
+        """Out-of-plane thickness the integrals are multiplied by: the given value on a 2D mesh, 1.0 otherwise (ignored on a 1D or 3D mesh). Operators integrate over the element's own dimension, so every 2D contribution is scaled by this once, in :func:`~easyfea.simulations.problem._terms.integrate_terms`."""
+        return self._thickness if self.mesh.dim == 2 else 1.0
 
     def __update_mesh(self, index: int) -> None:
         """Updates the mesh for the specified iteration.
@@ -2299,7 +2310,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 problem_type, nodes, values, unknowns
             )
             # multiplied by thickness
-            dofs_values *= self.model.thickness
+            dofs_values *= self.thickness
         elif dim == 3:
             dofs_values, dofs, nodes = self.__compute_bc_surface_load(
                 problem_type, nodes, values, unknowns
@@ -2412,7 +2423,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 problem_type, nodes, values, unknowns
             )
             # multiplied by thickness
-            dofs_values = dofs_values * self.model.thickness
+            dofs_values = dofs_values * self.thickness
         elif dim == 3:
             dofs_values, dofs, nodes = self.__compute_bc_volume_load(
                 problem_type, nodes, values, unknowns
@@ -2636,7 +2647,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         if dim == 2:
             # will use 1D elements
-            magnitude *= self.model.thickness
+            magnitude *= self.thickness
 
         # issue #29 revealed an error in this function.
         # Both methods below yield similar (though not identical) results.

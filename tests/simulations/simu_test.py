@@ -27,8 +27,7 @@ from easyfea import (
     time_schemes,
 )
 from easyfea.fem import Field, LagrangeCondition, load_mesh
-from easyfea.formulations import Planar
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain, Line
 from easyfea.simulations import integrate_terms
 from easyfea.simulations.problem import Problem
@@ -1091,9 +1090,8 @@ def test_simu_mass_is_rho_times_the_volume():
     rho, thickness = 7.8, 3.0
     plate = simulations.mechanics.Elastic(
         _bar(),
-        models.mechanics.elastic.Isotropic(
-            formulation=PlaneStrain(thickness=thickness)
-        ),
+        models.mechanics.elastic.Isotropic(),
+        thickness=thickness,
     )
     block = simulations.mechanics.Elastic(_box(), models.mechanics.elastic.Isotropic())
     beam = _beam(2)
@@ -1236,18 +1234,15 @@ def test_simu_dim_is_the_model_dimension():
 def test_simu_thickness_scales_only_plane_problems():
     plate = simulations.mechanics.Elastic(
         _bar(),
-        models.mechanics.elastic.Isotropic(formulation=PlaneStrain(thickness=3.0)),
+        models.mechanics.elastic.Isotropic(),
+        thickness=3.0,
     )
-    heat = simulations.scalar.Heat(
-        _bar(), models.scalar.Heat(1, formulation=Planar(thickness=3.0))
-    )
+    heat = simulations.scalar.Heat(_bar(), models.scalar.Heat(1), thickness=3.0)
     mesh = _bar()
-    weak_forms = models.WeakForms(
-        Field(mesh.group_elem, 1), laplacian_form(), thickness=3.0
-    )
+    weak_forms = models.WeakForms(Field(mesh.group_elem, 1), laplacian_form())
 
     assert plate.thickness == heat.thickness == 3.0
-    assert simulations.WeakForms(mesh, weak_forms).thickness == 3.0
+    assert simulations.WeakForms(mesh, weak_forms, thickness=3.0).thickness == 3.0
     assert (
         simulations.mechanics.Elastic(
             _box(), models.mechanics.elastic.Isotropic()
@@ -2396,10 +2391,8 @@ def _box_simu(elem_type: ElemType) -> simulations.mechanics.Elastic:
         mesh = domain.create_mesh_2d([], elem_type)
     else:
         mesh = domain.create_mesh_extrusion([], [0, 0, B], [2], elem_type)
-    material = models.mechanics.elastic.Isotropic(
-        E, v, formulation=PlaneStrain(thickness=THICKNESS)
-    )
-    simu = simulations.mechanics.Elastic(mesh, material)
+    material = models.mechanics.elastic.Isotropic(E, v)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=THICKNESS)
     simu.solver = SolverType.SCIPY
     return simu
 

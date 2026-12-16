@@ -60,6 +60,8 @@ class Heat(_Simu):
         model: models.scalar.Heat,
         folder: str = "",
         verbosity=False,
+        *,
+        thickness: float = 1.0,
     ):
         """Creates a heat simulation.
 
@@ -73,10 +75,12 @@ class Heat(_Simu):
             save folder, by default "".
         verbosity : bool, optional
             If True, the simulation can write in the terminal. Defaults to False.
+        thickness : float, optional
+            out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
         assert isinstance(model, models.scalar.Heat), "model must be a heat model"
-        super().__init__(mesh, model, folder, verbosity)
+        super().__init__(mesh, model, folder, verbosity, thickness)
 
     def get_unknowns(self, problem_type=None) -> list[str]:
         return ["t"]
@@ -111,11 +115,6 @@ class Heat(_Simu):
         """Time derivative of the scalar temperature field.\n
         [d(ti)/dt, ....]"""
         return self._get_v(self.problem_type)
-
-    @property
-    def thickness(self) -> float:
-        """The model thickness on a 2D mesh, 1 otherwise."""
-        return self.heat_model.thickness if self.mesh.dim == 2 else 1.0
 
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
         heat_model = self.heat_model

@@ -21,10 +21,6 @@ def field() -> Field:
     return Field(domain.create_mesh_2d([], ElemType.TRI3).group_elem, 2)
 
 
-def test_weak_forms_thickness_is_the_given_one(field: Field):
-    assert WeakForms(field, STIFFNESS, thickness=2.0).thickness == 2.0
-
-
 def test_weak_forms_field_is_read_only(field: Field):
     weak_forms = WeakForms(field, STIFFNESS)
 

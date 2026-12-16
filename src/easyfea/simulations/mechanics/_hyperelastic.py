@@ -89,6 +89,8 @@ class Hyperelastic(_Simu):
         inc_tol: float = 1e-11,
         max_iter: int = 20,
         verbosity: bool = False,
+        *,
+        thickness: float = 1.0,
     ):
         """Creates a hyperelastic simulation.
 
@@ -110,13 +112,15 @@ class Hyperelastic(_Simu):
             maximum iteration, by default 20
         verbosity : bool, optional
             If True, iterative solvers can be used. Defaults to True.
+        thickness : float, optional
+            out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
 
         WARNING
         -------
         2D simulations are conducted under the **plane strain** assumption.
         """
 
-        super().__init__(mesh, model, folder, verbosity)
+        super().__init__(mesh, model, folder, verbosity, thickness)
 
         self.set_solver_nonlinear_strategy(
             Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
@@ -265,7 +269,7 @@ class Hyperelastic(_Simu):
 
     def _compute_strain_energy(self) -> dict[_GroupElem, _types.FloatArray]:
         """Strain energy of each element, per group: ``∫ W dΩ``."""
-        thickness = self.material.thickness if self.dim == 2 else 1
+        thickness = self.thickness
         matrix_type = MatrixType.RIGI
         u = self._get_node_values()
         return {

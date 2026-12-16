@@ -47,8 +47,8 @@ EPS = np.array([1e-3, -2e-4, 3e-4, 1e-4, -5e-5, 2e-4])
 C = Isotropic(E=E, v=nu).get_stiffness(3)
 
 
-def _elastic(plane_stress: bool = False, thickness: float = 1.0) -> Isotropic:
-    formulation = (PlaneStress if plane_stress else PlaneStrain)(thickness=thickness)
+def _elastic(plane_stress: bool = False) -> Isotropic:
+    formulation = (PlaneStress if plane_stress else PlaneStrain)()
     return Isotropic(E=E, v=nu, formulation=formulation)
 
 
@@ -260,17 +260,6 @@ def test_behavior_formulation_modified_rebuilds_the_kernel():
     assert np.allclose(point.update(eps).stress, expected)
 
 
-def test_behavior_thickness_is_the_elastic_formulation_one_and_read_only():
-    elastic = _elastic(thickness=3.0)
-    behavior = Linear(elastic)
-
-    assert behavior.thickness == 3.0
-    elastic.formulation.thickness = 4.0
-    assert behavior.thickness == 4.0
-    with pytest.raises(AttributeError):
-        behavior.thickness = 1.0
-
-
 def test_behavior__update_raises_on_an_unhandled_event():
     behavior = Linear(_elastic())
 
@@ -305,13 +294,12 @@ def test_behavior_integrate_a_heterogeneous_elastic_model_point_by_point(subtest
 
 def test_behavior_survives_a_pickle_round_trip():
     """``load_simu`` pickles the material with the simulation, after its kernel is built."""
-    behavior = Damage(_elastic(True, thickness=5.0))
+    behavior = Damage(_elastic(True))
     eps = EPS[[0, 1, 5]]
     before = MaterialPoint(behavior).update(eps)
 
     reloaded = pickle.loads(pickle.dumps(behavior))
 
-    assert reloaded.thickness == 5.0
     assert isinstance(reloaded.elastic.formulation, PlaneStress)
     sig, C_alg, z = MaterialPoint(reloaded).update(eps)
     assert np.allclose(sig, before[0]) and np.allclose(C_alg, before[1])

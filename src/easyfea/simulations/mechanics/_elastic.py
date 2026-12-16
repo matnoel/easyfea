@@ -63,7 +63,13 @@ class Elastic(_Simu):
     dict_dof_fields = {U: ("displacement", "speed", "accel")}
 
     def __init__(
-        self, mesh: "Mesh", model: _Elastic, folder: str = "", verbosity=False
+        self,
+        mesh: "Mesh",
+        model: _Elastic,
+        folder: str = "",
+        verbosity=False,
+        *,
+        thickness: float = 1.0,
     ):
         """Creates a elastic simulation.
 
@@ -77,10 +83,12 @@ class Elastic(_Simu):
             save folder, by default "".
         verbosity : bool, optional
             If True, the simulation can write in the terminal. Defaults to False.
+        thickness : float, optional
+            out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
         assert isinstance(model, _Elastic), "model must be a elastic model"
-        super().__init__(mesh, model, folder, verbosity)
+        super().__init__(mesh, model, folder, verbosity, thickness)
 
         # init
         self.set_rayleigh_damping_coefs()
@@ -190,7 +198,7 @@ class Elastic(_Simu):
     def _compute_strain_energy(self) -> dict[_GroupElem, _types.FloatArray]:
         """Strain energy of each element, per group: ``∫ ½ σ:ε dΩ``."""
         tic = Tic()
-        thickness = self.material.thickness if self.dim == 2 else 1
+        thickness = self.thickness
         matrix_type = MatrixType.RIGI
         u = self._get_node_values()
         strain_energy = {

@@ -41,11 +41,6 @@ class _Elastic(_IModel, _IObserver, ABC):
     formulation: _Plane = _params.ObservedParameter(_Plane)
     """what a 2D mesh leaves out of the 3D body, ignored in 3D"""
 
-    @property
-    def thickness(self) -> float:  # type: ignore[override]
-        """the formulation's thickness, read-only (until simu-container)"""
-        return self.formulation.thickness
-
     def _update(self, observable: Observable, event: Event) -> None:
         if event is Event.FORMULATION_MODIFIED:
             self.request_update()

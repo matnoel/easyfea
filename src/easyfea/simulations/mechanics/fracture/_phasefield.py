@@ -94,6 +94,8 @@ class PhaseField(_Simu):
         model: phasefield.PhaseField,
         folder: str = "",
         verbosity=False,
+        *,
+        thickness: float = 1.0,
     ):
         """Creates a damage simulation.
 
@@ -107,12 +109,14 @@ class PhaseField(_Simu):
             save folder, by default "".
         verbosity : bool, optional
             If True, the simulation can write in the terminal. Defaults to False.
+        thickness : float, optional
+            out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
         assert isinstance(model, phasefield.PhaseField), (
             "model must be a phase field model"
         )
-        super().__init__(mesh, model, folder, verbosity)
+        super().__init__(mesh, model, folder, verbosity, thickness)
 
         self.request_update()
 

@@ -7,7 +7,6 @@ import numpy as np
 
 from easyfea.models import create_heterogeneous_array
 from easyfea.models.scalar import Heat
-from easyfea.formulations import Planar
 from easyfea.formulations.mechanics import PlaneStress
 from easyfea.models.mechanics.elastic import Isotropic
 
@@ -17,18 +16,13 @@ def test_i_model_dim_is_the_model_dimension():
     assert not hasattr(Isotropic(), "dim")
 
 
-def test_i_model_thickness_is_the_given_one():
-    assert Isotropic(formulation=PlaneStress(thickness=5.0)).thickness == 5.0
-    assert Heat(1.0, formulation=Planar(thickness=2.0)).thickness == 2.0
-
-
 def test_i_model_is_heterogeneous_when_a_parameter_is_a_field():
     assert Isotropic().is_heterogeneous is False
     assert Isotropic(E=np.full(4, 210e3)).is_heterogeneous is True
 
 
 def test_i_model__get_parameters_in_declaration_order():
-    formulation = PlaneStress(thickness=3.0)
+    formulation = PlaneStress()
     material = Isotropic(E=1.0, v=0.2, formulation=formulation)
     parameters = material._get_parameters()
 
@@ -38,8 +32,8 @@ def test_i_model__get_parameters_in_declaration_order():
 
 
 def test_i_model_str_shows_the_formulation_in_3d_too():
-    text = str(Isotropic(formulation=PlaneStress(thickness=3.0)))
-    assert "PlaneStress" in text and "thickness = 3.0" in text
+    text = str(Isotropic(formulation=PlaneStress()))
+    assert "PlaneStress" in text
 
 
 def test_i_model_need_update_clears_what_was_cached():

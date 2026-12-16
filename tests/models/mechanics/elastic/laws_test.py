@@ -773,22 +773,11 @@ def _every_law():
     }
 
 
-def test_elastic_formulation_defaults_to_a_new_plane_strain_per_law(subtests):
-    for name, law in _every_law().items():
-        with subtests.test(law=name):
-            a, b = law(), law()
-            assert type(a.formulation) is PlaneStrain
-            assert a.formulation.thickness == 1.0
-            assert a.formulation is not b.formulation
-            a.formulation.thickness = 5
-            assert b.formulation.thickness == 1.0
-
-
 def test_elastic_formulation_is_ignored_in_3d(subtests):
     for name, law in _every_law().items():
         with subtests.test(law=name):
             strain = law(formulation=PlaneStrain())
-            stress = law(formulation=PlaneStress(thickness=10))
+            stress = law(formulation=PlaneStress())
             assert rel_error(strain.get_stiffness(3), stress.get_stiffness(3)) <= 1e-12
             assert (
                 rel_error(strain.get_compliance(3), stress.get_compliance(3)) <= 1e-12
@@ -843,36 +832,6 @@ def test_elastic_removed_keywords_raise(subtests):
         Isotropic(2, 210e3, 0.3)  # dim as a leading positional argument
 
 
-def test_elastic_thickness_is_the_formulation_thickness_and_read_only(subtests):
-    for name, law in _every_law().items():
-        with subtests.test(law=name):
-            material = law(formulation=PlaneStress(thickness=4))
-            assert material.thickness == 4
-            material.formulation.thickness = 6
-            assert material.thickness == 6
-            with pytest.raises(AttributeError):
-                material.thickness = 2.0
-
-
-def test_elastic_a_formulation_change_requests_an_update(subtests):
-    for name, law in _every_law().items():
-        with subtests.test(law=name):
-            material = law()
-            material.request_update(False)
-            material.formulation.thickness = 2
-            assert material.needs_update
-
-            material.request_update(False)
-            old = material.formulation
-            material.formulation = PlaneStress()
-            assert material.needs_update
-
-            # the old formulation no longer notifies the law
-            material.request_update(False)
-            old.thickness = 7
-            assert not material.needs_update
-
-
 def test_elastic_a_swap_changes_the_2d_matrices():
     material = Isotropic()
     plane_strain = material.get_stiffness(2)
@@ -884,25 +843,3 @@ def test_elastic_a_swap_changes_the_2d_matrices():
         <= 1e-12
     )
     assert rel_error(plane_strain, plane_stress) > 1e-3
-
-
-def test_elastic_a_formulation_shared_by_two_laws_updates_both():
-    shared = PlaneStress()
-    a, b = (
-        Isotropic(formulation=shared),
-        Orthotropic(
-            11580, 800, 500, 200, 450, 400, 0.3, 0.02, 0.03, formulation=shared
-        ),
-    )
-    a.request_update(False)
-    b.request_update(False)
-
-    shared.thickness = 3
-
-    assert a.needs_update and b.needs_update
-
-
-def test_elastic_str_shows_the_formulation_and_its_thickness():
-    text = str(Isotropic(formulation=PlaneStress(thickness=10)))
-    assert "PlaneStress" in text
-    assert "thickness = 10" in text

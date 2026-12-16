@@ -364,11 +364,6 @@ class Beam(_Simu):
 
         self._add_bc_display(nodes, unknowns, description, problem_type)
 
-    @property
-    def thickness(self) -> float:
-        """Always 1: a beam section carries an area, not an out-of-plane thickness, and ``_BeamStructure.thickness`` is deliberately ``None``. ``self.dim`` here is the structure's kinematic dimension (1D tension, 2D + bending, 3D), not a plane dimension, so the base ``model.thickness if dim == 2`` rule does not apply."""
-        return 1.0
-
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One stiffness and one mass per formulation, on its beams' elements, each element with its beam's D and M."""
         structure = self._structure

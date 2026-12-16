@@ -8,13 +8,10 @@
 from ..fem import Field, BiLinearForm, LinearForm
 
 from ._utils import _IModel
-from ..utilities import _params
 
 
 class WeakForms(_IModel):
     r"""Class responsible for computing the finite element matrices used in the system :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`."""
-
-    thickness: float = _params.PositiveScalarParameter()
 
     def __init__(
         self,
@@ -23,7 +20,6 @@ class WeakForms(_IModel):
         compute_c: BiLinearForm | None = None,
         compute_m: BiLinearForm | None = None,
         compute_f: LinearForm | None = None,
-        thickness: float = 1.0,
     ):
         r"""Creates a weak form manager responsible for computing the finite element matrices used in the system :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`.
 
@@ -39,8 +35,6 @@ class WeakForms(_IModel):
             Function used to build mass matrix M, by default None
         compute_f : LinearForm | None, optional
             Function used to build force vector F, by default None
-        thickness : float, optional
-            thickness used in the model, by default 1.0
         """
 
         self.__field = field
@@ -49,7 +43,6 @@ class WeakForms(_IModel):
         self.__compute_c = compute_c
         self.__compute_m = compute_m
         self.__compute_f = compute_f
-        self.thickness = thickness
 
     @property
     def field(self) -> Field:

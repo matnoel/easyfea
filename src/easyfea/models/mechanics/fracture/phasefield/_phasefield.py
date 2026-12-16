@@ -194,11 +194,6 @@ class PhaseField(_IModel):
 
         self.A = A  # type: ignore
 
-    @property
-    def thickness(self) -> float:  # type: ignore[override]
-        """the elastic material's formulation thickness, read-only (until simu-container)"""
-        return self.__material.formulation.thickness
-
     def __get_lambda_bulk(self, material: Isotropic, dim: int):
         """(λ, bulk) in ``dim``: the 3D coefficients in 3D, the reduced stiffness' ones in 2D (λ₂ = C[0, 1], bulk₂ = λ₂ + μ), whatever the 2D hypothesis."""
         if dim == 3:

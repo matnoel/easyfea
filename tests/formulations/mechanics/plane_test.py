@@ -5,7 +5,6 @@
 import numpy as np
 import pytest
 
-from easyfea.formulations import Planar
 from easyfea.formulations.mechanics import PlaneStrain, PlaneStress, _Plane
 
 E, V = 210e3, 0.3
@@ -33,11 +32,6 @@ def test_a_plane_is_abstract():
         _Plane()  # type: ignore[abstract]
 
 
-def test_a_plane_strain_is_a_planar():
-    assert isinstance(PlaneStrain(thickness=3), Planar)
-    assert PlaneStrain().thickness == 1.0
-
-
 def test_reduce_stiffness_is_the_plane_strain_matrix():
     expected = np.array(
         [
@@ -62,11 +56,6 @@ def test_plane_strain_reductions_broadcast_over_leading_axes():
     formulation = PlaneStrain()
     assert formulation.reduce_stiffness(C).shape == (4, 5, 3, 3)
     assert formulation.reduce_compliance(S).shape == (4, 5, 3, 3)
-
-
-def test_a_plane_stress_is_a_planar():
-    assert isinstance(PlaneStress(thickness=3), Planar)
-    assert PlaneStress().thickness == 1.0
 
 
 def test_reduce_compliance_is_the_plane_stress_matrix():

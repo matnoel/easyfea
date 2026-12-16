@@ -22,9 +22,6 @@ import numpy as np
 class _IModel(Observable, Updatable, ABC):
     """Model interface."""
 
-    thickness: float
-    """Typing only, no abstract member: the simulation reads it until simu-container."""
-
     def request_update(self, value=True):
         super().request_update(value)
         if value:

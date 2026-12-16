@@ -146,15 +146,10 @@ def _toggle_formulation(material) -> None:
     material.formulation = PlaneStress() if plane_strain else PlaneStrain()
 
 
-def _write_thickness(material) -> None:
-    material.formulation.thickness = 2 * material.formulation.thickness
-
-
 CHANGES: dict[str, tuple[Callable, Callable]] = {
     "isotropic E": (_isotropic, lambda m: setattr(m, "E", 2 * m.E)),
     "isotropic v": (_isotropic, lambda m: setattr(m, "v", 0.2)),
     "isotropic formulation": (_isotropic, _toggle_formulation),
-    "isotropic thickness": (_isotropic, _write_thickness),
     "transversely isotropic El": (
         _transversely_isotropic,
         lambda m: setattr(m, "El", 2 * m.El),
@@ -178,10 +173,6 @@ CHANGES: dict[str, tuple[Callable, Callable]] = {
     "transversely isotropic formulation": (
         _transversely_isotropic,
         _toggle_formulation,
-    ),
-    "transversely isotropic thickness": (
-        _transversely_isotropic,
-        _write_thickness,
     ),
     "anisotropic C": (
         _anisotropic,
@@ -227,12 +218,12 @@ def test_elastic_material_rejected_change_does_not_flag_reassembly(
             assert not simu.needs_update
 
 
-def _plate(formulation) -> simulations.mechanics.Elastic:
-    """A 2D bar of the given formulation pulled by UD, solved."""
+def _plate(formulation, thickness: float = 1.0) -> simulations.mechanics.Elastic:
+    """A 2D bar of the given formulation and thickness pulled by UD, solved."""
     domain = Domain((0, 0), (L, H), H)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.mechanics.elastic.Isotropic(E, v, formulation=formulation)
-    simu = simulations.mechanics.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
     _reference.pull_bar(simu, UD)
     simu.solve()
     return simu
@@ -246,7 +237,7 @@ def _pull_reaction(simu: simulations.mechanics.Elastic) -> float:
 def test_elastic_thickness_scales_the_reaction_but_not_the_displacement(subtests):
     for formulation in (PlaneStrain, PlaneStress):
         with subtests.test(formulation=formulation.__name__):
-            thin, thick = _plate(formulation()), _plate(formulation(thickness=3.0))
+            thin, thick = _plate(formulation()), _plate(formulation(), thickness=3.0)
 
             assert rel_error(_pull_reaction(thick), 3 * _pull_reaction(thin)) < 1e-10
             assert rel_error(thick.displacement, thin.displacement) < 1e-10
@@ -258,7 +249,7 @@ def test_elastic_a_thickness_write_is_used_by_the_next_solve():
     reaction, displacement = _pull_reaction(simu), simu.displacement
     assert not simu.needs_update
 
-    simu.material.formulation.thickness = 4.0
+    simu.thickness = 4.0
     assert simu.needs_update
     simu.solve()
 
@@ -268,38 +259,16 @@ def test_elastic_a_thickness_write_is_used_by_the_next_solve():
 
 def test_elastic_a_formulation_swap_is_used_by_the_next_solve():
     simu = _plate(PlaneStress())
-    swapped = _plate(PlaneStrain(thickness=2.0))
+    swapped = _plate(PlaneStrain())
     reaction = _pull_reaction(simu)
     assert not simu.needs_update
 
-    simu.material.formulation = PlaneStrain(thickness=2.0)
+    simu.material.formulation = PlaneStrain()
     assert simu.needs_update
     simu.solve()
 
     assert rel_error(_pull_reaction(simu), _pull_reaction(swapped)) < 1e-10
-    assert abs(_pull_reaction(simu) - 2 * reaction) > 1e-3 * reaction
-
-
-def test_elastic_the_old_formulation_stops_notifying_the_simulation():
-    simu = _plate(PlaneStress())
-    old = simu.material.formulation
-    simu.material.formulation = PlaneStrain()
-    simu.solve()
-    assert not simu.needs_update
-
-    old.thickness = 9.0
-
-    assert not simu.needs_update
-
-
-def test_elastic_a_formulation_shared_by_two_laws_updates_both_simulations():
-    shared = PlaneStress()
-    simus = [_plate(shared), _plate(shared)]
-    assert not any(simu.needs_update for simu in simus)
-
-    shared.thickness = 2.0
-
-    assert all(simu.needs_update for simu in simus)
+    assert abs(_pull_reaction(simu) - reaction) > 1e-3 * reaction
 
 
 def test_elastic_set_rayleigh_damping_coefs_builds_c_from_k_and_m(make_mesh_2d):

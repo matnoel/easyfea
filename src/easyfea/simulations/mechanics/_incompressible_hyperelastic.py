@@ -61,6 +61,8 @@ class IncompressibleHyperelastic(_Simu):
         inc_tol: float = 1e-11,
         max_iter: int = 20,
         verbosity: bool = False,
+        *,
+        thickness: float = 1.0,
     ):
         """Creates an incompressible simulation; ``matrix_type`` defaults to ``MatrixType.MASS``, ``RIGI`` integrating the coupling too low on curved tetrahedra to keep the constant p a mode."""
         if not isinstance(model, _Hyperelastic):
@@ -74,7 +76,7 @@ class IncompressibleHyperelastic(_Simu):
             raise ValueError(
                 "This simulation is static and elastic: set eta and active_stress to 0."
             )
-        super().__init__(mesh, model, folder, verbosity)
+        super().__init__(mesh, model, folder, verbosity, thickness)
         self.set_solver_nonlinear_strategy(
             Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
         )

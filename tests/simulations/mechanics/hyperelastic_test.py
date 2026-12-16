@@ -36,24 +36,30 @@ LMBDA, MU = 1e5, 8e4
 STRAIN = 1e-4
 
 
-def _clamped_block(material=None) -> simulations.mechanics.Hyperelastic:
+def _clamped_block(
+    material=None, thickness: float = 1.0
+) -> simulations.mechanics.Hyperelastic:
     """4 QUAD4 in a row, clamped at x=0."""
     domain = Domain((0, 0), (20.0, 5.0), 5.0)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     if material is None:
         material = models.mechanics.hyperelastic.NeoHookean(K=5.0e4)
-    simu = simulations.mechanics.Hyperelastic(mesh, material, abs_tol=1e-4)
+    simu = simulations.mechanics.Hyperelastic(
+        mesh, material, abs_tol=1e-4, thickness=thickness
+    )
     simu.add_dirichlet(nodes_clamped, [0, 0], simu.get_unknowns())
     return simu
 
 
-def _stretched_block(formulation) -> simulations.mechanics.Hyperelastic:
+def _stretched_block(
+    formulation, thickness: float = 1.0
+) -> simulations.mechanics.Hyperelastic:
     """The clamped block of `_clamped_block` pulled by 1 along x at its free end, solved."""
     material = models.mechanics.hyperelastic.NeoHookean(
         K=5.0e4, formulation=formulation
     )
-    simu = _clamped_block(material)
+    simu = _clamped_block(material, thickness)
     nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == 20.0)
     simu.add_dirichlet(nodes, [1.0], ["x"])
     simu.solve()
@@ -70,7 +76,7 @@ def _assembled(
 
 def test_hyperelastic_thickness_scales_the_assembly_but_not_the_displacement():
     thin = _stretched_block(PlaneStrain())
-    thick = _stretched_block(PlaneStrain(thickness=3.0))
+    thick = _stretched_block(PlaneStrain(), thickness=3.0)
 
     (K_thin, _), (K_thick, _) = _assembled(thin), _assembled(thick)
     assert rel_error(K_thick, 3 * K_thin) < 1e-8
@@ -84,7 +90,7 @@ def test_hyperelastic_a_thickness_write_is_used_by_the_next_solve():
     displacement = simu.displacement
     assert not simu.needs_update
 
-    simu.material.formulation.thickness = 4.0
+    simu.thickness = 4.0
     assert simu.needs_update
     simu.solve()
 
@@ -96,16 +102,12 @@ def test_hyperelastic_a_thickness_write_is_used_by_the_next_solve():
 def test_hyperelastic_a_formulation_swap_is_used_by_the_next_solve():
     simu = _stretched_block(PlaneStrain())
     K, _ = _assembled(simu)
-    old = simu.material.formulation
     assert not simu.needs_update
 
-    simu.material.formulation = PlaneStrain(thickness=2.0)
+    simu.material.formulation = PlaneStrain()
     assert simu.needs_update
     simu.solve()
-    assert rel_error(_assembled(simu)[0], 2 * K) < 1e-8
-
-    old.thickness = 9.0  # the old formulation no longer notifies the simulation
-    assert not simu.needs_update
+    assert rel_error(_assembled(simu)[0], K) < 1e-8
 
 
 def _svk_bar(mesh: Mesh, strain: float = STRAIN) -> simulations.mechanics.Hyperelastic:

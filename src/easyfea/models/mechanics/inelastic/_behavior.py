@@ -153,7 +153,7 @@ class _Behavior(_IModel, _IObserver):
     __KERNELS = (__KERNEL_UPDATE, __KERNEL_STRESS)
 
     def __init__(self, elastic: _Elastic):
-        """The 2D hypothesis (``formulation``) and ``thickness`` are the elastic model's."""
+        """The 2D hypothesis (``formulation``) is the elastic model's."""
         assert isinstance(elastic, _Elastic), "elastic must be an elastic model"
         assert not self.Externals._field_defaults, (
             "an external variable has no default: a reference value is a parameter"
@@ -170,11 +170,6 @@ class _Behavior(_IModel, _IObserver):
     def elastic(self) -> _Elastic:
         """The elastic model; modifying it rebuilds the kernel."""
         return self.__elastic
-
-    @property
-    def thickness(self) -> float:  # type: ignore[override]
-        """the elastic model's formulation thickness, read-only (until simu-container)"""
-        return self.__elastic.formulation.thickness
 
     def __is_plane_stress(self, dim: int) -> bool:
         """a 2D model whose elastic law is in plane stress (otherwise plane strain)"""

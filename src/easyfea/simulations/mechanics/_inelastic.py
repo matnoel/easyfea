@@ -48,9 +48,11 @@ class Inelastic(_Simu):
         rel_tol: float = 1e-10,
         inc_tol: float = 1e-11,
         max_iter: int = 20,
+        *,
+        thickness: float = 1.0,
     ):
         assert isinstance(model, _Behavior), "model must be a _Behavior"
-        super().__init__(mesh, model, folder, verbosity)
+        super().__init__(mesh, model, folder, verbosity, thickness)
 
         self.set_solver_nonlinear_strategy(
             Newton(

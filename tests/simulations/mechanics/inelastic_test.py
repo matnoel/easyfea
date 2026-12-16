@@ -86,7 +86,7 @@ def mesh_3d():
 
 
 def _isotropic_2d(plane_stress: bool = False) -> Isotropic:
-    formulation = (PlaneStress if plane_stress else PlaneStrain)(thickness=H)
+    formulation = (PlaneStress if plane_stress else PlaneStrain)()
     return Isotropic(E=E, v=nu, formulation=formulation)
 
 
@@ -137,7 +137,7 @@ def test_inelastic_heterogeneous_linear_behavior_matches_elastic():
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     group = mesh.group_elem
     E_e = np.where(group.coord[group.connect].mean(1)[:, 0] < L / 2, E / 3, E)
-    elastic = Isotropic(E=E_e, v=nu, formulation=PlaneStress(thickness=H))
+    elastic = Isotropic(E=E_e, v=nu, formulation=PlaneStress())
     simu, ref = _linear_and_elastic(elastic, mesh)
 
     assert rel_error(simu.displacement, ref.displacement) < 1e-12
@@ -185,9 +185,7 @@ def test_inelastic_reading_a_result_leaves_the_stress_alone(
     """The shear components carry a sqrt(2) that reading them must not strip from the committed stress."""
     for mesh in (mesh_2d, mesh_3d):
         with subtests.test(dim=mesh.dim):
-            behavior = Linear(
-                Isotropic(E=E, v=nu, formulation=PlaneStress(thickness=H))
-            )
+            behavior = Linear(Isotropic(E=E, v=nu, formulation=PlaneStress()))
             simu = simulations.mechanics.Inelastic(mesh, behavior)
             _pull(simu, mesh)
             simu.save_iter()
