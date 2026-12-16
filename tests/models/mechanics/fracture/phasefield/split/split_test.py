@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""The split contract: energies, stresses and tangents against the elastic law."""
+"""The split contract: two stiffnesses that sum to C and are the tangents of their stresses."""
 
 import numpy as np
 import pytest
@@ -73,46 +73,41 @@ def _finite_difference(function, x: FeArray, component: int) -> np.ndarray:
     return (np.asarray(function(xp)) - np.asarray(function(xm))) / (2 * h)
 
 
-def _assert_response(
-    response: phasefield.split.SplitResponse, e: FeArray, C: FeArray, subtests
-):
-    num_strains = e.shape[-1]
-    with subtests.test("shapes"):
-        assert response.psip.shape == e.shape[:2]
-        assert response.sp.shape == e.shape
-        assert response.cp.shape == (*e.shape[:2], num_strains, num_strains)
-    with subtests.test("energy"):
-        assert rel_error(response.psip + response.psim, 0.5 * (e @ (C @ e))) < TOL
-    with subtests.test("stress"):
-        assert rel_error(response.sp + response.sm, C @ e) < TOL
-    with subtests.test("tangent"):
-        assert rel_error(response.cp + response.cm, C) < TOL
+def _assert_stiffnesses(cp: FeArray, cm: FeArray, epsilon: FeArray, C: FeArray):
+    num_strains = epsilon.shape[-1]
+    assert cp.shape == cm.shape == (*epsilon.shape[:2], num_strains, num_strains)
+    assert rel_error(cp + cm, C) < TOL
+
+
+def _psip(s: phasefield.split._Split, law, epsilon: FeArray) -> FeArray:
+    cp, _ = s.compute(law, epsilon)
+    return 0.5 * (epsilon @ (cp @ epsilon))
 
 
 @pytest.mark.parametrize("dim", [2, 3])
-def test_split_response_is_the_elastic_split(dim: int, subtests):
+def test_split_stiffnesses_sum_to_the_elastic_stiffness(dim: int, subtests):
     law = _law(dim)
-    e = _e6(affine_kinematics(dim).kinematics, dim)
-    C = FeArray.broadcast(law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6))
+    epsilon = _e6(affine_kinematics(dim).kinematics, dim)
+    C = FeArray.broadcast(law.get_stiffness(3), *epsilon.shape[:2], tensor_shape=(6, 6))
     for s in ALL:
         with subtests.test(split=str(s)):
-            response = s.compute(law, e)
-            assert isinstance(response, phasefield.split.SplitResponse)
-            _assert_response(response, e, C, subtests)
+            _assert_stiffnesses(*s.compute(law, epsilon), epsilon, C)
 
 
 @pytest.mark.parametrize("dim", [2, 3])
-def test_split_in_plane_response_is_the_reduced_elastic_split(dim: int, subtests):
+def test_split_in_plane_stiffnesses_sum_to_the_reduced_stiffness(dim: int, subtests):
     if dim == 3:
         pytest.skip("the in-plane path is 2D only")
     for plane_stress in (False, True):
         law = _law(2, plane_stress)
-        e = affine_kinematics(2).kinematics.compute_epsilon()
-        C = FeArray.broadcast(law.get_stiffness(2), *e.shape[:2], tensor_shape=(3, 3))
+        epsilon = affine_kinematics(2).kinematics.compute_epsilon()
+        C = FeArray.broadcast(
+            law.get_stiffness(2), *epsilon.shape[:2], tensor_shape=(3, 3)
+        )
         for s in ALL:
             with subtests.test(split=str(s), plane_stress=plane_stress):
-                response = s._compute_in_plane(law, e)
-                _assert_response(response, e, C, subtests)
+                cp, cm = s._compute_in_plane(law, epsilon)
+                _assert_stiffnesses(cp, cm, epsilon, C)
 
 
 def _random_e6(seed: int = 0) -> FeArray:
@@ -139,62 +134,50 @@ def _laws_of(s) -> dict[str, object]:
 
 
 def test_split_honours_the_contract(subtests):
-    e = _random_e6()
+    epsilon = _random_e6()
     for s in EXACT:
         for name, law in _laws_of(s).items():
             with subtests.test(split=str(s), law=name):
-                s._check_contract(law, e)
+                s._check_contract(law, epsilon)
 
 
 def test_spectral_split_breaks_only_the_tangent(subtests):
-    """cp:e = sp holds, but cp lacks the derivative of the projectors until 9.x."""
-    e = _random_e6()
+    """cp + cm = C holds, but cp lacks the derivative of the projectors until 9.x."""
+    epsilon = _random_e6()
     for s in SPECTRAL:
         for name, law in _laws_of(s).items():
             with subtests.test(split=str(s), law=name):
-                with pytest.raises(AssertionError, match="d sp/de"):
-                    s._check_contract(law, e)
+                with pytest.raises(AssertionError, match="tangent of cp"):
+                    s._check_contract(law, epsilon)
 
 
 class _Faulty(phasefield.split._Split):
-    """Half of C:e in each part, the stress raised to ``stress_power`` in |e|, plus ``shift`` (I - e e / e.e) moved from cm to cp.
+    """Half of C in each part, times (1 + ``stiffening`` |ε|) in cp, plus ``excess`` I in cp.
 
-    The shift vanishes on e: cp:e = sp still holds, but cp is no longer d sp/de.
+    The stiffening keeps cp + cm = C but cp is no longer the tangent of cp:ε; the excess
+    breaks cp + cm = C.
     """
 
-    def __init__(self, stress_power: float = 1.0, shift: float = 0.0):
-        self.stress_power = stress_power
-        self.shift = shift
+    def __init__(self, stiffening: float = 0.0, excess: float = 0.0):
+        self.stiffening = stiffening
+        self.excess = excess
 
-    def compute(self, law, e):
-        C = self._get_stiffness(law, e, 3)
-        x = np.asarray(e)
-        norm = np.linalg.norm(x, axis=-1)
-        sp = FeArray.asfearray(0.5 * norm[..., None] ** (self.stress_power - 1)) * (
-            C @ e
-        )
-        sm = C @ e - sp
-        normal = x[..., :, None] * x[..., None, :] / (norm**2)[..., None, None]
-        orthogonal = FeArray.asfearray(np.eye(6) - normal)
-        cp = 0.5 * C + self.shift * orthogonal
-        return phasefield.split.SplitResponse(
-            psip=0.5 * (e @ sp),
-            psim=0.5 * (e @ sm),
-            sp=sp,
-            sm=sm,
-            cp=cp,
-            cm=C - cp,
-        )
+    def compute(self, law, epsilon):
+        C = self._get_stiffness(law, epsilon, 3)
+        norm = FeArray.asfearray(np.linalg.norm(np.asarray(epsilon), axis=-1))
+        cp = 0.5 * (1 + self.stiffening * norm) * C
+        cm = C - cp
+        return cp + self.excess * np.eye(6), cm
 
 
-def test_a_split_not_homogeneous_of_degree_1_breaks_the_secant():
-    with pytest.raises(AssertionError, match="cp:e = sp"):
-        _Faulty(stress_power=2.0)._check_contract(_law(3), _random_e6())
+def test_a_split_whose_stiffnesses_do_not_sum_to_c_breaks_the_sum():
+    with pytest.raises(AssertionError, match="Faulty.*cp \\+ cm = C"):
+        _Faulty(excess=1e3)._check_contract(_law(3), _random_e6())
 
 
 def test_a_split_whose_stiffness_is_not_its_tangent_breaks_the_tangent():
-    with pytest.raises(AssertionError, match="d sp/de"):
-        _Faulty(shift=1e9)._check_contract(_law(3), _random_e6())
+    with pytest.raises(AssertionError, match="Faulty.*tangent of cp"):
+        _Faulty(stiffening=1.0)._check_contract(_law(3), _random_e6())
 
 
 def test_a_sound_user_split_honours_the_contract():
@@ -203,13 +186,14 @@ def test_a_sound_user_split_honours_the_contract():
 
 def test_potential_split_stress_matches_a_finite_difference_of_its_energy(subtests):
     law = _law(3)
-    e = _random_e6()
+    epsilon = _random_e6()
     for s in POTENTIAL:
-        response = s.compute(law, e)
+        cp, _ = s.compute(law, epsilon)
+        sp = cp @ epsilon
         for j in range(6):
-            fd = _finite_difference(lambda x: s.compute(law, x).psip, e, j)
+            fd = _finite_difference(lambda x: _psip(s, law, x), epsilon, j)
             with subtests.test(split=str(s), component=j):
-                assert rel_error(np.asarray(response.sp)[..., j], fd) < FD_TOL
+                assert rel_error(np.asarray(sp)[..., j], fd) < FD_TOL
 
 
 def test_isotropic_only_splits_check_the_law():
@@ -244,20 +228,12 @@ def test_split_printing_shows_the_class_and_the_non_default_options():
 
 def test_spectral_cross_terms_move_between_the_parts():
     law = _law(3)
-    e = _random_e6()
+    epsilon = _random_e6()
     for class_ in (phasefield.split.SpectralStrain, phasefield.split.SpectralStress):
-        degraded = class_(True).compute(law, e)
-        not_degraded = class_(False).compute(law, e)
-        assert (
-            rel_error(degraded.cp + degraded.cm, not_degraded.cp + not_degraded.cm)
-            < TOL
-        )
-        assert (
-            rel_error(
-                degraded.psip + degraded.psim, not_degraded.psip + not_degraded.psim
-            )
-            < TOL
-        )
+        cp, cm = class_(True).compute(law, epsilon)
+        cp_no_cross, cm_no_cross = class_(False).compute(law, epsilon)
+        assert rel_error(cp + cm, cp_no_cross + cm_no_cross) < TOL
+        assert rel_error(cp, cp_no_cross) > TOL
 
 
 def test_split_is_picklable():
@@ -269,19 +245,10 @@ def test_split_is_picklable():
 
 def test_a_user_split_implements_only_compute():
     class MySplit(phasefield.split._Split):
-        def compute(self, law, e):
+        def compute(self, law, epsilon):
             C = FeArray.broadcast(
-                law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6)
+                law.get_stiffness(3), *epsilon.shape[:2], tensor_shape=(6, 6)
             )
-            sp = C @ e
-            sm = FeArray.zeros(*sp.shape)
-            return phasefield.split.SplitResponse(
-                psip=0.5 * (e @ sp),
-                psim=0.5 * (e @ sm),
-                sp=sp,
-                sm=sm,
-                cp=C,
-                cm=FeArray.zeros(*C.shape),
-            )
+            return C, FeArray.zeros(*C.shape)
 
     MySplit()._check_contract(_law(3), _random_e6())

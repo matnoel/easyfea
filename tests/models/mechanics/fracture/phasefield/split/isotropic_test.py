@@ -28,14 +28,10 @@ def _e6(dim: int = 3) -> FeArray:
 
 def test_bourdin_is_all_tensile():
     law = Isotropic(210e9, 0.3)
-    e = _e6()
-    response = phasefield.split.Bourdin().compute(law, e)
-    assert np.all(np.asarray(response.psim) == 0)
-    assert np.all(np.asarray(response.sm) == 0)
-    assert np.all(np.asarray(response.cm) == 0)
+    cp, cm = phasefield.split.Bourdin().compute(law, _e6())
+    assert np.all(np.asarray(cm) == 0)
     np.testing.assert_allclose(
-        np.asarray(response.cp),
-        np.broadcast_to(law.get_stiffness(3), response.cp.shape),
+        np.asarray(cp), np.broadcast_to(law.get_stiffness(3), cp.shape)
     )
 
 
@@ -53,18 +49,21 @@ def test_trace_based_splits_reject_a_non_isotropic_law(split):
 
 def test_amor_and_miehe_are_derived_from_a_potential():
     law = Isotropic(210e9, 0.3)
-    e = FeArray.asfearray(
+    epsilon = FeArray.asfearray(
         np.array([[[0.02, -0.01, 0.005, 1e-3, -2e-3, 3e-3]]], dtype=float)
     )
     h = 1e-6
     for split in (phasefield.split.Amor(), phasefield.split.Miehe()):
-        response = split.compute(law, e)
+
+        def psip(x: FeArray) -> np.ndarray:
+            cp, _ = split.compute(law, x)
+            return np.asarray(0.5 * (x @ (cp @ x)))
+
+        cp, _ = split.compute(law, epsilon)
+        sp = np.asarray(cp @ epsilon)
         for j in range(6):
-            xp, xm = e.copy(), e.copy()
+            xp, xm = epsilon.copy(), epsilon.copy()
             xp[..., j] += h
             xm[..., j] -= h
-            fd = (
-                np.asarray(split.compute(law, xp).psip)
-                - np.asarray(split.compute(law, xm).psip)
-            ) / (2 * h)
-            assert rel_error(np.asarray(response.sp)[..., j], fd) < 1e-5
+            fd = (psip(xp) - psip(xm)) / (2 * h)
+            assert rel_error(sp[..., j], fd) < 1e-5

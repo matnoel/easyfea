@@ -81,11 +81,12 @@ def test_phase_field_compute_sigma_degrades_only_the_tensile_part(subtests):
     kinematics = affine_kinematics(3).kinematics
     law = Isotropic(E=210e9, v=0.3)
     pfm = _model()
-    response = pfm.split.compute(law, kinematics.compute_epsilon())
+    epsilon = kinematics.compute_epsilon()
+    cp, cm = pfm.split.compute(law, epsilon)
     for d in DAMAGES:
         with subtests.test(d=d):
             d_n = np.full(kinematics.group_elem.num_nodes, d)
-            expected = ((1 - d) ** 2 + 1e-12) * response.sp + response.sm
+            expected = ((1 - d) ** 2 + 1e-12) * (cp @ epsilon) + cm @ epsilon
             assert rel_error(pfm.compute_sigma(law, kinematics, d_n), expected) < TOL
 
 
@@ -93,11 +94,11 @@ def test_phase_field_compute_c_degrades_only_the_tensile_part(subtests):
     kinematics = affine_kinematics(3).kinematics
     law = Isotropic(E=210e9, v=0.3)
     pfm = _model()
-    response = pfm.split.compute(law, kinematics.compute_epsilon())
+    cp, cm = pfm.split.compute(law, kinematics.compute_epsilon())
     for d in DAMAGES:
         with subtests.test(d=d):
             d_n = np.full(kinematics.group_elem.num_nodes, d)
-            expected = ((1 - d) ** 2 + 1e-12) * response.cp + response.cm
+            expected = ((1 - d) ** 2 + 1e-12) * cp + cm
             assert (
                 rel_error(pfm.compute_damaged_stiffness(law, kinematics, d_n), expected)
                 < TOL

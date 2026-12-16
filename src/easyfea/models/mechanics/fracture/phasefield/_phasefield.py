@@ -24,7 +24,7 @@ from .....utilities import _params, _types
 from ...._utils import _IModel
 
 from .regularization import AT2, _Regularization
-from .split import Miehe, SplitResponse, _InPlaneSplit, _Split
+from .split import Miehe, _InPlaneSplit, _Split
 
 # ----------------------------------------------
 # Elasticity
@@ -165,27 +165,30 @@ class PhaseField(_IModel):
             return kinematics.compute_epsilon_3d()
         return law.compute_epsilon_3d(kinematics)
 
-    def _get_split_response(
+    def __compute_split(
         self, law: _Elastic, kinematics: "Kinematics"
-    ) -> SplitResponse:
-        """The split response at the kinematics: on a 2D mesh the private in-plane path keeps the 9.0.0 numbers, otherwise ``split.compute`` on the Kelvin-Mandel 6 strain."""
+    ) -> tuple[FeArray, FeArray, FeArray]:
+        """(ε, cp, cm) at the kinematics: on a 2D mesh the private in-plane path keeps the 9.0.0 numbers, otherwise ``split.compute`` on the Kelvin-Mandel 6 strain."""
         e_e_q = kinematics.compute_epsilon()
         if kinematics.dim == 2 and isinstance(self.split, _InPlaneSplit):
-            return self.split._compute_in_plane(law, e_e_q)
+            return e_e_q, *self.split._compute_in_plane(law, e_e_q)
         e6_e_q = self.__get_strain_6(law, kinematics, e_e_q)
-        return self.split.compute(law, e6_e_q)
+        return e6_e_q, *self.split.compute(law, e6_e_q)
 
     def __expand_in_plane(
-        self, law: _Elastic, kinematics: "Kinematics", response: SplitResponse
+        self,
+        law: _Elastic,
+        e_e_q: FeArray,
+        cp_e_q: FeArray,
+        cm_e_q: FeArray,
     ) -> tuple[FeArray, FeArray]:
-        """(σ⁺, σ⁻) of the in-plane response in Kelvin-Mandel 6: the split's σzz rule under plane strain, 0 where it has none."""
+        """(σ⁺, σ⁻) of the in-plane stiffnesses in Kelvin-Mandel 6: the split's σzz rule under plane strain, 0 where it has none."""
         split = self.split
         assert isinstance(split, _InPlaneSplit)
-        sp_e_q = expand_vector(response.sp, 2)
-        sm_e_q = expand_vector(response.sm, 2)
+        sp_e_q = expand_vector(cp_e_q @ e_e_q, 2)
+        sm_e_q = expand_vector(cm_e_q @ e_e_q, 2)
         if law.is_plane_strain and split._has_sigma_zz(law):
-            e_e_q = kinematics.compute_epsilon()
-            sp_zz, sm_zz = split._compute_in_plane_sigma_zz(law, e_e_q, response)
+            sp_zz, sm_zz = split._compute_in_plane_sigma_zz(law, e_e_q, cp_e_q, cm_e_q)
             sp_e_q[..., INDEX["zz"]] = sp_zz
             sm_e_q[..., INDEX["zz"]] = sm_zz
         return sp_e_q, sm_e_q
@@ -193,22 +196,25 @@ class PhaseField(_IModel):
     def compute_psi(
         self, law: _Elastic, kinematics: "Kinematics"
     ) -> tuple[FeArray, FeArray]:
-        """Undegraded elastic energy densities ``(ψ⁺, ψ⁻)`` with ``ψ± = 1/2 σ± : ε``, shape (ne, nq)."""
-        response = self._get_split_response(law, kinematics)
-        return response.psip, response.psim
+        """Undegraded elastic energy densities ``(ψ⁺, ψ⁻)`` with ``ψ± = 1/2 ε : c± : ε``, shape (ne, nq)."""
+        e_e_q, cp_e_q, cm_e_q = self.__compute_split(law, kinematics)
+        psip_e_q = FeArray.asfearray(0.5 * (e_e_q @ (cp_e_q @ e_e_q)))
+        psim_e_q = FeArray.asfearray(0.5 * (e_e_q @ (cm_e_q @ e_e_q)))
+        return psip_e_q, psim_e_q
 
     def compute_sigma(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:
-        """Damaged stress ``σ = g(d)·σ⁺ + σ⁻`` for the nodal damage `d`, Kelvin-Mandel 6 (ne, nq, 6).
+        """Damaged stress ``σ = g(d)·σ⁺ + σ⁻``, ``σ± = c± : ε``, for the nodal damage `d`, Kelvin-Mandel 6 (ne, nq, 6).
 
         On a 2D mesh a built-in split gives its in-plane parts and, under plane strain,
         its σzz rule (0 where it has none).
         """
-        response = self._get_split_response(law, kinematics)
-        sp_e_q, sm_e_q = response.sp, response.sm
-        if sp_e_q.shape[-1] == 3:
-            sp_e_q, sm_e_q = self.__expand_in_plane(law, kinematics, response)
+        e_e_q, cp_e_q, cm_e_q = self.__compute_split(law, kinematics)
+        if e_e_q.shape[-1] == 3:
+            sp_e_q, sm_e_q = self.__expand_in_plane(law, e_e_q, cp_e_q, cm_e_q)
+        else:
+            sp_e_q, sm_e_q = cp_e_q @ e_e_q, cm_e_q @ e_e_q
         g_e_q = self.get_degradation(kinematics, d)
         return FeArray.asfearray(g_e_q * sp_e_q + sm_e_q)
 
@@ -216,9 +222,9 @@ class PhaseField(_IModel):
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:
         """Damaged stiffness ``c = g(d)·cP + cM`` for the nodal damage `d`, the in-plane block on a 2D mesh."""
-        response = self._get_split_response(law, kinematics)
+        _, cp_e_q, cm_e_q = self.__compute_split(law, kinematics)
         g_e_q = self.get_degradation(kinematics, d)
-        c_e_q = FeArray.asfearray(g_e_q * response.cp + response.cm)
+        c_e_q = FeArray.asfearray(g_e_q * cp_e_q + cm_e_q)
         if kinematics.dim == 2 and c_e_q.shape[-1] == 6:
             return FeArray.asfearray(reduce_matrix(c_e_q, 2))
         return c_e_q

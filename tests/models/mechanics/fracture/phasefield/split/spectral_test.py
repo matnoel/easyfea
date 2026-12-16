@@ -31,8 +31,8 @@ def _e6(dim: int = 3) -> FeArray:
 @pytest.mark.parametrize("split", [phasefield.split.He(), phasefield.split.Zhang()])
 def test_anisotropic_splits_accept_a_non_isotropic_law(split):
     law = TransverselyIsotropic(El=11580, Et=500, Gl=450, vl=0.02, vt=0.44)
-    response = split.compute(law, _e6())
-    assert response.cp.shape[-2:] == (6, 6)
+    cp, cm = split.compute(law, _e6())
+    assert cp.shape[-2:] == cm.shape[-2:] == (6, 6)
 
 
 @pytest.mark.parametrize(
@@ -51,7 +51,7 @@ def test_spectral_split_options_compare_print_and_pickle(class_):
 
 def test_spectral_strain_stress_matches_a_finite_difference_of_its_energy():
     law = Isotropic(210e9, 0.3)
-    e = FeArray.asfearray(
+    epsilon = FeArray.asfearray(
         np.array([[[0.02, -0.01, 0.005, 1e-3, -2e-3, 3e-3]]], dtype=float)
     )
     h = 1e-6
@@ -59,13 +59,16 @@ def test_spectral_strain_stress_matches_a_finite_difference_of_its_energy():
         phasefield.split.SpectralStrain(),
         phasefield.split.SpectralStrain(False),
     ):
-        response = split.compute(law, e)
+
+        def psip(x: FeArray) -> np.ndarray:
+            cp, _ = split.compute(law, x)
+            return np.asarray(0.5 * (x @ (cp @ x)))
+
+        cp, _ = split.compute(law, epsilon)
+        sp = np.asarray(cp @ epsilon)
         for j in range(6):
-            xp, xm = e.copy(), e.copy()
+            xp, xm = epsilon.copy(), epsilon.copy()
             xp[..., j] += h
             xm[..., j] -= h
-            fd = (
-                np.asarray(split.compute(law, xp).psip)
-                - np.asarray(split.compute(law, xm).psip)
-            ) / (2 * h)
-            assert rel_error(np.asarray(response.sp)[..., j], fd) < 1e-5
+            fd = (psip(xp) - psip(xm)) / (2 * h)
+            assert rel_error(sp[..., j], fd) < 1e-5

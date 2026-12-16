@@ -12,7 +12,7 @@ from ......fem._kelvin_mandel import compute_spectral_projectors
 
 from ....elastic._laws import _Elastic
 
-from ._split import SplitResponse, _InPlaneSplit
+from ._split import _InPlaneSplit
 
 
 class He(_InPlaneSplit):
@@ -21,15 +21,17 @@ class He(_InPlaneSplit):
     Derived from a potential: the spectral split of the strain in the C^(1/2) metric.
     """
 
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
+    def _compute(
+        self, law: _Elastic, epsilon: FeArray, dim: int
+    ) -> tuple[FeArray, FeArray]:
         sqrtC, inv_sqrtC = law.get_sqrt_stiffness_compliance(dim)
-        C = self._get_stiffness(law, e, dim)
+        C = self._get_stiffness(law, epsilon, dim)
 
         tensor_shape = sqrtC.shape[-2:]
-        sqrtC = self._broadcast(sqrtC, e, tensor_shape=tensor_shape)
-        inv_sqrtC = self._broadcast(inv_sqrtC, e, tensor_shape=tensor_shape)
+        sqrtC = self._broadcast(sqrtC, epsilon, tensor_shape=tensor_shape)
+        inv_sqrtC = self._broadcast(inv_sqrtC, epsilon, tensor_shape=tensor_shape)
 
-        epsilont = sqrtC @ e
+        epsilont = sqrtC @ epsilon
         projPt, projMt = compute_spectral_projectors(epsilont)
 
         projP = inv_sqrtC @ projPt @ sqrtC
@@ -37,7 +39,7 @@ class He(_InPlaneSplit):
 
         cp = C @ projP
         cm = C @ projM
-        return SplitResponse.from_stiffnesses(e, cp, cm)
+        return cp, cm
 
 
 class Zhang(_InPlaneSplit):
@@ -47,13 +49,15 @@ class Zhang(_InPlaneSplit):
     (finite differences, 2026-12-11).
     """
 
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        C = self._get_stiffness(law, e, dim)
-        sigma = C @ e
+    def _compute(
+        self, law: _Elastic, epsilon: FeArray, dim: int
+    ) -> tuple[FeArray, FeArray]:
+        C = self._get_stiffness(law, epsilon, dim)
+        sigma = C @ epsilon
         projP, projM = compute_spectral_projectors(sigma)
         cp = projP @ C
         cm = projM @ C
-        return SplitResponse.from_stiffnesses(e, cp, cm)
+        return cp, cm
 
     def _has_sigma_zz(self, law: _Elastic) -> bool:
         return law.has_sigma3d and self._is_z_a_symmetry_axis(law)
@@ -62,10 +66,10 @@ class Zhang(_InPlaneSplit):
         return self._is_z_a_symmetry_axis(law)
 
     def _compute_in_plane_sigma_zz(
-        self, law: _Elastic, e: FeArray, response: SplitResponse
+        self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
     ) -> tuple[FeArray, FeArray]:
         """<σzz>±."""
-        sigma_zz = self._compute_elastic_sigma_zz(law, e)
+        sigma_zz = self._compute_elastic_sigma_zz(law, epsilon)
         return FeArray.asfearray(np.maximum(sigma_zz, 0)), FeArray.asfearray(
             np.minimum(sigma_zz, 0)
         )
@@ -77,11 +81,11 @@ class _Spectral(_InPlaneSplit):
     The name says where the cross terms eps+:C:eps- + eps-:C:eps+ go; they are never
     dropped, so psi+ + psi- = psi0 either way. Derived from a potential.
 
-    cp and cm are not yet the tangents d sp/de and d sm/de: they lack the
-    (dP+/de)^T:(C eps+) term of the derivative of the spectral projectors (9.x, with
-    the split evaluated on the current iterate). That term vanishes on e, so cp:e = sp
-    and cm:e = sm hold exactly, and the frozen-stiffness staggered scheme is
-    unaffected; ``_check_contract`` fails on the tangent until then.
+    cp and cm are not yet the tangents of sp = cp:epsilon and sm = cm:epsilon: they
+    lack the (dP+/d epsilon)^T:(C eps+) term of the derivative of the spectral
+    projectors (9.x, with the split evaluated on the current iterate). That term
+    vanishes on epsilon, so the stresses are right and the frozen-stiffness staggered
+    scheme is unaffected; ``_check_contract`` fails on the tangent until then.
     """
 
     _default_options = {"degrade_cross_terms": True}
@@ -93,9 +97,11 @@ class _Spectral(_InPlaneSplit):
 class SpectralStrain(_Spectral):
     """The spectral split of the strain (the former ``ANISOT_STRAIN`` / ``ANISOT_STRAIN_NO_CROSS``)."""
 
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        C = self._get_stiffness(law, e, dim)
-        projP, projM = compute_spectral_projectors(e)
+    def _compute(
+        self, law: _Elastic, epsilon: FeArray, dim: int
+    ) -> tuple[FeArray, FeArray]:
+        C = self._get_stiffness(law, epsilon, dim)
+        projP, projM = compute_spectral_projectors(epsilon)
 
         projPTC = projP.T @ C
         projMTc = projM.T @ C
@@ -112,21 +118,23 @@ class SpectralStrain(_Spectral):
             cp = Cpp
             cm = Cmm + Cpm + Cmp
 
-        return SplitResponse.from_stiffnesses(e, cp, cm)
+        return cp, cm
 
 
 class SpectralStress(_Spectral):
     """The spectral split of the stress (the former ``ANISOT_STRESS`` / ``ANISOT_STRESS_NO_CROSS``)."""
 
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        C = self._get_stiffness(law, e, dim)
-        sigma = C @ e
+    def _compute(
+        self, law: _Elastic, epsilon: FeArray, dim: int
+    ) -> tuple[FeArray, FeArray]:
+        C = self._get_stiffness(law, epsilon, dim)
+        sigma = C @ epsilon
         projP, projM = compute_spectral_projectors(sigma)
 
         Cp = projP @ C
         Cm = projM @ C
 
-        S = self._get_compliance(law, e, dim)
+        S = self._get_compliance(law, epsilon, dim)
 
         ps = Cp.T @ S
         ms = Cm.T @ S
@@ -143,4 +151,4 @@ class SpectralStress(_Spectral):
             cp = Cpp
             cm = Cmm + Cpm + Cmp
 
-        return SplitResponse.from_stiffnesses(e, cp, cm)
+        return cp, cm

@@ -541,20 +541,11 @@ def test_phase_field_solves_with_a_user_split_that_implements_only_compute(
     make_mesh_2d,
 ):
     class MySplit(phasefield.split._Split):
-        def compute(self, law, e):
+        def compute(self, law, epsilon):
             C = FeArray.broadcast(
-                law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6)
+                law.get_stiffness(3), *epsilon.shape[:2], tensor_shape=(6, 6)
             )
-            sp = C @ e
-            sm = FeArray.zeros(*sp.shape)
-            return phasefield.split.SplitResponse(
-                psip=0.5 * (e @ sp),
-                psim=0.5 * (e @ sm),
-                sp=sp,
-                sm=sm,
-                cp=C,
-                cm=sm,
-            )
+            return C, FeArray.zeros(*C.shape)
 
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
     pfm = phasefield.PhaseField(GC, L0, split=MySplit(), regularization=regu.AT2())
@@ -632,11 +623,11 @@ def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
 class _AllTensile(phasefield.split._Split):
     """A user split: all of C:e is tensile, computed on ε6 only."""
 
-    def compute(self, law, e):
-        C = FeArray.broadcast(law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6))
-        return phasefield.split.SplitResponse.from_stiffnesses(
-            e, C, FeArray.zeros(*C.shape)
+    def compute(self, law, epsilon):
+        C = FeArray.broadcast(
+            law.get_stiffness(3), *epsilon.shape[:2], tensor_shape=(6, 6)
         )
+        return C, FeArray.zeros(*C.shape)
 
 
 def test_phase_field_2d_results_of_a_user_split_are_the_3d_ones(subtests):

@@ -17,7 +17,7 @@ from ......utilities import _types
 
 from ....elastic._laws import Isotropic, _Elastic
 
-from ._split import SplitResponse, _InPlaneSplit
+from ._split import _InPlaneSplit
 
 
 class _IsotropicSplit(_InPlaneSplit):
@@ -48,10 +48,12 @@ class Bourdin(_InPlaneSplit):
     The whole undamaged energy is tensile: psi+ = psi0, psi- = 0; any law.
     """
 
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
-        cp = self._get_stiffness(law, e, dim)
+    def _compute(
+        self, law: _Elastic, epsilon: FeArray, dim: int
+    ) -> tuple[FeArray, FeArray]:
+        cp = self._get_stiffness(law, epsilon, dim)
         cm = FeArray.zeros(*cp.shape)
-        return SplitResponse.from_stiffnesses(e, cp, cm)
+        return cp, cm
 
     def _has_sigma_zz(self, law: _Elastic) -> bool:
         return law.has_sigma3d
@@ -60,10 +62,12 @@ class Bourdin(_InPlaneSplit):
         return True
 
     def _compute_in_plane_sigma_zz(
-        self, law: _Elastic, e: FeArray, response: SplitResponse
+        self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
     ) -> tuple[FeArray, FeArray]:
         """All of σzz is tensile."""
-        return self._compute_elastic_sigma_zz(law, e), FeArray.zeros(*e.shape[:2])
+        return self._compute_elastic_sigma_zz(law, epsilon), FeArray.zeros(
+            *epsilon.shape[:2]
+        )
 
 
 class Amor(_IsotropicSplit):
@@ -72,19 +76,21 @@ class Amor(_IsotropicSplit):
     Derived from a potential; the compressive part is driven by the sign of the trace.
     """
 
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
+    def _compute(
+        self, law: _Elastic, epsilon: FeArray, dim: int
+    ) -> tuple[FeArray, FeArray]:
         law = self._check_isotropic(law)
-        rp, rm = compute_trace_signs(e)
+        rp, rm = compute_trace_signs(epsilon)
 
         ixi = compute_ixi(dim)
 
-        mu = self._broadcast_coef(law.get_mu(), e)
+        mu = self._broadcast_coef(law.get_mu(), epsilon)
         _, bulk = self._get_lambda_bulk(law, dim)
-        bulk = self._broadcast_coef(bulk, e)
+        bulk = self._broadcast_coef(bulk, epsilon)
 
         cp = bulk * (rp * ixi) + 2 * mu * (np.eye(ixi.shape[0]) - 1 / dim * ixi)
         cm = bulk * (rm * ixi)
-        return SplitResponse.from_stiffnesses(e, cp, cm)
+        return cp, cm
 
 
 class Miehe(_IsotropicSplit):
@@ -93,30 +99,32 @@ class Miehe(_IsotropicSplit):
     Derived from a potential; the spectral split of the strain.
     """
 
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
+    def _compute(
+        self, law: _Elastic, epsilon: FeArray, dim: int
+    ) -> tuple[FeArray, FeArray]:
         law = self._check_isotropic(law)
-        projP, projM = compute_spectral_projectors(e)
-        rp, rm = compute_trace_signs(e)
+        projP, projM = compute_spectral_projectors(epsilon)
+        rp, rm = compute_trace_signs(epsilon)
 
         ixi = compute_ixi(dim)
 
-        mu = self._broadcast_coef(law.get_mu(), e)
+        mu = self._broadcast_coef(law.get_mu(), epsilon)
         lamb, _ = self._get_lambda_bulk(law, dim)
-        lamb = self._broadcast_coef(lamb, e)
+        lamb = self._broadcast_coef(lamb, epsilon)
 
         cp = lamb * (rp * ixi) + 2 * mu * projP
         cm = lamb * (rm * ixi) + 2 * mu * projM
-        return SplitResponse.from_stiffnesses(e, cp, cm)
+        return cp, cm
 
     def _has_sigma_zz(self, law: _Elastic) -> bool:
         return law.has_sigma3d
 
     def _compute_in_plane_sigma_zz(
-        self, law: _Elastic, e: FeArray, response: SplitResponse
+        self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
     ) -> tuple[FeArray, FeArray]:
         """λ <tr ε>±, with εzz = 0."""
-        lamb = self._broadcast_coef(self._check_isotropic(law).get_lambda(), e)
-        trace = e[..., 0] + e[..., 1]
+        lamb = self._broadcast_coef(self._check_isotropic(law).get_lambda(), epsilon)
+        trace = epsilon[..., 0] + epsilon[..., 1]
         return lamb * np.maximum(trace, 0), lamb * np.minimum(trace, 0)
 
 
@@ -126,10 +134,12 @@ class MieheStress(_IsotropicSplit):
     Derived from a potential for an isotropic law; the spectral split of the stress.
     """
 
-    def _compute(self, law: _Elastic, e: FeArray, dim: int) -> SplitResponse:
+    def _compute(
+        self, law: _Elastic, epsilon: FeArray, dim: int
+    ) -> tuple[FeArray, FeArray]:
         law = self._check_isotropic(law)
-        C = self._get_stiffness(law, e, dim)
-        sigma = C @ e
+        C = self._get_stiffness(law, epsilon, dim)
+        sigma = C @ epsilon
 
         projP, projM = compute_spectral_projectors(sigma)
 
@@ -137,9 +147,9 @@ class MieheStress(_IsotropicSplit):
 
         ixi = compute_ixi(dim)
 
-        E = self._broadcast_coef(law.E, e)
-        v = self._broadcast_coef(law.v, e)
-        mu = self._broadcast_coef(law.get_mu(), e)
+        E = self._broadcast_coef(law.E, epsilon)
+        v = self._broadcast_coef(law.v, epsilon)
+        mu = self._broadcast_coef(law.get_mu(), epsilon)
 
         if dim == 2:
             if not law.is_plane_strain:
@@ -157,7 +167,7 @@ class MieheStress(_IsotropicSplit):
 
         cp = C.T @ sP @ C
         cm = C.T @ sM @ C
-        return SplitResponse.from_stiffnesses(e, cp, cm)
+        return cp, cm
 
     def _has_sigma_zz(self, law: _Elastic) -> bool:
         """Only for ν ≥ 0."""
@@ -165,12 +175,12 @@ class MieheStress(_IsotropicSplit):
         return law.has_sigma3d and bool(np.all(np.asarray(law.v) >= 0))
 
     def _compute_in_plane_sigma_zz(
-        self, law: _Elastic, e: FeArray, response: SplitResponse
+        self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
     ) -> tuple[FeArray, FeArray]:
-        """λ tr(ε±), with ε± = S2 : σ± the strains of the in-plane stresses."""
+        """λ tr(ε±), with ε± = S2 : σ± the strains of the in-plane stresses σ± = c±:ε."""
         law = self._check_isotropic(law)
-        lamb = self._broadcast_coef(law.get_lambda(), e)
-        S = self._get_compliance(law, e, 2)
-        ep = S @ response.sp
-        em = S @ response.sm
+        lamb = self._broadcast_coef(law.get_lambda(), epsilon)
+        S = self._get_compliance(law, epsilon, 2)
+        ep = S @ (cp @ epsilon)
+        em = S @ (cm @ epsilon)
         return lamb * (ep[..., 0] + ep[..., 1]), lamb * (em[..., 0] + em[..., 1])
