@@ -9,6 +9,8 @@ import string
 import inspect
 import sys
 
+from bs4 import BeautifulSoup
+
 # No matplotlib window while building: set before anything imports pyplot, and in the
 # environment so the gallery's parallel workers inherit it (they never run this file).
 os.environ["MPLBACKEND"] = "Agg"
@@ -259,77 +261,6 @@ sphinx_gallery_conf = {
     "parallel": True,
 }
 
-# Flatten nested galleries in the generated docs only (source layout unchanged):
-# sphinx-gallery supports one level of subsections per gallery, so an intermediate
-# gallery (mechanics, scalar, ...) appears on its parent page as a heading over an
-# empty thumbnail grid. Splice the intermediate gallery's generated sections into
-# the parent page, replacing that empty grid.
-_EMPTY_THUMB_DIV = """.. raw:: html
-
-    <div class="sphx-glr-thumbnails">
-
-.. thumbnail-parent-div-open
-
-.. thumbnail-parent-div-close
-
-.. raw:: html
-
-    </div>"""
-
-_NESTED_GALLERIES = {  # intermediate gallery heading -> its dir under docs/examples
-    "Mechanics": "mechanics",
-    "Scalar simulations": "scalar",
-    "Inverse simulations": "inverse",
-    "Structural simulations": "mechanics/structural",
-    "Fracture simulations": "mechanics/fracture",
-}
-_HEADING = re.compile(r"^(.+)\n([=\-^\"']+)\s*$", re.M)
-
-
-def _expand_nested_galleries(text, level=0, own=None):
-    while _EMPTY_THUMB_DIV in text:
-        idx = text.index(_EMPTY_THUMB_DIV)
-        headings = _HEADING.findall(text[:idx])
-        if not headings or headings[-1][0] not in _NESTED_GALLERIES:
-            break
-        rel = _NESTED_GALLERIES[headings[-1][0]]
-        # The gallery's own empty grid (no direct scripts) is just dropped; its
-        # sections already follow on its own page.
-        body = "" if rel == own else _nested_gallery_body(rel, level + 1)
-        text = text[:idx] + body + text[idx + len(_EMPTY_THUMB_DIV) :]
-    return text
-
-
-def _nested_gallery_body(rel, level):
-    """Generated sections of gallery `rel`: title, intro, own empty grid, labels
-    and final toctree stripped, headings demoted one level per nesting depth
-    (sphinx-gallery generates every heading with `=`), nested galleries expanded."""
-    path = os.path.join(os.path.dirname(__file__), "examples", rel, "index.rst")
-    with open(path, encoding="utf-8") as f:
-        text = f.read()
-    text = text.rsplit("\n.. toctree::", 1)[0]  # drop final toctree + signature
-    text = "\n".join(
-        line
-        for line in text.splitlines()
-        if line.strip() != ":orphan:" and not line.startswith(".. _")
-    )
-    text = text.split(_EMPTY_THUMB_DIV, 1)[-1]  # drop title, intro and own grid
-    char = "=-^\"'"[min(level, 4)]
-    text = re.sub(
-        r"^(.+)\n(=+)\s*$",
-        lambda m: f"{m.group(1)}\n{char * len(m.group(2))}",
-        text.strip(),
-        flags=re.M,
-    )
-    return _expand_nested_galleries(text, level)
-
-
-def _flatten_nested_galleries(app, docname, source):
-    if docname in ("examples/index", "examples/mechanics/index"):
-        own = "mechanics" if docname.endswith("mechanics/index") else None
-        source[0] = _expand_nested_galleries(source[0], own=own)
-
-
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 # https://fontawesome.com/search
@@ -363,6 +294,8 @@ html_theme_options = {
         },
     ],
     "use_edit_page_button": True,
+    "show_nav_level": 3,
+    "navigation_depth": 4,
 }
 
 html_context = {
@@ -495,8 +428,52 @@ def _generate_nested_autosummary(app):
         process_generate_options(app)
 
 
+def _toctree_under_title(app, docname, source):
+    """Let the left nav nest the gallery pages.
+
+    sphinx-gallery gives every heading of a parent page the same level, and writes the
+    toctree of its sub-pages after the last one: the theme only follows the first
+    section, so the sub-pages vanish from the nav. Move the toctree under the title."""
+    if not (docname.startswith("examples/") and docname.endswith("/index")):
+        return
+    text = source[0]
+    match = re.search(r"^\.\. toctree::\n(?:[ \t]+.*\n|\n)*", text, re.M)
+    title = re.search(r"^.+\n=+\n", text, re.M)
+    if match and title and title.end() < match.start():
+        block = match.group(0)
+        text = text[: match.start()] + text[match.end() :]
+        source[0] = text[: title.end()] + "\n" + block + text[title.end() :]
+
+
+def _hide_scripts_from_nav(app, pagename, templatename, context, doctree):
+    """Scripts stay in the toctree (their page keeps the section nav) but are not
+    listed in the left nav: a gallery page shows their thumbnails."""
+    generate = context.get("generate_toctree_html")
+    if generate is None or not pagename.startswith("examples/"):
+        return
+
+    def generate_without_scripts(*args, **kwargs):
+        html = generate(*args, **kwargs)
+        soup = BeautifulSoup(str(html), "html.parser")
+        for link in soup.select("li > a.reference"):
+            if link.decomposed:  # inside an entry already removed
+                continue
+            href = link["href"]  # the current page links to itself with "#"
+            if not href.startswith("#") and not href.endswith("index.html"):
+                link.find_parent("li").decompose()
+        for details in soup.select("li.has-children > details"):
+            if not details.find("li"):  # only scripts below: no toggle left
+                li = details.find_parent("li")
+                li["class"] = [c for c in li["class"] if c != "has-children"]
+                details.decompose()
+        return str(soup)
+
+    context["generate_toctree_html"] = generate_without_scripts
+
+
 def setup(app):
     app.connect("builder-inited", _generate_nested_autosummary, priority=900)
     app.connect("builder-inited", _unset_mpl_backend)
     app.connect("autodoc-skip-member", skip_member_handler)
-    app.connect("source-read", _flatten_nested_galleries)
+    app.connect("source-read", _toctree_under_title)
+    app.connect("html-page-context", _hide_scripts_from_nav, priority=900)
