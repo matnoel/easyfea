@@ -6,16 +6,28 @@
 """The mechanics simulations the tests of this package build, and the states they inject."""
 
 import functools
+import itertools
 from typing import Callable
 
 import numpy as np
 import pytest
 
+from scipy import sparse
+
 from easyfea import ElemType, Mesh, models, simulations
+from easyfea.fem import GroupElemFactory, operators
 from easyfea.geoms import Circle
 from easyfea.simulations import _Simu
 
-from tests._checks import GRAD, affine_u, bar_displacement, nearest_rows, node_dofs
+from tests._checks import (
+    GRAD,
+    affine_u,
+    bar_displacement,
+    inf_sup_beta,
+    nearest_rows,
+    node_dofs,
+    scatter,
+)
 
 E, v = 210e3, 0.3
 
@@ -213,3 +225,139 @@ def _cylinder(elem_type: ElemType) -> Mesh:
 def cylinder() -> Callable[[ElemType], Mesh]:
     """`cylinder(elem_type)`: unit radius, height 0.5, coarse: curved sides on a quadratic geometry."""
     return lambda elem_type: _cylinder(elem_type).copy()
+
+
+# ----------------------------------------------
+# Incompressible hyperelasticity: pairs, stretch and inf-sup
+# ----------------------------------------------
+
+U = simulations.mechanics.Hyperelastic.problem_type
+P = simulations.mechanics.IncompressibleHyperelastic.P
+STRETCH = 1.1
+
+
+@functools.cache
+def _kuhn_cube(layers: int) -> Mesh:
+    n = layers + 1
+    coord = np.array(list(itertools.product(range(n), repeat=3))) / layers
+    connect = []
+    for cell in itertools.product(range(layers), repeat=3):
+        for axes in itertools.permutations(np.eye(3, dtype=int)):
+            tet = np.cumsum([np.array(cell), *axes], axis=0) @ [n * n, n, 1]
+            connect.append(tet if np.linalg.det(axes) > 0 else tet[[0, 1, 3, 2]])
+    group_elem = GroupElemFactory.create(ElemType.TETRA4, np.array(connect), coord)
+    return Mesh({ElemType.TETRA4: group_elem})
+
+
+@pytest.fixture
+def kuhn_cube() -> Mesh:
+    """TETRA4 unit cube of 2 × 2 × 2 cells, each split in 6 tets around its main diagonal: no tet without an interior vertex."""
+    return _kuhn_cube(2).copy()
+
+
+@pytest.fixture
+def pair_meshes(construct_mesh) -> dict[str, Callable[[], Mesh]]:
+    """The 5 Taylor–Hood pairs over their geometry, P2 u on a linear mesh, and the mixed groups."""
+    T, Q, H, PR = ElemType.TRI6, ElemType.QUAD9, ElemType.HEXA27, ElemType.PRISM18
+    return {
+        "TRI6": lambda: construct_mesh(T, num_cells=2),
+        "QUAD9": lambda: construct_mesh(Q, num_cells=2),
+        "TETRA10": lambda: construct_mesh(ElemType.TETRA10, num_cells=2),
+        "HEXA27": lambda: construct_mesh(H, num_cells=2),
+        "PRISM18": lambda: construct_mesh(PR, num_cells=1),
+        "P2 on TETRA4": lambda: construct_mesh(
+            ElemType.TETRA4, num_cells=2
+        )._with_function_space(U, 2),
+        "TRI6+QUAD9": lambda: construct_mesh(Q, T, num_cells=2),
+        "HEXA27+PRISM18": lambda: construct_mesh(H, PR, num_cells=(1, 2, 2)),
+        "P2 on TETRA4+PRISM6": lambda: construct_mesh(
+            ElemType.TETRA4, ElemType.PRISM6, num_cells=(2, 2, 1)
+        )._with_function_space(U, 2),
+    }
+
+
+@pytest.fixture
+def uniaxial_bcs() -> Callable[[_Simu], None]:
+    """`uniaxial_bcs(simu)`: rollers on the x, y (and z) = 0 sides, the x = max side pulled to `STRETCH` times the length, the others free."""
+
+    def add(simu: _Simu) -> None:
+        mesh = simu.mesh
+        length = mesh.coord[:, 0].max()
+        nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length, problem_type=U)
+        simu.add_dirichlet(nodes_pulled, [(STRETCH - 1) * length], ["x"])
+        for index, unknown in enumerate(simu.get_unknowns()):
+            nodes = mesh.get_nodes_where(lambda *xyz: xyz[index] == 0, problem_type=U)
+            simu.add_dirichlet(nodes, [0], [unknown])
+
+    return add
+
+
+@pytest.fixture
+def assembled_system() -> Callable[[_Simu, np.ndarray], tuple]:
+    """`assembled_system(simu, x)`: tangent and right-hand side of ``[u | p]`` at `x`, standing in for Newton's current solution."""
+
+    def assemble(simu: _Simu, x: np.ndarray) -> tuple[sparse.csr_matrix, np.ndarray]:
+        size = simu.displacement.size
+        return simu._assemble_solver_system((U, P), {U: x[:size], P: x[size:]})
+
+    return assemble
+
+
+def _smooth_map(coord: np.ndarray) -> np.ndarray:
+    """Non-affine map of the box [0, n]^dim onto itself, its boundary fixed."""
+    dim = 2 if np.allclose(coord[:, 2], 0) else 3
+    size = np.where(coord.max(0) > 0, coord.max(0), 1.0)
+    c = coord / size
+    f = np.prod(np.sin(np.pi * c[:, :dim]), axis=1)
+    mapped = c.copy()
+    mapped[:, 0] += 0.15 * f * np.cos(np.pi * c[:, 1])
+    mapped[:, 1] += 0.15 * f * np.cos(np.pi * c[:, 0])
+    return mapped * size
+
+
+@pytest.fixture
+def smooth_map() -> Callable[[np.ndarray], np.ndarray]:
+    """`smooth_map(coord)`: a non-affine map of a box onto itself, its boundary fixed."""
+    return _smooth_map
+
+
+@pytest.fixture
+def inf_sup(make_incompressible) -> Callable[..., tuple[float, int]]:
+    """`inf_sup(mesh, is_clamped, is_distorted=False)`: `inf_sup_beta` of the assembled K_pu at u = 0, against the vector H¹ seminorm and p's mass, with u = 0 where `is_clamped(coord)`; the mesh is distorted by `smooth_map` if asked."""
+
+    def run(mesh: Mesh, is_clamped: Callable, is_distorted: bool = False):
+        simu = make_incompressible(mesh)
+        mesh = simu.mesh
+        if is_distorted:
+            mesh.coord = _smooth_map(mesh.coord)
+        space_u = simu._get_function_space(U)
+        space_p = simu._get_function_space(P)
+        dim = mesh.dim
+        nu, np_ = space_u.num_nodes * dim, space_p.num_nodes
+        size = nu + np_
+
+        x = np.zeros(size)
+        K_pu = simu._assemble_solver_system((U, P), {U: x[:nu], P: x[nu:]})[0][nu:, :nu]
+        H1 = sparse.csr_matrix((nu, nu))
+        M = sparse.csr_matrix((np_, np_))
+        for group_elem, u_group, p_group in zip(
+            mesh.get_list_group_elem(dim),
+            space_u.get_list_group_elem(dim),
+            space_p.get_list_group_elem(dim),
+        ):
+            assembly_u = space_u.get_assembly(group_elem, dim)
+            assembly_p = space_p.get_assembly(group_elem, 1)
+            H1 = H1 + scatter(
+                operators.bilinear.grad_u_grad_v(u_group, num_dofs_per_node=dim),
+                assembly_u,
+                assembly_u,
+                (nu, nu),
+            )
+            M = M + scatter(
+                operators.bilinear.uv(p_group), assembly_p, assembly_p, (np_, np_)
+            )
+
+        free = np.flatnonzero(~np.repeat(is_clamped(space_u.coord), dim))
+        return inf_sup_beta(K_pu, H1, M, free)
+
+    return run

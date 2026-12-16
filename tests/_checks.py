@@ -9,7 +9,7 @@ import inspect
 from typing import Callable, NamedTuple
 
 import numpy as np
-from scipy import sparse
+from scipy import linalg, sparse
 
 from easyfea.fem import FeArray, MatrixType, _GroupElem
 from easyfea.utilities import mpi
@@ -377,3 +377,36 @@ def assert_same_results(simu_2d, simu_3d, names, rtol: float = 1e-10) -> None:
     for name in names:
         error = np.abs(result_e(simu_2d, name) - result_e(simu_3d, name)).max()
         assert error <= rtol * scale, name
+
+
+# --- incompressible hyperelasticity ---
+
+
+def uniaxial_stretch(dim: int, stretch: float, K: float) -> tuple[float, float, float]:
+    """Transverse stretch, pressure and S_xx of the free uniaxial state of a NeoHookean (K = mu / 2) stretched by `stretch` along x, S_yy = 0."""
+    t = 1 / stretch if dim == 2 else stretch**-0.5
+    I1 = stretch**2 + t**2 + (1 if dim == 2 else t**2)
+    p = 2 * K * (t**2 - I1 / 3)
+    Sxx = 2 * K * (1 - I1 / 3 * stretch**-2) - p * stretch**-2
+    return t, p, Sxx
+
+
+def uniaxial_stretch_u(
+    coord: np.ndarray, dim: int, stretch: float, K: float
+) -> np.ndarray:
+    """u at `coord` of that free uniaxial state, whatever the law: fixed by J = 1 and the symmetry."""
+    coord = coord[:, :dim]
+    expected = (uniaxial_stretch(dim, stretch, K)[0] - 1) * coord
+    expected[:, 0] = (stretch - 1) * coord[:, 0]
+    return expected.ravel()
+
+
+def inf_sup_beta(
+    B: sparse.csr_matrix, K: sparse.csr_matrix, M: sparse.csr_matrix, free: np.ndarray
+) -> tuple[float, int]:
+    """beta_h = sqrt(first non-zero eigenvalue of B K^-1 B^T against M_p) on the free u DOFs, and the number of zero eigenvalues."""
+    B_free = B[:, free].toarray()
+    S = B_free @ linalg.solve(K[free][:, free].toarray(), B_free.T, assume_a="sym")
+    eigenvalues = linalg.eigh(S, M.toarray(), eigvals_only=True)
+    zeros = int((eigenvalues < 1e-8 * eigenvalues.max()).sum())
+    return float(np.sqrt(eigenvalues[zeros])), zeros
