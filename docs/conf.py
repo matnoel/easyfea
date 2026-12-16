@@ -314,7 +314,8 @@ html_theme_options = {
     "use_edit_page_button": False,
     "secondary_sidebar_items": {
         "index": ["page-toc"],
-        "start/**": ["page-toc"],
+        "beginners_guide/**": ["page-toc"],
+        "concepts/**": ["page-toc"],
         "howto/**": ["page-toc"],
         "api/**": ["page-toc"],
         "gallery/**": ["page-toc"],

@@ -11,7 +11,7 @@ experienced users and developers.
 ```{eval-rst}
 .. toctree::
     :maxdepth: 1
-    :caption: Guides:
+    :caption: Modules:
 
     fem
     geoms

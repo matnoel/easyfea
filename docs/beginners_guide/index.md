@@ -1,4 +1,4 @@
-(start)=
+(beginners-guide)=
 
 # Beginner's Guide
 
@@ -8,5 +8,4 @@
 
     install
     hello_world
-    concepts
 ```

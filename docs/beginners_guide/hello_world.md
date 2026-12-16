@@ -99,7 +99,7 @@ ______________________________________________________________________
 
 ## Next steps
 
-| I want to …                              | Guide                            |
+| I want to …                              | How-to                           |
 | ---------------------------------------- | -------------------------------- |
 | Describe a geometry                      | {ref}`howto-create-geom`                |
 | Create a mesh from scratch               | {ref}`howto-create-mesh`                |

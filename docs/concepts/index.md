@@ -16,15 +16,15 @@ Every EasyFEA script follows the same five steps.
    nodes selected with `mesh.get_nodes_where`.
 5. **Solve and post-process**: `simu.solve()`, then plot with {py:mod}`easyfea.viz`.
 
-See them in action in {doc}`hello_world`, then follow the {doc}`/howto/index` guides.
+See them in action in {doc}`/beginners_guide/hello_world`, then follow the {doc}`/howto/index` guides.
 
 ```{toctree}
 :maxdepth: 1
 :caption: Going deeper
 
-/concepts/mesh
-/concepts/operators_and_fields
-/concepts/pipeline
-/concepts/inelastic_derivation
-/concepts/incompressible_hyperelastic
+mesh
+operators_and_fields
+pipeline
+inelastic_derivation
+incompressible_hyperelastic
 ```
