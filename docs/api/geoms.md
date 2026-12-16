@@ -10,7 +10,7 @@ In the simulation workflow, `Geoms` is the **first step**: you describe the doma
 here before passing it to the mesher.
 
 ```{seealso}
-- {ref}`howto-geom`
+- {ref}`howto-create-geom`
 ```
 
 With this module, you can construct:
@@ -29,4 +29,4 @@ With this module, you can construct:
 Once the geometric objects are created, you can manipulate them using
 {py:meth}`~easyfea.geoms._Geom.copy`, {py:meth}`~easyfea.geoms.translate`,
 {py:meth}`~easyfea.geoms.rotate`, or {py:meth}`~easyfea.geoms.mirror` (see the
-{ref}`examples <manipulate-example-section>` for details).
+{ref}`examples <howto-create-geom-manipulate-example-section>` for details).

@@ -13,5 +13,5 @@ module per format family, read as `io.gmsh.load_mesh(...)`:
 
 ```{seealso}
 - {ref}`howto-import-mesh`
-- {ref}`howto-postprocess`
+- {ref}`howto-get-results`
 ```

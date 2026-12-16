@@ -46,7 +46,7 @@ With this module, you can construct:
   {py:class}`~easyfea.models.mechanics.inelastic.Maxwell`.
   {py:class}`~easyfea.models.mechanics.inelastic.MaterialPoint` drives one at a single
   point, with no mesh and no solver. To write one, see
-  {ref}`howto-models-inelastic-own`.
+  {ref}`howto-create-my-inelastic-behavior`.
 
 (models-beam)=
 
@@ -60,5 +60,5 @@ With this module, you can construct:
 - Heat conduction materials with {py:class}`~easyfea.models.scalar.Heat`.
 
 ```{seealso}
-- {ref}`howto-models`
+- {ref}`howto-create-elastic-model`
 ```

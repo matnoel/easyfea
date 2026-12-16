@@ -12,6 +12,8 @@ These guides address specific tasks that arise when working with EasyFEA.
     geometry_and_mesh/create_geom
     geometry_and_mesh/create_mesh
     geometry_and_mesh/import_mesh
+    geometry_and_mesh/tag_mesh
+    geometry_and_mesh/use_function_spaces
 ```
 
 ```{eval-rst}
@@ -19,7 +21,14 @@ These guides address specific tasks that arise when working with EasyFEA.
     :maxdepth: 1
     :caption: Models
 
-    models/create_models
+    models/create_elastic_model
+    models/create_hyperelastic_model
+    models/create_inelastic_model
+    models/create_beam_model
+    models/create_heat_model
+    models/create_phasefield_model
+    models/create_my_inelastic_behavior
+    models/set_heterogeneous_parameters
 ```
 
 ```{eval-rst}
@@ -27,16 +36,38 @@ These guides address specific tasks that arise when working with EasyFEA.
     :maxdepth: 1
     :caption: Simulations
 
-    simulations/new_simulation
+    simulations/add_boundary_conditions
 ```
 
 ```{eval-rst}
 .. toctree::
     :maxdepth: 1
-    :caption: Common tasks
+    :caption: Results
 
-    add_boundary_conditions
-    postprocess
+    results/get_results
+    results/plot_results
+    results/animate_results
+    results/export_results
+    results/save_and_reload_simu
+```
+
+```{eval-rst}
+.. toctree::
+    :maxdepth: 1
+    :caption: Extend EasyFEA
+
+    extend/create_a_custom_simulation
+    extend/extend_a_simulation
+    extend/subclass_a_simulation
+```
+
+```{eval-rst}
+.. toctree::
+    :maxdepth: 1
+    :caption: Parallel
+
+    parallel/install_with_mpi
+    parallel/run_with_mpi
 ```
 
 ```{eval-rst}
@@ -45,5 +76,4 @@ These guides address specific tasks that arise when working with EasyFEA.
     :caption: Advanced
 
     pipeline
-    use_mpi
 ```

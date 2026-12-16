@@ -1,4 +1,4 @@
-(howto-geom)=
+(howto-create-geom)=
 
 # Create a geometric object
 
@@ -9,7 +9,7 @@ the shape of the domain before its discretization using the meshing methods
 {py:meth}`~easyfea.geoms._Geom.create_mesh_revolution`.
 
 ```{seealso}
-- {ref}`howto-mesh`
+- {ref}`howto-create-mesh`
 - {ref}`geoms` API
 ```
 
@@ -179,7 +179,7 @@ Assemble a closed loop from any mix of `Line`, `CircleArc`, and `Points`:
 
 ______________________________________________________________________
 
-(manipulate-example-section)=
+(howto-create-geom-manipulate-example-section)=
 
 ## Geometric transformations
 

@@ -79,7 +79,7 @@ simu = simulations.Custom(mesh, [Field(U, 1)], [Term("K", stiffness, k=k)])
 
 ```{seealso}
 - {ref}`fem-fields`
-- {ref}`howto-boundary-conditions` 
+- {ref}`howto-add-boundary-conditions` 
 - {ref}`howto-pipeline`
 ```
 
@@ -178,14 +178,14 @@ External variables a behavior declares, such as a temperature, are given by
 `simu.set_external(T=heat.heat)`, and kept until changed; a converged `Solve` commits
 them with the internal variables, so results read those of the last step.
 
-The displacement can use another order than the mesh (see {ref}`howto-function-spaces`):
+The displacement can use another order than the mesh (see {ref}`howto-use-function-spaces`):
 the internal variables then live at the quadrature points of the displacement's
 elements.
 
 ```{seealso}
 - {ref}`easyfea-examples-inelasticity`
 - {ref}`Inelastic models <models-inelastic>` — the shipped behaviors
-- {ref}`howto-models-inelastic-own`
+- {ref}`howto-create-my-inelastic-behavior`
 ```
 
 (simulations-incompressible)=
@@ -218,7 +218,7 @@ The pressure space comes from the displacement's elements, on their vertices:
 | $p$   | TRI3 | QUAD4 | TETRA4  | HEXA8  | PRISM6  |
 
 Any other displacement element raises. On a linear mesh, raise the displacement's order
-first (see {ref}`howto-function-spaces`):
+first (see {ref}`howto-use-function-spaces`):
 
 ```python
 from easyfea import ElemType, models, simulations
@@ -247,7 +247,7 @@ J_e = simu.result("J", at_nodes=False)  # on the elements
   its bulk modulus `K` to 0. `NeoHookean` has none: its `K` is a shear coefficient. A
   viscosity or an active stress is refused too: the simulation is static and elastic.
 - The system is a saddle point, so it needs a direct solver: iterative solvers raise.
-  Under MPI it defaults to PETSc with MUMPS (see {ref}`howto-mpi`).
+  Under MPI it defaults to PETSc with MUMPS (see {ref}`howto-run-with-mpi`).
 - The simulation works on a copy of the given mesh that carries the pressure space,
   `simu.mesh`: node ids are the same, but moving the given mesh does not reach it.
 - `simu.pressure` is the vector of pressure DOFs. `simu.U` and `simu.P` name the two
@@ -256,7 +256,7 @@ J_e = simu.result("J", at_nodes=False)  # on the elements
 
 ```{seealso}
 - {ref}`easyfea-examples-hyperelasticity` — `Hyperelas5` and `Hyperelas6`
-- {ref}`howto-function-spaces`
+- {ref}`howto-use-function-spaces`
 ```
 
 ## How to Create New Simulations in EasyFEA?
@@ -269,7 +269,7 @@ constructor. The {py:class}`~easyfea.simulations.scalar.Heat` class is relativel
 simple, uses both, and can serve as a good starting point.
 
 ```{seealso}
-- {ref}`howto-new-simulation`
+- {ref}`howto-create-a-custom-simulation`
 - [easyfea/simulations/scalar/_heat.py](https://github.com/matnoel/EasyFEA/blob/main/src/easyfea/simulations/scalar/_heat.py) source code
 - {ref}`howto-pipeline`
 ```

@@ -10,7 +10,7 @@ format.
 
 When a mesh file contains **physical groups** (named regions, boundaries), EasyFEA
 preserves them as **tags**. Tags are the primary way to identify node and element sets
-to apply boundary conditions — see {ref}`howto-import-mesh-tags`.
+to apply boundary conditions — see {ref}`howto-tag-mesh`.
 
 ```{note}
 A mesh currently supports **only one element group of dimension `mesh.dim`**

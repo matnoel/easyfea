@@ -11,7 +11,7 @@ In the simulation workflow, `FEM` is the **second step**: geometry objects from
 {py:class}`~easyfea.fem.Mesh`.
 
 ```{seealso}
-- {ref}`howto-mesh`
+- {ref}`howto-create-mesh`
 - {ref}`howto-import-mesh`
 - {ref}`easyfea-examples-meshes` examples
 ```
@@ -65,8 +65,8 @@ functions for mesh generation:
 - {py:func}`~easyfea.io.ensight.load_mesh`: Imports an EnSight mesh.
 
 ```{seealso}
-- {ref}`howto-geom`
-- {ref}`howto-mesh`
+- {ref}`howto-create-geom`
+- {ref}`howto-create-mesh`
 - {ref}`howto-import-mesh`
 - {ref}`easyfea-examples-meshes` examples
 ```

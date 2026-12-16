@@ -178,7 +178,7 @@ pip install easyfea[viz,io,jax]
     [`petsc4py`](https://pypi.org/project/petsc4py/) - Python bindings for MPI and
     PETSc, to run in parallel with `mpirun`. `petsc4py` has no wheel: take both from
     conda-forge, see
-    [how to install them](https://easyfea.readthedocs.io/en/stable/howto/use_mpi.html#install-petsc4py).
+    [how to install them](https://easyfea.readthedocs.io/en/stable/howto/parallel/install_with_mpi.html).
 
 The following ones are installed separately, to reduce resolution time or perform DIC:
 

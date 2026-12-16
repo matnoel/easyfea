@@ -42,7 +42,7 @@ if _UNDER_MPIRUN and os.environ.get("EASYFEA_MPI", "").lower() != "off":
         RANK = 0
         warnings.warn(
             f"launched under an MPI launcher but mpi4py could not be loaded ({error}): every process "
-            "runs the whole simulation on its own. See docs/howto/use_mpi.md.",
+            "runs the whole simulation on its own. See docs/howto/parallel/run_with_mpi.md.",
             RuntimeWarning,
         )
 else:

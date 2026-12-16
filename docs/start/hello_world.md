@@ -101,12 +101,12 @@ ______________________________________________________________________
 
 | I want to …                              | Guide                            |
 | ---------------------------------------- | -------------------------------- |
-| Describe a geometry                      | {ref}`howto-geom`                |
-| Create a mesh from scratch               | {ref}`howto-mesh`                |
-| Choose a material model                  | {ref}`howto-models`              |
-| Apply loads and constraints              | {ref}`howto-boundary-conditions` |
+| Describe a geometry                      | {ref}`howto-create-geom`                |
+| Create a mesh from scratch               | {ref}`howto-create-mesh`                |
+| Choose a material model                  | {ref}`howto-create-elastic-model`              |
+| Apply loads and constraints              | {ref}`howto-add-boundary-conditions` |
 | Import an external mesh file             | {ref}`howto-import-mesh`         |
-| Visualize and export results             | {ref}`howto-postprocess`         |
+| Visualize and export results             | {ref}`howto-get-results`         |
 | Understand what happens inside `solve()` | {ref}`howto-pipeline`            |
 
 For the full list of available simulations and API details, see the

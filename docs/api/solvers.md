@@ -20,5 +20,5 @@ or to drive a nonlinear problem with {py:func}`~easyfea.solvers.Newton`.
 
 ```{seealso}
 - {ref}`simulations`: the matrix systems a simulation solves
-- {ref}`howto-mpi`
+- {ref}`howto-run-with-mpi`
 ```

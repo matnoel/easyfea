@@ -10,6 +10,6 @@ viewers, imported as `from easyfea import viz`:
   `viz.pyvista.plot(...)`.
 
 ```{seealso}
-- {ref}`howto-postprocess`
+- {ref}`howto-get-results`
 - {ref}`easyfea-examples-meshes` examples
 ```
