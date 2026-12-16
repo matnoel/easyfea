@@ -92,6 +92,15 @@ def test_plot(
         assert pc.get_clim() == (0, 100)
         assert pc.colorbar.ax.get_ylim() == (0, 100)
 
+    with subtests.test("clim takes one bound and fits the other to the values"):
+        ax = viz.matplotlib.plot(bar_simu, "Svm", at_nodes=False, clim=(0, None))
+        (pc,) = drawn(ax, PolyCollection)
+        assert pc.get_clim()[0] == 0 and pc.get_clim()[1] > 0
+
+        ax = viz.matplotlib.plot(bar_simu, "Svm", at_nodes=False, clim=(None, 1e9))
+        (pc,) = drawn(ax, PolyCollection)
+        assert pc.get_clim()[1] == 1e9 and pc.get_clim()[0] < 1e9
+
     with subtests.test("averages the quadrature points of an element array"):
         ne = mesh.num_elements
         values = np.arange(ne)[:, None] + np.array([-1.0, 0.0, 0.0, 1.0])

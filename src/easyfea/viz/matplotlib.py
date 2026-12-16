@@ -558,14 +558,13 @@ def __get_colorbar_properties(
 ):
     """Returns ticks, levels, norm"""
     min, max = clim_bounds
-    if min is None and max is None:
+    if min is None:
         min = values.min() - 1e-12
+    if max is None:
         if isinstance(result, str) and result == "damage":
             max = np.max([values.max() + 1e-12, 1])
         else:
             max = np.max(values) + 1e-12
-    else:
-        assert min is not None and max is not None
     ticks = np.linspace(min, max, 11)
     levels = np.linspace(min, max, num_colors)
 
