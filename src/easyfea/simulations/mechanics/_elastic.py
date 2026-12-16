@@ -104,7 +104,7 @@ class Elastic(_Simu):
         available = self.get_results_available()
         elements_field = [f for f in elements_field if f in available]
         if isinstance(self.time_scheme, hyperbolic._Hyperbolic):
-            nodes_field.extend(["speed", "accel"])
+            nodes_field.extend(["velocity", "accel"])
         return nodes_field, elements_field
 
     def get_unknowns(self, problem_type=None) -> list[str]:

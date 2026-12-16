@@ -247,6 +247,38 @@ def test_field_interpolate_is_exact_on_an_affine_field(mesh: Mesh, dpn: int):
     assert rel_error(values_e_q, (x_e_q @ G.T)[..., :dpn]) < 1e-12
 
 
+@pytest.mark.parametrize("elem_type", [ElemType.TRI3, ElemType.TRI6])
+def test_field_div_is_the_trace_of_the_gradient(elem_type: ElemType):
+    contour = Domain((0, 0), (2, 1), 0.5)
+    mesh = contour.create_mesh_2d([], elem_type, is_organised=True)
+    field = Field(mesh.group_elem, 2)
+    x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
+
+    if elem_type == ElemType.TRI3:
+        # affine field: a constant divergence
+        values = affine(mesh.coord, G)
+        expected = np.broadcast_to(np.trace(G), x_e_q.shape[:2])
+    else:
+        # quadratic field (x², y²): div = 2x + 2y
+        values = np.stack(
+            [mesh.coord[:, 0] ** 2, mesh.coord[:, 1] ** 2], axis=1
+        ).ravel()
+        expected = 2 * x_e_q[..., 0] + 2 * x_e_q[..., 1]
+
+    div_e_q = field.evaluate_at_elements(
+        lambda u: u.div, values, return_mean_values=False
+    )
+
+    assert rel_error(div_e_q, expected) < 1e-10
+
+
+def test_field_div_needs_a_vector_field(mesh: Mesh):
+    field = Field(mesh.group_elem, 1)
+
+    with pytest.raises(ValueError, match="div"):
+        field.evaluate_at_elements(lambda u: u.div, np.zeros(mesh.num_nodes))
+
+
 def test_sym_grad_is_the_symmetric_gradient(mesh: Mesh):
     field = Field(mesh.group_elem, 2)
 

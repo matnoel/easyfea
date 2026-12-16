@@ -16,7 +16,7 @@ from scipy.sparse import csr_matrix
 from ._fearray import FeArray
 
 if TYPE_CHECKING:
-    from ._field import Field
+    from ._field import _Field
 
 
 class _Form(ABC):
@@ -36,12 +36,12 @@ class _Form(ABC):
         return super().__reduce_ex__(protocol)
 
     @abstractmethod
-    def integrate_over_elements(self, field: "Field") -> np.ndarray:
+    def integrate_over_elements(self, field: "_Field") -> np.ndarray:
         """Integrates the form with the field on elements: its integrand is weighted by the Jacobian at the quadrature points and summed per element.
 
         Parameters
         ----------
-        field : Field
+        field : _Field
             field
 
         Returns
@@ -51,7 +51,7 @@ class _Form(ABC):
         """
 
     @abstractmethod
-    def assemble(self, field: "Field") -> csr_matrix:
+    def assemble(self, field: "_Field") -> csr_matrix:
         pass
 
 
@@ -115,7 +115,7 @@ class BiLinearForm(_Form):
 
         Parameters
         ----------
-        field : Field
+        field : _Field
             field
 
         Returns
@@ -190,7 +190,7 @@ class LinearForm(_Form):
 
         Parameters
         ----------
-        field : Field
+        field : _Field
             field
 
         Returns

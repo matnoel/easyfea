@@ -10,11 +10,11 @@ import numpy as np
 from typing import Callable
 
 # from fem
-from . import FeArray, _GroupElem, MatrixType, Mesh
+from . import FeArray, _GroupElem, MatrixType, Mesh, trace
 from ..utilities import _types
 
 
-class Field:
+class _Field:
     """Field class."""
 
     _is_fe_field = True
@@ -89,7 +89,7 @@ class Field:
         else:
             return coords[..., 0], coords[..., 1], coords[..., 2]
 
-    def copy(self) -> "Field":
+    def copy(self) -> "_Field":
         return copy.deepcopy(self)
 
     def _get_current_active_node(self) -> int:
@@ -176,6 +176,16 @@ class Field:
         return self().ddot(other)
 
     @property
+    def div(self) -> FeArray:
+        """Trace of the gradient: the divergence of a vector field."""
+        if self.num_dofs_per_node == 1 and self.group_elem.dim > 1:
+            raise ValueError(
+                "div needs a vector field: a scalar field on a "
+                f"{self.group_elem.dim}D group has no divergence."
+            )
+        return trace(self.grad)
+
+    @property
     def grad(self) -> FeArray:
         """Returns the gradient of the field."""
 
@@ -204,7 +214,7 @@ class Field:
 
     def evaluate_at_elements(
         self,
-        function: Callable[["Field"], FeArray],
+        function: Callable[["_Field"], FeArray],
         dofs_values: np.ndarray,
         return_mean_values: bool = True,
     ) -> np.ndarray:
@@ -214,8 +224,8 @@ class Field:
 
         Parameters
         ----------
-        function : Callable[[Field], FeArray]
-            A function that takes a `Field` as input and returns a `FeArray` of shape ``(ne, nq, ...)``.
+        function : Callable[[_Field], FeArray]
+            A function that takes a `_Field` as input and returns a `FeArray` of shape ``(ne, nq, ...)``.
         dofs_values : np.ndarray
             Array of shape (nn * field.num_dofs_per_node,) containing the degrees of freedom values.
         return_mean_values : bool, optional
@@ -236,7 +246,7 @@ class Field:
             return values_e_q
 
     def evaluate_at_nodes(
-        self, function: Callable[["Field"], FeArray], dofs_values: np.ndarray
+        self, function: Callable[["_Field"], FeArray], dofs_values: np.ndarray
     ) -> np.ndarray:
         """Evaluates the given function for the provided field over the nodes.
 
@@ -244,8 +254,8 @@ class Field:
 
         Parameters
         ----------
-        function : Callable[[Field], FeArray]
-            A function that takes a `Field` as input and returns a `FeArray`.
+        function : Callable[[_Field], FeArray]
+            A function that takes a `_Field` as input and returns a `FeArray`.
         dofs_values : np.ndarray
             Array of shape (nn * field.num_dofs_per_node,) containing the degrees of freedom values.
         """
@@ -293,6 +303,6 @@ class Field:
         return FeArray.asfearray(values_e_q)
 
 
-def sym_grad(u: Field) -> FeArray:
+def sym_grad(u: _Field) -> FeArray:
     grad = u.grad
     return 0.5 * (grad.T + grad)

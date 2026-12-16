@@ -14,6 +14,10 @@ from ._utils import ElemType, MatrixType
 from ._kinematics import Kinematics
 
 # must be after the import of FeArray, _GroupElem, MatrixType
-from ._field import Field, sym_grad
+from ._field import _Field, sym_grad
+
+# Transient on this branch (#88): today's group-bound field is private, still
+# exported as Field until its declaration replaces it.
+Field = _Field
 
 from . import operators

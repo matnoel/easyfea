@@ -12,7 +12,7 @@ from ..utilities import Tic, _params, _types
 # fem
 if TYPE_CHECKING:
     from ..fem import Mesh
-from ..fem import Field, _GroupElem, _Form
+from ..fem import _Field, _GroupElem, _Form
 
 # models
 from .. import models
@@ -176,7 +176,7 @@ class WeakForms(_Simu):
         if group_elem is not field.group_elem:
             if self.__get_partners().get(field.group_elem) is not group_elem:
                 return None
-            field = Field(group_elem, field.num_dofs_per_node, field.matrix_type)
+            field = _Field(group_elem, field.num_dofs_per_node, field.matrix_type)
 
         tic = Tic()
         values_e = form.integrate_over_elements(field)
