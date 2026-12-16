@@ -12,18 +12,17 @@ analysis that you can conduct using EasyFEA:
 1. {doc}`Solid mechanics simulations <examples/mechanics/index>`: `static` and `dynamic`
    elasticity, `cardiac elasto-dynamics`, `contact`, `homogenization`,
    `hyperelasticity`, small-strain `inelasticity` (`plasticity`, `viscoplasticity`,
-   `viscoelasticity`), `modal` analysis and `mesh optimization`.
-2. {doc}`Euler-Bernoulli and Timoshenko beam simulations <examples/Beam/index>`:
-   `static` and `dynamic`.
-3. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
-4. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
+   `viscoelasticity`), `modal` analysis, `mesh optimization` and `structural` beams
+   (Euler-Bernoulli and Timoshenko).
+2. {doc}`Heat simulations <examples/Thermal/index>`: `static` and `transient`.
+3. {doc}`Phase-field damage simulations for quasi-static brittle fracture <examples/PhaseField/index>`:
    advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
    `anisotropic` materials.
-5. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
+4. {doc}`Weak forms simulations <examples/WeakForms/index>`: `static`, `transient` and
    `dynamic` for `linear` or `non-linear` problems.
-6. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
-7. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
-8. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
+5. {doc}`Digital Image Correlation (DIC) analyses <examples/DIC/index>`.
+6. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).
+7. [Stochastic phase-field simulations](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-stochastic).
 
 📸 Explore the interactive **{doc}`gallery <gallery/index>`** to visualize simulation
 results.

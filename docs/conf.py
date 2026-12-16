@@ -207,8 +207,16 @@ gltf_gallery.prepare()
 
 # https://sphinx-gallery.github.io/stable/configuration.html
 sphinx_gallery_conf = {
-    "examples_dirs": ["../examples", "../examples/mechanics"],
-    "gallery_dirs": ["examples", "examples/mechanics"],
+    "examples_dirs": [
+        "../examples",
+        "../examples/mechanics",
+        "../examples/mechanics/structural",
+    ],
+    "gallery_dirs": [
+        "examples",
+        "examples/mechanics",
+        "examples/mechanics/structural",
+    ],
     "abort_on_example_error": True,
     "image_scrapers": (DynamicScraper(), "matplotlib", gltf_gallery.GLTFScraper()),
     "download_all_examples": False,

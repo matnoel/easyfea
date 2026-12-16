@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Beam4
+beam4
 =====
 
 Frame with two beams.
@@ -12,8 +12,9 @@ Frame with two beams.
 
 import matplotlib.pyplot as plt
 
-from easyfea import terminal, viz, models, Mesher, ElemType, simulations
+from easyfea import terminal, simulations, viz, ElemType, Mesher
 from easyfea.geoms import Domain, Line
+from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
     terminal.clear()
@@ -49,12 +50,8 @@ if __name__ == "__main__":
     p3 = (L / 2, L)
     line1 = Line(p1, p2, L / 9)
     line2 = Line(p2, p3, L / 9)
-    beam1 = models.mechanics.structural.beam.Isotropic(
-        line1, section, E, v, space_dim=3
-    )
-    beam2 = models.mechanics.structural.beam.Isotropic(
-        line2, section, E, v, space_dim=3
-    )
+    beam1 = structural.beam.Isotropic(line1, section, E, v, space_dim=3)
+    beam2 = structural.beam.Isotropic(line2, section, E, v, space_dim=3)
     list_beam = [beam1, beam2]
 
     mesh = mesher.create_mesh_beams(list_beam, elem_type=elem_type)
@@ -63,15 +60,13 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    # Create the beam simulation
     simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
     simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
     simu.add_neumann(mesh.get_nodes_point(p3), [-load, load], ["y", "z"])
-    if len(list_beam) > 1:
-        simu.add_connection_fixed(mesh.get_nodes_point(p2))
+    simu.add_connection_fixed(mesh.get_nodes_point(p2))
 
     # Solve the beam problem and get displacement results
     sol = simu.solve()

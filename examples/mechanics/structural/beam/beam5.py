@@ -4,24 +4,18 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Beam5
+beam5
 =====
 
-Frame with six beams
+Frame with six beams, hinged at the joints.
 """
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    terminal,
-    viz,
-    models,
-    Mesher,
-    ElemType,
-    simulations,
-)
+from easyfea import terminal, simulations, viz, ElemType, Mesher
 from easyfea.geoms import Domain, Line
+from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
     terminal.clear()
@@ -60,7 +54,7 @@ if __name__ == "__main__":
     section = Mesher().create_mesh_2d(contour)
 
     list_beam = [
-        models.mechanics.structural.beam.Isotropic(
+        structural.beam.Isotropic(
             line,
             section,
             E,
@@ -71,8 +65,6 @@ if __name__ == "__main__":
     ]
 
     mesh = Mesher().create_mesh_beams(list_beam, ElemType.SEG2)
-    # viz.matplotlib.plot_mesh(mesh)
-    # viz.matplotlib.plot_tags(mesh)
 
     # ----------------------------------------------
     # Simulation
@@ -83,12 +75,13 @@ if __name__ == "__main__":
     nodes_rigi = np.append(nodes_rigi, mesh.get_nodes_point(p4))
     nodes_a = mesh.get_nodes_point(p1)
 
-    # link beams at specified points
+    # link the beams at the joints
     for point in [p1, p2, p3]:
         nodes = mesh.get_nodes_point(point)
         first_nodes = nodes[0]
         others = nodes[1:]
-        [simu.add_connection_hinged([first_nodes, n]) for n in others]
+        for n in others:
+            simu.add_connection_hinged([first_nodes, n])
 
     simu.add_dirichlet(nodes_rigi, [0, 0], ["x", "y"])
     simu.add_neumann(nodes_a, [-4 * 9.81], ["y"])

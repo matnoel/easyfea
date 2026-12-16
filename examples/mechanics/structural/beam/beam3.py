@@ -4,17 +4,18 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Beam3
+beam3
 =====
 
-A bi-fixed beam undergoing bending deformation.
+Bi-fixed beam under a point load.
 """
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, Mesher, ElemType, simulations
+from easyfea import terminal, simulations, viz, ElemType, Mesher
 from easyfea.geoms import Line, Point, Points
+from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
     terminal.clear()
@@ -69,9 +70,7 @@ if __name__ == "__main__":
     p_load = Point(x=L * 0.75)
     p2 = Point(x=L)
     line = Line(p1, p2, L / 9)
-    beam = models.mechanics.structural.beam.Isotropic(
-        line, section, E, v, space_dim=beam_dim
-    )
+    beam = structural.beam.Isotropic(line, section, E, v, space_dim=beam_dim)
 
     list_beam = [beam]
     mesh = Mesher().create_mesh_beams(list_beam, additional_points=[p_load])
@@ -80,7 +79,6 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    # Create the beam simulation
     simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     dof_n = simu.get_num_dofs_per_node()
 

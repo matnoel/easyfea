@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Beam1
+beam1
 =====
 
 Beam subjected to pure tensile loading.
@@ -13,8 +13,9 @@ Beam subjected to pure tensile loading.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, Mesher, ElemType, simulations
+from easyfea import terminal, simulations, viz, ElemType, Mesher
 from easyfea.geoms import Domain, Line
+from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
     terminal.clear()
@@ -51,9 +52,7 @@ if __name__ == "__main__":
     p1 = (0, 0)
     p2 = (L, 0)
     line = Line(p1, p2, mesh_size)
-    beam = models.mechanics.structural.beam.Isotropic(
-        line, section, E, v, space_dim=beam_dim
-    )
+    beam = structural.beam.Isotropic(line, section, E, v, space_dim=beam_dim)
 
     list_beam = [beam]
     mesh = mesher.create_mesh_beams(list_beam, elem_type=ElemType.SEG2)
@@ -62,7 +61,6 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    # Create the beam simulation
     simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     dof_n = simu.get_num_dofs_per_node()
 

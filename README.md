@@ -31,7 +31,7 @@ analysis that you can conduct using EasyFEA:
     passive + active hyperelastic `mono-ventricular` left-ventricle benchmark.
 05. [Contact simulations](https://easyfea.readthedocs.io/en/stable/examples/Contact/index.html):
     frictionless `penalty` contact against a rigid obstacle
-06. [Euler-Bernoulli and Timoshenko beam simulations](https://easyfea.readthedocs.io/en/stable/examples/Beam/index.html):
+06. [Euler-Bernoulli and Timoshenko beam simulations](https://easyfea.readthedocs.io/en/stable/examples/mechanics/structural/beam/index.html):
     `static` and `dynamic`.
 07. [Thermal simulations](https://easyfea.readthedocs.io/en/stable/examples/Thermal/index.html):
     `static` and `transient`.

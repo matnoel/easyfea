@@ -4,17 +4,18 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Beam2
+beam2
 =====
 
-A cantilever beam undergoing bending deformation.
+Cantilever beam under a tip force (Timoshenko formulation).
 """
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, Mesher, ElemType, simulations
+from easyfea import terminal, simulations, viz, ElemType, Mesher
 from easyfea.geoms import Domain, Line
+from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
     terminal.clear()
@@ -33,7 +34,7 @@ if __name__ == "__main__":
     E = 210000
     v = 0.3
     beam_dim = 2  # must be >= 2
-    formulation = models.mechanics.structural.beam.Timoshenko()
+    formulation = structural.beam.Timoshenko()
 
     # load
     F = -800  # applied tip force in y (negative = downward)
@@ -49,7 +50,7 @@ if __name__ == "__main__":
     p1 = (0, 0)
     p2 = (L, 0)
     line = Line(p1, p2, mesh_size)
-    beam = models.mechanics.structural.beam.Isotropic(
+    beam = structural.beam.Isotropic(
         line,
         section,
         E,
@@ -65,7 +66,6 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    # Create the beam simulation
     simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     dof_n = simu.get_num_dofs_per_node()
 
@@ -97,7 +97,7 @@ if __name__ == "__main__":
 
     x = np.linspace(0, L, 100)
     uy_x_eb = lambda x: F * (L * x**2 / 2 - x**3 / 6) / (E * Iz)
-    if isinstance(beam.formulation, models.mechanics.structural.beam.Timoshenko):
+    if isinstance(beam.formulation, structural.beam.Timoshenko):
         kappa = beam.ky
         uy_x = lambda x: uy_x_eb(x) + F * x / (kappa * G * A)
     else:

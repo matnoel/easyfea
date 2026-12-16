@@ -4,24 +4,17 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Beam6
+beam7
 =====
 
-A cantilever beam undergoing bending deformation in dynamic.
+Frame with two beams, in dynamics.
 """
 
 import matplotlib.pyplot as plt
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    Mesher,
-    simulations,
-    io,
-)
-from easyfea.geoms import Domain, Line
+from easyfea import paths, terminal, simulations, io, viz, ElemType, Mesher
+from easyfea.geoms import Circle, Line
+from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
     terminal.clear()
@@ -38,22 +31,19 @@ if __name__ == "__main__":
 
     # geom
     L = 120
-    mesh_size = L / 10
     h = 13
     b = 13
-    e = 3
 
     # model
     E = 210000
     v = 0.3
     rho = 7850 * 1e-9
-    beam_dim = 2  # must be >= 2
 
     # load
     load = 800
 
     # time
-    tmax = 1 / 2
+    tmax = 1 / 4
     N = 50
     dt = tmax / N
 
@@ -62,32 +52,32 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Create a section object for the beam mesh
-    domain1 = Domain((0, 0), (b, h), h / 10)
-    domain2 = Domain((e, e), (b - e, h - e), h / 10)
-    section = domain1.create_mesh_2d([domain2])
+    mesher = Mesher()
+    section = mesher.create_mesh_2d(Circle((0, 0), h), elem_type=ElemType.TRI6)
 
     p1 = (0, 0)
-    p2 = (L, 0)
-    line = Line(p1, p2, mesh_size)
-    beam = models.mechanics.structural.beam.Isotropic(
-        line, section, E, v, space_dim=beam_dim
-    )
+    p2 = (0, L)
+    p3 = (L / 2, L)
+    line1 = Line(p1, p2, L / 9)
+    line2 = Line(p2, p3, L / 9)
+    beam1 = structural.beam.Isotropic(line1, section, E, v, space_dim=3)
+    beam2 = structural.beam.Isotropic(line2, section, E, v, space_dim=3)
+    list_beam = [beam1, beam2]
 
-    list_beam = [beam]
-    mesh = Mesher().create_mesh_beams(list_beam)
+    mesh = mesher.create_mesh_beams(list_beam)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    # Create the beam simulation
     simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     simu.rho = rho
     dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
     simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
-    simu.add_neumann(mesh.get_nodes_point(p2), [-load], ["y"])
+    simu.add_neumann(mesh.get_nodes_point(p3), [-load, load], ["y", "z"])
+    simu.add_connection_fixed(mesh.get_nodes_point(p2))
 
     # Solve the beam problem and get displacement results
     sol = simu.solve()
@@ -96,6 +86,7 @@ if __name__ == "__main__":
     simu.set_solver_hyperbolic_algorithm(dt)
     simu.reset_bc()
     simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
+    simu.add_connection_fixed(mesh.get_nodes_point(p2))
 
     for _ in range(N):
         simu.solve()
@@ -114,7 +105,7 @@ if __name__ == "__main__":
     if make_movie:
         viz.pyvista.create_movie_simu(
             simu,
-            f"{result}",
+            result,
             folder,
             f"{result}.gif",
             num_samples=20,

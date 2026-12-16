@@ -296,7 +296,7 @@ def test_beam_strain_has_every_generalized_strain_whatever_the_formulations(
 
 
 def test_beam_slender_timoshenko_cantilever_on_a_tri6_section():
-    """As `examples/Beam/Beam2.py`: shear correction computed from the TRI6 section, SEG3 exact for the cubic deflection."""
+    """As `examples/mechanics/structural/beam/beam2.py`: shear correction computed from the TRI6 section, SEG3 exact for the cubic deflection."""
     line = Line((0, 0), (L_EB, 0), L_EB / 10)
     section = _section(elem_type=ElemType.TRI6)
     beam = models.mechanics.structural.beam.Isotropic(
