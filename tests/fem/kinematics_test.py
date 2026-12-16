@@ -10,16 +10,8 @@ import numpy as np
 
 from easyfea.fem import ElemType, MatrixType, Kinematics
 
-from tests._checks import (
-    G3,
-    H3,
-    affine,
-    cofactor,
-    in_dim,
-    mandel,
-    mandel_matrix,
-    pad,
-)
+from tests._checks import affine, mandel
+from tests.fem._checks import G3, H3, cofactor, in_dim, mandel_matrix, pad
 
 T1 = np.array([1.0, 2.0, 2.0]) / 3
 T2 = np.array([2.0, -2.0, 1.0]) / 3

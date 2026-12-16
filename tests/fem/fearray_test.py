@@ -19,14 +19,14 @@ from easyfea.fem import (
     normalize,
 )
 
-from tests._checks import (
+from tests._checks import rel_error
+from tests.fem._checks import (
     COLLIDING as N,
     TENSOR_SHAPES,
     colliding_fields,
     padded,
     random_field,
     random_plain,
-    rel_error,
     shape_of,
 )
 

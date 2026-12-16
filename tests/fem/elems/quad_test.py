@@ -5,7 +5,7 @@
 
 from easyfea.fem import ElemType
 
-from tests._checks import assert_spans, complete, tensor
+from tests.fem.elems._checks import assert_spans, complete, tensor
 
 
 def test_QUAD4(reference_element):

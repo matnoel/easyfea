@@ -12,17 +12,13 @@ import pytest
 
 from easyfea.fem import ElemType, MatrixType, FeArray, Kinematics, operators
 
-from tests._checks import (
-    G3,
-    H3,
-    affine,
+from tests._checks import affine, assert_tangent_matches_fd, mandel, rel_error
+from tests.fem._checks import G3, H3
+from tests.fem.operators._checks import (
     assembled,
     assert_operator_tangent_matches_fd,
     assert_restricts,
-    assert_tangent_matches_fd,
     element_dot,
-    mandel,
-    rel_error,
 )
 
 NonLinear = operators.nonlinear

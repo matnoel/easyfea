@@ -12,7 +12,8 @@ import numpy as np
 from easyfea.fem import ElemType, MatrixType, _Field, operators
 from easyfea.fem.operators import bilinear, linear
 
-from tests._checks import affine, assembled, rel_error
+from tests._checks import affine, rel_error
+from tests.fem.operators._checks import assembled
 
 
 def test__FormOperator_matrix_type(forms, subtests):

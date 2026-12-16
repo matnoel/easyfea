@@ -5,7 +5,7 @@
 
 from easyfea.fem import ElemType
 
-from tests._checks import assert_spans, complete
+from tests.fem.elems._checks import assert_spans, complete
 
 
 def test_SEG2(reference_element):

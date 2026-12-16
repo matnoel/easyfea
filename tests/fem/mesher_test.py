@@ -12,7 +12,8 @@ import pytest
 from easyfea.fem import ElemType, Mesher
 from easyfea.geoms import Circle, CircleArc, Contour, Domain, Line, Point, Points
 
-from tests._checks import gmsh_mass, nodes_at, partition_of, rel_error
+from tests._checks import rel_error
+from tests.fem._checks import gmsh_mass, nodes_at, partition_of
 
 LOOPS = {
     "Domain": (lambda: Domain((0, 0), (2, 1)), 2.0),

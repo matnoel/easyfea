@@ -22,7 +22,8 @@ from easyfea.fem import (
 from easyfea.geoms import rotate
 from easyfea.utilities import Event, mpi
 from tests import _ranks
-from tests._checks import (
+from tests._checks import owned_nodes, rel_error
+from tests.fem._checks import (
     assert_all_ranks_hold,
     assert_same_numbering,
     has_no_duplicate_coords,
@@ -31,8 +32,6 @@ from tests._checks import (
     nodes_of_elements_on,
     on_radius,
     owned_elements,
-    owned_nodes,
-    rel_error,
     same_measures,
     tagged_elements,
 )

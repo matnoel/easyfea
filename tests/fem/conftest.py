@@ -16,7 +16,8 @@ from easyfea.geoms import Circle, Domain, Line
 from easyfea.utilities import Event, _IObserver, Observable
 
 from tests import _ranks
-from tests._checks import AFFINE_MAPS, G3, affine, pad, rel_error
+from tests._checks import affine, rel_error
+from tests.fem._checks import AFFINE_MAPS, G3, pad
 
 
 @pytest.fixture(scope="module")

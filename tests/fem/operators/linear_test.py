@@ -8,7 +8,9 @@ import pytest
 
 from easyfea.fem import ElemType, MatrixType, operators
 
-from tests._checks import H3, affine, assert_restricts, element_dot, mandel, rel_error
+from tests._checks import affine, mandel, rel_error
+from tests.fem._checks import H3
+from tests.fem.operators._checks import assert_restricts, element_dot
 
 TYPES = [ElemType.TRI3, ElemType.TETRA4]
 

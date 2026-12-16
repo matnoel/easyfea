@@ -8,7 +8,7 @@ import pytest
 
 from easyfea.fem import ElemType, MatrixType, Quadrature
 
-from tests._checks import (
+from tests.fem._checks import (
     REFERENCE_MEASURES,
     assert_rule_exact,
     segment_integral,

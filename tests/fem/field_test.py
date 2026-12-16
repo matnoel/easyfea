@@ -20,7 +20,8 @@ from easyfea.fem import (
 )
 from easyfea.simulations import ProblemType
 
-from tests._checks import active_shape_function, affine, rel_error
+from tests._checks import affine, rel_error
+from tests.fem._checks import active_shape_function
 
 G = np.array([[0.1, 0.2], [-0.3, 0.4]])
 """gradient of the affine vector field x ↦ G x"""

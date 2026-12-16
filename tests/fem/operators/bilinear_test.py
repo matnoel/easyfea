@@ -12,16 +12,9 @@ import pytest
 
 from easyfea.fem import ElemType, MatrixType, operators
 
-from tests._checks import (
-    G3,
-    affine,
-    assembled,
-    assert_restricts,
-    isotropic_stiffness,
-    mandel,
-    quadratic_form,
-    rel_error,
-)
+from tests._checks import affine, isotropic_stiffness, mandel, quadratic_form, rel_error
+from tests.fem._checks import G3
+from tests.fem.operators._checks import assembled, assert_restricts
 
 Bilinear = operators.bilinear
 

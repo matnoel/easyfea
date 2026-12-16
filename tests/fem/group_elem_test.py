@@ -19,18 +19,16 @@ from easyfea.fem import (
     _GroupElem,
 )
 
-from tests._checks import (
+from tests._checks import affine, mandel, rel_error
+from tests.fem._checks import (
     AFFINE_MAPS,
     REFERENCE_MEASURES,
-    affine,
     assert_second_derivative_of_x2,
     enclosed_measure,
     face_normal,
-    mandel,
     owned_elements,
     polygon_normal,
     quadrature_points,
-    rel_error,
 )
 
 ALL = (

@@ -5,7 +5,7 @@
 
 from easyfea.fem import ElemType
 
-from tests._checks import assert_spans, complete
+from tests.fem.elems._checks import assert_spans, complete
 
 # triangle polynomials of total degree ≤ 1 or 2 in (ξ, η) times degree ≤ 1 or 2 in ζ
 WEDGE_1 = [(a, b, c) for a, b in complete(2, 1) for c in range(2)]
