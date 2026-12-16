@@ -13,6 +13,7 @@ import pytest
 from easyfea import ElemType, Mesh, Mesher, models, simulations
 from easyfea.fem import BoundaryCondition, GroupElemFactory, _GroupElem
 from easyfea.geoms import Circle, Domain, Line
+from easyfea.utilities import Event, _IObserver, Observable
 
 from tests import _ranks
 from tests._checks import AFFINE_MAPS
@@ -28,6 +29,121 @@ def grid(construct_mesh: Callable[..., Mesh]) -> Mesh:
 def slab(construct_mesh: Callable[..., Mesh]) -> Mesh:
     """The 4 × 3 × 2 HEXA8 box of unit cells, once per module: mutate only a `slab.copy()`."""
     return construct_mesh(ElemType.HEXA8, num_cells=(4, 3, 2))
+
+
+@pytest.fixture(scope="module")
+def mixed(construct_mesh: Callable[..., Mesh]) -> Mesh:
+    """A 2 × 2 QUAD4 block beside a 2 × 2 TRI3 one, once per module: two groups of dimension 2, 4 + 8 elements. Mutate only a `mixed.copy()`."""
+    return construct_mesh(ElemType.QUAD4, ElemType.TRI3, num_cells=2)
+
+
+@pytest.fixture
+def boxes(construct_mesh: Callable[..., Mesh]) -> list[Mesh]:
+    """An organised 2 × 1 rectangle of TRI3 and 2 × 1 × 1 box of TETRA4."""
+    return [
+        construct_mesh(ElemType.TRI3, num_cells=(2, 1)),
+        construct_mesh(ElemType.TETRA4, num_cells=(2, 1, 1)),
+    ]
+
+
+@pytest.fixture(scope="session")
+def tets_under_prisms(construct_mesh: Callable[..., Mesh]) -> Callable[..., Mesh]:
+    """`tets_under_prisms(tetra, prism)`: a 2 × 2 × 2 block of `tetra` under one of `prism`, merged: they meet on a plane of triangles, so the nodes of the interface are shared at any order."""
+
+    def create(tetra: ElemType, prism: ElemType) -> Mesh:
+        top = construct_mesh(prism, num_cells=2)
+        top.translate(dz=2)
+        return Mesh.merge([construct_mesh(tetra, num_cells=2), top])
+
+    return create
+
+
+class _Recorder(_IObserver):
+    def __init__(self):
+        self.events: list[Event] = []
+
+    def _update(self, observable: Observable, event: Event) -> None:
+        self.events.append(event)
+
+
+@pytest.fixture
+def recorder() -> _Recorder:
+    """An observer that keeps the events it is notified of in `events`."""
+    return _Recorder()
+
+
+@pytest.fixture
+def do_mesh() -> Callable[[str | None], Mesh]:
+    """`do_mesh(refine)`: the unit square in TRI3 at size 0.3, refined by the `.pos` file `refine` when given."""
+
+    def create(refine: str | None) -> Mesh:
+        contour = Domain((0, 0), (1, 1), 0.3)
+        return contour.create_mesh_2d(
+            [], ElemType.TRI3, refine_geoms=[refine] if refine else []
+        )
+
+    return create
+
+
+@pytest.fixture(scope="session")
+def aspect_criterion() -> Callable[[float], Callable]:
+    """`aspect_criterion(quality)`: the criterion of `optimize_mesh` that asks every element for an aspect quality of `quality`."""
+
+    def create(quality: float) -> Callable:
+        def criterion(mesh: Mesh) -> tuple[bool, np.ndarray]:
+            qual_e = mesh.get_quality("aspect", False)
+            return bool(np.all(qual_e >= quality)), np.abs(qual_e - quality) / quality
+
+        return criterion
+
+    return create
+
+
+# --- meshes carrying a space of higher order than their elements ---
+
+
+@pytest.fixture
+def square_p2(construct_mesh: Callable[..., Mesh]) -> Mesh:
+    """The 2 × 2 TRI3 square, its elastic space of order 2."""
+    mesh = construct_mesh(ElemType.TRI3, num_cells=2)
+    return mesh._with_function_space(simulations.mechanics.Elastic.problem_type, 2)
+
+
+@pytest.fixture
+def tetra_p2(construct_mesh: Callable[..., Mesh]) -> Mesh:
+    """The 2 × 2 × 2 TETRA4 box, its elastic space of order 2."""
+    mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
+    return mesh._with_function_space(simulations.mechanics.Elastic.problem_type, 2)
+
+
+@pytest.fixture
+def ring_p2() -> tuple[Mesh, Circle, Circle]:
+    """A TRI3 ring of radii 1 and 0.75, one element through the wall, its elastic space of order 2: (mesh, outer circle, inner circle)."""
+    outer = Circle((0, 0), 2.0, 0.25)
+    inner = Circle((0, 0), 1.5, 0.25)
+    mesh = outer.create_mesh_2d([inner], ElemType.TRI3)
+    return (
+        mesh._with_function_space(simulations.mechanics.Elastic.problem_type, 2),
+        outer,
+        inner,
+    )
+
+
+@pytest.fixture
+def cylinder_p2() -> tuple[Mesh, Circle]:
+    """A TETRA4 cylinder of radius 0.5 and height 1, its elastic space of order 2: (mesh, base circle)."""
+    base = Circle((0, 0), 1.0, 0.25)
+    mesh = base.create_mesh_extrusion([], (0, 0, 1), [3], ElemType.TETRA4)
+    return (
+        mesh._with_function_space(simulations.mechanics.Elastic.problem_type, 2),
+        base,
+    )
+
+
+@pytest.fixture
+def horizontal_line() -> Line:
+    """The line y = 0 from x = 0 to x = 2."""
+    return Line((0, 0), (2, 0))
 
 
 @pytest.fixture(scope="session")

@@ -13,6 +13,7 @@ from typing import Callable, NamedTuple
 import gmsh
 import numpy as np
 from scipy import linalg, sparse
+from scipy.spatial import cKDTree
 
 from easyfea.fem import FeArray, MatrixType, Mesh, Quadrature, _GroupElem
 from easyfea.utilities import mpi
@@ -625,3 +626,84 @@ def assert_rule_exact(points, weights, exact: Callable, order: int) -> None:
             continue
         monomial = np.prod([c**p for c, p in zip(coords, powers)], axis=0)
         assert abs(np.dot(weights, monomial) - exact(*powers)) < 1e-12, powers
+
+
+# --- meshes ---
+
+
+def same_measures(mesh: Mesh, other: Mesh) -> None:
+    """`other` has the dimension, the counts and the length, area and volume of `mesh`."""
+    assert (mesh.dim, mesh.num_nodes, mesh.num_elements) == (
+        other.dim,
+        other.num_nodes,
+        other.num_elements,
+    )
+    for name in ["length", "area", "volume"]:
+        value = getattr(mesh, name)
+        if value is None:
+            assert getattr(other, name) is None
+        else:
+            assert rel_error(getattr(other, name), value) < 1e-12
+
+
+def moved(mesh: Mesh) -> Mesh:
+    """A copy of `mesh` rotated twice and translated, its measures untouched."""
+    copy = mesh.copy()
+    copy.rotate(45, direction=(1, 0, 0))
+    copy.rotate(45, direction=(0, 1, 0))
+    copy.translate(-1, 2, 3)
+    return copy
+
+
+def has_no_duplicate_coords(mesh: Mesh, atol: float = 1e-12) -> bool:
+    """Whether no two nodes of `mesh` share a position."""
+    return len(cKDTree(mesh.coord).query_pairs(atol)) == 0
+
+
+def tagged_elements(group_elem) -> dict[str, set[tuple]]:
+    """Each element tag's elements of `group_elem`, as sets of sorted node tuples."""
+    return {
+        tag: {
+            tuple(sorted(e))
+            for e in group_elem.connect[group_elem.get_elements_tag(tag)]
+        }
+        for tag in group_elem.element_tags
+    }
+
+
+def assert_same_numbering(mesh: Mesh, other: Mesh, problem_type) -> None:
+    """The spaces of `problem_type` of both meshes number their nodes alike, group by group."""
+    space = mesh._get_function_space(problem_type)
+    other_space = other._get_function_space(problem_type)
+    assert space.num_nodes == other_space.num_nodes
+    for elem_type, group_elem in mesh.dict_group_elem.items():
+        other_group = other.dict_group_elem[elem_type]
+        assert np.array_equal(
+            space.get_connect(group_elem), other_space.get_connect(other_group)
+        )
+
+
+def on_radius(radius: float) -> Callable:
+    """A node condition: the nodes at `radius` from the z axis."""
+    return lambda x, y, z: np.isclose(np.hypot(x, y), radius, atol=1e-8)
+
+
+def nodes_of_elements_on(mesh: Mesh, problem_type, condition: Callable) -> set[int]:
+    """Every node, in the space of `problem_type`, of the elements one dimension below the mesh whose vertices all meet `condition`."""
+    space = mesh._get_function_space(problem_type)
+    nodes: set[int] = set()
+    for partner in space.get_list_group_elem(mesh.dim - 1):
+        vertices = space.coord[partner.connect[:, : partner.num_vertices]]
+        is_on = condition(*vertices.transpose(2, 0, 1)).all(axis=1)
+        nodes.update(partner.connect[is_on].ravel().tolist())
+    return nodes
+
+
+def assert_all_ranks_hold(
+    mesh: Mesh, space, nodes: np.ndarray, expected: np.ndarray
+) -> None:
+    """Every rank holds, among `nodes`, exactly the `expected` coordinates; agreed across ranks first, so that one rank failing does not leave the others waiting."""
+    held = nodes[np.isin(nodes, held_nodes(space))]
+    held_rows = {tuple(row) for row in np.round(space.coord[held], 9).tolist()}
+    gap = held_rows ^ {tuple(row) for row in np.round(expected, 9).tolist()}
+    assert max(mpi.allgather(len(gap), mesh.comm)) == 0
