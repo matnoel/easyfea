@@ -10,6 +10,7 @@ from itertools import product
 from math import factorial
 from typing import Callable, NamedTuple
 
+import gmsh
 import numpy as np
 from scipy import linalg, sparse
 
@@ -185,6 +186,41 @@ def held_nodes(space) -> np.ndarray:
     return np.unique(
         np.concatenate([group_elem.nodes for group_elem in space.get_list_group_elem()])
     )
+
+
+class Partition(NamedTuple):
+    """Global ids of a piece's main group."""
+
+    elements: np.ndarray
+    """owned elements"""
+    ghosts: np.ndarray
+    """ghost elements"""
+    nodes: np.ndarray
+    """owned nodes"""
+
+
+def partition_of(mesh: Mesh) -> Partition:
+    """The owned and ghost elements and the owned nodes of a piece, in global ids."""
+    group_elem = mesh.group_elem
+    owned = np.zeros(group_elem.num_elements, dtype=bool)
+    owned[owned_elements(group_elem)] = True
+    elements = group_elem._global_elements
+    nodes = mesh.global_nodes[owned_nodes(mesh._get_function_space())]
+    return Partition(elements[owned], elements[~owned], nodes)
+
+
+# --- gmsh and meshes ---
+
+
+def gmsh_mass(dim: int, tags) -> float:
+    """Length, area or volume of the gmsh entities `tags` of dimension `dim` in the current model."""
+    gmsh.model.occ.synchronize()
+    return sum(gmsh.model.occ.getMass(dim, tag) for tag in tags)
+
+
+def nodes_at(mesh: Mesh, xyz) -> np.ndarray:
+    """Nodes of `mesh` at the point `xyz`."""
+    return np.flatnonzero(np.linalg.norm(mesh.coord - np.asarray(xyz), axis=1) < 1e-9)
 
 
 # --- signatures ---

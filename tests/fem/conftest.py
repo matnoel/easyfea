@@ -4,12 +4,13 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import functools
-from typing import Callable, Sequence
+from typing import Callable, Iterator, Sequence
 
+import gmsh
 import numpy as np
 import pytest
 
-from easyfea import ElemType, Mesh, models, simulations
+from easyfea import ElemType, Mesh, Mesher, models, simulations
 from easyfea.fem import BoundaryCondition, GroupElemFactory, _GroupElem
 from easyfea.geoms import Circle, Domain, Line
 
@@ -66,6 +67,61 @@ def plate_p2() -> tuple:
     """The cracked TRI3 plate with a P2 space, partitioned over the ranks: (mesh, space)."""
     mesh = _ranks.order_mesh(2)
     return mesh, mesh._get_function_space(simulations.mechanics.Elastic.problem_type)
+
+
+# --- gmsh and the mesher ---
+
+
+@pytest.fixture(autouse=True)
+def reset_gmsh() -> Iterator[Callable[[], None]]:
+    """`reset_gmsh()`: finalizes gmsh, so that a case left mid-model leaks no option into the next one. Called again after every test."""
+
+    def reset() -> None:
+        if gmsh.isInitialized():
+            gmsh.finalize()
+
+    yield reset
+    reset()
+
+
+@pytest.fixture(scope="session")
+def generate_mesh() -> Callable[..., Mesh]:
+    """`generate_mesh(mesher, dim, elem_type, **kwargs)`: the mesh the mesher generates, physical groups set."""
+
+    def generate(mesher, dim: int, elem_type: ElemType, **kwargs) -> Mesh:
+        mesher._set_physical_groups()
+        mesher._generate_mesh(dim, elem_type, **kwargs)
+        return mesher._get_mesh()
+
+    return generate
+
+
+@pytest.fixture
+def refined_ne() -> Callable[[list], int]:
+    """`refined_ne(refine_geoms)`: the number of TRI3 elements of the unit square at size 1/2 refined by `refine_geoms`."""
+
+    def count(refine_geoms: list) -> int:
+        mesher = Mesher()
+        mesher._create_surfaces(Domain((0, 0), (1, 1), 1 / 2))
+        mesher._refine_mesh(refine_geoms, 1 / 2)
+        mesher._set_physical_groups()
+        mesher._generate_mesh(2, ElemType.TRI3)
+        return mesher._get_mesh().num_elements
+
+    return count
+
+
+@pytest.fixture
+def box_step(tmp_path) -> str:
+    """The path of a 1 × 2 × 3 box saved as STEP."""
+    path = str(tmp_path / "box.stp")
+    gmsh.initialize()
+    gmsh.option.setNumber("General.Verbosity", 0)
+    gmsh.model.occ.addBox(0, 0, 0, 1, 2, 3)
+    gmsh.model.occ.synchronize()
+    gmsh.write(path)
+    gmsh.finalize()
+    return path
 
 
 # --- one group of elements ---
