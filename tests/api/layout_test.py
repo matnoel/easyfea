@@ -104,6 +104,79 @@ def _helper_modules(tests: Path) -> list[str]:
     ]
 
 
+def _subclasses(src: Path, base: str) -> frozenset[str]:
+    """The classes of `src` that derive from `base`, at any depth."""
+    bases = {
+        node.name: {b.id for b in node.bases if isinstance(b, ast.Name)}
+        for file in src.rglob("*.py")
+        for node in ast.walk(_tree(file))
+        if isinstance(node, ast.ClassDef)
+    }
+    found = {base}
+    while grown := {c for c, b in bases.items() if b & found} - found:
+        found |= grown
+    return frozenset(found - {base})
+
+
+def _aliases(tree: ast.Module) -> dict[str, str]:
+    """Each imported name to its dotted origin: `geoms` -> `easyfea.geoms`."""
+    aliases = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                root = alias.name.split(".")[0]
+                aliases[alias.asname or root] = alias.name if alias.asname else root
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            for alias in node.names:
+                aliases[alias.asname or alias.name] = f"{node.module}.{alias.name}"
+    return aliases
+
+
+def _dotted(func: ast.expr, aliases: dict[str, str]) -> str:
+    parts = []
+    while isinstance(func, ast.Attribute):
+        parts.append(func.attr)
+        func = func.value
+    if not isinstance(func, ast.Name):
+        return ""
+    return ".".join([aliases.get(func.id, func.id), *reversed(parts)])
+
+
+def _library_calls(file: Path, names: frozenset[str]):
+    """The calls in `file` of an `easyfea` name in `names`: (line, name)."""
+    tree = _tree(file)
+    aliases = _aliases(tree)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            dotted = _dotted(node.func, aliases)
+            name = dotted.rsplit(".", 1)[-1]
+            if dotted.startswith("easyfea.") and name in names:
+                yield node.lineno, name
+
+
+# the `_Geom` classes and the mesher; a `Point` is a coordinate, not a geometry
+GEOMETRY = _subclasses(SRC / "geoms", "_Geom") | {"Mesher"}
+
+
+def _geometry(tests: Path) -> list[str]:
+    """Rule 3: a geometry or a `Mesher` built, or a `.create_mesh*` called, in a test file outside `geoms/` and `fem/mesher_test.py`."""
+    issues = []
+    for file in _test_files(tests):
+        relative = file.relative_to(tests)
+        if relative.parts[0] == "geoms" or relative.as_posix() == "fem/mesher_test.py":
+            continue
+        found = list(_library_calls(file, GEOMETRY))
+        found += [
+            (node.lineno, node.func.attr)
+            for node in ast.walk(_tree(file))
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr.startswith("create_mesh")
+        ]
+        issues += [_at(tests, file, line, name) for line, name in sorted(found)]
+    return issues
+
+
 def _write(root: Path, files: dict[str, str]) -> Path:
     for path, text in files.items():
         (root / path).parent.mkdir(parents=True, exist_ok=True)
@@ -175,4 +248,39 @@ def test_the_walk_reports_helper_modules(tmp_path):
     assert _helper_modules(_write(tmp_path, files)) == [
         "tests/a/_builders.py:1  helper module",
         "tests/a/_checks.py:1  helper module",
+    ]
+
+
+def test_no_geometry_in_test_files():
+    issues = _geometry(TESTS)
+    assert not issues, f"\n{len(issues)} offenders\n" + "\n".join(issues)
+
+
+def test_the_walk_reports_geometry(tmp_path):
+    build = (
+        "from easyfea import geoms\n"
+        "from easyfea.geoms import Line as L\n"
+        "\n"
+        "\n"
+        "def test_x(construct_mesh, Domain):\n"
+        "    construct_mesh()\n"
+        "    geoms.Point(0, 0)\n"
+        "    Domain()\n"
+        "    L().create_mesh_1d()\n"
+        "    geoms.Circle()\n"
+    )
+    tests = _write(
+        tmp_path,
+        {
+            "tests/a/x_test.py": "def test_x(construct_mesh):\n    construct_mesh()\n",
+            "tests/a/y_test.py": build,
+            "tests/a/conftest.py": build,
+            "tests/geoms/domain_test.py": build,
+            "tests/fem/mesher_test.py": build,
+        },
+    )
+    assert _geometry(tests) == [
+        "tests/a/y_test.py:9  Line",
+        "tests/a/y_test.py:9  create_mesh_1d",
+        "tests/a/y_test.py:10  Circle",
     ]
