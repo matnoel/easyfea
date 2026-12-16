@@ -105,12 +105,23 @@ def test_phase_field_compute_c_degrades_only_the_tensile_part(subtests):
             )
 
 
-def test_phase_field_compute_sigma_is_kelvin_6_on_a_2d_mesh():
+def test_phase_field_compute_sigma_3d_has_the_split_zz_on_a_2d_mesh(subtests):
+    """Miehe: plane strain σzz = λ (g <tr ε>+ + <tr ε>-), plane stress σzz = 0."""
     kinematics = affine_kinematics(2).kinematics
-    law = Isotropic(E=210e9, v=0.3)
-    d_n = np.zeros(kinematics.group_elem.num_nodes)
-    sigma = _model().compute_sigma(law, kinematics, d_n)
-    assert sigma.shape == (*kinematics.compute_epsilon().shape[:2], 6)
+    epsilon = kinematics.compute_epsilon()
+    d = 0.3
+    d_n = np.full(kinematics.group_elem.num_nodes, d)
+    g = (1 - d) ** 2 + 1e-12
+    for plane_strain in (True, False):
+        with subtests.test(plane_strain=plane_strain):
+            law = Isotropic(E=210e9, v=0.3, is_plane_strain=plane_strain)
+            sigma = _model().compute_sigma_3d(law, kinematics, d_n)
+            trace = np.asarray(epsilon[..., 0] + epsilon[..., 1])
+            zz = law.get_lambda() * (g * np.maximum(trace, 0) + np.minimum(trace, 0))
+            expected = zz if plane_strain else 0.0
+            scale = float(np.abs(zz).max())
+            assert sigma.shape == (*epsilon.shape[:2], 6)
+            assert rel_error(sigma[..., 2], expected, scale=scale) < TOL
 
 
 def test_phase_field_compute_psi_sums_to_the_elastic_energy(subtests):

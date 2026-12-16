@@ -218,6 +218,25 @@ class PhaseField(_IModel):
         g_e_q = self.get_degradation(kinematics, d)
         return FeArray.asfearray(g_e_q * sp_e_q + sm_e_q)
 
+    def compute_sigma_3d(
+        self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
+    ) -> FeArray:
+        """Damaged stress (ne, nq, 6) in Kelvin-Mandel form, for results; plane stress σzz = 0, plane strain ``g(d)·σzz⁺ + σzz⁻`` where :meth:`_has_sigma3d`, else 0."""
+        sigma_e_q = self.compute_sigma(law, kinematics, d)
+        if kinematics.dim == 2 and not law.is_plane_strain:
+            sigma_e_q[..., INDEX["zz"]] = 0
+        return sigma_e_q
+
+    def _has_sigma3d(self, law: _Elastic) -> bool:
+        """The split defines σzz on a 2D mesh under plane strain."""
+        split = self.split
+        return not isinstance(split, _InPlaneSplit) or split._has_sigma_zz(law)
+
+    def _has_epsilon3d(self, law: _Elastic) -> bool:
+        """The split defines εzz on a 2D mesh under plane stress."""
+        split = self.split
+        return not isinstance(split, _InPlaneSplit) or split._has_epsilon_zz(law)
+
     def compute_damaged_stiffness(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:

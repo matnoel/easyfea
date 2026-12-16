@@ -17,7 +17,6 @@ from ....fem import Mesh, MatrixType, FeArray, Kinematics, operators, _GroupElem
 # models
 from ....models.mechanics.elastic._laws import _Elastic
 from ....models.mechanics.fracture import phasefield
-from ....models.mechanics.fracture.phasefield.split import _InPlaneSplit
 from ..._utils import (
     get_result_strain_or_stress_field,
     get_stress_names,
@@ -656,24 +655,20 @@ class PhaseField(_Simu):
 
     @property
     def has_sigma3d(self) -> bool:
-        """σzz is defined: always in 3D and under plane stress; under plane strain where the split has a σzz rule (any split computed on ε6)."""
+        """σzz is defined: always in 3D and under plane stress; under plane strain where the law and the phase-field model define it."""
         if self.mesh.dim == 3 or not self.material.is_plane_strain:
             return True
-        if not self.material.has_sigma3d:
-            return False
-        split = self.phase_field_model.split
-        return not isinstance(split, _InPlaneSplit) or split._has_sigma_zz(
-            self.material
-        )
+        material = self.material
+        return material.has_sigma3d and self.phase_field_model._has_sigma3d(material)
 
     @property
     def has_epsilon3d(self) -> bool:
-        """εzz is defined: always in 3D and under plane strain; under plane stress where the split has an εzz (any split computed on ε6)."""
+        """εzz is defined: always in 3D and under plane strain; under plane stress where the law and the phase-field model define it."""
         if self.mesh.dim == 3 or self.material.is_plane_strain:
             return True
-        split = self.phase_field_model.split
-        return not isinstance(split, _InPlaneSplit) or split._has_epsilon_zz(
-            self.material
+        material = self.material
+        return material.has_epsilon3d and self.phase_field_model._has_epsilon3d(
+            material
         )
 
     def _compute_epsilon(self) -> dict[_GroupElem, FeArray]:
@@ -695,7 +690,7 @@ class PhaseField(_Simu):
         u = self._get_node_values(self.U)
         d = self._get_node_values(self.D)
         return {
-            group_elem: self.phase_field_model.compute_sigma(
+            group_elem: self.phase_field_model.compute_sigma_3d(
                 self.material, Kinematics(group_elem, u), d
             )
             for group_elem in self._get_list_group_elem(self.U)
