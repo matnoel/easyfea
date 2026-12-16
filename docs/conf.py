@@ -207,16 +207,8 @@ gltf_gallery.prepare()
 
 # https://sphinx-gallery.github.io/stable/configuration.html
 sphinx_gallery_conf = {
-    "examples_dirs": [
-        "../examples",
-        "../examples/mechanics/elastic",
-        "../examples/mechanics/mesh_optimization",
-    ],
-    "gallery_dirs": [
-        "examples",
-        "examples/mechanics/elastic",
-        "examples/mechanics/mesh_optimization",
-    ],
+    "examples_dirs": ["../examples", "../examples/mechanics"],
+    "gallery_dirs": ["examples", "examples/mechanics"],
     "abort_on_example_error": True,
     "image_scrapers": (DynamicScraper(), "matplotlib", gltf_gallery.GLTFScraper()),
     "download_all_examples": False,
