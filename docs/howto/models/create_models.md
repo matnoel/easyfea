@@ -355,33 +355,6 @@ pfm = pf.PhaseField(
 
 ______________________________________________________________________
 
-## Form terms in a simulation
-
-A form is a plain function of its trial and test (or test only), decorated with
-`@bilinear.form` / `@linear.form`, and given to a simulation as a `Term`. A simulation
-subclass extends its own physics by adding one in `get_list_term`:
-
-```python
-from easyfea.fem.operators import bilinear
-from easyfea.simulations import Term
-
-
-@bilinear.form
-def mass(u, v, *, rho):
-    return rho * u.dot(v)
-
-
-class MyElastic(simulations.mechanics.Elastic):
-
-    def get_list_term(self, x, problem_type=None):
-        return super().get_list_term(x, problem_type) + [Term("M", mass, rho=1.0)]
-```
-
-`simu.get_field(problem_type)` gives the field of a problem type, to pass one as a
-keyword named after the form's parameter. See {ref}`custom-simulation`.
-
-______________________________________________________________________
-
 (howto-models-heterogeneous)=
 
 ## Heterogeneous parameters
