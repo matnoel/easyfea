@@ -178,6 +178,24 @@ def test_point_symmetry_through_a_plane(start, plane, n, expected):
     assert point.check(expected)
 
 
+@pytest.mark.parametrize(
+    "transform",
+    [
+        lambda point: point.translate(-1, 2, copy=True),
+        lambda point: point.rotate(90, (0, 0, 0), (0, 0, 1), copy=True),
+        lambda point: point.mirror((0, 0, 0), (1, 0, 0), copy=True),
+    ],
+    ids=["translate", "rotate", "mirror"],
+)
+def test_point_transform_with_copy_returns_a_new_point(transform):
+    point = Point(1, 2, 3)
+    moved = transform(point)
+
+    assert moved is not point
+    assert point.check((1, 2, 3))
+    assert not moved.check((1, 2, 3))
+
+
 def test_point_copy_is_a_new_point_with_the_same_attributes():
     point = Point(
         1,

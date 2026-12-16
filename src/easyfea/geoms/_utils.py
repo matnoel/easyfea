@@ -99,17 +99,43 @@ class Point:
         diff = np.linalg.norm(self.coord - coord) / n
         return diff.astype(float) <= 1e-12
 
-    def translate(self, dx: float = 0.0, dy: float = 0.0, dz: float = 0.0) -> None:
-        """Translates the point."""
-        self.__coord = translate(self.__coord, dx, dy, dz).ravel()
+    def translate(
+        self,
+        dx: float = 0.0,
+        dy: float = 0.0,
+        dz: float = 0.0,
+        copy: bool = False,
+    ) -> "Point | None":
+        """Translates the point.
+
+        Parameters
+        ----------
+        dx : float, optional
+            translation along the x-axis, by default 0.0
+        dy : float, optional
+            translation along the y-axis, by default 0.0
+        dz : float, optional
+            translation along the z-axis, by default 0.0
+        copy : bool, optional
+            if True, returns a new translated point leaving the original unchanged, by default False
+
+        Returns
+        -------
+        Point | None
+            a new translated point if copy=True, otherwise None
+        """
+        obj = self.copy() if copy else self
+        obj.__coord = translate(obj.__coord, dx, dy, dz).ravel()
+        return obj if copy else None
 
     def rotate(
         self,
         theta: float,
         center: _types.Coords = (0, 0, 0),
         direction: _types.Coords = (0, 0, 1),
-    ) -> None:
-        """Rotates the point with around an axis.
+        copy: bool = False,
+    ) -> "Point | None":
+        """Rotates the point around an axis.
 
         Parameters
         ----------
@@ -119,12 +145,24 @@ class Point:
             rotation center, by default (0,0,0)
         direction : _types.Coords, optional
             rotation direction, by default (0,0,1)
+        copy : bool, optional
+            if True, returns a new rotated point leaving the original unchanged, by default False
+
+        Returns
+        -------
+        Point | None
+            a new rotated point if copy=True, otherwise None
         """
-        self.__coord = rotate(self.__coord, theta, center, direction).ravel()
+        obj = self.copy() if copy else self
+        obj.__coord = rotate(obj.__coord, theta, center, direction).ravel()
+        return obj if copy else None
 
     def mirror(
-        self, point: _types.Coords = (0, 0, 0), n: _types.Coords = (1, 0, 0)
-    ) -> None:
+        self,
+        point: _types.Coords = (0, 0, 0),
+        n: _types.Coords = (1, 0, 0),
+        copy: bool = False,
+    ) -> "Point | None":
         """Symmetrizes the point coordinates with a plane.
 
         Parameters
@@ -133,8 +171,17 @@ class Point:
             a point belonging to the plane, by default (0,0,0)
         n : _types.Coords, optional
             normal to the plane, by default (1,0,0)
+        copy : bool, optional
+            if True, returns a new symmetrized point leaving the original unchanged, by default False
+
+        Returns
+        -------
+        Point | None
+            a new symmetrized point if copy=True, otherwise None
         """
-        self.__coord = mirror(self.__coord, point, n).ravel()
+        obj = self.copy() if copy else self
+        obj.__coord = mirror(obj.__coord, point, n).ravel()
+        return obj if copy else None
 
     def __radd__(self, value: "_types.Coords | _types.Number | Point"):
         return self.__add__(value)
