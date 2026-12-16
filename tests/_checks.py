@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Plain computations and assertions the tests share: errors, finite-difference tangent checks, Kelvin–Mandel, closed forms, owned and held rows, the signature check. Builds no mesh and no simulation."""
+"""Plain computations and assertions two top-level test packages share: errors, the finite-difference tangent check, Kelvin–Mandel, affine fields, owned rows, the signature check, the bar closed form, simulation state. Builds no mesh and no simulation. A helper one package uses lives in that package's own `_checks.py`."""
 
 import inspect
 from typing import Callable
@@ -50,6 +50,9 @@ def assert_tangent_matches_fd(
     assert rel_error(tangent, fd) < tol
 
 
+# --- Kelvin–Mandel ---
+
+
 R2 = np.sqrt(2)
 
 _PAIRS = [(0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1)]
@@ -86,6 +89,9 @@ def isotropic_stiffness(dim: int = 3) -> np.ndarray:
     return C
 
 
+# --- fields and rows ---
+
+
 def affine(coord: np.ndarray, G) -> np.ndarray:
     """Nodal values of x ↦ G x, node by node; a (n,) `G` gives the scalar x ↦ G · x."""
     G = np.asarray(G)
@@ -111,15 +117,9 @@ def quadratic_form(group_elem, K_e: np.ndarray, u: np.ndarray) -> float:
     return float(np.einsum("ei,eij,ej->", u_e, K_e, u_e))
 
 
-# --- owned and held rows ---
-
-
 def owned_nodes(space) -> np.ndarray:
     """Node ids of the DOF rows this rank owns."""
     return space._dof_nodes[mpi._get_owned(space._dof_owners, space.rank)]
-
-
-# --- gmsh and meshes ---
 
 
 # --- signatures ---
@@ -144,7 +144,7 @@ def assert_spelled_as(protocol_method, func) -> None:
             assert positional[i] == name, f"{func.__qualname__}: '{name}' at {i}"
 
 
-# --- closed forms ---
+# --- closed form ---
 
 
 def bar_displacement(
@@ -155,40 +155,7 @@ def bar_displacement(
     return strain * coord[:, :dim] * np.array([1.0, -v, -v])[:dim]
 
 
-# --- results of a simulation on its elements ---
-
-
-# --- incompressible hyperelasticity ---
-
-
-# --- reference elements ---
-
-
-# --- meshes ---
-
-
-# --- FeArray ---
-
-
-# --- kinematics ---
-
-
-# --- operators ---
-
-
-# --- material frames ---
-
-
-# --- material points and affine kinematics ---
-
-
-# --- material frames: Voigt, Kelvin and rotations ---
-
-
-# --- beam formulations ---
-
-
-# --- saved meshes and simulation state ---
+# --- simulation state ---
 
 
 def every_result(simu) -> dict[tuple[str, bool], np.ndarray]:
@@ -220,6 +187,3 @@ def assert_same_state(actual: dict, expected: dict) -> None:
     assert actual.keys() == expected.keys()
     for key, value in expected.items():
         assert np.array_equal(actual[key], value, equal_nan=True), key
-
-
-# --- drawings ---
