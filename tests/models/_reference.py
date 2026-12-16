@@ -26,7 +26,7 @@ F_3D = np.eye(3) + GRAD_U
 
 
 ALPHA = 1e-5
-"""Thermal expansion of `ThermoElastic`."""
+"""Temperature expansion of `ThermoElastic`."""
 
 
 class ThermoElastic(_Behavior):

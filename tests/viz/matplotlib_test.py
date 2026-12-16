@@ -627,7 +627,7 @@ def test_plot_boundary_conditions_draws_one_arrow_for_a_load_on_every_node(
 
 def test_plot_boundary_conditions_marks_a_temperature_with_a_dot(bar_simu):
     mesh = bar_simu.mesh
-    simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(1.0))
+    simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1.0))
     nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
     simu.add_dirichlet(nodes_left, [1.0], ["t"], description="hot")
 
@@ -793,7 +793,7 @@ def test_plot_energy_leaves_the_simulation_where_it_is(bar_simu):
 
 
 def test_plot_energy_draws_nothing_for_a_simulation_without_energy(bar_simu):
-    simu = simulations.scalar.Thermal(bar_simu.mesh, models.scalar.Thermal(1.0))
+    simu = simulations.scalar.Heat(bar_simu.mesh, models.scalar.Heat(1.0))
 
     viz.matplotlib.plot_energy(simu)
 

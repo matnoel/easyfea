@@ -12,20 +12,20 @@ from easyfea.simulations import ProblemType
 from easyfea.simulations._state import _SimuState
 
 elastic = ProblemType("elastic")
-thermal = ProblemType("thermal")
-slices = {elastic: slice(0, 6), thermal: slice(6, 9)}
+heat = ProblemType("heat")
+slices = {elastic: slice(0, 6), heat: slice(6, 9)}
 
 
 def initial() -> _SimuState:
     return _SimuState.create_initial(
-        {elastic: 6, thermal: 3}, {"num_newton_iterations": 0}
+        {elastic: 6, heat: 3}, {"num_newton_iterations": 0}
     )
 
 
 def test_initial_is_zero_and_composes_problem_types():
     state = initial()
 
-    assert state.get_dofs_values("u", (elastic, thermal)).shape == (9,)
+    assert state.get_dofs_values("u", (elastic, heat)).shape == (9,)
     assert not state.get_dofs_values("a", elastic).any()
     assert state.get_solved_load(elastic) is None
     assert state.dict_iter_record == {"num_newton_iterations": 0}
@@ -35,8 +35,8 @@ def test_with_solved_dofs_values_splits_by_slices():
     u = np.arange(9.0)
     state = initial().with_solved_dofs_values(slices, u)
 
-    assert np.array_equal(state.get_dofs_values("u", thermal), [6, 7, 8])
-    assert np.array_equal(state.get_dofs_values("u", (elastic, thermal)), u)
+    assert np.array_equal(state.get_dofs_values("u", heat), [6, 7, 8])
+    assert np.array_equal(state.get_dofs_values("u", (elastic, heat)), u)
 
 
 def test_with_solved_dofs_values_checks_the_size():
@@ -55,12 +55,12 @@ def test_none_v_and_a_are_kept_and_given_ones_replaced():
 
 def test_load_given_is_split_and_none_is_forgotten():
     state = initial().with_solved_dofs_values(slices, np.ones(9), load=np.arange(9.0))
-    assert np.array_equal(state.get_solved_load((elastic, thermal)), np.arange(9.0))
+    assert np.array_equal(state.get_solved_load((elastic, heat)), np.arange(9.0))
 
-    state = state.with_solved_dofs_values({thermal: slices[thermal]}, np.ones(9))
+    state = state.with_solved_dofs_values({heat: slices[heat]}, np.ones(9))
     assert state.get_solved_load(elastic) is not None
-    assert state.get_solved_load(thermal) is None
-    assert state.get_solved_load((elastic, thermal)) is None
+    assert state.get_solved_load(heat) is None
+    assert state.get_solved_load((elastic, heat)) is None
 
 
 def test_get_returns_copies_and_the_caller_vector_is_not_aliased():
@@ -106,7 +106,7 @@ def test_solved_externals_falls_back_on_the_next_ones():
 
 
 def test_saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
-    dof_fields = {elastic: ("ux", "vx"), thermal: ("t",)}
+    dof_fields = {elastic: ("ux", "vx"), heat: ("t",)}
     saved = full().with_saved(dof_fields, ("u", "v", "a"), ("T",))
 
     assert set(saved.dict_dofs_values) == {"u", "v"}
@@ -123,14 +123,14 @@ def test_saved_keeps_the_scheme_roles_and_drops_loads_next_and_record():
 
 
 def test_restored_zeros_a_missing_role_forgets_loads_and_sets_next():
-    dof_fields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
+    dof_fields = {elastic: ("ux", "vx"), heat: ("t", "tp")}
     restored = (
         full()
         .with_saved(dof_fields, ("u",), ("T",))
         .with_restored({"num_newton_iterations": 1})
     )
 
-    assert not restored.get_dofs_values("v", (elastic, thermal)).any()
+    assert not restored.get_dofs_values("v", (elastic, heat)).any()
     assert restored.get_dofs_values("a", elastic).shape == (6,)
     assert (restored.get_dofs_values("u", elastic) == 1).all()
     assert restored.get_solved_load(elastic) is None
@@ -140,7 +140,7 @@ def test_restored_zeros_a_missing_role_forgets_loads_and_sets_next():
 
 
 def test_results_names():
-    dof_fields = {elastic: ("ux", "vx"), thermal: ("t", "tp")}
+    dof_fields = {elastic: ("ux", "vx"), heat: ("t", "tp")}
     results = full().get_results(dof_fields, ("u", "v"))
 
     assert set(results) == {

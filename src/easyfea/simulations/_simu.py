@@ -87,13 +87,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         - Inelastic
         - PhaseField
         - Beam
-        - Thermal
+        - Heat
         - WeakForms
 
     To create new simulation classes, you can take inspiration from existing implementations.\n
     Make sure to follow this interface.\n
-    The Thermal class is relatively simple and can serve as a good starting point.\n
-    See `simulations/_thermal.py` for more details.
+    The Heat class is relatively simple and can serve as a good starting point.\n
+    See `simulations/scalar/_heat.py` for more details.
 
     To use the interface/inheritance, 3 methods and the class attributes ``problem_types`` and ``dict_dof_fields`` need to be defined.
 
@@ -335,7 +335,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         A simulation describes itself as a list rather than a group loop::
 
             def get_terms(self, x, problem_type=None):
-                return [Term("K", operators.bilinear.grad_u_grad_v, coef=self.thermal_model.k)]
+                return [Term("K", operators.bilinear.grad_u_grad_v, coef=self.heat_model.k)]
 
         Subclasses compose with ``super().get_terms(x, problem_type) + [...]``, the only way to extend assembly. Return ``[]`` when another problem's term fills this equation's rows.
         """
@@ -1434,7 +1434,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return {name: v.copy() for name, v in self.__state.dict_next_externals.items()}
 
     def set_external(self, **values: float | _types.FloatArray) -> None:
-        """Sets external variables for the next solves, each a scalar or a ``(nn,)`` nodal field on this mesh, e.g. ``T=thermal.thermal``; results show them once solved."""
+        """Sets external variables for the next solves, each a scalar or a ``(nn,)`` nodal field on this mesh, e.g. ``T=heat.heat``; results show them once solved."""
         nn = self.mesh.num_nodes
         for name, v in values.items():
             assert name in self._external_names, (
@@ -2099,7 +2099,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         >>> simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
 
-        Impose temperature 100°C on the top boundary (thermal simulation):
+        Impose temperature 100°C on the top boundary (heat simulation):
 
         >>> simu.add_dirichlet(nodes, [100.0], ["t"])
 

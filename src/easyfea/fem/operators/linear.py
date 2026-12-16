@@ -25,7 +25,7 @@ def v(
 ) -> np.ndarray:
     """``∫_Ω f · v dΩ`` — returns ``(ne, npe·num_dofs_per_node)``.
 
-    ``num_dofs_per_node=1`` for scalar fields (thermal, phase-field);
+    ``num_dofs_per_node=1`` for scalar fields (heat, phase-field);
     ``num_dofs_per_node=dim`` for vector fields (elastic dynamics).
 
     ``f`` may be scalar, ``(ne,)`` or ``(ne, nq)``;

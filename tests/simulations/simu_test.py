@@ -126,8 +126,8 @@ def _heat(simu: simulations._Simu, unknowns: list[str]) -> None:
     simu.add_dirichlet(nodes_hot, [1], unknowns)
 
 
-def _thermal(transient: bool = False) -> simulations.scalar.Thermal:
-    simu = simulations.scalar.Thermal(_bar(), models.scalar.Thermal(1, 1))
+def _heat_simu(transient: bool = False) -> simulations.scalar.Heat:
+    simu = simulations.scalar.Heat(_bar(), models.scalar.Heat(1, 1))
     simu.solver = SolverType.SCIPY
     if transient:
         simu.set_solver_parabolic_algorithm(0.1)
@@ -192,8 +192,8 @@ SIMULATIONS: dict[str, Callable[[], simulations._Simu]] = {
     "Elastic hyperbolic": lambda: _elastic_bar(True),
     "Hyperelastic": lambda: _hyperelastic(False),
     "Hyperelastic hyperbolic": lambda: _hyperelastic(True),
-    "Thermal": _thermal,
-    "Thermal parabolic": lambda: _thermal(True),
+    "Heat": _heat_simu,
+    "Heat parabolic": lambda: _heat_simu(True),
     "PhaseField": _phasefield,
     "Beam 1D": lambda: _beam(1),
     "Beam 2D": lambda: _beam(2),
@@ -272,7 +272,7 @@ PROBLEM_TYPES = {
     "Elastic": ["displacement"],
     "Hyperelastic": ["displacement"],
     "Inelastic": ["displacement"],
-    "Thermal": ["thermal"],
+    "Heat": ["heat"],
     "PhaseField": ["displacement", "damage"],
     "Beam": ["displacement"],
     "WeakForms": ["weakForm"],
@@ -295,8 +295,8 @@ UNKNOWNS = {
     "Hyperelastic": ["x", "y"],
     "Hyperelastic hyperbolic": ["x", "y"],
     "Inelastic": ["x", "y"],
-    "Thermal": ["t"],
-    "Thermal parabolic": ["t"],
+    "Heat": ["t"],
+    "Heat parabolic": ["t"],
     "PhaseField": ["x", "y"],
     "Beam 1D": ["x"],
     "Beam 2D": ["x", "y", "rz"],
@@ -318,7 +318,7 @@ def test_simu_get_unknowns_of_each_problem():
 
     assert simu.get_unknowns("damage") == ["d"]
     with pytest.raises(ValueError):
-        simu.get_unknowns("thermal")
+        simu.get_unknowns("heat")
 
 
 def test_simu_get_unknowns_of_a_vector_weak_form():
@@ -341,7 +341,7 @@ def test_simu_get_num_dofs_per_node_counts_the_unknowns(subtests):
 
 
 def test_simu_assembly_of_conduction_conserves_constants_and_heat():
-    simu = _thermal()
+    simu = _heat_simu()
     simu.rho = 2.0
 
     K, C, M, F = simu.assemble()
@@ -388,7 +388,7 @@ def test_simu_compute_reaction_adds_the_inertia_of_a_dynamic_scheme():
 
 def test_simu_compute_reaction_adds_the_capacity_of_a_parabolic_scheme():
     """A steady slab conducts k·ΔT/L·H through its hot end."""
-    simu = _thermal(transient=True)
+    simu = _heat_simu(transient=True)
     simu.set_solver_elliptic_algorithm()
     simu.solve()
     simu.set_solver_parabolic_algorithm(0.1)
@@ -699,7 +699,7 @@ def test_simu_set_iter_restores_the_saved_solution():
 
 
 def test_simu_set_iter_restores_the_mesh_of_the_iteration():
-    simu = _thermal()
+    simu = _heat_simu()
     first = simu.mesh
     simu.save_iter()
     simu.mesh = _box()
@@ -764,8 +764,8 @@ SAVED_KEYS = {
     "Elastic hyperbolic": {"displacement", "speed", "accel"},
     "Hyperelastic": {"displacement"} | NEWTON_KEYS,
     "Hyperelastic hyperbolic": {"displacement", "speed", "accel"} | NEWTON_KEYS,
-    "Thermal": {"thermal"},
-    "Thermal parabolic": {"thermal", "thermal_rate"},
+    "Heat": {"heat"},
+    "Heat parabolic": {"heat", "heat_rate"},
     "PhaseField": {
         "displacement",
         "damage",
@@ -903,13 +903,13 @@ def test_simu_result_of_an_unknown_name_raises():
 
 
 def test_simu_result_at_an_iteration_reads_that_iteration():
-    simu = _thermal()
+    simu = _heat_simu()
     simu.save_iter()
     _inject(simu)
     simu.save_iter()
 
-    assert np.all(simu.get_result("thermal", iter=0) == 0)
-    assert np.array_equal(simu.get_result("thermal", iter=1), simu.thermal)
+    assert np.all(simu.get_result("heat", iter=0) == 0)
+    assert np.array_equal(simu.get_result("heat", iter=1), simu.heat)
 
 
 def _saved_twice(name: str) -> simulations._Simu:
@@ -1013,7 +1013,7 @@ def test_simu_results_dict_energy_per_simulation():
     }
     energies = list(phasefield.get_results_dict_energy().values())
     assert energies[2] == energies[0] + energies[1]
-    assert _injected("Thermal").get_results_dict_energy() == {}
+    assert _injected("Heat").get_results_dict_energy() == {}
 
 
 def test_simu_results_displacement_matrix_pads_the_translations_to_three_columns():
@@ -1072,7 +1072,7 @@ def test_simu_mass_is_rho_times_the_volume():
     assert rel_error(plate.mass, rho * L * H * thickness) < 1e-12
     assert rel_error(block.mass, rho * L * H * B) < 1e-12
     assert rel_error(beam.mass, rho * 10 * 1) < 1e-12
-    assert _beam(1).mass is not None and _thermal().mass is None
+    assert _beam(1).mass is not None and _heat_simu().mass is None
 
 
 def test_simu_center_is_the_centroid():
@@ -1082,7 +1082,7 @@ def test_simu_center_is_the_centroid():
     assert rel_error(plate.center, [L / 2, H / 2, 0]) < 1e-12
     assert rel_error(block.center, [L / 2, H / 2, B / 2]) < 1e-12
     assert rel_error(_beam(2).center, [5, 0, 0]) < 1e-12
-    assert _thermal().center is None
+    assert _heat_simu().center is None
 
 
 def test_simu_folder_is_created_and_can_be_unset(tmp_path):
@@ -1101,7 +1101,7 @@ def test_simu_folder_is_created_and_can_be_unset(tmp_path):
 
 
 def test_simu_num_iter_counts_the_saved_iterations():
-    simu = _thermal()
+    simu = _heat_simu()
     assert simu.num_iterations == 0
 
     for _ in range(3):
@@ -1120,7 +1120,7 @@ def test_simu_get_lb_ub_bounds_only_a_bound_constrained_damage():
 
     assert lb.size == ub.size == simu.mesh.num_nodes and np.all(ub == 1)
     assert simu.solver == solver
-    assert [b.size for b in _thermal().get_lb_ub("thermal")] == [0, 0]
+    assert [b.size for b in _heat_simu().get_lb_ub("heat")] == [0, 0]
 
 
 def test_simu_problem_type_is_the_first_problem_type():
@@ -1128,7 +1128,7 @@ def test_simu_problem_type_is_the_first_problem_type():
 
 
 def test_simu_time_scheme_follows_the_solver_setters():
-    simu = _thermal()
+    simu = _heat_simu()
     assert simu.time_scheme == time_schemes.Elliptic()
 
     simu.set_solver_parabolic_algorithm(0.1)
@@ -1140,8 +1140,8 @@ def test_simu_time_scheme_follows_the_solver_setters():
 
 
 def test_simu_in_dim_is_the_space_the_unknowns_live_in():
-    assert _thermal().in_dim == 2
-    assert simulations.scalar.Thermal(_box(), models.scalar.Thermal(1)).in_dim == 3
+    assert _heat_simu().in_dim == 2
+    assert simulations.scalar.Heat(_box(), models.scalar.Heat(1)).in_dim == 3
     assert _beam(1).in_dim == 2 and _beam(3).in_dim == 3
 
 
@@ -1155,7 +1155,7 @@ TRANSFORMS = {
 def test_simu_mesh_transform_flags_reassembly(subtests):
     for name, transform in TRANSFORMS.items():
         with subtests.test(transform=name):
-            simu = _thermal()
+            simu = _heat_simu()
             simu.assemble()
 
             transform(simu.mesh)
@@ -1164,18 +1164,18 @@ def test_simu_mesh_transform_flags_reassembly(subtests):
 
 
 def test_simu_mesh_change_resets_the_conditions_and_the_solution():
-    simu = _injected("Thermal")
+    simu = _injected("Heat")
     simu.assemble()
 
     simu.mesh = _box()
 
     assert simu.needs_update
     assert simu.list_bc_dirichlet == []
-    assert np.all(simu.thermal == 0) and simu.thermal.size == simu.mesh.num_nodes
+    assert np.all(simu.heat == 0) and simu.heat.size == simu.mesh.num_nodes
 
 
 def test_simu_num_meshes_counts_the_meshes_set():
-    simu = _thermal()
+    simu = _heat_simu()
 
     simu.mesh = _box()
     simu.mesh = simu.mesh
@@ -1184,11 +1184,11 @@ def test_simu_num_meshes_counts_the_meshes_set():
 
 
 def test_simu_is_gathered_in_serial():
-    assert _thermal().is_gathered
+    assert _heat_simu().is_gathered
 
 
 def test_simu__gather_keeps_the_mesh_in_serial():
-    simu = _thermal()
+    simu = _heat_simu()
     mesh = simu.mesh
 
     simu._gather()
@@ -1198,7 +1198,7 @@ def test_simu__gather_keeps_the_mesh_in_serial():
 
 def test_simu_dim_is_the_model_dimension():
     assert _elastic_bar().dim == 2
-    assert _thermal().dim == 1
+    assert _heat_simu().dim == 1
     assert _beam(3).dim == 3
 
 
@@ -1206,15 +1206,13 @@ def test_simu_thickness_scales_only_plane_problems():
     plate = simulations.mechanics.Elastic(
         _bar(), models.mechanics.elastic.Isotropic(2, thickness=3.0)
     )
-    thermal = simulations.scalar.Thermal(
-        _bar(), models.scalar.Thermal(1, thickness=3.0)
-    )
+    heat = simulations.scalar.Heat(_bar(), models.scalar.Heat(1, thickness=3.0))
     mesh = _bar()
     weak_forms = models.WeakForms(
         Field(mesh.group_elem, 1), laplacian_form(), thickness=3.0
     )
 
-    assert plate.thickness == thermal.thickness == 3.0
+    assert plate.thickness == heat.thickness == 3.0
     assert simulations.WeakForms(mesh, weak_forms).thickness == 3.0
     assert (
         simulations.mechanics.Elastic(
@@ -1230,7 +1228,7 @@ def test_simu__solver_assemble_system_subtracts_an_internal_force_assembly_leave
 ):
     domain = Domain((0, 0), (1, 1))
     mesh = domain.create_mesh_2d()
-    simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(1, 1))
+    simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
 
     def ones(group_elem):
         K_e = np.zeros(
@@ -1361,7 +1359,7 @@ def test_simu_in_parallel_requires_petsc4py(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(_simu, "_get_petsc", lambda: None)
 
     with pytest.raises(ModuleNotFoundError, match="petsc4py"):
-        _thermal()
+        _heat_simu()
 
 
 _SWEEP = """
@@ -1374,14 +1372,14 @@ from easyfea.geoms import Domain
 rank = MPI.COMM_WORLD.Get_rank()
 domain = Domain((0, 0), (4, 1), 1)
 mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(1, 1))
+simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
 simu.solver = SolverType.PETSC
 nodesCold = mesh.get_nodes_where(lambda x, y, z: x == 0)
 nodesHot = mesh.get_nodes_where(lambda x, y, z: x == 4)
 simu.add_dirichlet(nodesCold, [0], ["t"])
 simu.add_dirichlet(nodesHot, [rank + 1], ["t"])
 simu.solve()
-np.save(f"{sys.argv[1]}/rank{rank}.npy", simu.thermal - (rank + 1) * mesh.coord[:, 0] / 4)
+np.save(f"{sys.argv[1]}/rank{rank}.npy", simu.heat - (rank + 1) * mesh.coord[:, 0] / 4)
 """
 
 
@@ -1410,7 +1408,7 @@ def test_simu_solve_with_petsc_runs_one_simulation_per_process_under_easyfea_mpi
 
 
 def test_simu_solver_keeps_its_value_on_an_unknown_one():
-    simu = _thermal()
+    simu = _heat_simu()
 
     simu.solver = "unknown"
 
@@ -1418,17 +1416,17 @@ def test_simu_solver_keeps_its_value_on_an_unknown_one():
 
 
 def test_simu_solver_set_elliptic_algorithm_solves_k_u_f():
-    simu = _thermal(transient=True)
+    simu = _heat_simu(transient=True)
     simu.set_solver_elliptic_algorithm()
 
     simu.solve()
 
     expected = _reference.slab_temperature(simu.mesh.coord[:, 0], L, 0, 1)
-    assert rel_error(simu.thermal, expected) < 1e-12
+    assert rel_error(simu.heat, expected) < 1e-12
 
 
-def _insulated_heating(alpha: float) -> simulations.scalar.Thermal:
-    simu = simulations.scalar.Thermal(_bar(), models.scalar.Thermal(1.0, 3.0))
+def _insulated_heating(alpha: float) -> simulations.scalar.Heat:
+    simu = simulations.scalar.Heat(_bar(), models.scalar.Heat(1.0, 3.0))
     simu.rho = 2.0
     simu.solver = SolverType.SCIPY
     simu.set_solver_parabolic_algorithm(0.1, alpha)
@@ -1447,13 +1445,13 @@ def test_simu_solver_set_parabolic_algorithm_heats_an_insulated_body_exactly(
             with subtests.test(alpha=alpha, step=n):
                 simu.solve()
 
-                assert rel_error(simu.thermal, (n - 1 + alpha) * 0.1 * rate) < 1e-10
-                assert rel_error(simu.thermal_rate, rate) < 1e-10
+                assert rel_error(simu.heat, (n - 1 + alpha) * 0.1 * rate) < 1e-10
+                assert rel_error(simu.heat_rate, rate) < 1e-10
 
 
 def test_simu_solver_set_parabolic_algorithm_rejects_a_non_positive_step():
     with pytest.raises(AssertionError, match="> 0"):
-        _thermal().set_solver_parabolic_algorithm(0.0)
+        _heat_simu().set_solver_parabolic_algorithm(0.0)
 
 
 hyperbolic = time_schemes.hyperbolic
@@ -1541,11 +1539,11 @@ def _states(simu: simulations._Simu) -> tuple[np.ndarray, ...]:
 
 
 def test_simu__get_trial_fields_at_t_is_the_solution_alone_when_static():
-    simu = _injected("Thermal")
+    simu = _injected("Heat")
 
     u_t, v_t, a_t = simu._get_trial_fields_at_t()
 
-    assert np.array_equal(u_t, simu.thermal) and v_t is None and a_t is None
+    assert np.array_equal(u_t, simu.heat) and v_t is None and a_t is None
 
 
 def test_simu__get_trial_fields_at_t_evaluates_the_trial_solution_at_the_scheme_point():
@@ -1795,7 +1793,7 @@ INVALID_PETSC = {
 
 
 def test_simu__solver_set_petsc4py_options_rejects_an_invalid_combination(subtests):
-    simu = _thermal()
+    simu = _heat_simu()
     for name, (options, match) in INVALID_PETSC.items():
         with subtests.test(options=name):
             with pytest.raises(ValueError, match=match):
@@ -1817,7 +1815,7 @@ def test_simu__solver_set_petsc4py_options_sets_one_or_every_problem():
 
 
 def test_simu__solver_get_petsc4py_options_defaults_per_problem_size():
-    assert _thermal()._get_solver_petsc4py_options() == ("cg", "gamg", "petsc")
+    assert _heat_simu()._get_solver_petsc4py_options() == ("cg", "gamg", "petsc")
     assert _elastic_bar()._get_solver_petsc4py_options()[:2] == ("preonly", "lu")
 
 
@@ -1885,7 +1883,7 @@ def test_simu__get_function_space_is_the_space_of_the_problem_type():
 def test_simu_dict_dof_fields_are_the_saved_dof_vectors(subtests):
     for name, simu in (
         ("Elastic", _elastic_bar()),
-        ("Thermal", _thermal()),
+        ("Heat", _heat_simu()),
         ("PhaseField", _phasefield()),
         ("u/p", incompressible_square()),
     ):
@@ -2140,7 +2138,7 @@ def _slab_corners(simu: simulations._Simu) -> np.ndarray:
 
 
 def test_simu__bc_add_lagrange_ties_two_temperatures():
-    simu = _thermal()
+    simu = _heat_simu()
     nodes = _slab_corners(simu)
     simu.assemble()
 
@@ -2148,12 +2146,12 @@ def test_simu__bc_add_lagrange_ties_two_temperatures():
     simu.solve()
 
     assert simu.needs_update is False
-    assert rel_error(simu.thermal[nodes[0]], simu.thermal[nodes[1]]) < 1e-12
-    assert 0.25 < simu.thermal[nodes[0]] < 0.75
+    assert rel_error(simu.heat[nodes[0]], simu.heat[nodes[1]]) < 1e-12
+    assert 0.25 < simu.heat[nodes[0]] < 0.75
 
 
 def test_simu__bc_add_lagrange_takes_coefs_as_a_row():
-    simu = _thermal()
+    simu = _heat_simu()
     nodes = _slab_corners(simu)
     dofs = simu.get_nodes_dofs(nodes, ["t"])
     simu._add_bc_lagrange(
@@ -2162,23 +2160,23 @@ def test_simu__bc_add_lagrange_takes_coefs_as_a_row():
 
     simu.solve()
 
-    assert rel_error(simu.thermal[nodes[0]], simu.thermal[nodes[1]]) < 1e-12
+    assert rel_error(simu.heat[nodes[0]], simu.heat[nodes[1]]) < 1e-12
 
 
 def test_simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
     pytest.importorskip("petsc4py")
 
-    def hot_corner(simu: simulations.scalar.Thermal) -> None:
+    def hot_corner(simu: simulations.scalar.Heat) -> None:
         mesh = simu.mesh
         nodes_cold = mesh.get_nodes_where(lambda x, y, z: x == 0)
         nodes_hot = mesh.get_nodes_where(lambda x, y, z: (x == L) & (y == 0))
         simu.add_dirichlet(nodes_cold, [0], ["t"])
         simu.add_dirichlet(nodes_hot, [1], ["t"])
 
-    simu = _thermal()
+    simu = _heat_simu()
     simu.solver = SolverType.PETSC
     simu.solve()
-    fresh = simulations.scalar.Thermal(_bar(), models.scalar.Thermal(1, 1))
+    fresh = simulations.scalar.Heat(_bar(), models.scalar.Heat(1, 1))
     fresh.solver = SolverType.PETSC
     hot_corner(fresh)
     fresh.solve()
@@ -2187,15 +2185,15 @@ def test_simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
     hot_corner(simu)
     simu.solve()
 
-    np.testing.assert_array_equal(simu.thermal, fresh.thermal)
+    np.testing.assert_array_equal(simu.heat, fresh.heat)
 
 
 def test_simu_solve_with_petsc_follows_a_changed_stiffness():
     pytest.importorskip("petsc4py")
 
-    def heated(k: float) -> simulations.scalar.Thermal:
+    def heated(k: float) -> simulations.scalar.Heat:
         mesh = _bar()
-        simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(k, 1))
+        simu = simulations.scalar.Heat(mesh, models.scalar.Heat(k, 1))
         simu.solver = SolverType.PETSC
         simu._set_solver_petsc4py_options("preonly", "lu", "petsc")
         nodes_cold = mesh.get_nodes_where(lambda x, y, z: x == 0)
@@ -2209,10 +2207,10 @@ def test_simu_solve_with_petsc_follows_a_changed_stiffness():
     fresh = heated(2.0)
     fresh.solve()
 
-    simu.thermal_model.k = 2.0
+    simu.heat_model.k = 2.0
     simu.solve()
 
-    np.testing.assert_array_equal(simu.thermal, fresh.thermal)
+    np.testing.assert_array_equal(simu.heat, fresh.heat)
 
 
 def test_simu_bc_init_clears_every_condition():
@@ -2227,7 +2225,7 @@ def test_simu_bc_init_clears_every_condition():
 
 
 def test_simu_bc_dirichlet_is_a_copy_of_the_conditions():
-    simu = _thermal()
+    simu = _heat_simu()
 
     simu.list_bc_dirichlet.clear()
 
@@ -2243,7 +2241,7 @@ def test_simu_bc_neumann_is_a_copy_of_the_conditions():
 
 
 def test_simu_bc_lagrange_is_a_copy_of_the_conditions():
-    simu = _thermal()
+    simu = _heat_simu()
     simu._add_bc_lagrange(_tie(simu, _slab_corners(simu), "t"))
 
     simu.list_bc_lagrange.clear()
@@ -2252,7 +2250,7 @@ def test_simu_bc_lagrange_is_a_copy_of_the_conditions():
 
 
 def test_simu_bc_display_is_a_copy_of_the_conditions():
-    simu = _thermal()
+    simu = _heat_simu()
     simu._add_bc_display(simu.mesh.nodes[:2], ["t"], "shown")
 
     simu.list_bc_display.clear()
@@ -2271,7 +2269,7 @@ def test_simu__bc_add_display_marks_the_nodes():
 
 
 def test_simu_bc_vector_dirichlet_spreads_the_values_over_the_dofs():
-    simu = _thermal()
+    simu = _heat_simu()
 
     vector = simu.get_bc_vector_dirichlet()
 
@@ -2289,7 +2287,7 @@ def test_simu_bc_vector_neumann_spreads_the_loads_over_the_dofs():
 
 
 def test_simu_bc_dofs_dirichlet_are_the_constrained_dofs():
-    simu = _thermal()
+    simu = _heat_simu()
 
     dofs = simu.get_bc_dofs_dirichlet()
 
@@ -2298,7 +2296,7 @@ def test_simu_bc_dofs_dirichlet_are_the_constrained_dofs():
 
 
 def test_simu_bc_values_dirichlet_follow_their_dofs():
-    simu = _thermal()
+    simu = _heat_simu()
 
     values = simu.get_bc_values_dirichlet()
 
@@ -2396,7 +2394,7 @@ def test_simu_add_dirichlet_imposes_the_value_exactly(subtests):
 
 
 def test_simu_add_dirichlet_takes_one_value_per_node():
-    simu = _thermal()
+    simu = _heat_simu()
     nodes = _end_face(simu)
     values = np.linspace(1, 2, nodes.size)
 
@@ -2415,7 +2413,7 @@ def test_simu_add_dirichlet_ignores_empty_nodes_and_rejects_mismatched_values():
     with pytest.raises(AssertionError, match="len"):
         simu.add_dirichlet(_end_face(simu), [0, 0], ["x"])
     with pytest.raises(AssertionError, match="problem"):
-        simu.add_dirichlet(_end_face(simu), [0], ["x"], problem_type="thermal")
+        simu.add_dirichlet(_end_face(simu), [0], ["x"], problem_type="heat")
 
 
 def test_simu_add_neumann_shares_the_force_between_the_nodes(subtests):
@@ -2534,7 +2532,7 @@ def test_simu__bc_add_neumann_adds_the_given_dofs_and_values():
 
 
 def test_simu_add_dirichlet_adds_the_given_dofs_and_values():
-    simu = _thermal()
+    simu = _heat_simu()
     simu.reset_bc()
     nodes = np.array([3, 4])
 
@@ -2550,20 +2548,20 @@ def test_simu_add_dirichlet_adds_the_given_dofs_and_values():
 
 
 def test_simu__results_check_available():
-    simu = _thermal()
+    simu = _heat_simu()
 
-    assert simu._check_results_available("thermal")
+    assert simu._check_results_available("heat")
     assert not simu._check_results_available("Svm")
 
 
 def test_simu_results_set_iteration_summary_prints_it(capsys):
-    _thermal().set_results_iteration_summary("step 1")
+    _heat_simu().set_results_iteration_summary("step 1")
 
     assert "step 1" in capsys.readouterr().out
 
 
 def test_simu_results_get_iteration_summary_is_empty_by_default():
-    assert _thermal().get_results_iteration_summary() == ""
+    assert _heat_simu().get_results_iteration_summary() == ""
 
 
 def test_simu_results_get_iteration_summary_of_phase_field_reports_the_step(capsys):
@@ -2585,7 +2583,7 @@ def test_simu_results_set_bc_summary_is_kept_by_phase_field():
 
 
 def test_simu_results_get_bc_summary_is_empty_by_default():
-    simu = _thermal()
+    simu = _heat_simu()
     simu.set_results_bc_summary()
 
     assert simu.get_results_bc_summary() == ""
@@ -2729,7 +2727,7 @@ def test_simu_add_dirichlet_skips_the_nodes_another_field_s_space_adds():
     nodes = mesh.get_nodes_tags("L0", problem_type=ELASTIC)
     assert nodes.size > nodes_geometry.size
 
-    simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(k=1.0, c=0.0))
+    simu = simulations.scalar.Heat(mesh, models.scalar.Heat(k=1.0, c=0.0))
     simu.add_dirichlet(nodes, [1.0], ["t"])
 
     held = simu.list_bc_dirichlet[0].nodes

@@ -27,7 +27,7 @@ if __name__ == "__main__":
     # outputs
     folder = paths.get_results_dir()
     make_movie = True
-    result = "thermal"
+    result = "heat"
 
     # geom
     R = 10
@@ -63,8 +63,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    thermal_model = models.Thermal(k=1, c=1)
-    simu = simulations.Thermal(mesh, thermal_model)
+    heat_model = models.scalar.Heat(k=1, c=1)
+    simu = simulations.scalar.Heat(mesh, heat_model)
     simu.rho = 1
 
     simu.add_surface_load(nodes_y0, [5], ["t"])

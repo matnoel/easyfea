@@ -35,7 +35,7 @@ def operator_without_elements(group_elem):
 
 
 def one_array(group_elem):
-    """A matrix, as a single-slot operator returns it (dpn = 1, as in Thermal)."""
+    """A matrix, as a single-slot operator returns it (dpn = 1, as in Heat)."""
     return np.zeros(
         (
             group_elem.num_elements,
@@ -55,10 +55,10 @@ def two_arrays(group_elem):
     return one_array(group_elem), one_vector(group_elem)
 
 
-def make_simu() -> simulations.scalar.Thermal:
+def make_simu() -> simulations.scalar.Heat:
     domain = Domain((0, 0), (1, 1))
     mesh = domain.create_mesh_2d()
-    return simulations.scalar.Thermal(mesh, models.scalar.Thermal(1, 1))
+    return simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
 
 
 def integrate(slots: str, fn) -> list:
@@ -209,7 +209,7 @@ def test_term_scaled_routes_a_copy_to_other_slots():
 
 
 def test_term__get_problem_types_groups_restricts_to_the_term_group_and_tag():
-    simu = simulations.scalar.Thermal(_inclusion_mesh(), models.scalar.Thermal(1, 1))
+    simu = simulations.scalar.Heat(_inclusion_mesh(), models.scalar.Heat(1, 1))
     mesh = simu.mesh
     group_elem = mesh.group_elem
 
@@ -225,7 +225,7 @@ def test_term__get_problem_types_groups_restricts_to_the_term_group_and_tag():
 def test_term__get_problem_types_groups_rejects_a_group_of_another_mesh():
     group_elem = _inclusion_mesh().group_elem
     term = Term("K", stand_in_operator, group_elem=group_elem)
-    simu = simulations.scalar.Thermal(_inclusion_mesh(), models.scalar.Thermal(1, 1))
+    simu = simulations.scalar.Heat(_inclusion_mesh(), models.scalar.Heat(1, 1))
 
     with pytest.raises(ValueError, match="not a group"):
         term._get_problem_types_groups(simu, ())
@@ -435,7 +435,7 @@ def test_integrate_terms_rejects_the_reversed_order():
 
 def test_integrate_terms_sums_tagged_masses_to_the_whole_one():
     mesh = _inclusion_mesh()
-    simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(1, 1))
+    simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
 
     def mass(*tags: str) -> float:
         terms = [Term("M", operators.bilinear.uv, tag=tag) for tag in tags]
@@ -491,8 +491,8 @@ def test_integrate_terms_keeps_the_cached_array_of_a_constant_term():
 def test_integrate_terms_hands_operators_the_group_of_the_field_space():
     domain = Domain((0, 0), (1, 1))
     mesh = domain.create_mesh_2d([], ElemType.TRI3)
-    mesh_p2 = mesh._with_function_space(simulations.scalar.Thermal.problem_type, 2)
-    simu = simulations.scalar.Thermal(mesh_p2, models.scalar.Thermal(1, 1))
+    mesh_p2 = mesh._with_function_space(simulations.scalar.Heat.problem_type, 2)
+    simu = simulations.scalar.Heat(mesh_p2, models.scalar.Heat(1, 1))
     group_elem = mesh_p2.group_elem
 
     K_e = contribution_array(integrate_terms(simu, [Term("K", one_array)]), "K")
@@ -606,13 +606,13 @@ def test_term_scaled_keeps_its_blocks():
 # ----------------------------------------------
 
 
-class Heated(simulations.scalar.Thermal):
-    """Thermal extended by subclassing: a uniform heat source that changes between solves."""
+class Heated(simulations.scalar.Heat):
+    """Heat extended by subclassing: a uniform heat source that changes between solves."""
 
     def __init__(self):
         domain = Domain((0, 0), (1, 1))
         mesh = domain.create_mesh_2d()
-        super().__init__(mesh, models.scalar.Thermal(1, 1))
+        super().__init__(mesh, models.scalar.Heat(1, 1))
         self.source = 1.0
 
     @property

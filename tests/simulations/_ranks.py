@@ -151,10 +151,10 @@ def _phasefield(folder: str = "") -> simulations.PhaseField:
     return simu
 
 
-def _thermal(folder: str = "") -> simulations.scalar.Thermal:
+def _heat(folder: str = "") -> simulations.scalar.Heat:
     """Heated through the crack's side, cooled at x = 2, transient."""
     mesh = _cracked_plate(ElemType.TRI6)
-    simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(1.0, 2.0), folder)
+    simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1.0, 2.0), folder)
     _exact(simu)
     simu.rho = 1.5
     simu.set_solver_parabolic_algorithm(0.05)
@@ -247,7 +247,7 @@ CASES = {
     "monolithic": _Case(_monolithic, ["displacement", "pressure", "Svm"]),
     "pinned": _Case(_pinned, ["displacement", "pressure"]),
     "phasefield": _Case(_phasefield, ["displacement", "damage", "Svm", "psip"]),
-    "thermal": _Case(_thermal, ["thermal", "thermal_rate"]),
+    "heat": _Case(_heat, ["heat", "heat_rate"]),
     "weakforms": _Case(_weakforms, ["u"]),
 }
 

@@ -759,7 +759,7 @@ class _GroupElem:
     ) -> _types.FloatArray:
         """Shape functions arranged in a block-diagonal matrix of width ``repeat``.
 
-        ``repeat=1`` — scalar fields (thermal, phase-field):
+        ``repeat=1`` — scalar fields (heat, phase-field):
         ```
         [ N₁  ⋯  Nₙ ]
         ```
@@ -926,7 +926,7 @@ class _GroupElem:
     ) -> FeArray:
         """Building block of the reaction/mass term — precomputed ``wJ · Nᵀ · N``.
 
-        ``num_dofs_per_node=1`` (default) — scalar fields (thermal, phase-field).
+        ``num_dofs_per_node=1`` (default) — scalar fields (heat, phase-field).
         ``num_dofs_per_node=dim``         — vector fields (elastic dynamics); uses the
         block-diagonal shape functions from :meth:`get_shape_functions_matrix`.
 
@@ -972,7 +972,7 @@ class _GroupElem:
     ) -> FeArray:
         """Building block of the source/body-force term — precomputed ``wJ · Nᵀ``.
 
-        ``num_dofs_per_node=1`` (default) — scalar fields (thermal heat source, phase-field).
+        ``num_dofs_per_node=1`` (default) — scalar fields (heat source, phase-field).
         ``num_dofs_per_node=dim``         — vector body forces (elastic, hyperelastic);
         uses the block-diagonal shape functions from :meth:`get_shape_functions_matrix`.
 

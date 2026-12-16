@@ -10,18 +10,18 @@ from .._utils import _IModel
 from ...utilities import _params
 
 # ----------------------------------------------
-# Thermal
+# Heat
 # ----------------------------------------------
 
 
-class Thermal(_IModel):
-    """Thermal class."""
+class Heat(_IModel):
+    """Heat class."""
 
     dim: int = _params.ParameterInValues([1])
 
-    # ThermalModel Anisot with different diffusion coefficients for each direction! k becomes a matrix
+    # Heat anisot with different diffusion coefficients for each direction! k becomes a matrix
     k = _params.PositiveParameter()
-    """thermal conductivity [W m^-1]"""
+    """conductivity [W m^-1]"""
 
     c = _params.PositiveParameter()
     """mass heat capacity [J K^-1 kg^-1]"""
@@ -29,12 +29,12 @@ class Thermal(_IModel):
     thickness: float = _params.PositiveScalarParameter()
 
     def __init__(self, k: float, c=0.0, thickness: float = 1.0):
-        """Creates a thermal model.
+        """Creates a heat model.
 
         Parameters
         ----------
         k : float
-            thermal conductivity [W m^-1]
+            conductivity [W m^-1]
         c : float, optional
             mass heat capacity [J K^-1 kg^-1], by default 0.0
         thickness : float, optional

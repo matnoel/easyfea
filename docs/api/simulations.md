@@ -29,7 +29,7 @@ With this module, you can construct:
   `formulation=`).
 - PhaseField damage simulations for quasi-static brittle fracture with
   {py:class}`~easyfea.simulations.PhaseField`.
-- Thermal simulations with {py:class}`~easyfea.simulations.Thermal`.
+- Heat simulations with {py:class}`~easyfea.simulations.scalar.Heat`.
 - Weak form simulations with {py:class}`~easyfea.simulations.WeakForms`.
 
 ```{seealso}
@@ -129,8 +129,8 @@ compiled on the first step, which costs about a second.
 
 External variables a behavior declares, such as a temperature, are given by
 {py:func}`~easyfea.simulations._Simu.set_external` as scalars or nodal fields, e.g.
-`simu.set_external(T=thermal.thermal)`, and kept until changed; a converged `Solve`
-commits them with the internal variables, so results read those of the last step.
+`simu.set_external(T=heat.heat)`, and kept until changed; a converged `Solve` commits
+them with the internal variables, so results read those of the last step.
 
 The displacement can use another order than the mesh (see {ref}`howto-function-spaces`):
 the internal variables then live at the quadrature points of the displacement's
@@ -217,12 +217,12 @@ J_e = simu.result("J", at_nodes=False)  # on the elements
 
 To create new simulation classes, you can take inspiration from existing
 implementations. Make sure to follow the {py:class}`~easyfea.simulations._Simu`
-interface. The {py:class}`~easyfea.simulations.Thermal` class is relatively simple and
-can serve as a good starting point.
+interface. The {py:class}`~easyfea.simulations.scalar.Heat` class is relatively simple
+and can serve as a good starting point.
 
 ```{seealso}
 - {ref}`howto-new-simulation`
-- [easyfea/simulations/_thermal.py](https://github.com/matnoel/EasyFEA/blob/main/EasyFEA/simulations/_thermal.py) source code
+- [easyfea/simulations/scalar/_heat.py](https://github.com/matnoel/EasyFEA/blob/main/src/easyfea/simulations/scalar/_heat.py) source code
 - {ref}`howto-pipeline`
 ```
 
@@ -234,6 +234,8 @@ can serve as a good starting point.
 .. automodule:: easyfea.simulations.mechanics
     :imported-members:
 .. automodule:: easyfea.simulations.mechanics.structural
+    :imported-members:
+.. automodule:: easyfea.simulations.scalar
     :imported-members:
 ```
 

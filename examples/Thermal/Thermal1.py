@@ -45,8 +45,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    thermal_model = models.Thermal(k=1, c=1, thickness=1)
-    simu = simulations.Thermal(mesh, thermal_model)
+    heat_model = models.scalar.Heat(k=1, c=1, thickness=1)
+    simu = simulations.scalar.Heat(mesh, heat_model)
     simu.rho = 1
 
     simu.add_dirichlet(nodes_x0, [0], ["t"])
@@ -59,4 +59,4 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    viz.pyvista.plot(simu, "thermal", plot_mesh=True, at_nodes=True).show()
+    viz.pyvista.plot(simu, "heat", plot_mesh=True, at_nodes=True).show()

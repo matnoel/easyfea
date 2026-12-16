@@ -35,7 +35,7 @@ def test_boundary_condition_needs_whole_nodes_of_dofs():
 
 
 def test_boundary_condition_problem_type_is_the_given_one():
-    assert _condition("thermal").problem_type == "thermal"
+    assert _condition("heat").problem_type == "heat"
 
 
 def test_boundary_condition_nodes_are_a_copy():
@@ -72,14 +72,14 @@ def test_boundary_condition_unknowns_are_a_copy():
 
 
 def test_boundary_condition_get_num_bc_counts_the_conditions_of_a_problem():
-    conditions = [_condition("elastic"), _condition("thermal"), _condition("elastic")]
+    conditions = [_condition("elastic"), _condition("heat"), _condition("elastic")]
 
     assert BoundaryCondition.get_num_bc("elastic", conditions) == 2
     assert BoundaryCondition.get_num_bc("damage", conditions) == 0
 
 
 def test_boundary_condition_get_dofs_concatenates_the_dofs_of_a_problem():
-    conditions = [_condition("elastic"), _condition("thermal"), _condition("elastic")]
+    conditions = [_condition("elastic"), _condition("heat"), _condition("elastic")]
 
     dofs = BoundaryCondition.get_dofs("elastic", conditions)
 
@@ -88,7 +88,7 @@ def test_boundary_condition_get_dofs_concatenates_the_dofs_of_a_problem():
 
 
 def test_boundary_condition_get_values_concatenates_the_values_of_a_problem():
-    conditions = [_condition("elastic", 1), _condition("thermal", 2)]
+    conditions = [_condition("elastic", 1), _condition("heat", 2)]
     conditions.append(_condition("elastic", 3))
 
     values = BoundaryCondition.get_values("elastic", conditions)

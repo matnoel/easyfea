@@ -5,4 +5,4 @@
 
 """Simulations of the scalar-unknown equations."""
 
-from ._thermal import Thermal
+from ._heat import Heat

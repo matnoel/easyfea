@@ -46,7 +46,7 @@ class WeakForms(_Simu):
         max_iter=20,
         verbosity=False,
     ):
-        """Creates a thermal simulation.
+        """Creates a weak form simulation.
 
         Parameters
         ----------

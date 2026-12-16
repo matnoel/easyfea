@@ -7,8 +7,8 @@ models. These models are used to build {py:class}`~easyfea.simulations._Simu` in
 and mainly contain material parameters.
 
 In the simulation workflow, `models` is the **third step**: once the mesh exists, a
-model encapsulates the physics and material constants (Young's modulus, thermal
-conductivity, fracture toughness, …) before being passed to the simulation constructor.
+model encapsulates the physics and material constants (Young's modulus, conductivity,
+fracture toughness, …) before being passed to the simulation constructor.
 
 With this module, you can construct:
 
@@ -55,7 +55,7 @@ With this module, you can construct:
   {py:mod}`~easyfea.models.mechanics.structural.beam.formulations`, in
   {py:class}`models.mechanics.structural.beam <easyfea.models.mechanics.structural.beam>`.
 - Phase-field materials with {py:class}`~easyfea.models.PhaseField`.
-- Thermal materials with {py:class}`~easyfea.models.Thermal`.
+- Heat conduction materials with {py:class}`~easyfea.models.scalar.Heat`.
 - Weak forms with {py:class}`~easyfea.models.WeakForms`.
 
 ```{seealso}
@@ -82,4 +82,6 @@ With this module, you can construct:
 .. automodule:: easyfea.models.mechanics.structural.beam
     :imported-members:
 .. automodule:: easyfea.models.mechanics.structural.beam.formulations
+.. automodule:: easyfea.models.scalar
+    :imported-members:
 ```

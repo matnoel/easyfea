@@ -58,12 +58,12 @@ nodes_hot = mesh.get_nodes_where(lambda x, y, z: (y == H) & (0 < x) & (x < L))
 
 
 # ----------------------------------------------
-# Thermal problem
+# Heat problem
 # ----------------------------------------------
-thermal = simulations.Thermal(mesh, models.Thermal(k=1.0))
-thermal.add_dirichlet(nodes_cold, [0], ["t"])
-thermal.add_dirichlet(nodes_hot, [dT], ["t"])
-thermal.solve()
+heat = simulations.scalar.Heat(mesh, models.scalar.Heat(k=1.0))
+heat.add_dirichlet(nodes_cold, [0], ["t"])
+heat.add_dirichlet(nodes_hot, [dT], ["t"])
+heat.solve()
 
 # ----------------------------------------------
 # Mechanical problem
@@ -105,7 +105,7 @@ material = ThermoElastic(
     alpha,
 )
 simu = simulations.mechanics.Inelastic(mesh, material)
-simu.set_external(T=thermal.thermal)
+simu.set_external(T=heat.heat)
 simu.add_dirichlet(nodes_sides, [0, 0], ["x", "y"])
 
 simu.solve()

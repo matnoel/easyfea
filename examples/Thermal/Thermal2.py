@@ -26,7 +26,7 @@ if __name__ == "__main__":
     # outputs
     folder = paths.get_results_dir() + f"{dim}D"
     make_movie = True
-    result = "thermal"
+    result = "heat"
 
     # geom
     a = 1
@@ -57,8 +57,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    thermal_model = models.Thermal(k=1, c=1, thickness=1)
-    simu = simulations.Thermal(mesh, thermal_model)
+    heat_model = models.scalar.Heat(k=1, c=1, thickness=1)
+    simu = simulations.scalar.Heat(mesh, heat_model)
     simu.rho = 1
 
     simu.add_dirichlet(nodes_x0, [0], ["t"])

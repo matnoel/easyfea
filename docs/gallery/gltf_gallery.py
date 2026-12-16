@@ -293,7 +293,7 @@ list_item = [
         "Transient thermal simulation.",
         ["simu"],
         plot_simu,
-        {"results": ["thermal"], **use_mesh},
+        {"results": ["heat"], **use_mesh},
     ),
     Item("Meshes/Mesh6_3D.py", "Refined 3D mesh.", ["mesh"], plot_mesh),
     Item(

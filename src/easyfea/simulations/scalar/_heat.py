@@ -22,10 +22,10 @@ from ..problem._terms import Term
 from ..problem._problem_type import ProblemType
 
 
-class Thermal(_Simu):
-    r"""Heat-transfer (thermal) simulation.
+class Heat(_Simu):
+    r"""Heat-transfer simulation.
 
-    Solves the steady-state or transient temperature field driven by conduction, a volumetric source and Neumann/Dirichlet conditions, in 1D/2D/3D. Transient analyses use the parabolic time scheme. Material behavior (conductivity ``k`` and heat capacity ``ρc``) is supplied by a thermal model.
+    Solves the steady-state or transient temperature field driven by conduction, a volumetric source and Neumann/Dirichlet conditions, in 1D/2D/3D. Transient analyses use the parabolic time scheme. Material behavior (conductivity ``k`` and heat capacity ``ρc``) is supplied by a heat model.
 
     Strong form:
 
@@ -48,20 +48,20 @@ class Thermal(_Simu):
 
     """
 
-    T = ProblemType("thermal")
+    T = ProblemType("heat")
     """the temperature problem"""
 
     problem_types = (T,)
-    dict_dof_fields = {T: ("thermal", "thermal_rate")}
+    dict_dof_fields = {T: ("heat", "heat_rate")}
 
     def __init__(
         self,
         mesh: "Mesh",
-        model: models.scalar.Thermal,
+        model: models.scalar.Heat,
         folder: str = "",
         verbosity=False,
     ):
-        """Creates a thermal simulation.
+        """Creates a heat simulation.
 
         Parameters
         ----------
@@ -75,7 +75,7 @@ class Thermal(_Simu):
             If True, the simulation can write in the terminal. Defaults to False.
         """
 
-        assert isinstance(model, models.scalar.Thermal), "model must be a thermal model"
+        assert isinstance(model, models.scalar.Heat), "model must be a heat model"
         super().__init__(mesh, model, folder, verbosity)
 
     def get_unknowns(self, problem_type=None) -> list[str]:
@@ -96,18 +96,18 @@ class Thermal(_Simu):
         return nodes_field, elements_field
 
     @property
-    def thermal_model(self) -> models.scalar.Thermal:
-        """Thermal simulation model."""
+    def heat_model(self) -> models.scalar.Heat:
+        """Heat simulation model."""
         return self.model  # type: ignore [return-value]
 
     @property
-    def thermal(self) -> _types.FloatArray:
+    def heat(self) -> _types.FloatArray:
         """Scalar temperature field.\n
         [ti, ....]"""
         return self._get_u(self.problem_type)
 
     @property
-    def thermal_rate(self) -> _types.FloatArray:
+    def heat_rate(self) -> _types.FloatArray:
         """Time derivative of the scalar temperature field.\n
         [d(ti)/dt, ....]"""
         return self._get_v(self.problem_type)
@@ -115,24 +115,24 @@ class Thermal(_Simu):
     @property
     def thickness(self) -> float:
         """The model thickness on a 2D mesh, 1 otherwise."""
-        return self.thermal_model.thickness if self.mesh.dim == 2 else 1.0
+        return self.heat_model.thickness if self.mesh.dim == 2 else 1.0
 
     def get_terms(self, x: UnknownValues, problem_type=None) -> list[Term]:
-        thermal_model = self.thermal_model
+        heat_model = self.heat_model
 
         return [
             # conductivity
             Term(
                 "K",
                 operators.bilinear.grad_u_grad_v,
-                coef=thermal_model.k,
+                coef=heat_model.k,
                 constant=True,
             ),
             # reaction
             Term(
                 "C",
                 operators.bilinear.uv,
-                coef=self.rho * thermal_model.c,
+                coef=self.rho * heat_model.c,
                 num_dofs_per_node=1,
                 constant=True,
             ),

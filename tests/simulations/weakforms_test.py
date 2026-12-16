@@ -35,7 +35,7 @@ def _poisson(mesh: Mesh, linear_form: LinearForm) -> simulations.WeakForms:
     return simu
 
 
-def test_weak_forms_poisson1_is_thermal_under_a_unit_source(unit_square):
+def test_weak_forms_poisson1_is_heat_under_a_unit_source(unit_square):
     mesh = unit_square(1 / 8, ElemType.TRI3)
 
     @LinearForm
@@ -44,14 +44,14 @@ def test_weak_forms_poisson1_is_thermal_under_a_unit_source(unit_square):
 
     simu = _poisson(mesh, unit)
 
-    thermal = simulations.scalar.Thermal(mesh, models.scalar.Thermal(k=1.0))
-    thermal.solver = SolverType.SCIPY
+    heat = simulations.scalar.Heat(mesh, models.scalar.Heat(k=1.0))
+    heat.solver = SolverType.SCIPY
     nodes_edges = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
-    thermal.add_dirichlet(nodes_edges, [0], ["t"])
-    thermal.add_volume_load(mesh.nodes, [1.0], ["t"])
-    thermal.solve()
+    heat.add_dirichlet(nodes_edges, [0], ["t"])
+    heat.add_volume_load(mesh.nodes, [1.0], ["t"])
+    heat.solve()
     assert np.abs(simu.u).max() > 0
-    assert rel_error(simu.u, thermal.thermal) < 1e-12
+    assert rel_error(simu.u, heat.heat) < 1e-12
 
 
 def test_weak_forms_on_one_group_of_two_leaves_the_other_group_known():
@@ -187,7 +187,7 @@ def test_weak_forms_rejects_a_model_that_is_not_weak_forms(unit_square):
     mesh = unit_square(1 / 2, ElemType.TRI3)
 
     with pytest.raises(AssertionError, match="weak"):
-        simulations.WeakForms(mesh, models.scalar.Thermal(1.0))
+        simulations.WeakForms(mesh, models.scalar.Heat(1.0))
 
 
 def test_weak_forms_u_is_the_nodal_solution():

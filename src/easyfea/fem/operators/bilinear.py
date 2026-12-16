@@ -26,7 +26,7 @@ def grad_u_grad_v(
 ) -> np.ndarray:
     """``∫_Ω coef · ∇u · ∇v dΩ`` — returns ``(ne, npe·num_dofs_per_node, npe·num_dofs_per_node)``.
 
-    ``num_dofs_per_node=1`` for scalar fields (thermal, phase-field);
+    ``num_dofs_per_node=1`` for scalar fields (heat, phase-field);
     ``num_dofs_per_node>1`` for vector fields: the scalar block on each component, no coupling.
 
     ``coef`` may be scalar, ``(ne,)`` or ``(ne, nq)``;
@@ -52,7 +52,7 @@ def uv(
 ) -> np.ndarray:
     """``∫_Ω coef · u · v dΩ`` — returns ``(ne, npe·num_dofs_per_node, npe·num_dofs_per_node)``.
 
-    ``num_dofs_per_node=1`` for scalar fields (thermal, phase-field);
+    ``num_dofs_per_node=1`` for scalar fields (heat, phase-field);
     ``num_dofs_per_node=dim`` for vector fields (elastic dynamics): the scalar block on each component.
 
     ``coef`` may be scalar, ``(ne,)`` or ``(ne, nq)``;

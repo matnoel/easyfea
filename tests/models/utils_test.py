@@ -6,19 +6,19 @@
 import numpy as np
 
 from easyfea.models import create_heterogeneous_array
-from easyfea.models.scalar import Thermal
+from easyfea.models.scalar import Heat
 from easyfea.models.mechanics.elastic import Isotropic
 
 
 def test_i_model_dim_is_the_model_dimension():
-    assert Thermal(1.0).dim == 1
+    assert Heat(1.0).dim == 1
     assert Isotropic(2).dim == 2
     assert Isotropic(3).dim == 3
 
 
 def test_i_model_thickness_is_the_given_one():
     assert Isotropic(2, thickness=5.0).thickness == 5.0
-    assert Thermal(1.0, thickness=2.0).thickness == 2.0
+    assert Heat(1.0, thickness=2.0).thickness == 2.0
 
 
 def test_i_model_is_heterogeneous_when_a_parameter_is_a_field():

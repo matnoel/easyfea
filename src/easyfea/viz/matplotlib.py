@@ -584,7 +584,7 @@ def __get_latex_title(result, at_nodes=True) -> str:
     if isinstance(result, str):
         if result == "damage":
             option_tex = r"\phi"
-        elif result == "thermal":
+        elif result == "heat":
             option_tex = "T"
         elif "S" in result and ("_norm" not in result):
             option_fin = result.split("S")[-1]
