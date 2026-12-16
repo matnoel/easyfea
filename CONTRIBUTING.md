@@ -90,26 +90,26 @@ simulation per case.
 
    ```python
    # src/easyfea/fem/_mesh.py  ->  tests/fem/mesh_test.py
-   def test_mesh_area(construct_mesh, subtests): ...
+   def test_Mesh_area(construct_mesh, subtests): ...
    ```
 
-   Use `test_<name>`, or `test_<class>_<member>` for a method or a property, all in
-   snake_case (`GroupElem` reads `group_elem`); a leading `_` stays, the class's and the
-   member's (`test__simu__set_dofs_values` for `_Simu._set_dofs_values`). No
-   `_behaviour` suffix and no second test on the same name. A method several classes
-   inherit is tested once, in its defining module's file. A member a simulation
-   overrides is tested in that simulation's file (`test_heat_assemble` in
-   `tests/simulations/scalar/heat_test.py`).
+   Use `test_<function>`, or `test_<Class>_<member>` for a method or a property, the
+   class and the member spelled as written in the source: CamelCase and a leading `_`
+   stay (`test_GroupElem_nodes` for `GroupElem.nodes`, `test__Simu__set_dofs_values` for
+   `_Simu._set_dofs_values`). No `_behaviour` suffix and no second test on the same
+   name. A method several classes inherit is tested once, in its defining module's file.
+   A member a simulation overrides is tested in that simulation's file
+   (`test_Heat_assemble` in `tests/simulations/scalar/heat_test.py`).
 
    A behaviour belongs to the test of the member it exercises. The class's own test
    covers only what constructing it does, and what the constructor's arguments make is
    construction (what `Custom`'s fields and terms assemble to is a subtest of
-   `test_custom`); it never collects its members' behaviours:
+   `test_Custom`); it never collects its members' behaviours:
 
    ```python
-   def test_custom(...): ...            # construction, what __init__ and its arguments make
-   def test_custom_get_field(...): ...  # every get_field behaviour, as subtests
-   def test__simu_solve(...): ...       # every solve behaviour, as subtests
+   def test_Custom(...): ...            # construction, what __init__ and its arguments make
+   def test_Custom_get_field(...): ...  # every get_field behaviour, as subtests
+   def test__Simu_solve(...): ...       # every solve behaviour, as subtests
    ```
 
 2. **Behaviours are subtests inside that test.** Set up once, then give each behaviour
@@ -117,7 +117,7 @@ simulation per case.
    one failure never hides the others:
 
    ```python
-   def test_mesh_area(construct_mesh, subtests):
+   def test_Mesh_area(construct_mesh, subtests):
        for elem_type in ElemType.get_list_elem_type(2):
            mesh = construct_mesh(elem_type, num_cells=(3, 2))
            with subtests.test("fills the rectangle", elem_type=elem_type):
