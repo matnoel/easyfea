@@ -23,6 +23,16 @@ def test_heat(heat, subtests):
         assert heat.get_unknowns() == ["t"]
         assert heat.get_num_dofs_per_node() == 1
 
+    with subtests.test("saves its heat, and its rate when parabolic"):
+        heat.save_iter()
+        heat.set_solver_parabolic_algorithm(0.1)
+        heat.save_iter()
+
+        keys = [
+            {k for k in heat._get_dict_results(i) if k != "index_mesh"} for i in (0, 1)
+        ]
+        assert keys == [{"heat"}, {"heat", "heat_rate"}]
+
 
 def test_heat_heat_model(heat, subtests):
     with subtests.test("is the given model"):
