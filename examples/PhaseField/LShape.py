@@ -137,7 +137,7 @@ if __name__ == "__main__":
     material = models.mechanics.elastic.Isotropic(dim, E, v, True, ep)
     pfm = pf.PhaseField(material, split, regu, Gc, l0)
 
-    folder_save = simulations.PhaseField.get_folder(
+    folder_save = simulations.mechanics.fracture.PhaseField.get_folder(
         f"{folder}{dim}D",
         "",
         pfm.split,
@@ -153,7 +153,7 @@ if __name__ == "__main__":
     terminal.print_color(folder_save, "green", end="\n")
 
     if do_simu:
-        simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
+        simu = simulations.mechanics.fracture.PhaseField(mesh, pfm, folder=folder_save)
         simu.set_results_bc_summary(config)
 
         dofs_y_load = simu.get_nodes_dofs(nodes_load, ["y"])

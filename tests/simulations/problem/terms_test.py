@@ -20,8 +20,8 @@ from easyfea.simulations import integrate_terms, ProblemType, Term, UnknownValue
 from .._fields import bar_mesh
 from .._simus import PRESSURE, coupled_phasefield, coupling, incompressible_square
 
-U = simulations.PhaseField.U
-D = simulations.PhaseField.D
+U = simulations.mechanics.fracture.PhaseField.U
+D = simulations.mechanics.fracture.PhaseField.D
 
 
 def stand_in_operator(group_elem, elements=None):

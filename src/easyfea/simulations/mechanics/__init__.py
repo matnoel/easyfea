@@ -10,3 +10,4 @@ from ._elastic import Elastic
 from ._hyperelastic import Hyperelastic
 from ._incompressible_hyperelastic import IncompressibleHyperelastic
 from . import structural
+from . import fracture

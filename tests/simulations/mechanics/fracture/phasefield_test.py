@@ -14,9 +14,9 @@ from easyfea.simulations._utils import _concatenate
 from easyfea.solvers import Newton
 
 from tests._numerics import nearest_rows, rel_error
-from ._simus import he_at1_model, measure
-from . import _reference
-from ._fields import (
+from ..._simus import he_at1_model, measure
+from ... import _reference
+from ..._fields import (
     STRAIN_NAMES,
     STRESS_NAMES,
     assert_same_results,
@@ -27,7 +27,7 @@ from ._fields import (
     unit_slab,
     unit_square,
 )
-from . import _ranks
+from ... import _ranks
 
 E, v = 210e3, 0.3
 GC, L0 = 2.7, 0.1
@@ -42,7 +42,7 @@ def _simu(
     regularization: str = "AT2",
     d: float = 0.0,
     strain: float = STRAIN,
-) -> simulations.PhaseField:
+) -> simulations.mechanics.fracture.PhaseField:
     """A bar pulled by `strain`, its exact displacement and a uniform damage `d` injected: never solved."""
     material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=True)
     pfm = models.mechanics.fracture.phasefield.PhaseField(
@@ -52,7 +52,7 @@ def _simu(
         GC,
         L0,
     )
-    simu = simulations.PhaseField(mesh, pfm)
+    simu = simulations.mechanics.fracture.PhaseField(mesh, pfm)
     coord = mesh._get_function_space(simu.U).get_mesh().coord
     length = coord[:, 0].max()
     u = _reference.bar_displacement(
@@ -119,7 +119,9 @@ def test_phase_field_uniform_history_drives_a_uniform_damage(subtests, make_mesh
 
 def test_phase_field_rejects_a_model_that_is_not_a_phase_field(make_mesh_2d):
     with pytest.raises(AssertionError, match="phase field"):
-        simulations.PhaseField(make_mesh_2d(), models.mechanics.elastic.Isotropic(2))
+        simulations.mechanics.fracture.PhaseField(
+            make_mesh_2d(), models.mechanics.elastic.Isotropic(2)
+        )
 
 
 def test_phase_field_uz_is_the_z_displacement(make_mesh_3d):
@@ -166,7 +168,10 @@ def test_phase_field_save_iter_before_any_solve_saves_no_convergence(make_mesh_2
 def test_phase_field_phase_field_model_is_the_given_model(make_mesh_2d):
     pfm = he_at1_model()
 
-    assert simulations.PhaseField(make_mesh_2d(), pfm).phase_field_model is pfm
+    assert (
+        simulations.mechanics.fracture.PhaseField(make_mesh_2d(), pfm).phase_field_model
+        is pfm
+    )
 
 
 CHANGES = {
@@ -188,13 +193,13 @@ def test_phase_field_phase_field_model_change_flags_reassembly(
     for name, change in CHANGES.items():
         with subtests.test(change=name):
             pfm = he_at1_model()
-            simu = simulations.PhaseField(mesh, pfm)
+            simu = simulations.mechanics.fracture.PhaseField(mesh, pfm)
 
             assert_change_flags_reassembly(simu, lambda: change(pfm))
 
 
 def test_phase_field_needs_update_until_both_problems_are_assembled(make_mesh_2d):
-    simu = simulations.PhaseField(make_mesh_2d(), he_at1_model())
+    simu = simulations.mechanics.fracture.PhaseField(make_mesh_2d(), he_at1_model())
 
     simu.assemble("displacement")
     assert simu.needs_update
@@ -238,7 +243,10 @@ def test_phase_field__compute_psi_crack_of_a_uniform_damage_has_no_gradient_term
 
 def _one_order(mesh: Mesh, order: int) -> Mesh:
     """u and d at `order` on `mesh`."""
-    U, D = simulations.PhaseField.U, simulations.PhaseField.D
+    U, D = (
+        simulations.mechanics.fracture.PhaseField.U,
+        simulations.mechanics.fracture.PhaseField.D,
+    )
     return mesh._with_function_space(U, order)._with_function_space(D, order)
 
 
@@ -270,7 +278,7 @@ def test_phase_field_on_spaces_of_one_order_matches_the_bar(subtests, make_mesh_
 def test_phase_field_q2_on_quad4_is_the_straight_quad9(make_mesh_2d):
     """u and d varying in space: the damage system matches node by node."""
 
-    def varying(mesh: Mesh) -> simulations.PhaseField:
+    def varying(mesh: Mesh) -> simulations.mechanics.fracture.PhaseField:
         simu = _simu(mesh)
         x, y, _ = mesh._get_function_space(simu.U).get_mesh().coord.T
         X, Y = x / x.max(), y / y.max()
@@ -296,7 +304,9 @@ def test_phase_field_q2_on_quad4_is_the_straight_quad9(make_mesh_2d):
 
 
 def test_phase_field_solve_raises_when_u_and_d_differ_in_order(make_mesh_2d):
-    mesh = _quad4(make_mesh_2d)._with_function_space(simulations.PhaseField.U, 2)
+    mesh = _quad4(make_mesh_2d)._with_function_space(
+        simulations.mechanics.fracture.PhaseField.U, 2
+    )
     simu = _simu(mesh)
 
     with pytest.raises(ValueError, match="one order"):
@@ -344,7 +354,7 @@ def test_phase_field__compute_sigma_of_a_uniaxial_3d_strain_is_finite_with_miehe
 def test_phase_field_folder_names_the_run_after_its_options(tmp_path):
     folder = str(tmp_path / "PhaseField")
 
-    path = simulations.PhaseField.get_folder(
+    path = simulations.mechanics.fracture.PhaseField.get_folder(
         folder,
         "Steel",
         "MIEHE",
@@ -365,7 +375,7 @@ def test_phase_field_folder_names_the_run_after_its_options(tmp_path):
 
 
 def test_phase_field_folder_omits_the_defaults(tmp_path):
-    path = simulations.PhaseField.get_folder(
+    path = simulations.mechanics.fracture.PhaseField.get_folder(
         str(tmp_path),
         "",
         "HE",
@@ -385,10 +395,12 @@ UNLOADED = [1, 3, 2, 1]
 
 
 def _pulled_steps(
-    simu: simulations.PhaseField,
+    simu: simulations.mechanics.fracture.PhaseField,
     loads: list[float],
     save: Callable[[int], bool] = lambda step: True,
-    between: Callable[[simulations.PhaseField], object] = lambda simu: None,
+    between: Callable[
+        [simulations.mechanics.fracture.PhaseField], object
+    ] = lambda simu: None,
 ) -> None:
     """Pulls the bar end to each of `loads`, twice as far at its top, converged on d alone; calls `between` after each solve and saves the steps `save` picks."""
     mesh = simu.mesh
@@ -406,12 +418,12 @@ def _pulled_steps(
             simu.save_iter()
 
 
-def _two_groups() -> simulations.PhaseField:
+def _two_groups() -> simulations.mechanics.fracture.PhaseField:
     material = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True)
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         material, "BOURDIN", "AT2", GC, L0
     )
-    return simulations.PhaseField(bar_mesh("QUAD4+TRI3"), pfm)
+    return simulations.mechanics.fracture.PhaseField(bar_mesh("QUAD4+TRI3"), pfm)
 
 
 def test_phase_field_history_of_every_group_survives_unloading_and_set_iter():
@@ -451,7 +463,7 @@ def test_phase_field_result_psip_between_steps_leaves_the_next_step_alone():
 
 def _affine_phasefield(
     mesh: Mesh, split: str, d: float = DAMAGE
-) -> simulations.PhaseField:
+) -> simulations.mechanics.fracture.PhaseField:
     material = models.mechanics.elastic.Isotropic(mesh.dim, E, v, plane_stress=False)
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         material,
@@ -460,7 +472,7 @@ def _affine_phasefield(
         GC,
         L0,
     )
-    simu = simulations.PhaseField(mesh, pfm)
+    simu = simulations.mechanics.fracture.PhaseField(mesh, pfm)
     inject_affine(simu, simu.U)
     simu._set_dofs_values(
         simu.D, np.full(mesh._get_function_space(simu.D).num_nodes, d)

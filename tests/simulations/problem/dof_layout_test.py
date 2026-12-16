@@ -16,12 +16,12 @@ from .. import _ranks
 from .._simus import he_at1_model
 from easyfea.simulations.problem._dof_layout import DofLayout, _get_field_size
 
-U = simulations.PhaseField.U
-D = simulations.PhaseField.D
+U = simulations.mechanics.fracture.PhaseField.U
+D = simulations.mechanics.fracture.PhaseField.D
 
 
-def phasefield() -> simulations.PhaseField:
-    return simulations.PhaseField(unit_square(), he_at1_model())
+def phasefield() -> simulations.mechanics.fracture.PhaseField:
+    return simulations.mechanics.fracture.PhaseField(unit_square(), he_at1_model())
 
 
 def test_dof_layout_field_size_is_nodes_times_dofs_per_node():
@@ -119,8 +119,10 @@ def test_dof_layout_of_one_field_covers_its_dofs():
 # ----------------------------------------------
 
 
-def _partitioned() -> simulations.PhaseField:
-    return simulations.PhaseField(_ranks._cracked_plate(ElemType.TRI3), he_at1_model())
+def _partitioned() -> simulations.mechanics.fracture.PhaseField:
+    return simulations.mechanics.fracture.PhaseField(
+        _ranks._cracked_plate(ElemType.TRI3), he_at1_model()
+    )
 
 
 @pytest.mark.mpi

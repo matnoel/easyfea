@@ -135,7 +135,7 @@ def _heat_simu(transient: bool = False) -> simulations.scalar.Heat:
     return simu
 
 
-def _phasefield(split: str = "HE") -> simulations.PhaseField:
+def _phasefield(split: str = "HE") -> simulations.mechanics.fracture.PhaseField:
     material = models.mechanics.elastic.Isotropic(2, E, v)
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         material,
@@ -144,7 +144,7 @@ def _phasefield(split: str = "HE") -> simulations.PhaseField:
         Gc=1.0,
         l0=0.5,
     )
-    simu = simulations.PhaseField(_bar(), pfm)
+    simu = simulations.mechanics.fracture.PhaseField(_bar(), pfm)
     _reference.pull_bar(simu, 1e-2)
     return simu
 
@@ -952,7 +952,7 @@ def test_simu_results_iter_summary_is_empty_by_default():
     assert _injected("Elastic").get_results_iter_summary() == ([], [])
 
 
-def _solved_phasefield() -> simulations.PhaseField:
+def _solved_phasefield() -> simulations.mechanics.fracture.PhaseField:
     """Solved and saved: a phase-field iteration records what only its staggered solve knows."""
     simu = _phasefield()
     simu.solve()
@@ -1256,8 +1256,8 @@ def test_simu__solver_assemble_system_subtracts_an_internal_force_assembly_leave
 
 
 def test_simu_assembly_over_two_fields_places_each_block_at_its_offsets():
-    U = simulations.PhaseField.U
-    D = simulations.PhaseField.D
+    U = simulations.mechanics.fracture.PhaseField.U
+    D = simulations.mechanics.fracture.PhaseField.D
     simu = coupled_phasefield(simulations.Term("K", coupling, problem_types=((D, U),)))
     mesh = simu.mesh
     group_elem = mesh.group_elem
@@ -1288,8 +1288,8 @@ def test_simu_assembly_over_two_fields_places_each_block_at_its_offsets():
 
 
 def test_simu_assembly_raises_on_a_block_outside_its_fields():
-    U = simulations.PhaseField.U
-    D = simulations.PhaseField.D
+    U = simulations.mechanics.fracture.PhaseField.U
+    D = simulations.mechanics.fracture.PhaseField.D
     simu = coupled_phasefield(simulations.Term("K", coupling, problem_types=((D, U),)))
 
     with pytest.raises(ValueError, match="couples to"):
@@ -1336,8 +1336,8 @@ def test_simu__solver_assemble_system_reads_the_newton_iterate_on_the_field_spac
 def test_simu__solver_assemble_system_reads_a_block_term_on_its_column_field(
     monkeypatch,
 ):
-    U = simulations.PhaseField.U
-    D = simulations.PhaseField.D
+    U = simulations.mechanics.fracture.PhaseField.U
+    D = simulations.mechanics.fracture.PhaseField.D
     simu = coupled_phasefield(simulations.Term("K", coupling, problem_types=((D, U),)))
     mesh = simu.mesh
     x = {U: np.arange(2 * mesh.num_nodes) / 7.0, D: np.ones(mesh.num_nodes)}
@@ -1588,7 +1588,7 @@ class _RecordingNewton:
         return self.x, self.norms
 
 
-def _phasefield_bounded() -> simulations.PhaseField:
+def _phasefield_bounded() -> simulations.mechanics.fracture.PhaseField:
     """Unsplit (u linear given d), solved directly, the damage bounded by `lsq_linear`."""
     simu = _phasefield("BOURDIN")
     simu.phase_field_model.solver = simu.phase_field_model.SolverType.BOUND_CONSTRAIN
@@ -1597,7 +1597,7 @@ def _phasefield_bounded() -> simulations.PhaseField:
 
 
 def _second_solve(
-    simu: simulations.PhaseField,
+    simu: simulations.mechanics.fracture.PhaseField,
 ) -> tuple[np.ndarray, np.ndarray, bool]:
     """The damage grows from the history the first solve leaves."""
     simu.solve()
@@ -1619,7 +1619,10 @@ def test_simu_solver_set_nonlinear_strategy_calls_a_custom_strategy():
 
 
 def test_simu_solver_set_nonlinear_strategy_on_one_key_leaves_the_other_linear():
-    U, D = simulations.PhaseField.U, simulations.PhaseField.D
+    U, D = (
+        simulations.mechanics.fracture.PhaseField.U,
+        simulations.mechanics.fracture.PhaseField.D,
+    )
     simu = _phasefield_bounded()
     strategy = _RecordingNewton()
 
@@ -1646,7 +1649,10 @@ def test_simu_solver_set_nonlinear_strategy_none_reverts_to_linear():
 
 
 def test_simu_solver_set_nonlinear_strategy_none_on_one_key_keeps_the_other():
-    U, D = simulations.PhaseField.U, simulations.PhaseField.D
+    U, D = (
+        simulations.mechanics.fracture.PhaseField.U,
+        simulations.mechanics.fracture.PhaseField.D,
+    )
     simu = _phasefield()
     newton = Newton()
     simu.set_solver_nonlinear_strategy(newton)
@@ -1660,7 +1666,10 @@ def test_simu_solver_set_nonlinear_strategy_none_on_one_key_keeps_the_other():
 def test_simu_solver_set_nonlinear_strategy_is_unused_once_the_problems_regroup(
     monkeypatch: pytest.MonkeyPatch,
 ):
-    U, D = simulations.PhaseField.U, simulations.PhaseField.D
+    U, D = (
+        simulations.mechanics.fracture.PhaseField.U,
+        simulations.mechanics.fracture.PhaseField.D,
+    )
     simu = _phasefield()
     strategy = _RecordingNewton()
     monkeypatch.setattr(simu, "_get_monolithic_problems", lambda: [(U, D)])
@@ -1687,7 +1696,10 @@ def test_simu_solve_from_a_converged_x0_takes_one_newton_iteration():
 
 
 def test_simu_solve_refuses_x0_on_a_linear_problem_before_any_solve():
-    U, D = simulations.PhaseField.U, simulations.PhaseField.D
+    U, D = (
+        simulations.mechanics.fracture.PhaseField.U,
+        simulations.mechanics.fracture.PhaseField.D,
+    )
     simu = _phasefield()
     strategy = _RecordingNewton()
     simu.set_solver_nonlinear_strategy(strategy, U)

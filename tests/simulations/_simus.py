@@ -74,10 +74,10 @@ def he_at1_model() -> models.mechanics.fracture.phasefield.PhaseField:
 
 def coupled_phasefield(
     *damage_terms: simulations.Term, mesh: Mesh | None = None
-) -> simulations.PhaseField:
+) -> simulations.mechanics.fracture.PhaseField:
     """PhaseField whose damage equation also integrates `damage_terms`: two fields of different dpn, so a block between them is rectangular."""
 
-    class Coupled(simulations.PhaseField):
+    class Coupled(simulations.mechanics.fracture.PhaseField):
         def get_terms(self, x, problem_type=None):
             terms = super().get_terms(x, problem_type)
             if problem_type == self.D:

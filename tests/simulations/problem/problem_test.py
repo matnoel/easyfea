@@ -16,8 +16,8 @@ from easyfea.solvers._backends import get_backend
 from .._fields import unit_square
 from .._simus import he_at1_model, incompressible_square
 
-U = simulations.PhaseField.U
-D = simulations.PhaseField.D
+U = simulations.mechanics.fracture.PhaseField.U
+D = simulations.mechanics.fracture.PhaseField.D
 
 
 def elastic():
@@ -30,12 +30,12 @@ def elastic():
 
 
 def phasefield():
-    simu = simulations.PhaseField(unit_square(), he_at1_model())
+    simu = simulations.mechanics.fracture.PhaseField(unit_square(), he_at1_model())
     return simu, simu._Simu__get_problem((U, D))
 
 
 def test_problem_rejects_a_field_given_twice():
-    simu = simulations.PhaseField(unit_square(), he_at1_model())
+    simu = simulations.mechanics.fracture.PhaseField(unit_square(), he_at1_model())
 
     with pytest.raises(ValueError, match="twice"):
         simu._Simu__get_problem((U, U))

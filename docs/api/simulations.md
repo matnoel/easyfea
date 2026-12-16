@@ -28,7 +28,7 @@ With this module, you can construct:
   {py:class}`~easyfea.simulations.mechanics.structural.Beam` (each beam's
   `formulation=`).
 - PhaseField damage simulations for quasi-static brittle fracture with
-  {py:class}`~easyfea.simulations.PhaseField`.
+  {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`.
 - Heat simulations with {py:class}`~easyfea.simulations.scalar.Heat`.
 - Weak form simulations with {py:class}`~easyfea.simulations.WeakForms`.
 
@@ -234,6 +234,8 @@ and can serve as a good starting point.
 .. automodule:: easyfea.simulations.mechanics
     :imported-members:
 .. automodule:: easyfea.simulations.mechanics.structural
+    :imported-members:
+.. automodule:: easyfea.simulations.mechanics.fracture
     :imported-members:
 .. automodule:: easyfea.simulations.scalar
     :imported-members:

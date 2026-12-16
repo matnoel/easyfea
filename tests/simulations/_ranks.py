@@ -134,7 +134,7 @@ def _exact(simu) -> None:
         simu._set_solver_petsc4py_options("preonly", "lu", "mumps")
 
 
-def _phasefield(folder: str = "") -> simulations.PhaseField:
+def _phasefield(folder: str = "") -> simulations.mechanics.fracture.PhaseField:
     """Pulled until the damage grows around the crack, in one step, saved."""
     pfm = models.mechanics.fracture.phasefield.PhaseField(
         _steel(),
@@ -143,7 +143,9 @@ def _phasefield(folder: str = "") -> simulations.PhaseField:
         2.7,
         0.1,
     )
-    simu = simulations.PhaseField(_cracked_plate(ElemType.TRI3), pfm, folder)
+    simu = simulations.mechanics.fracture.PhaseField(
+        _cracked_plate(ElemType.TRI3), pfm, folder
+    )
     _exact(simu)
     _clamped_and_pulled(simu, [8e-3], ["x"])
     simu.solve(1e-8, 50, conv_option=0)
@@ -283,7 +285,7 @@ def fields_of(simu) -> np.ndarray:
     """The unknowns per node, damage after the displacement for PhaseField."""
     mesh = simu.mesh
     fields = [simu._get_u(simu.problem_type).reshape(mesh.num_nodes, -1)]
-    if isinstance(simu, simulations.PhaseField):
+    if isinstance(simu, simulations.mechanics.fracture.PhaseField):
         fields.append(simu.damage.reshape(mesh.num_nodes, 1))
     return np.hstack(fields)
 
@@ -312,7 +314,7 @@ def scalars_of(simu) -> np.ndarray:
     mesh = simu.mesh
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     scalars += _resultants(simu, nodes_clamped)
-    if isinstance(simu, simulations.PhaseField):
+    if isinstance(simu, simulations.mechanics.fracture.PhaseField):
         scalars.append(simu._get_dict_results()["damage_max"])
     if isinstance(simu, simulations.mechanics.Elastic):
         nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 2)

@@ -14,6 +14,5 @@ from ._utils import save_pickle, load_pickle
 # simulations
 # ------------------------------------------------------------------------------
 from . import mechanics
-from ._phasefield import PhaseField
 from ._weakforms import WeakForms
 from . import scalar

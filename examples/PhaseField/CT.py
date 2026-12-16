@@ -62,7 +62,7 @@ if __name__ == "__main__":
     split = pf.PhaseField.SplitType.MIEHE
     regu = pf.PhaseField.ReguType.AT1
 
-    folder_save = simulations.PhaseField.get_folder(
+    folder_save = simulations.mechanics.fracture.PhaseField.get_folder(
         f"{folder}{dim}D",
         "",
         split,
@@ -187,7 +187,7 @@ if __name__ == "__main__":
                 simu.add_dirichlet(nodes_2, [0,dep, 0], ["x", "y", "z"])
         """
 
-        simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
+        simu = simulations.mechanics.fracture.PhaseField(mesh, pfm, folder=folder_save)
         simu.set_results_bc_summary(config)
 
         if plot_iter:
@@ -225,7 +225,9 @@ if __name__ == "__main__":
         simu.save(folder_save)
 
     else:
-        simu: simulations.PhaseField = simulations.load_simu(folder_save)
+        simu: simulations.mechanics.fracture.PhaseField = simulations.load_simu(
+            folder_save
+        )
 
     # ----------------------------------------------
     # Results

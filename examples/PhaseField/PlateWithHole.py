@@ -80,7 +80,7 @@ if __name__ == "__main__":
     v = 0.3
     Gc = 1.4  # J/m2
 
-    folder_save = simulations.PhaseField.get_folder(
+    folder_save = simulations.mechanics.fracture.PhaseField.get_folder(
         folder, "", split, regu, "", tol_conv, solver, mesh_test, optim_mesh
     )
     terminal.print_color(folder_save, "green", end="\n")
@@ -151,7 +151,7 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Simulation
         # ----------------------------------------------
-        simu = simulations.PhaseField(mesh, pfm, folder=folder_save)
+        simu = simulations.mechanics.fracture.PhaseField(mesh, pfm, folder=folder_save)
         simu.set_results_bc_summary(config)
 
         dofs_y_upper = simu.get_nodes_dofs(nodes_upper, ["y"])
@@ -220,7 +220,9 @@ if __name__ == "__main__":
         simu.save(folder_save)
 
     else:
-        simu: simulations.PhaseField = simulations.load_simu(folder_save)
+        simu: simulations.mechanics.fracture.PhaseField = simulations.load_simu(
+            folder_save
+        )
         list_f, list_dep = simulations.load_pickle(folder_save, "force-displacement")
 
     # ----------------------------------------------
