@@ -455,7 +455,7 @@ class Term:
             fields[name] = _Field(
                 dict_group[field.problem_type],
                 field.num_dofs_per_node,
-                MatrixType.MASS,
+                getattr(simu, "matrix_type", MatrixType.MASS),
             )
         return {**kwargs, **fields}
 

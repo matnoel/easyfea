@@ -910,6 +910,8 @@ def test_form_term_added_in_an_elastic_subclass_equals_the_builtin_term():
     material = models.mechanics.elastic.Isotropic(E=210000.0, v=0.3)
 
     class ElasticWithForm(simulations.mechanics.Elastic):
+        matrix_type = MatrixType.RIGI
+
         def get_list_term(self, x, problem_type=None):
             return super().get_list_term(x, problem_type) + [
                 Term("K", _laplacian, u=self.get_field(), v=self.get_field())
@@ -922,7 +924,7 @@ def test_form_term_added_in_an_elastic_subclass_equals_the_builtin_term():
         "K",
         operators.bilinear.grad_u_grad_v,
         num_dofs_per_node=simu.get_num_dofs_per_node(),
-        matrix_type=MatrixType.MASS,
+        matrix_type=MatrixType.RIGI,
     )
 
     form_arrays = [c.array for c in integrate_terms(simu, [form_term])]

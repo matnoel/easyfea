@@ -6,7 +6,7 @@
 """Module containing the Field declaration and the private per-group field forms receive."""
 
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 import numpy as np
 from typing import Callable, TYPE_CHECKING
 
@@ -28,7 +28,7 @@ class Field:
 
     problem_type: "ProblemType"
     num_dofs_per_node: int
-    order: int | None = None
+    order: int | None = field(default=None, kw_only=True)
 
     def __post_init__(self) -> None:
         if self.num_dofs_per_node < 1:

@@ -317,6 +317,11 @@ def test_field_declaration_is_equal_by_value_and_hashable():
     assert field != Field(U, 1, order=2)
 
 
+def test_field_declaration_takes_order_keyword_only():
+    with pytest.raises(TypeError):
+        Field(ProblemType("u"), 2, 3)  # type: ignore [call-arg]
+
+
 def test_field_declaration_is_immutable():
     field = Field(ProblemType("u"), 2)
 
