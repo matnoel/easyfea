@@ -18,5 +18,8 @@ experienced users and developers.
     inverse
     models
     simulations
+    solvers
+    io
+    viz
     utilities
 ```

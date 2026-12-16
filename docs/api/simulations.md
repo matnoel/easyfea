@@ -299,31 +299,6 @@ simple, uses both, and can serve as a good starting point.
    :members:
 ```
 
-## Solvers API
-
-```{eval-rst}
-.. automodule:: easyfea.solvers
-   :no-members:
-
-.. autoclass:: easyfea.solvers.ResolType
-   :members:
-   :undoc-members:
-
-.. autoclass:: easyfea.solvers.SolverType
-   :members:
-   :undoc-members:
-
-.. autoclass:: easyfea.solvers.Constraints
-
-.. autoclass:: easyfea.solvers.LagrangeConstraint
-
-.. autoclass:: easyfea.solvers.System
-   :members: Solve
-
-.. autoclass:: easyfea.solvers.Backend
-
-.. autofunction:: easyfea.solvers.Newton
-
-.. autoclass:: easyfea.solvers.NotConvergedError
-
+```{seealso}
+- {ref}`solvers`
 ```
