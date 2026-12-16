@@ -24,13 +24,13 @@ from homog1 import compute_homogenized_elasticity, compute_ukl
 def get_nodes(mesh: Mesh, tol=1e-6, plot_surfaces=False):
     """Returns nodes_xm, nodes_xp, nodes_ym, nodes_yp, nodes_zm, nodes_zp"""
 
-    coord = mesh.coord
-    nodes_xm = mesh.get_nodes_where(lambda x, y, z: x <= coord[:, 0].min() + tol)
-    nodes_xp = mesh.get_nodes_where(lambda x, y, z: x >= coord[:, 0].max() - tol)
-    nodes_ym = mesh.get_nodes_where(lambda x, y, z: y <= coord[:, 1].min() + tol)
-    nodes_yp = mesh.get_nodes_where(lambda x, y, z: y >= coord[:, 1].max() - tol)
-    nodes_zm = mesh.get_nodes_where(lambda x, y, z: z <= coord[:, 2].min() + tol)
-    nodes_zp = mesh.get_nodes_where(lambda x, y, z: z >= coord[:, 2].max() - tol)
+    xn, yn, zn = mesh.coord.T
+    nodes_xm = mesh.get_nodes_where(lambda x, y, z: x <= x.min() + tol)
+    nodes_xp = mesh.get_nodes_where(lambda x, y, z: x >= x.max() - tol)
+    nodes_ym = mesh.get_nodes_where(lambda x, y, z: y <= y.min() + tol)
+    nodes_yp = mesh.get_nodes_where(lambda x, y, z: y >= y.max() - tol)
+    nodes_zm = mesh.get_nodes_where(lambda x, y, z: z <= z.min() + tol)
+    nodes_zp = mesh.get_nodes_where(lambda x, y, z: z >= z.max() - tol)
 
     if plot_surfaces:
         plotter = viz.pyvista.plot(mesh, alpha=0.1)
@@ -207,11 +207,11 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Homogenization
     # ----------------------------------------------
-    E1, E2, E3, E12, E13, E23 = get_strain_tensors()
+    E11, E22, E33, E12, E13, E23 = get_strain_tensors()
 
-    u11 = compute_ukl(simu, E1, nodes_kubc, paired_nodes, True)
-    u22 = compute_ukl(simu, E2, nodes_kubc, paired_nodes)
-    u33 = compute_ukl(simu, E3, nodes_kubc, paired_nodes)
+    u11 = compute_ukl(simu, E11, nodes_kubc, paired_nodes, True)
+    u22 = compute_ukl(simu, E22, nodes_kubc, paired_nodes)
+    u33 = compute_ukl(simu, E33, nodes_kubc, paired_nodes)
     u12 = compute_ukl(simu, E12, nodes_kubc, paired_nodes, True)
     u13 = compute_ukl(simu, E13, nodes_kubc, paired_nodes)
     u23 = compute_ukl(simu, E23, nodes_kubc, paired_nodes)

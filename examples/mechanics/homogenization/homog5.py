@@ -72,11 +72,11 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Homogenization
     # ----------------------------------------------
-    E1, E2, E3, E12, E13, E23 = get_strain_tensors()
+    E11, E22, E33, E12, E13, E23 = get_strain_tensors()
 
-    u11 = compute_ukl(simu, E1, nodes_kubc, paired_nodes, True)
-    u22 = compute_ukl(simu, E2, nodes_kubc, paired_nodes)
-    u33 = compute_ukl(simu, E3, nodes_kubc, paired_nodes)
+    u11 = compute_ukl(simu, E11, nodes_kubc, paired_nodes, True)
+    u22 = compute_ukl(simu, E22, nodes_kubc, paired_nodes)
+    u33 = compute_ukl(simu, E33, nodes_kubc, paired_nodes)
     u12 = compute_ukl(simu, E12, nodes_kubc, paired_nodes, True)
     u13 = compute_ukl(simu, E13, nodes_kubc, paired_nodes)
     u23 = compute_ukl(simu, E23, nodes_kubc, paired_nodes)
