@@ -165,7 +165,7 @@ def test_custom_linear_elasticity1_is_elastic():
 
 
 def _dynamic_pair() -> tuple[simulations.Custom, simulations.mechanics.Elastic]:
-    """`LinearElasticity2` and its Elastic twin, bent statically then released under Newmark."""
+    """`linear_elasticity2` and its Elastic twin, bent statically then released under Newmark."""
     rho, damping, dt = 8.1e-6, 1e-3, 0.01
     mesh = _cantilever_mesh(ElemType.QUAD4)
     terms, material = _elastic_forms(rho, damping)

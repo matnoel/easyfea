@@ -4,21 +4,20 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-LinearElasticity2
-=================
+linear_elasticity2
+==================
 
-A cantilever beam undergoing bending deformation in dynamic.
+A cantilever beam undergoing dynamic bending deformation.
 
-Note that this simulation is also performed in `examples/Dynamic/Dynamic1.py`.
+Note that this simulation is also performed in `examples/mechanics/elastic/elas9.py`.
 """
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import paths, terminal, ElemType, models, simulations, viz
-from easyfea.fem import Field, FeArray, sym_grad, trace
-from easyfea.fem.operators import bilinear
+from easyfea import paths, terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Domain
+from easyfea.fem import FeArray, Field, operators, sym_grad, trace
 from easyfea.simulations import ProblemType, Term
 
 if __name__ == "__main__":
@@ -60,7 +59,11 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, h], [3], ElemType.HEXA8, is_organised=True
+            [],
+            [0, 0, h],
+            [3],
+            ElemType.HEXA8,
+            is_organised=True,
         )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
@@ -77,15 +80,15 @@ if __name__ == "__main__":
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
-    @bilinear.form
+    @operators.bilinear.form
     def compute_k(u: Field, v: Field, *, mu, lmbda):
         return s(u, mu, lmbda).ddot(sym_grad(v))
 
-    @bilinear.form
+    @operators.bilinear.form
     def compute_m(u: Field, v: Field, *, rho):
         return rho * u.dot(v)
 
-    @bilinear.form
+    @operators.bilinear.form
     def compute_c(u: Field, v: Field, *, mu, lmbda, rho):
         K = compute_k(u, v, mu=mu, lmbda=lmbda)
         M = compute_m(u, v, rho=rho)

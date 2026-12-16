@@ -16,8 +16,8 @@ New to EasyFEA? Start with the :ref:`HelloWorld` script described in the :ref:`b
       - Solid and structural mechanics: cardiac elasto-dynamics, contact, elasticity, fracture (phase-field damage), homogenization, hyperelasticity, inelasticity (plasticity, viscoplasticity, viscoelasticity), modal analysis, mesh optimization, structural beams (Euler-Bernoulli and Timoshenko) (the other mechanics galleries follow).
     * - :ref:`Scalar <easyfea-examples-scalar>`
       - Static and transient heat simulations.
-    * - :ref:`WeakForms <easyfea-examples-weak-forms>`
-      - Static, transient, and dynamic simulations (linear & nonlinear).
+    * - :ref:`Custom <easyfea-examples-custom>`
+      - Weak-form simulations built by hand: static, transient, and dynamic (linear & nonlinear).
     * - :ref:`Inverse <easyfea-examples-inverse>`
       - Inverse problems: Digital Image Correlation (DIC) analyses.
     * - :ref:`Meshes <easyfea-examples-meshes>`

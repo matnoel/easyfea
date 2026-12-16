@@ -170,7 +170,7 @@ list_item = [
         },
     ),
     Item(
-        "WeakForms/TopologyOptimisation1.py",
+        "custom/topology_optimisation1.py",
         "An educational implementation of topology optimization.",
         ["mesh", "list_p_e"],
         plot_optim_topo,

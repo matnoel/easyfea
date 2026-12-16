@@ -4,21 +4,19 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Poisson2
+poisson1
 ========
 
-Poisson equation with a sine load.
+Poisson equation with unit load.
 
-Reference: https://scikit-fem.readthedocs.io/en/latest/gettingstarted.html
+Reference: https://scikit-fem.readthedocs.io/en/latest/listofexamples.html#example-1-poisson-equation-with-unit-load
 """
 
 import matplotlib.pyplot as plt
-import numpy as np
 
-from easyfea import terminal, viz, ElemType, simulations
-from easyfea.fem import Field
-from easyfea.fem.operators import bilinear, linear
+from easyfea import terminal, simulations, viz, ElemType
 from easyfea.geoms import Domain
+from easyfea.fem import Field, operators
 from easyfea.simulations import ProblemType, Term
 
 if __name__ == "__main__":
@@ -28,9 +26,9 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    contour = Domain((0, 0), (1, 1), 1 / 8)
+    contour = Domain((0, 0), (1, 1), 1 / 2**6)
 
-    mesh = contour.create_mesh_2d([], ElemType.TRI15, is_organised=True)
+    mesh = contour.create_mesh_2d([], ElemType.TRI3, is_organised=True)
 
     nodes = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
 
@@ -41,15 +39,13 @@ if __name__ == "__main__":
     U = ProblemType("u")
     u = Field(U, 1)
 
-    @bilinear.form
+    @operators.bilinear.form
     def bilinear_form(u: Field, v: Field):
         return u.grad.dot(v.grad)
 
-    @linear.form
+    @operators.linear.form
     def linear_form(v: Field):
-        x, y, _ = v.get_coords()
-        f = np.sin(np.pi * x) * np.sin(np.pi * y)
-        return f * v
+        return 1.0 * v
 
     # ----------------------------------------------
     # Simulation
@@ -58,7 +54,10 @@ if __name__ == "__main__":
     simu = simulations.Custom(
         mesh,
         [u],
-        [Term("K", bilinear_form), Term("F", linear_form)],
+        [
+            Term("K", bilinear_form),
+            Term("F", linear_form),
+        ],
     )
 
     simu.add_dirichlet(nodes, [0], ["u"])
@@ -69,12 +68,6 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    viz.matplotlib.plot(simu, "u", plot_mesh=True)
-
-    # compute error
-    x, y, z = mesh.coord.T
-    u_an = 1 / 2 / np.pi**2 * np.sin(np.pi * x) * np.sin(np.pi * y)
-    error = np.linalg.norm(u_an - simu.get_result("u")) / np.linalg.norm(u_an)
-    print(f"Relative error: {error:.3e}")
+    viz.matplotlib.plot(simu, "u")
 
     plt.show()

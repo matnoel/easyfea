@@ -38,7 +38,7 @@ analysis that you can conduct using EasyFEA:
 08. [Phase-field damage simulations for quasi-static brittle fracture](https://easyfea.readthedocs.io/en/stable/examples/mechanics/fracture/phasefield/index.html):
     advanced `2D` and `3D` simulations for `isotropic`, `transversely isotropic`, and
     `anisotropic` materials.
-09. [Weak forms simulations](https://easyfea.readthedocs.io/en/stable/examples/WeakForms/index.html):
+09. [Custom simulations](https://easyfea.readthedocs.io/en/stable/examples/custom/index.html):
     `static` and `dynamic` for `linear` or `non-linear` problems.
 10. [Digital Image Correlation (DIC) analyses](https://easyfea.readthedocs.io/en/stable/examples/inverse/dic/index.html).
 11. [Parameter identification](https://gitlab.univ-eiffel.fr/collaboration-msme-fcba/spruce-params).

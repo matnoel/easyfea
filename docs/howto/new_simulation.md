@@ -92,7 +92,7 @@ a form receives and return {py:class}`~easyfea.fem.FeArray` tensors:
 All operators act element- and quadrature-point-wise over arrays of shape
 `(ne, nq, ...)`, so **no Python loops are needed** over elements or integration points.
 
-All weak-form-based simulations are available in {ref}`easyfea-examples-weak-forms`.
+All weak-form-based simulations are available in {ref}`easyfea-examples-custom`.
 
 ______________________________________________________________________
 

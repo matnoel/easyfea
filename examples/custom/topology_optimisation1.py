@@ -5,8 +5,8 @@
 
 
 """
-TopologyOptimisation1
-=====================
+topology_optimisation1
+======================
 
 An educational implementation of topology optimization inspired by `Week 10- Topology Optimisation — A Step-by-Step Tutorial <https://github.com/MCM-QMUL/TopOpt_teach/blob/main/Week10_topology_optimisation_tutorial_step%20by%20step.ipynb>`_ created by (Dr Wei Tan, Queen Mary University of London), which in turn builds upon the seminal 88-line topology optimization MATLAB code by Ole Sigmund (2001), published in *Structural and Multidisciplinary Optimization*, 21(2), pp. 120–127.
 """
@@ -16,10 +16,9 @@ An educational implementation of topology optimization inspired by `Week 10- Top
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, paths, ElemType, models, simulations
-from easyfea.fem import FeArray, Field, sym_grad, trace
-from easyfea.fem.operators import bilinear
+from easyfea import paths, terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Domain
+from easyfea.fem import FeArray, Field, operators, sym_grad, trace
 from easyfea.simulations import ProblemType, Term
 
 if __name__ == "__main__":
@@ -31,8 +30,13 @@ if __name__ == "__main__":
 
     dim = 2
 
-    L, H = 60, 30
-    # L, H = 120, 60
+    load_at_top = False
+    use_coarse_mesh = True
+
+    if use_coarse_mesh:
+        L, H = 60, 30
+    else:
+        L, H = 120, 60
 
     # optim topo
     iter_max = 60
@@ -61,9 +65,11 @@ if __name__ == "__main__":
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
 
-    z_mean = 0 if dim == 2 else H / 2
-    nodes_load = mesh.get_nodes_point((L, H / 2, z_mean))
-    # nodes_load = mesh.get_nodes_where(lambda x, y, z: y == H)
+    if load_at_top:
+        nodes_load = mesh.get_nodes_where(lambda x, y, z: y == H)
+    else:
+        z_mean = 0 if dim == 2 else H / 2
+        nodes_load = mesh.get_nodes_point((L, H / 2, z_mean))
 
     # ----------------------------------------------
     # Mesh-Independence Sensitivity Filter (Sigmund, 1998)
@@ -95,11 +101,11 @@ if __name__ == "__main__":
     # the densities, updated in place: the term reads this array at each assembly
     p_e = np.ones(mesh.num_elements, dtype=float) * vol_frac
 
-    @bilinear.form
+    @operators.bilinear.form
     def compute_k(u: Field, v: Field, *, mu, lmbda):
         return s(u, mu, lmbda).ddot(sym_grad(v))
 
-    @bilinear.form
+    @operators.bilinear.form
     def compute_penalized_k(u: Field, v: Field, *, p, penal, mu, lmbda):
         simp_scaling = FeArray.asfearray(np.reshape(p**penal, (-1, 1)))
         return simp_scaling * compute_k(u, v, mu=mu, lmbda=lmbda)
