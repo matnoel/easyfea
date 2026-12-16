@@ -144,6 +144,22 @@ def test_phase_field_rejects_an_isotropic_only_split_with_an_anisotropic_law(
         simu.solve()
 
 
+def test_phase_field_3d_mesh_defines_zz_whatever_the_plane_flag(subtests, make_mesh_3d):
+    mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
+    for split in (splits.Amor(), splits.Miehe()):
+        for is_plane_strain in (True, False):
+            with subtests.test(split=str(split), is_plane_strain=is_plane_strain):
+                material = models.mechanics.elastic.Isotropic(
+                    E, v, is_plane_strain=is_plane_strain
+                )
+                pfm = models.mechanics.fracture.phasefield.PhaseField(
+                    GC, L0, split=split, regularization=regu.AT2()
+                )
+                simu = simulations.mechanics.fracture.PhaseField(mesh, material, pfm)
+                assert simu.has_sigma3d
+                assert simu.has_epsilon3d
+
+
 def test_phase_field_uz_is_the_z_displacement(make_mesh_3d):
     mesh = make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True)
     simu = _simu(mesh, strain=1e-4)

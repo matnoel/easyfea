@@ -695,7 +695,9 @@ class PhaseField(_Simu):
 
     @property
     def has_sigma3d(self) -> bool:
-        """σzz is defined: plane strain only for Bourdin, Miehe, Zhang (z a symmetry axis) and MieheStress (ν ≥ 0)."""
+        """σzz is defined: always in 3D; in 2D plane strain only for Bourdin, Miehe, Zhang (z a symmetry axis) and MieheStress (ν ≥ 0)."""
+        if self.mesh.dim == 3:
+            return True
         material = self.material
         if not material.is_plane_strain:
             return True
@@ -710,7 +712,9 @@ class PhaseField(_Simu):
 
     @property
     def has_epsilon3d(self) -> bool:
-        """εzz is defined: plane stress only for Bourdin and Zhang (z a symmetry axis)."""
+        """εzz is defined: always in 3D; in 2D plane stress only for Bourdin and Zhang (z a symmetry axis)."""
+        if self.mesh.dim == 3:
+            return True
         if self.material.is_plane_strain:
             return True
         split = self.phase_field_model.split
