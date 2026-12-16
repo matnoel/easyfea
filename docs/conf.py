@@ -189,35 +189,14 @@ def file_name_sort_key(filename):
     return natural_sort_key(base)
 
 
-# Subsections are ordered by increasing difficulty within each gallery (folder-name rank,
-# shared across levels: root galleries, mechanics leaves, then the deeper beam/phasefield).
-_SUBSECTION_RANK = {
-    name: rank
-    for rank, name in enumerate(
-        [
-            "meshes",
-            "mechanics",
-            "elastic",
-            "structural",
-            "modal",
-            "mesh_optimization",
-            "homogenization",
-            "hyperelastic",
-            "contact",
-            "inelastic",
-            "fracture",
-            "cardiac",
-            "scalar",
-            "inverse",
-            "custom",
-            "machine_learning",
-            "heat",
-            "dic",
-            "beam",
-            "phasefield",
-        ]
-    )
-}
+# Subsections ordered by increasing difficulty within each gallery (folder-name
+# rank, shared across levels: root galleries, mechanics leaves, then beam/phasefield).
+_ORDER = (
+    "meshes mechanics elastic structural modal mesh_optimization homogenization "
+    "hyperelastic contact inelastic fracture cardiac scalar inverse custom "
+    "machine_learning heat dic beam phasefield"
+)
+_SUBSECTION_RANK = {name: rank for rank, name in enumerate(_ORDER.split())}
 
 
 def subsection_sort_key(path):
@@ -294,38 +273,23 @@ _EMPTY_THUMB_DIV = """.. raw:: html
 
     </div>"""
 
-_NESTED_GALLERIES = {
+_NESTED_GALLERIES = {  # intermediate gallery heading -> its dir under docs/examples
     "Mechanics": "mechanics",
     "Scalar simulations": "scalar",
     "Inverse simulations": "inverse",
-    "Structural simulations": os.path.join("mechanics", "structural"),
-    "Fracture simulations": os.path.join("mechanics", "fracture"),
+    "Structural simulations": "mechanics/structural",
+    "Fracture simulations": "mechanics/fracture",
 }
-
-
-def _demote_headings(text, level):
-    # Sphinx-gallery generates every heading with `=`; shift injected sections to
-    # deeper adornments so section -> subsection -> subsubsection nest properly.
-    if level == 0:
-        return text
-    char = ["=", "-", "^", '"', "'"][min(level, 4)]
-    return re.sub(
-        r"^(.+)\n(=+)\s*$",
-        lambda m: f"{m.group(1)}\n{char * len(m.group(2))}",
-        text,
-        flags=re.M,
-    )
+_HEADING = re.compile(r"^(.+)\n([=\-^\"']+)\s*$", re.M)
 
 
 def _expand_nested_galleries(text, level=0, own=None):
     while _EMPTY_THUMB_DIV in text:
         idx = text.index(_EMPTY_THUMB_DIV)
-        headings = list(
-            re.finditer(r"^(.+)\n[=\-^\"']+\s*$", text[:idx], flags=re.M)
-        )
-        if not headings or headings[-1].group(1) not in _NESTED_GALLERIES:
+        headings = _HEADING.findall(text[:idx])
+        if not headings or headings[-1][0] not in _NESTED_GALLERIES:
             break
-        rel = _NESTED_GALLERIES[headings[-1].group(1)]
+        rel = _NESTED_GALLERIES[headings[-1][0]]
         # The gallery's own empty grid (no direct scripts) is just dropped; its
         # sections already follow on its own page.
         body = "" if rel == own else _nested_gallery_body(rel, level + 1)
@@ -334,27 +298,32 @@ def _expand_nested_galleries(text, level=0, own=None):
 
 
 def _nested_gallery_body(rel, level):
+    """Generated sections of gallery `rel`: title, intro, own empty grid, labels
+    and final toctree stripped, headings demoted one level per nesting depth
+    (sphinx-gallery generates every heading with `=`), nested galleries expanded."""
     path = os.path.join(os.path.dirname(__file__), "examples", rel, "index.rst")
     with open(path, encoding="utf-8") as f:
         text = f.read()
-    cut = text.rfind("\n.. toctree::")
-    if cut > 0:
-        text = text[:cut]
-    lines = [
+    text = text.rsplit("\n.. toctree::", 1)[0]  # drop final toctree + signature
+    text = "\n".join(
         line
         for line in text.splitlines()
-        if line.strip() != ":orphan:" and not re.match(r"^\.\. _[^:]+:\s*$", line)
-    ]
-    text = "\n".join(lines)
-    idx = text.find(_EMPTY_THUMB_DIV)
-    if idx >= 0:
-        text = text[idx + len(_EMPTY_THUMB_DIV) :]
-    return _expand_nested_galleries(_demote_headings(text.strip(), level), level, own=rel)
+        if line.strip() != ":orphan:" and not line.startswith(".. _")
+    )
+    text = text.split(_EMPTY_THUMB_DIV, 1)[-1]  # drop title, intro and own grid
+    char = "=-^\"'"[min(level, 4)]
+    text = re.sub(
+        r"^(.+)\n(=+)\s*$",
+        lambda m: f"{m.group(1)}\n{char * len(m.group(2))}",
+        text.strip(),
+        flags=re.M,
+    )
+    return _expand_nested_galleries(text, level)
 
 
 def _flatten_nested_galleries(app, docname, source):
-    own = {"examples/mechanics/index": "mechanics"}.get(docname)
     if docname in ("examples/index", "examples/mechanics/index"):
+        own = "mechanics" if docname.endswith("mechanics/index") else None
         source[0] = _expand_nested_galleries(source[0], own=own)
 
 
