@@ -15,26 +15,22 @@ import numpy as np
 
 from easyfea import paths, terminal, models, simulations, io, viz, Tic, ElemType
 from easyfea.geoms import Domain, Point
-from easyfea.fem import Kinematics, MatrixType
+from easyfea.fem import MatrixType
 
 
 def zz1_error(simu: simulations.mechanics.Elastic) -> float:
     """ZZ1 error: strain energy of the raw stress against the node-smoothed one [F. Pled, Vers une stratégie robuste ... ingénierie mécanique, p. 20-21]."""
     mesh = simu.mesh
-    list_kinematics = [
-        Kinematics(group_elem, simu.displacement, MatrixType.RIGI)
-        for group_elem in mesh.get_list_group_elem(mesh.dim)
-    ]
-    list_sigma = [simu.material.compute_sigma(k) for k in list_kinematics]
+    dict_sigma = simu._compute_sigma()
+    dict_epsilon = simu._compute_epsilon()
     # element stresses averaged at the nodes
     sigma_n = mesh.get_node_values(
-        np.concatenate([np.mean(sigma, 1) for sigma in list_sigma])
+        np.concatenate([np.mean(sigma, 1) for sigma in dict_sigma.values()])
     )
     W_e, Ws_e = [], []
-    for kinematics, sigma in zip(list_kinematics, list_sigma):
-        group_elem = kinematics.group_elem
+    for group_elem, sigma in dict_sigma.items():
+        epsilon = dict_epsilon[group_elem]
         wJ = simu.thickness * group_elem.get_weighted_jacobian(MatrixType.RIGI)
-        epsilon = kinematics.compute_epsilon()
         sigma_s = group_elem.interpolate_at_quadrature_points(sigma_n)
         W_e.append((wJ * (0.5 * sigma @ epsilon)).integrate())
         Ws_e.append((wJ * (0.5 * sigma_s @ epsilon)).integrate())
