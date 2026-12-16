@@ -7,71 +7,71 @@ import pytest
 from easyfea.utilities import Event, Observable, _IObserver
 
 
-class Recorder(_IObserver):
-    def __init__(self):
-        self.events: list[tuple[Observable, Event]] = []
-
-    def _update(self, observable: Observable, event: Event) -> None:
-        self.events.append((observable, event))
-
-
-def test_event_str_is_its_value():
+def test_Event():
     assert str(Event.MODEL_MODIFIED) == "MODEL_MODIFIED"
 
 
-def test_observable_starts_without_observers():
+def test_Observable():
     assert Observable().observers == []
 
 
-def test_observable_observers_is_a_copy():
+def test_Observable_observers(new_observer, subtests):
     observable = Observable()
-    observable.observers.append(Recorder())
-    assert observable.observers == []
+
+    with subtests.test("is a copy"):
+        observable.observers.append(new_observer())
+        assert observable.observers == []
+
+    with subtests.test("lists the observers added"):
+        observer = new_observer()
+        observable._add_observer(observer)
+        assert observable.observers == [observer]
 
 
-def test_observable__add_observer_adds_an_observer_once():
-    observable, observer = Observable(), Recorder()
-    observable._add_observer(observer)
-    observable._add_observer(observer)
-    assert observable.observers == [observer]
+def test_Observable__add_observer(new_observer, capsys, subtests):
+    with subtests.test("adds an observer once"):
+        observable, observer = Observable(), new_observer()
+        observable._add_observer(observer)
+        observable._add_observer(observer)
+        assert observable.observers == [observer]
+
+    with subtests.test("rejects a non-observer"):
+        observable = Observable()
+        observable._add_observer(object())
+        assert observable.observers == []
+        assert "observer must be an _IObserver" in capsys.readouterr().out
 
 
-def test_observable__add_observer_rejects_a_non_observer(capsys):
-    observable = Observable()
-    observable._add_observer(object())
-    assert observable.observers == []
-    assert "observer must be an _IObserver" in capsys.readouterr().out
+def test_Observable__remove_observer(new_observer, subtests):
+    with subtests.test("removes it"):
+        observable, observer = Observable(), new_observer()
+        observable._add_observer(observer)
+        observable._remove_observer(observer)
+        assert observable.observers == []
+
+    with subtests.test("ignores an unknown observer"):
+        observable, observer = Observable(), new_observer()
+        observable._add_observer(observer)
+        observable._remove_observer(new_observer())
+        assert observable.observers == [observer]
 
 
-def test_observable__remove_observer_removes_it():
-    observable, observer = Observable(), Recorder()
-    observable._add_observer(observer)
-    observable._remove_observer(observer)
-    assert observable.observers == []
-
-
-def test_observable__remove_observer_ignores_an_unknown_observer():
-    observable, observer = Observable(), Recorder()
-    observable._add_observer(observer)
-    observable._remove_observer(Recorder())
-    assert observable.observers == [observer]
-
-
-def test_observable__notify_sends_the_event_to_every_observer():
-    observable, first, second = Observable(), Recorder(), Recorder()
+def test_Observable__notify(new_observer):
+    observable, first, second = Observable(), new_observer(), new_observer()
     observable._add_observer(first)
     observable._add_observer(second)
     observable._notify(Event.MESH_MODIFIED)
     assert first.events == second.events == [(observable, Event.MESH_MODIFIED)]
 
 
-def test_i_observer_cannot_be_instantiated_without__update():
-    with pytest.raises(TypeError):
-        _IObserver()  # type: ignore[abstract]
+def test__IObserver(subtests):
+    with subtests.test("cannot be instantiated without _update"):
+        with pytest.raises(TypeError):
+            _IObserver()  # type: ignore[abstract]
 
 
-def test_i_observer__update_is_called_on_each_notification():
-    observable, observer = Observable(), Recorder()
+def test__IObserver__update(new_observer):
+    observable, observer = Observable(), new_observer()
     observable._add_observer(observer)
     observable._notify(Event.MESH_MODIFIED)
     observable._notify(Event.MODEL_MODIFIED)
@@ -79,3 +79,8 @@ def test_i_observer__update_is_called_on_each_notification():
         (observable, Event.MESH_MODIFIED),
         (observable, Event.MODEL_MODIFIED),
     ]
+
+
+def test__IObserver__raise_unhandled(new_observer):
+    with pytest.raises(NotImplementedError, match="Recorder.*MODEL_MODIFIED"):
+        new_observer()._raise_unhandled(Event.MODEL_MODIFIED)
