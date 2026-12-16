@@ -127,8 +127,8 @@ class Ventricle(simulations.mechanics.Hyperelastic):
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         # `dim=2` picks the surface groups, `tag` the subset within them;
-        # `constant=True` builds the contribution once and reuses it while its arguments are unchanged
-        epi = Term("K", operators.bilinear.mass_along_normal, dim=2, tag="epi", constant=True)
+        # `is_constant=True` builds the contribution once and reuses it while its arguments are unchanged
+        epi = Term("K", operators.bilinear.mass_along_normal, dim=2, tag="epi", is_constant=True)
         # the iterate, by node, at the time scheme's evaluation point
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
         return super().get_list_term(x, problem_type) + [
@@ -365,11 +365,11 @@ So `Term("K", op)` is a stiffness, `Term("KR", op)` an operator returning a tang
 **accumulate** when several terms target one element group, the 2D `thickness` is
 applied once, and a term filling a **single** slot also gets its residual —
 $-\Krm_e \urm_t$, $-\Crm_e \vrm_t$, $-\Mrm_e \arm_t$ — contracted for it, since one slot
-means the contribution is linear in that field. Add `constant=True` when a contribution
-does not depend on the solution: it is then built once and reused across Newton
-iterations and time steps, until one of its arguments changes. So a constant term must
-get everything it reads through its arguments — a plain operator such as `bilinear.uv`
-with `coef=self.rho`, never a bound method, which `Term` refuses.
+means the contribution is linear in that field. Add `is_constant=True` when a
+contribution does not depend on the solution: it is then built once and reused across
+Newton iterations and time steps, until one of its arguments changes. So a constant term
+must get everything it reads through its arguments — a plain operator such as
+`bilinear.uv` with `coef=self.rho`, never a bound method, which `Term` refuses.
 
 To inspect what it built, filter its flat list of contributions, one per term, element
 group and slot, unsummed:

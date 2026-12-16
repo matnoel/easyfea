@@ -443,7 +443,7 @@ to restrict one {py:class}`~easyfea.simulations.Term` to each group with `group_
   first;
 - the `thickness` is the simulation's, so every group is scaled by the same one.
 
-On the dam of {ref}`sphx_glr_examples_LinearizedElasticity_Elas3.py`, with stiffer
+On the dam of {ref}`sphx_glr_examples_mechanics_elastic_elas3.py`, with stiffer
 triangles (`(ne,)` values here; `(ne, nq)` values work the same):
 
 ```{eval-rst}
@@ -481,7 +481,7 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
                     operators.bilinear.linearized_elasticity,
                     group_elem=group_elem,
                     C=material.get_stiffness(self.mesh.dim),
-                    constant=True,
+                    is_constant=True,
                 )
                 for group_elem, material in self._materials.items()
             ]
