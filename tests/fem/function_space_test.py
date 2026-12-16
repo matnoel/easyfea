@@ -17,7 +17,7 @@ ELASTIC = simulations.mechanics.Elastic.problem_type
 
 
 @pytest.mark.mpi(serial=True)
-def test__function_space(construct_mesh, plate_p2, subtests):
+def test__FunctionSpace(construct_mesh, plate_p2, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 3))
     space = mesh._get_function_space(ELASTIC)
     group = mesh.group_elem
@@ -36,7 +36,7 @@ def test__function_space(construct_mesh, plate_p2, subtests):
         assert state["_FunctionSpace__exchange"] is None
 
 
-def test__function_space_num_nodes(construct_mesh, subtests):
+def test__FunctionSpace_num_nodes(construct_mesh, subtests):
     mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
     with subtests.test("P2 on TETRA4 adds the mid nodes"):
         space = mesh._with_function_space(ELASTIC, 2)._get_function_space(ELASTIC)
@@ -49,7 +49,7 @@ def test__function_space_num_nodes(construct_mesh, subtests):
         assert space.num_nodes == mesh.num_nodes
 
 
-def test__function_space_num_coords(construct_mesh):
+def test__FunctionSpace_num_coords(construct_mesh):
     mesh = construct_mesh(ElemType.TETRA10, num_cells=2)
 
     space = mesh._with_function_space(ELASTIC, 1)._get_function_space(ELASTIC)
@@ -57,14 +57,14 @@ def test__function_space_num_coords(construct_mesh):
     assert space.num_coords == mesh.num_nodes > space.num_nodes
 
 
-def test__function_space_order(construct_mesh):
+def test__FunctionSpace_order(construct_mesh):
     mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
 
     assert mesh._get_function_space(ELASTIC).order == 1
     assert mesh._with_function_space(ELASTIC, 2)._get_function_space(ELASTIC).order == 2
 
 
-def test__function_space_coord(construct_mesh):
+def test__FunctionSpace_coord(construct_mesh):
     mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
 
     space = mesh._with_function_space(ELASTIC, 2)._get_function_space(ELASTIC)
@@ -75,7 +75,7 @@ def test__function_space_coord(construct_mesh):
     )
 
 
-def test__function_space_get_mesh(construct_mesh):
+def test__FunctionSpace_get_mesh(construct_mesh):
     mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
     space = mesh._with_function_space(ELASTIC, 2)._get_function_space(ELASTIC)
 
@@ -85,7 +85,7 @@ def test__function_space_get_mesh(construct_mesh):
     assert partner.num_nodes == space.num_nodes, "numbered as the rows"
 
 
-def test__function_space_get_mesh_values(construct_mesh):
+def test__FunctionSpace_get_mesh_values(construct_mesh):
     mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
     space = mesh._with_function_space(ELASTIC, 2)._get_function_space(ELASTIC)
     values = np.arange(space.num_nodes, dtype=float)
@@ -96,7 +96,7 @@ def test__function_space_get_mesh_values(construct_mesh):
     assert np.array_equal(mesh_values[:, 0], values[: mesh.num_nodes])
 
 
-def test__function_space_get_node_values(construct_mesh, subtests):
+def test__FunctionSpace_get_node_values(construct_mesh, subtests):
     with subtests.test("is the identity when every node carries a dof"):
         mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
         space = mesh._with_function_space(ELASTIC, 2)._get_function_space(ELASTIC)
@@ -112,7 +112,7 @@ def test__function_space_get_node_values(construct_mesh, subtests):
         assert full.size == space.num_coords and full.sum() == space.num_nodes
 
 
-def test__function_space_get_dof_nodes(construct_mesh, elastic_on, subtests):
+def test__FunctionSpace_get_dof_nodes(construct_mesh, elastic_on, subtests):
     """P1 on a QUAD9 numbers its vertices first, so no row table holds the mid nodes."""
     mesh = construct_mesh(ElemType.QUAD9)
     mesh_p1 = mesh._with_function_space(ELASTIC, 1)
@@ -133,7 +133,7 @@ def test__function_space_get_dof_nodes(construct_mesh, elastic_on, subtests):
         assert simu.get_bc_dofs_dirichlet(ELASTIC).size == 4
 
 
-def test__function_space_get_assembly(construct_mesh):
+def test__FunctionSpace_get_assembly(construct_mesh):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 3))
     space = mesh._get_function_space(ELASTIC)
     group = mesh.group_elem
@@ -148,7 +148,7 @@ def test__function_space_get_assembly(construct_mesh):
     ), "each element's dofs, node by node"
 
 
-def test__function_space_get_dofs(construct_mesh):
+def test__FunctionSpace_get_dofs(construct_mesh):
     space = construct_mesh(ElemType.QUAD4, num_cells=(4, 3))._get_function_space(
         ELASTIC
     )
@@ -158,14 +158,14 @@ def test__function_space_get_dofs(construct_mesh):
     assert np.array_equal(space.get_dofs(nodes, 2, [1]), [3, 7]), "selects components"
 
 
-def test__function_space__get_dofs():
+def test__FunctionSpace__get_dofs():
     assert np.array_equal(
         _FunctionSpace._get_dofs(np.array([7, 9]), 2), [14, 15, 18, 19]
     )
     assert _FunctionSpace._get_dofs(np.zeros((0, 4), dtype=int), 2).shape == (0, 8)
 
 
-def test__function_space__get_rows():
+def test__FunctionSpace__get_rows():
     assembly = np.array([[0, 1], [2, 3]])
 
     rows = _FunctionSpace._get_rows(assembly)
@@ -173,7 +173,7 @@ def test__function_space__get_rows():
     assert np.array_equal(rows, [[0, 0, 1, 1], [2, 2, 3, 3]])
 
 
-def test__function_space__get_columns():
+def test__FunctionSpace__get_columns():
     assembly = np.array([[0, 1], [2, 3]])
 
     columns = _FunctionSpace._get_columns(assembly)
@@ -182,7 +182,7 @@ def test__function_space__get_columns():
 
 
 @pytest.mark.mpi(serial=True)
-def test__function_space__dof_owners(plate_p2, subtests):
+def test__FunctionSpace__dof_owners(plate_p2, subtests):
     mesh, space = plate_p2
     owners = space._dof_owners
 
@@ -200,14 +200,14 @@ def test__function_space__dof_owners(plate_p2, subtests):
 
 
 @pytest.mark.mpi(serial=True)
-def test__function_space_rank(plate_p2):
+def test__FunctionSpace_rank(plate_p2):
     _, space = plate_p2
 
     assert space.rank == mpi.RANK
 
 
 @pytest.mark.mpi(serial=True)
-def test__function_space_global_nodes(plate_p2):
+def test__FunctionSpace_global_nodes(plate_p2):
     _, space = plate_p2
 
     global_nodes = space.global_nodes
@@ -218,7 +218,7 @@ def test__function_space_global_nodes(plate_p2):
 
 
 @pytest.mark.mpi(serial=True)
-def test__function_space__get_exchange(plate_p2, subtests):
+def test__FunctionSpace__get_exchange(plate_p2, subtests):
     _, space = plate_p2
     exchange = space._get_exchange()
 

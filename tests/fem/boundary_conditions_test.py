@@ -9,7 +9,7 @@ import pytest
 from easyfea.fem import BoundaryCondition, LagrangeCondition
 
 
-def test_boundary_condition(boundary_condition, subtests):
+def test_BoundaryCondition(boundary_condition, subtests):
     with subtests.test("keeps its description"):
         assert boundary_condition().description == "clamped"
     with subtests.test("needs whole nodes of dofs"):
@@ -17,11 +17,11 @@ def test_boundary_condition(boundary_condition, subtests):
             BoundaryCondition("elastic", [0, 1], [0, 1, 2], ["x"], [0, 0, 0], "")
 
 
-def test_boundary_condition_problem_type(boundary_condition):
+def test_BoundaryCondition_problem_type(boundary_condition):
     assert boundary_condition("heat").problem_type == "heat"
 
 
-def test_boundary_condition_nodes(boundary_condition):
+def test_BoundaryCondition_nodes(boundary_condition):
     bc = boundary_condition()
 
     bc.nodes[:] = -1
@@ -29,7 +29,7 @@ def test_boundary_condition_nodes(boundary_condition):
     assert np.array_equal(bc.nodes, [0, 2]), "a copy"
 
 
-def test_boundary_condition_dofs(boundary_condition):
+def test_BoundaryCondition_dofs(boundary_condition):
     bc = boundary_condition()
 
     bc.dofs[:] = -1
@@ -37,7 +37,7 @@ def test_boundary_condition_dofs(boundary_condition):
     assert np.array_equal(bc.dofs, [0, 2, 6, 8]), "a copy"
 
 
-def test_boundary_condition_dofs_values(boundary_condition):
+def test_BoundaryCondition_dofs_values(boundary_condition):
     bc = boundary_condition(value=3)
 
     bc.dofs_values[:] = -1
@@ -46,7 +46,7 @@ def test_boundary_condition_dofs_values(boundary_condition):
     assert np.array_equal(bc.dofs_values, [3, 3, 3, 3]), "a float copy"
 
 
-def test_boundary_condition_unknowns(boundary_condition):
+def test_BoundaryCondition_unknowns(boundary_condition):
     bc = boundary_condition()
 
     bc.unknowns.append("y")
@@ -54,7 +54,7 @@ def test_boundary_condition_unknowns(boundary_condition):
     assert bc.unknowns == ["x", "z"], "a copy"
 
 
-def test_boundary_condition_get_num_bc(boundary_condition):
+def test_BoundaryCondition_get_num_bc(boundary_condition):
     conditions = [
         boundary_condition("elastic"),
         boundary_condition("heat"),
@@ -65,7 +65,7 @@ def test_boundary_condition_get_num_bc(boundary_condition):
     assert BoundaryCondition.get_num_bc("damage", conditions) == 0
 
 
-def test_boundary_condition_get_dofs(boundary_condition):
+def test_BoundaryCondition_get_dofs(boundary_condition):
     conditions = [
         boundary_condition("elastic"),
         boundary_condition("heat"),
@@ -78,7 +78,7 @@ def test_boundary_condition_get_dofs(boundary_condition):
     assert BoundaryCondition.get_dofs("damage", conditions).dtype == int
 
 
-def test_boundary_condition_get_values(boundary_condition):
+def test_BoundaryCondition_get_values(boundary_condition):
     conditions = [
         boundary_condition("elastic", 1),
         boundary_condition("heat", 2),
@@ -90,7 +90,7 @@ def test_boundary_condition_get_values(boundary_condition):
     assert np.array_equal(values, [1] * 4 + [3] * 4)
 
 
-def test_boundary_condition_get_dofs_nodes(subtests):
+def test_BoundaryCondition_get_dofs_nodes(subtests):
     unknowns = ["x", "y", "z"]
     with subtests.test("numbers node by node: node · len(unknowns) + the unknown"):
         dofs = BoundaryCondition.get_dofs_nodes(unknowns, [[1], [4]], ["z", "x"])
@@ -100,7 +100,7 @@ def test_boundary_condition_get_dofs_nodes(subtests):
             BoundaryCondition.get_dofs_nodes(unknowns, [0, 1], ["x", "rz"])
 
 
-def test_boundary_condition__get_components(subtests):
+def test_BoundaryCondition__get_components(subtests):
     unknowns = ["x", "y", "z"]
     with subtests.test("indexes the unknowns"):
         assert BoundaryCondition._get_components(unknowns, ["z", "x"]) == [2, 0]
@@ -109,7 +109,7 @@ def test_boundary_condition__get_components(subtests):
             BoundaryCondition._get_components(unknowns, ["t"])
 
 
-def test_lagrange_condition(subtests):
+def test_LagrangeCondition(subtests):
     """u0 - u1 = 0: two dofs, one value."""
     bc = LagrangeCondition("elastic", [0, 1], [0, 2], ["x"], [0.0], [1, -1])
 
@@ -119,7 +119,7 @@ def test_lagrange_condition(subtests):
         assert bc.dofs.size == 2 and bc.dofs_values.size == 1
 
 
-def test_lagrange_condition_lagrange_coefs():
+def test_LagrangeCondition_lagrange_coefs():
     bc = LagrangeCondition("elastic", [0, 1], [0, 2], ["x"], [0.0], [1, -1])
 
     bc.lagrange_coefs[:] = 0
