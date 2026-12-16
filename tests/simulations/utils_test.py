@@ -4,13 +4,11 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import os
-from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from easyfea.simulations import load_pickle, save_pickle
-from easyfea.simulations._utils import get_strain_names, get_stress_names
 
 
 def test_save_pickle(tmp_path, subtests):
@@ -36,37 +34,3 @@ def test_load_pickle(tmp_path, subtests):
     with subtests.test("rejects a missing file"):
         with pytest.raises(AssertionError, match="does not exist"):
             load_pickle(str(tmp_path), "missing")
-
-
-def test_get_stress_names(subtests):
-    def model(has_zz):
-        return SimpleNamespace(has_sigma3d=has_zz, has_epsilon3d=has_zz)
-
-    with subtests.test("2D without zz"):
-        assert get_stress_names(model(False), 2) == ["Sxx", "Syy", "Sxy"]
-    with subtests.test("2D with zz"):
-        assert get_stress_names(model(True), 2) == [
-            "Sxx",
-            "Syy",
-            "Szz",
-            "Sxy",
-            "Svm",
-            "stress",
-        ]
-    with subtests.test("3D"):
-        names = get_stress_names(model(False), 3, "piola_kirchhoff")
-        assert names[-1] == "piola_kirchhoff"
-        assert len(get_stress_names(model(False), 3)) == 8
-
-
-def test_get_strain_names(subtests):
-    def model(has_zz):
-        return SimpleNamespace(has_sigma3d=has_zz, has_epsilon3d=has_zz)
-
-    with subtests.test("2D without zz"):
-        assert get_strain_names(model(False), 2) == ["Exx", "Eyy", "Exy"]
-    with subtests.test("2D with zz"):
-        assert get_strain_names(model(True), 2)[2] == "Ezz"
-    with subtests.test("3D"):
-        names = get_strain_names(model(False), 3, "green_lagrange")
-        assert names[-1] == "green_lagrange"

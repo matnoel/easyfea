@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from easyfea import ElemType, SolverType, simulations, time_schemes
+from easyfea import ElemType, SolverType, models, simulations, time_schemes
 from easyfea.fem import Field, LagrangeCondition, MatrixType, load_mesh
 from easyfea.simulations import ProblemType, integrate_terms
 from easyfea.solvers import Newton
@@ -1041,10 +1041,55 @@ def test__simu__get_dict_results(simu, stokes, elastic_of, inject, tmp_path, sub
         assert run._get_dict_results(0)["loads"] == [1.0]
 
 
-def test__simu_get_results_available(kinds, subtests):
+def test__simu_get_results_available(
+    kinds, simu, elastic_of, hyperelastic, construct_mesh, subtests
+):
+    def block(available, names):
+        """Whether `names` come in a row in `available`."""
+        start = available.index(names[0])
+        return available[start : start + len(names)] == names
+
+    stress_2d = ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
+    strain_2d = ["Exx", "Eyy", "Ezz", "Exy", "Evm", "strain"]
+    stress_3d = ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy", "Svm", "stress"]
+    strain_3d = ["Exx", "Eyy", "Ezz", "Eyz", "Exz", "Exy", "Evm", "strain"]
+
     for name, s in kinds.items():
         with subtests.test("include the displacement matrix", simulation=name):
             assert "displacement_matrix" in s.get_results_available()
+
+    with subtests.test("of a 2D model with an out-of-plane stress has its Szz"):
+        available = simu.get_results_available()
+
+        assert block(available, stress_2d) and block(available, strain_2d)
+
+    with subtests.test("of a 2D model without an out-of-plane stress has no Szz"):
+        C = simu.material.get_stiffness(2)
+        material = models.mechanics.elastic.Anisotropic(C, False)
+        flat = simulations.mechanics.Elastic(simu.mesh, material)
+
+        available = flat.get_results_available()
+
+        assert block(available, ["Sxx", "Syy", "Sxy"])
+        assert {"Szz", "Svm", "stress"}.isdisjoint(available)
+        assert block(available, strain_2d)
+
+    with subtests.test("of a 3D model has the six components"):
+        available = elastic_of(ElemType.HEXA8).get_results_available()
+
+        assert block(available, stress_3d) and block(available, strain_3d)
+
+    with subtests.test("of a hyperelastic one names the whole tensors"):
+        available_2d = hyperelastic.get_results_available()
+        box = simulations.mechanics.Hyperelastic(
+            construct_mesh(ElemType.HEXA8), hyperelastic.material
+        )
+        available_3d = box.get_results_available()
+
+        assert block(available_2d, [*stress_2d[:-1], "piola_kirchhoff"])
+        assert block(available_2d, [*strain_2d[:-1], "green_lagrange"])
+        assert block(available_3d, [*stress_3d[:-1], "piola_kirchhoff"])
+        assert block(available_3d, [*strain_3d[:-1], "green_lagrange"])
 
 
 def test__simu_get_result(simu, kinds, elastic_of, inject, subtests):
