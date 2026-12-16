@@ -23,14 +23,6 @@ def test_Viewer(subtests):
             assert all(callable(getattr(module, name, None)) for name in members)
 
 
-def test_movie_simu_options_are_the_options_of_plot(subtests):
-    for module in VIEWERS:
-        with subtests.test(module=module.__name__):
-            assert set(PlotOptions.__annotations__) <= set(
-                inspect.signature(module.plot).parameters
-            )
-
-
 def test_Viewer_plot(subtests):
     for module in VIEWERS:
         with subtests.test("is spelled alike by the viewer", module=module.__name__):
@@ -77,6 +69,14 @@ def test_Viewer_plot_geoms(subtests):
 
 @pytest.mark.filterwarnings("ignore:FigureCanvasAgg is non-interactive")
 def test_Viewer_create_movie_simu(bar_simu, moved_on, tmp_path, subtests):
+    for module in VIEWERS:
+        with subtests.test(
+            "spells only options its plot accepts", module=module.__name__
+        ):
+            assert set(PlotOptions.__annotations__) <= set(
+                inspect.signature(module.plot).parameters
+            )
+
     for module in VIEWERS:
         with subtests.test("is spelled alike by the viewer", module=module.__name__):
             assert_spelled_as(Viewer.create_movie_simu, module.create_movie_simu)
