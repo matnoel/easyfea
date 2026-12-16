@@ -14,6 +14,7 @@ import numpy as np
 import pytest
 
 from easyfea.fem import FeArray
+from easyfea.utilities import Event
 from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
 from easyfea.models.mechanics.elastic import Anisotropic, Isotropic, _Elastic
 from easyfea.models.mechanics.inelastic import (
@@ -237,6 +238,13 @@ def test_behavior_elastic_modified_rebuilds_the_kernel():
     elastic.E = 2 * E
 
     assert np.allclose(point.update(EPS).stress, 2 * C @ EPS)
+
+
+def test_behavior__update_raises_on_an_unhandled_event():
+    behavior = Linear(_elastic())
+
+    with pytest.raises(NotImplementedError, match="Linear.*FORMULATION_MODIFIED"):
+        behavior._update(behavior.elastic, Event.FORMULATION_MODIFIED)
 
 
 def test_behavior_external_names_missing_or_unknown_are_refused():

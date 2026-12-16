@@ -11,8 +11,8 @@ from scipy.sparse.linalg import SuperLU, splu
 import pickle
 
 # utilities
-from ...utilities import Tic, paths, terminal, _types
-from ...utilities._observers import Observable, _IObserver
+from ...utilities import Tic, paths, _types
+from ...utilities._observers import Event, Observable, _IObserver
 from ...utilities._requires import create_requires_decorator, _is_available
 
 # fem
@@ -143,13 +143,13 @@ class DIC(_IObserver):
     def alpha(self) -> float:
         return (self._lr / self.ldic) ** 2
 
-    def _update(self, observable: Observable, event: str) -> None:
-        if isinstance(observable, Mesh):
+    def _update(self, observable: Observable, event: Event) -> None:
+        if event is Event.MESH_MODIFIED:
             raise Exception(
                 "The current implementation does not allow you to make any modifications to the mesh."
             )
         else:
-            terminal.print_error("Notification not yet implemented")
+            self._raise_unhandled(event)
 
     # core functions
 

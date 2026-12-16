@@ -10,6 +10,7 @@ import numpy as np
 import copy
 
 from . import _types
+from ._observers import Observable, _IObserver
 
 
 def _check_is_bool(value: bool) -> None:
@@ -326,3 +327,53 @@ class InstanceParameter(_Parameter):
                 function(value)
             else:
                 function(value)
+
+
+class ObservedParameter(_Parameter):
+    """An object the owner holds and observes.
+
+    Assigning registers the owner with the new object, unregisters it from the previous one and requests an update of the owner if it is ``Updatable``. Reading returns the held object itself, not a copy. ``kind`` is a class or a tuple of classes, used as in ``isinstance``."""
+
+    def __init__(self, kind: type | tuple[type, ...]):
+        self.__kind = kind
+
+    def __set_name__(self, owner, name):
+        super().__set_name__(owner, name)
+        self.__name = name
+
+    def __get__(self, instance, owner):
+        if instance is None:
+            return self
+        try:
+            return instance.__dict__[self.__name]
+        except KeyError:
+            raise AttributeError(
+                f"'{type(instance).__name__}' object has no attribute '{self.__name}' (never assigned)."
+            ) from None
+
+    def __set__(self, instance, value):
+        if not isinstance(instance, _IObserver):
+            raise TypeError(
+                f"{type(instance).__name__} must be an {_IObserver.__name__} to hold '{self.__name}'."
+            )
+        self._check_value(value)
+        previous = instance.__dict__.get(self.__name)
+        if previous is not None and previous is not value:
+            previous._remove_observer(instance)
+        value._add_observer(instance)
+        instance.__dict__[self.__name] = value
+        if isinstance(instance, Updatable):
+            instance.request_update()
+
+    def _check_value(self, value):
+        kind = self.__kind
+        kinds = kind if isinstance(kind, tuple) else (kind,)
+        expected = " | ".join(k.__name__ for k in kinds)
+        if not isinstance(value, kind):
+            raise TypeError(
+                f"'{self.__name}' must be a {expected}, got {type(value).__name__}."
+            )
+        if not isinstance(value, Observable):
+            raise TypeError(
+                f"'{self.__name}' must be an {Observable.__name__}, got {type(value).__name__}."
+            )

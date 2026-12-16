@@ -13,6 +13,7 @@ import pytest
 from easyfea import ElemType, Mesh
 from easyfea.geoms import Domain
 from easyfea.inverse.dic import DIC, load_dic
+from easyfea.utilities import Event
 
 from tests._numerics import rel_error
 
@@ -62,6 +63,13 @@ def test_dic_rejects_a_mesh_change():
 
     with pytest.raises(Exception, match="modifications to the mesh"):
         dic.mesh.translate(dx=1)
+
+
+def test_dic__update_raises_on_an_unhandled_event():
+    dic = _dic()
+
+    with pytest.raises(NotImplementedError, match="DIC.*FORMULATION_MODIFIED"):
+        dic._update(dic.mesh, Event.FORMULATION_MODIFIED)
 
 
 @pytest.mark.mpi

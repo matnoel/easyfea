@@ -7,7 +7,7 @@ from abc import ABC, abstractmethod
 from functools import cached_property
 
 # utilities
-from ..utilities._observers import Observable
+from ..utilities._observers import Event, Observable
 from ..utilities import _types
 from ..utilities._params import Updatable, _Parameter
 import numpy as np
@@ -39,7 +39,7 @@ class _IModel(Observable, Updatable, ABC):
                 for name, attr in vars(cls).items():
                     if isinstance(attr, cached_property):
                         self.__dict__.pop(name, None)
-            self._notify("The model has been modified.")
+            self._notify(Event.MODEL_MODIFIED)
 
     @property
     def is_heterogeneous(self) -> bool:

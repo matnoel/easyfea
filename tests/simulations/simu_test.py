@@ -31,7 +31,7 @@ from easyfea.geoms import Domain, Line
 from easyfea.simulations import integrate_terms
 from easyfea.simulations.problem import Problem
 from easyfea.solvers import Backend, Newton
-from easyfea.utilities import mpi
+from easyfea.utilities import Event, mpi
 
 from tests._builders import element_mesh
 from tests._numerics import rel_error, scatter
@@ -1057,6 +1057,13 @@ def test_simu_model_is_the_given_model():
     material = models.mechanics.elastic.Isotropic(2)
 
     assert simulations.mechanics.Elastic(_bar(), material).model is material
+
+
+def test_simu__update_raises_on_an_unhandled_event():
+    simu = _elastic_bar()
+
+    with pytest.raises(NotImplementedError, match="Elastic.*FORMULATION_MODIFIED"):
+        simu._update(simu.model, Event.FORMULATION_MODIFIED)
 
 
 def test_simu_mass_is_rho_times_the_volume():

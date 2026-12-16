@@ -23,7 +23,7 @@ from ..utilities._cache import (
     CACH_NAME,
     clear_cached_computed_values,
 )
-from ..utilities._observers import Observable, _IObserver
+from ..utilities._observers import Event, Observable, _IObserver
 from ..utilities import mpi
 
 # fem
@@ -1030,16 +1030,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__mesh = mesh
         self.__forget_mesh()
 
-    def _update(self, observable: Observable, event: str) -> None:
-        if isinstance(observable, _IModel):
+    def _update(self, observable: Observable, event: Event) -> None:
+        if event is Event.MODEL_MODIFIED:
             self.request_update()
-        elif isinstance(observable, Mesh):
+        elif event is Event.MESH_MODIFIED:
             self._check_dim_mesh_material()
             self.__forget_mesh()
             if observable is self.__mesh:
                 self.__fork_mesh()
         else:
-            terminal.print_error("Notification not yet implemented")
+            self._raise_unhandled(event)
 
     def __fork_mesh(self) -> None:
         """After an edit of the current mesh, written to `folder`: a new mesh index if an iteration is saved on its index, whose file keeps the geometry before the edit, else the file rewritten; the state carried over."""

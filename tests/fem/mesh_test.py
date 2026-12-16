@@ -20,7 +20,7 @@ from easyfea.fem import (
     optimize_mesh,
 )
 from easyfea.geoms import Points, Circle, Domain, Line, rotate
-from easyfea.utilities import _IObserver, Observable
+from easyfea.utilities import Event, _IObserver, Observable
 from easyfea.utilities import mpi
 from tests._owned import owned_elements, owned_nodes, held_nodes
 
@@ -208,9 +208,9 @@ def test_mesh__get_mpi_owned_nodes_in_serial_are_all_the_nodes(grid: Mesh, mixed
 
 class _Recorder(_IObserver):
     def __init__(self):
-        self.events: list[str] = []
+        self.events: list[Event] = []
 
-    def _update(self, observable: Observable, event: str) -> None:
+    def _update(self, observable: Observable, event: Event) -> None:
         self.events.append(event)
 
 
@@ -226,7 +226,7 @@ def test_mesh_coord_setter_moves_every_group_and_notifies(grid: Mesh):
     assert np.array_equal(mesh.coord, coord)
     assert rel_error(mesh.area, 2 * grid.area) < 1e-12
     assert np.array_equal(mesh.get_list_group_elem(0)[0].coord[:, 0].max(), 8)
-    assert recorder.events == ["The mesh has been modified"]
+    assert recorder.events == [Event.MESH_MODIFIED]
 
 
 def test_mesh_connect_is_the_main_connectivity(grid: Mesh):

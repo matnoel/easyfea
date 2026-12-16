@@ -4,6 +4,24 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 from abc import ABC, abstractmethod
+from enum import Enum
+from typing import NoReturn
+
+
+class Event(str, Enum):
+    """What changed, sent by an observable to its observers."""
+
+    MESH_MODIFIED = "MESH_MODIFIED"
+    """The mesh's geometry changed."""
+    MODEL_MODIFIED = "MODEL_MODIFIED"
+    """A model requested an update."""
+    FORMULATION_MODIFIED = "FORMULATION_MODIFIED"
+    """A formulation's parameter changed."""
+    SIMULATION_MODIFIED = "SIMULATION_MODIFIED"
+    """One of a simulation's own parameters was written."""
+
+    def __str__(self) -> str:
+        return self.value
 
 
 class Observable:
@@ -37,7 +55,7 @@ class Observable:
         if observer in self.observers:
             self.__observers.remove(observer)
 
-    def _notify(self, event: str) -> None:
+    def _notify(self, event: Event) -> None:
         """Notifies the observers."""
 
         [observer._update(self, event) for observer in self.observers]
@@ -47,5 +65,11 @@ class _IObserver(ABC):
     """The observer interface"""
 
     @abstractmethod
-    def _update(self, observable: Observable, event: str) -> None:
+    def _update(self, observable: Observable, event: Event) -> None:
         """Receive an update/event from an observable object (observer pattern)."""
+
+    def _raise_unhandled(self, event: Event) -> NoReturn:
+        """Raise for an event this observer does not handle."""
+        raise NotImplementedError(
+            f"{type(self).__name__} does not handle the event {event}."
+        )

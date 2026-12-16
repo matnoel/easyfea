@@ -25,7 +25,7 @@ from scipy.sparse.csgraph import connected_components
 
 # utilities
 from ..utilities import terminal, paths, Tic, _types
-from ..utilities._observers import Observable
+from ..utilities._observers import Event, Observable
 from ..utilities import mpi
 
 from ..utilities._cache import cache_computed_values, cached_computed_values
@@ -450,7 +450,7 @@ class Mesh(Observable):
         # the added nodes of the spaces move with the geometry, their numbering stays
         for space in self.__dict_function_space.values():
             space._update_coord()
-        self._notify("The mesh has been modified")
+        self._notify(Event.MESH_MODIFIED)
 
     @property
     def connect(self) -> _types.IntArray:

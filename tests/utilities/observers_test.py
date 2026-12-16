@@ -4,15 +4,19 @@
 
 import pytest
 
-from easyfea.utilities import Observable, _IObserver
+from easyfea.utilities import Event, Observable, _IObserver
 
 
 class Recorder(_IObserver):
     def __init__(self):
-        self.events: list[tuple[Observable, str]] = []
+        self.events: list[tuple[Observable, Event]] = []
 
-    def _update(self, observable: Observable, event: str) -> None:
+    def _update(self, observable: Observable, event: Event) -> None:
         self.events.append((observable, event))
+
+
+def test_event_str_is_its_value():
+    assert str(Event.MODEL_MODIFIED) == "MODEL_MODIFIED"
 
 
 def test_observable_starts_without_observers():
@@ -57,8 +61,8 @@ def test_observable__notify_sends_the_event_to_every_observer():
     observable, first, second = Observable(), Recorder(), Recorder()
     observable._add_observer(first)
     observable._add_observer(second)
-    observable._notify("meshChanged")
-    assert first.events == second.events == [(observable, "meshChanged")]
+    observable._notify(Event.MESH_MODIFIED)
+    assert first.events == second.events == [(observable, Event.MESH_MODIFIED)]
 
 
 def test_i_observer_cannot_be_instantiated_without__update():
@@ -69,6 +73,9 @@ def test_i_observer_cannot_be_instantiated_without__update():
 def test_i_observer__update_is_called_on_each_notification():
     observable, observer = Observable(), Recorder()
     observable._add_observer(observer)
-    observable._notify("first")
-    observable._notify("second")
-    assert observer.events == [(observable, "first"), (observable, "second")]
+    observable._notify(Event.MESH_MODIFIED)
+    observable._notify(Event.MODEL_MODIFIED)
+    assert observer.events == [
+        (observable, Event.MESH_MODIFIED),
+        (observable, Event.MODEL_MODIFIED),
+    ]

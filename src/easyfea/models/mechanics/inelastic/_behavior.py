@@ -16,7 +16,7 @@ from ..elastic._laws import _Elastic
 from ....fem._fearray import FeArray
 from ....fem import _kelvin_mandel
 from ....utilities import _params, Tic
-from ....utilities._observers import _IObserver, Observable
+from ....utilities._observers import Event, _IObserver, Observable
 
 if TYPE_CHECKING:
     from jax import Array
@@ -202,9 +202,12 @@ class _Behavior(_IModel, _IObserver):
     def _update(
         self,
         observable: Observable,
-        event: str,
+        event: Event,
     ) -> None:
-        self.request_update()
+        if event is Event.MODEL_MODIFIED:
+            self.request_update()
+        else:
+            self._raise_unhandled(event)
 
     @abstractmethod
     def update(
