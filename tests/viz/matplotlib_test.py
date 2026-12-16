@@ -15,17 +15,15 @@ from PIL import Image
 
 from easyfea import ElemType, Tic, viz
 
-from tests._checks import (
+from tests._checks import owned_nodes, assert_same_state, live_state
+from tests.viz._checks import (
     arrow_ends,
     drawn,
     element_tag_names,
     line_points,
     markers,
     n_drawn,
-    owned_nodes,
     texts,
-    assert_same_state,
-    live_state,
 )
 
 # the bar of the `bar_simu` fixtures spans [0, 4] × [0, 2]

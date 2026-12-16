@@ -12,7 +12,7 @@ from PIL import Image
 
 from easyfea import ElemType, viz
 
-from tests._checks import (
+from tests.viz._checks import (
     element_tag_names,
     pv_actor,
     pv_has_title,
