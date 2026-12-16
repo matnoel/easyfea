@@ -491,7 +491,12 @@ def test_incompressible_hyperelastic_p2_on_tetra4_is_the_straight_tetra10_under_
     def prism(elem_type: ElemType) -> Mesh:
         """One triangular prism, 3 tetrahedra."""
         contour = Points([(0, 0), (1, 0), (0, 1)], 2)
-        return contour.create_mesh_extrusion([], [0, 0, 1], [1], elem_type)
+        return contour.create_mesh_extrusion(
+            [],
+            [0, 0, 1],
+            [1],
+            elem_type,
+        )
 
     def solved(mesh: Mesh, load) -> simulations.mechanics.IncompressibleHyperelastic:
         simu = incompressible(mesh)

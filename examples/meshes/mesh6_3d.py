@@ -33,6 +33,10 @@ if __name__ == "__main__":
     viz.pyvista.plot_geoms([contour, circle, *refine_geoms]).show()
 
     mesh = contour.create_mesh_extrusion(
-        inclusions, [0, 0, -L], [5], ElemType.PRISM15, refine_geoms=refine_geoms
+        inclusions,
+        [0, 0, -L],
+        [5],
+        ElemType.PRISM15,
+        refine_geoms=refine_geoms,
     )
     viz.pyvista.plot_mesh(mesh).show()

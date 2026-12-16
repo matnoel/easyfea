@@ -369,7 +369,12 @@ G = np.array([[1e-3, 2e-3, 0.0], [0.0, -1e-3, 3e-3], [1e-3, 0.0, 2e-3]])
 def _cylinder(elem_type: ElemType) -> Mesh:
     """Unit radius, height 0.5: curved sides on a quadratic geometry."""
     circle = Circle((0, 0), 2.0, 0.6)
-    return circle.create_mesh_extrusion([], (0, 0, 0.5), [2], elem_type)
+    return circle.create_mesh_extrusion(
+        [],
+        (0, 0, 0.5),
+        [2],
+        elem_type,
+    )
 
 
 def _stretched(mesh: Mesh) -> simulations.mechanics.Elastic:

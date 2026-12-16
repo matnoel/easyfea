@@ -645,8 +645,19 @@ def test_mesher__set_cracks_physical_groups_opens_a_crack_surface():
         is_open=True,
     )
 
-    mesh = Mesher().create_mesh_extrusion(contour, [], (0, 0, 1), [4], cracks=[crack])
-    plain = Mesher().create_mesh_extrusion(contour, [], (0, 0, 1), [4])
+    mesh = Mesher().create_mesh_extrusion(
+        contour,
+        [],
+        (0, 0, 1),
+        [4],
+        cracks=[crack],
+    )
+    plain = Mesher().create_mesh_extrusion(
+        contour,
+        [],
+        (0, 0, 1),
+        [4],
+    )
 
     assert rel_error(mesh.volume, 1.0) < 1e-9
     assert mesh.num_nodes > plain.num_nodes

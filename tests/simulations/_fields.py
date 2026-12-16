@@ -23,7 +23,12 @@ def bar_mesh(groups: str) -> Mesh:
         return domain.create_mesh_2d([], ElemType.TRI3)
     if groups == "QUAD4+TRI3":
         return domain.create_mesh_2d([], ElemType.QUAD4)
-    return domain.create_mesh_extrusion([], [0, 0, H], [2], ElemType.HEXA8)
+    return domain.create_mesh_extrusion(
+        [],
+        [0, 0, H],
+        [2],
+        ElemType.HEXA8,
+    )
 
 
 BAR_MESHES = ["TRI3", "QUAD4+TRI3", "HEXA8+PRISM6"]

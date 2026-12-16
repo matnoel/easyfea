@@ -160,7 +160,10 @@ if __name__ == "__main__":
 
     elem_type = ElemType.PRISM18
     mesh = contour.create_mesh_extrusion(
-        [inclusion], extrude=[0, 0, 1], layers=[1 / mesh_size], elem_type=elem_type
+        [inclusion],
+        extrude=[0, 0, 1],
+        layers=[1 / mesh_size],
+        elem_type=elem_type,
     )
     mesh.translate(*-mesh.center)  # center mesh on 0,0,0
 

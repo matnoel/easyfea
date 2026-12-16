@@ -52,7 +52,12 @@ def _uniform(mesh: Mesh, ux: float, uy: float) -> np.ndarray:
 
 def test_dic_rejects_a_3d_mesh():
     domain = Domain((8, 8), (56, 56), MESH_SIZE)
-    mesh = domain.create_mesh_extrusion([], [0, 0, 8], [1], ElemType.HEXA8)
+    mesh = domain.create_mesh_extrusion(
+        [],
+        [0, 0, 8],
+        [1],
+        ElemType.HEXA8,
+    )
 
     with pytest.raises(AssertionError, match="2D"):
         DIC(mesh, _images()[0])

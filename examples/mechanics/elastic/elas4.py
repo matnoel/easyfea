@@ -54,7 +54,10 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d(inclusions, elem_type=ElemType.TRI10)
     else:
         mesh = contour.create_mesh_extrusion(
-            inclusions, [0, 0, thickness], [1], ElemType.PRISM18
+            inclusions,
+            [0, 0, thickness],
+            [1],
+            ElemType.PRISM18,
         )
 
     # ----------------------------------------------

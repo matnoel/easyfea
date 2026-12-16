@@ -516,7 +516,11 @@ def test_group_elem_get_normals_enclose_the_volume(subtests):
                 ):
                     contour = make_contour()
                     mesh = contour.create_mesh_extrusion(
-                        [], extrude, [3], elem_type, is_organised=True
+                        [],
+                        extrude,
+                        [3],
+                        elem_type,
+                        is_organised=True,
                     )
                     mesh.rotate(45, direction=(1, 0, 0))
                     mesh.rotate(45, direction=(0, 1, 0))
@@ -1854,7 +1858,11 @@ def test_group_elem_factory__get_2d_element_types_are_the_faces_of_the_mesh(subt
         with subtests.test(elem_type=str(elem_type)):
             contour = Domain((0, 0), (1, 1), 1.0)
             mesh = contour.create_mesh_extrusion(
-                [], (0, 0, 1), [1], elem_type, is_organised=True
+                [],
+                (0, 0, 1),
+                [1],
+                elem_type,
+                is_organised=True,
             )
 
             types = GroupElemFactory._get_2d_element_types(elem_type)

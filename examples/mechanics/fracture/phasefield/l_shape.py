@@ -108,7 +108,11 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d([], ElemType.TRI3, refine_geoms=[refine_domain])
     else:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refine_domain]
+            [],
+            [0, 0, -ep],
+            [3],
+            ElemType.HEXA8,
+            refine_geoms=[refine_domain],
         )
 
     nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)

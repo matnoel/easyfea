@@ -45,7 +45,12 @@ if __name__ == "__main__":
     if dim == 2:
         mesh = domain.create_mesh_2d([circle], ElemType.TRI6)
     else:
-        mesh = domain.create_mesh_extrusion([circle], [0, 0, -a], [4], ElemType.PRISM18)
+        mesh = domain.create_mesh_extrusion(
+            [circle],
+            [0, 0, -a],
+            [4],
+            ElemType.PRISM18,
+        )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_xa = mesh.get_nodes_where(lambda x, y, z: x == a)

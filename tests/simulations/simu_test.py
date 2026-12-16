@@ -2721,7 +2721,12 @@ def _box_simu(elem_type: ElemType) -> simulations.mechanics.Elastic:
     if elem_type in ElemType.get_list_elem_type(2):
         mesh = domain.create_mesh_2d([], elem_type)
     else:
-        mesh = domain.create_mesh_extrusion([], [0, 0, B], [2], elem_type)
+        mesh = domain.create_mesh_extrusion(
+            [],
+            [0, 0, B],
+            [2],
+            elem_type,
+        )
     material = models.mechanics.elastic.Isotropic(E, v)
     simu = simulations.mechanics.Elastic(mesh, material, thickness=THICKNESS)
     simu.solver = SolverType.SCIPY

@@ -81,7 +81,12 @@ def mesh_fine():
 def mesh_3d():
     """4 HEXA8 in a row."""
     domain = Domain((0, 0), (L, H), L / 4)
-    return domain.create_mesh_extrusion([], [0, 0, H], [1], ElemType.HEXA8)
+    return domain.create_mesh_extrusion(
+        [],
+        [0, 0, H],
+        [1],
+        ElemType.HEXA8,
+    )
 
 
 def _isotropic_2d(plane_stress: bool = False) -> Isotropic:

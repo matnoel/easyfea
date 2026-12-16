@@ -692,7 +692,11 @@ def test_pv_edges_outlines_each_element_through_its_mid_side_nodes():
 def test_pv_edges_keeps_the_boundary_faces_of_a_volume(subtests):
     domain = Domain((0, 0), (2, 1), 1)
     hexas = domain.create_mesh_extrusion(
-        [], (0, 0, 1), [1], ElemType.HEXA8, is_organised=True
+        [],
+        (0, 0, 1),
+        [1],
+        ElemType.HEXA8,
+        is_organised=True,
     )
     for name, mesh, num_faces in (
         ("HEXA8", hexas, 2 * 6 - 2),

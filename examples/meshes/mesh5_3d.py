@@ -47,7 +47,13 @@ if __name__ == "__main__":
     # WARNING:
     # only works with TETRA4 and TETRA10
     # only works with nLayers = []
-    mesh = contour.create_mesh_extrusion([], [0, 0, L], [], ElemType.TETRA4, cracks)
+    mesh = contour.create_mesh_extrusion(
+        [],
+        [0, 0, L],
+        [],
+        ElemType.TETRA4,
+        cracks,
+    )
 
     viz.pyvista.plot_tags(mesh).show()
 

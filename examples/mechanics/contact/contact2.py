@@ -76,7 +76,10 @@ if __name__ == "__main__":
         indenter = contour.create_mesh_2d([], ElemType.TRI3)
     else:
         indenter = contour.create_mesh_extrusion(
-            [], [0, 0, thickness], [nz], ElemType.TETRA4
+            [],
+            [0, 0, thickness],
+            [nz],
+            ElemType.TETRA4,
         )
     # lower (contact) surface of the punch: below the end of the fillets
     nodes_contact = indenter.get_nodes_where(lambda x, y, z: y <= R + r + 1e-6)

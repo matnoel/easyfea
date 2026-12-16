@@ -609,7 +609,12 @@ def test_assemble_projector_carries_affine_fields_through_distorted_elements(
 def _long_box(elem_type: ElemType, mesh_size: float) -> Mesh:
     """120 × 13 × 13: gmsh leaves prisms in its HEXA8 extrusion."""
     domain = Domain((0, 0), (120.0, 13.0), mesh_size)
-    return domain.create_mesh_extrusion([], [0, 0, 13.0], [3], elem_type)
+    return domain.create_mesh_extrusion(
+        [],
+        [0, 0, 13.0],
+        [3],
+        elem_type,
+    )
 
 
 def _affine_3d(coord: np.ndarray) -> np.ndarray:
@@ -726,11 +731,19 @@ def test_mesh_merge_adjacent_3d_volume_and_nodes(subtests):
         with subtests.test(elem_type=str(elem_type)):
             left_contour = Points([(0, 0), (1, 0), (1, 1), (0, 1)], h)
             left = left_contour.create_mesh_extrusion(
-                [], [0, 0, 1], [2], elem_type, is_organised=True
+                [],
+                [0, 0, 1],
+                [2],
+                elem_type,
+                is_organised=True,
             )
             right_contour = Points([(1, 0), (2, 0), (2, 1), (1, 1)], h)
             right = right_contour.create_mesh_extrusion(
-                [], [0, 0, 1], [2], elem_type, is_organised=True
+                [],
+                [0, 0, 1],
+                [2],
+                elem_type,
+                is_organised=True,
             )
 
             merged = Mesh.merge([left, right])
@@ -1152,7 +1165,12 @@ def _space_ring() -> tuple[Mesh, Circle, Circle]:
 
 def _space_cylinder() -> tuple[Mesh, Circle]:
     base = Circle((0, 0), 1.0, 0.2)
-    mesh = base.create_mesh_extrusion([], (0, 0, 1), [4], ElemType.TETRA4)
+    mesh = base.create_mesh_extrusion(
+        [],
+        (0, 0, 1),
+        [4],
+        ElemType.TETRA4,
+    )
     return mesh._with_function_space(ELASTIC, 2), base
 
 
@@ -1329,7 +1347,12 @@ def _assert_all_ranks_hold(
 def test_mesh_nodes_tags_problem_type_under_mpi_holds_the_nodes_of_this_rank():
     """A rank can hold a mid node through a cell without the tagged face it sits on."""
     domain = Domain((0, 0), (1, 1), 0.25)
-    mesh = domain.create_mesh_extrusion([], (0, 0, 1), [4], ElemType.TETRA4)
+    mesh = domain.create_mesh_extrusion(
+        [],
+        (0, 0, 1),
+        [4],
+        ElemType.TETRA4,
+    )
     mesh = mesh._with_function_space(ELASTIC, 2)
     space = mesh._get_function_space(ELASTIC)
     local = space.coord[held_nodes(space)]

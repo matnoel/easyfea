@@ -62,7 +62,10 @@ if __name__ == "__main__":
     else:
         nz = max(1, round(thickness / mesh_size))
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, thickness], [nz], ElemType.TETRA4
+            [],
+            [0, 0, thickness],
+            [nz],
+            ElemType.TETRA4,
         )
 
     # block
@@ -73,7 +76,11 @@ if __name__ == "__main__":
         block = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
         block = domain.create_mesh_extrusion(
-            [], [0, 0, thickness * 2], [1], ElemType.HEXA8, is_organised=True
+            [],
+            [0, 0, thickness * 2],
+            [1],
+            ElemType.HEXA8,
+            is_organised=True,
         )
         block.translate(dz=-block.center[2] / 2)
 

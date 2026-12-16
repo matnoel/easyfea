@@ -297,7 +297,12 @@ def test_following_pressure_with_p2_u_on_tri3_tangent_matches_finite_differences
 
 def test_following_pressure_on_a_curved_tri6_tangent_matches_finite_differences():
     circle = Circle((0, 0), 2.0, 0.6)
-    mesh = circle.create_mesh_extrusion([], (0, 0, 0.5), [2], ElemType.TETRA10)
+    mesh = circle.create_mesh_extrusion(
+        [],
+        (0, 0, 0.5),
+        [2],
+        ElemType.TETRA10,
+    )
     group_elem = mesh.get_list_group_elem(2)[0]
     u = np.random.default_rng(4).standard_normal(mesh.num_nodes * 3) * 0.02
 

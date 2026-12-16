@@ -40,7 +40,11 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d([], ElemType.QUAD8, is_organised=True)
     else:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, h], [h / mesh_size], ElemType.HEXA8, is_organised=True
+            [],
+            [0, 0, h],
+            [h / mesh_size],
+            ElemType.HEXA8,
+            is_organised=True,
         )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

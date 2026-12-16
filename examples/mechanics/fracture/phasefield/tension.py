@@ -105,7 +105,12 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
     elif dim == 3:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, thickness], [3], ElemType.TETRA4, cracks, [refine_domain]
+            [],
+            [0, 0, thickness],
+            [3],
+            ElemType.TETRA4,
+            cracks,
+            [refine_domain],
         )
 
     # Nodes

@@ -43,7 +43,11 @@ if __name__ == "__main__":
     contour = Domain((0, 0), (L, h), mesh_size)
 
     mesh = contour.create_mesh_extrusion(
-        [], [0, 0, h], [h / mesh_size], ElemType.HEXA8, is_organised=True
+        [],
+        [0, 0, h],
+        [h / mesh_size],
+        ElemType.HEXA8,
+        is_organised=True,
     )
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)

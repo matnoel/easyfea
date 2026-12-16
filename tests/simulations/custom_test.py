@@ -333,7 +333,10 @@ def _clamped_poisson(dim: int = 2) -> simulations.Custom:
         mesh = Domain((0, 0), (L, H), H / 2).create_mesh_2d([], ElemType.TRI3)
     else:
         mesh = Domain((0, 0), (L, H), H / 2).create_mesh_extrusion(
-            [], (0, 0, H), [2], ElemType.TETRA4
+            [],
+            (0, 0, H),
+            [2],
+            ElemType.TETRA4,
         )
     simu = simulations.Custom(mesh, [Field(U, 1)], [Term("K", _laplacian)])
     simu.solver = SolverType.SCIPY

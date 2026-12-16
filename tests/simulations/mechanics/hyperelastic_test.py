@@ -127,7 +127,12 @@ def test_hyperelastic_autodiff_law_assembles_like_the_shipped_one():
         return K1 * (J1 - 3) + K2 * (J2 - 3) + K * (J - 1 - jnp.log(J))
 
     domain = Domain((0, 0), (1, 1), mesh_size=0.5)
-    mesh = domain.create_mesh_extrusion([], [0, 0, 1], [2], ElemType.HEXA8)
+    mesh = domain.create_mesh_extrusion(
+        [],
+        [0, 0, 1],
+        [2],
+        ElemType.HEXA8,
+    )
     u = 0.05 * np.sin(mesh.coord).ravel()
 
     def assembled(material) -> tuple[np.ndarray, np.ndarray]:

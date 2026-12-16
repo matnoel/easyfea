@@ -51,7 +51,10 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_2d([], ElemType.TRI3)
     else:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, -thickness], [3], ElemType.PRISM6
+            [],
+            [0, 0, -thickness],
+            [3],
+            ElemType.PRISM6,
         )
 
     nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)

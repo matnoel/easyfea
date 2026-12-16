@@ -128,7 +128,12 @@ def test_beam_section_is_centered_on_its_centroid():
 
 def test_beam_section_must_lie_in_the_xy_plane():
     rectangle = Domain((0, 0), (B, H), B / 2)
-    section = rectangle.create_mesh_extrusion([], [0, 0, B], [1], ElemType.HEXA8)
+    section = rectangle.create_mesh_extrusion(
+        [],
+        [0, 0, B],
+        [1],
+        ElemType.HEXA8,
+    )
     with pytest.raises(AssertionError, match="plane"):
         _beam(section=section)
 

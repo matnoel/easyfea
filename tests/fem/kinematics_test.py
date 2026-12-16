@@ -25,7 +25,11 @@ def _mesh(dim: int) -> Mesh:
     if dim == 2:
         return contour.create_mesh_2d([], ElemType.QUAD8, is_organised=True)
     return contour.create_mesh_extrusion(
-        [], (0, 0, 1), [2], ElemType.HEXA20, is_organised=True
+        [],
+        (0, 0, 1),
+        [2],
+        ElemType.HEXA20,
+        is_organised=True,
     )
 
 
