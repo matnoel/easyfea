@@ -94,6 +94,7 @@ def plot(
     label: str | None = None,
     show_grid: bool = False,
     bounds: _types.Numbers | None = None,
+    camera_position: str | tuple = "xy",
     plotter: pv.Plotter | None = None,
     style: str = "surface",
     scalar_bar_kwargs: dict | None = None,
@@ -149,6 +150,8 @@ def plot(
         Show the grid, by default False
     bounds : sequence[float], optional
         fixed view box (xmin, xmax, ymin, ymax, zmin, zmax), by default None (fits everything drawn)
+    camera_position : str | tuple, optional
+        camera position of the active render window: a view name (``"xy"``, ``"iso"``…) or a ``(position, focal_point, view_up)`` tuple, by default "xy"
     plotter : pv.Plotter, optional
         The pyvista plotter, by default None and create a new Plotter instance
     style : str, optional
@@ -269,6 +272,7 @@ def plot(
         title,
         show_grid,
         bounds,
+        camera_position,
     )
 
     tic.tac("PyVista", "plot")
@@ -1266,6 +1270,7 @@ def _annotate(
     title: str = "",
     show_grid: bool = False,
     bounds: _types.Numbers | None = None,
+    camera_position: str | tuple = "xy",
 ) -> None:
     """Adds the title and grid, then frames the view on everything drawn, or on the fixed `bounds`."""
     if title != "":
@@ -1276,7 +1281,7 @@ def _annotate(
         return
     if getattr(plotter, _UPDATE_CAMERA, False):
         # orientation, once per plotter
-        _set_camera_position(plotter, in_dim)
+        _set_camera_position(plotter, in_dim, camera_position=camera_position)
         setattr(plotter, _UPDATE_CAMERA, False)
     if bounds is not None:
         if in_dim == 2:
@@ -1319,9 +1324,11 @@ def _set_camera_position(
     # see
     plotter.camera_position = camera_position
     if in_dim == 3:
-        plotter.camera.roll = roll
-        plotter.camera.elevation = elevation
-        plotter.camera.azimuth = azimuth
+        if isinstance(camera_position, str):
+            # a full (position, focal_point, view_up) tuple is authoritative
+            plotter.camera.elevation = elevation
+            plotter.camera.azimuth = azimuth
+            plotter.camera.roll = roll
         plotter.camera.reset_clipping_range()
 
     if bounds is not None:

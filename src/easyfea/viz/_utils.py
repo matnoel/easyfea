@@ -57,6 +57,7 @@ class PlotOptions(TypedDict, total=False):
     label: str | None
     show_grid: bool
     bounds: _types.Numbers | None
+    camera_position: str | tuple
 
 
 def _get_bc_vectors(
