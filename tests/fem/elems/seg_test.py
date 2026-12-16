@@ -8,17 +8,17 @@ from easyfea.fem import ElemType
 from tests._checks import assert_spans, complete
 
 
-def test_seg2(reference_element):
+def test_SEG2(reference_element):
     assert_spans(reference_element(ElemType.SEG2), complete(1, 1))
 
 
-def test_seg3(reference_element):
+def test_SEG3(reference_element):
     assert_spans(reference_element(ElemType.SEG3), complete(1, 2))
 
 
-def test_seg4(reference_element):
+def test_SEG4(reference_element):
     assert_spans(reference_element(ElemType.SEG4), complete(1, 3))
 
 
-def test_seg5(reference_element):
+def test_SEG5(reference_element):
     assert_spans(reference_element(ElemType.SEG5), complete(1, 4))

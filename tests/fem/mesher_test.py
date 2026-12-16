@@ -66,7 +66,7 @@ REFINES = {
 }
 
 
-def test_mesher(capsys, subtests):
+def test_Mesher(capsys, subtests):
     with subtests.test("prints its section only when verbose"):
         Mesher()
         assert capsys.readouterr().out == ""
@@ -78,7 +78,7 @@ def test_mesher(capsys, subtests):
         assert gmsh.option.getNumber("General.Verbosity") == 0
 
 
-def test_mesher__init_gmsh(reset_gmsh, subtests):
+def test_Mesher__init_gmsh(reset_gmsh, subtests):
     for factory in ["occ", "geo"]:
         with subtests.test("picks the factory", factory=factory):
             reset_gmsh()
@@ -91,7 +91,7 @@ def test_mesher__init_gmsh(reset_gmsh, subtests):
             Mesher()._init_gmsh("brep")
 
 
-def test_mesher__synchronize(reset_gmsh, subtests):
+def test_Mesher__synchronize(reset_gmsh, subtests):
     for factory in ["occ", "geo"]:
         with subtests.test("exposes the entities to the model", factory=factory):
             reset_gmsh()
@@ -106,13 +106,13 @@ def test_mesher__synchronize(reset_gmsh, subtests):
             assert len(gmsh.model.getEntities(0)) == 1
 
 
-def test_mesher_get_entities():
+def test_Mesher_get_entities():
     entities = Mesher.get_entities([1], [2, 3], [4], [5])
 
     assert entities == [(0, 1), (1, 2), (1, 3), (2, 4), (3, 5)], "tag by dimension"
 
 
-def test_mesher__create_loop_from_geom(reset_gmsh, subtests):
+def test_Mesher__create_loop_from_geom(reset_gmsh, subtests):
     for name, (make, area) in LOOPS.items():
         with subtests.test("bounds the geom area", geom=name):
             reset_gmsh()
@@ -128,7 +128,7 @@ def test_mesher__create_loop_from_geom(reset_gmsh, subtests):
             Mesher()._create_loop_from_geom(Line((0, 0), (1, 0)))
 
 
-def test_mesher__create_lines(reset_gmsh, generate_mesh, subtests):
+def test_Mesher__create_lines(reset_gmsh, generate_mesh, subtests):
     for name, (make, num_lines, length) in EDGES.items():
         with subtests.test("spans the edge", edge=name):
             reset_gmsh()
@@ -162,7 +162,7 @@ def test_mesher__create_lines(reset_gmsh, generate_mesh, subtests):
             Mesher()._create_lines(Domain((0, 0), (1, 1)), 1, 2)
 
 
-def test_mesher__create_contour():
+def test_Mesher__create_contour():
     contour = Contour(
         [
             Line(Point(0, 0, is_open=True), (1, 0), is_open=True),
@@ -180,7 +180,7 @@ def test_mesher__create_contour():
     assert rel_error(area, 0.5) < 1e-9
 
 
-def test_mesher__create_circle():
+def test_Mesher__create_circle():
     mesher = Mesher()
 
     _, lines, points = mesher._create_circle(Circle((1, 1), 2))
@@ -190,7 +190,7 @@ def test_mesher__create_circle():
     assert len(gmsh.model.getEntities(0)) == 4, "the center is dropped"
 
 
-def test_mesher__create_domain():
+def test_Mesher__create_domain():
     mesher = Mesher()
 
     _, lines, points = mesher._create_domain(Domain((1, 1), (3, 2)))
@@ -199,7 +199,7 @@ def test_mesher__create_domain():
     assert rel_error(gmsh_mass(1, lines), 6.0) < 1e-9, "the box perimeter"
 
 
-def test_mesher__create_surface_from_loops():
+def test_Mesher__create_surface_from_loops():
     mesher = Mesher()
     outer = mesher._create_domain(Domain((0, 0), (2, 2)))[0]
     hole = mesher._create_circle(Circle((1, 1), 1))[0]
@@ -209,7 +209,7 @@ def test_mesher__create_surface_from_loops():
     assert rel_error(gmsh_mass(2, [surface]), 4 - np.pi / 4) < 1e-9, "cuts the hole"
 
 
-def test_mesher__create_surfaces(reset_gmsh, subtests):
+def test_Mesher__create_surfaces(reset_gmsh, subtests):
     for is_filled in [False, True]:
         with subtests.test("holes or fills the inclusions", is_filled=is_filled):
             reset_gmsh()
@@ -228,7 +228,7 @@ def test_mesher__create_surfaces(reset_gmsh, subtests):
             Mesher()._create_surfaces("contour")
 
 
-def test_mesher__organize_surfaces(reset_gmsh, generate_mesh, subtests):
+def test_Mesher__organize_surfaces(reset_gmsh, generate_mesh, subtests):
     for elem_type, ne in [(ElemType.TRI3, 18), (ElemType.QUAD4, 9)]:
         with subtests.test("counts the elements", elem_type=str(elem_type)):
             reset_gmsh()
@@ -240,7 +240,7 @@ def test_mesher__organize_surfaces(reset_gmsh, generate_mesh, subtests):
             assert generate_mesh(mesher, 2, elem_type).num_elements == ne
 
 
-def test_mesher__add_additional_surfaces(reset_gmsh, subtests):
+def test_Mesher__add_additional_surfaces(reset_gmsh, subtests):
     for is_filled in [False, True]:
         with subtests.test("cuts or splits the entities", is_filled=is_filled):
             reset_gmsh()
@@ -258,7 +258,7 @@ def test_mesher__add_additional_surfaces(reset_gmsh, subtests):
             Mesher()._add_additional_surfaces(1, [])
 
 
-def test_mesher__organize_all_surfaces(reset_gmsh, generate_mesh, subtests):
+def test_Mesher__organize_all_surfaces(reset_gmsh, generate_mesh, subtests):
     for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test("meshes a structured grid", elem_type=str(elem_type)):
             reset_gmsh()
@@ -296,7 +296,7 @@ def test_mesher__organize_all_surfaces(reset_gmsh, generate_mesh, subtests):
         assert generate_mesh(mesher, 2, ElemType.QUAD4).elem_type == ElemType.QUAD4
 
 
-def test_mesher__get_geoms_from_curves():
+def test_Mesher__get_geoms_from_curves():
     edge = Line((0, 0), (1, 0), 1 / 4)
     contour = Contour([edge, Line((1, 0), (0, 1)), Line((0, 1), (0, 0))])
     mesher = Mesher()
@@ -309,7 +309,7 @@ def test_mesher__get_geoms_from_curves():
     assert all(dict_geom[line] is contour for line in lines[1:])
 
 
-def test_mesher__get_cyclic_boundary_order(reset_gmsh, subtests):
+def test_Mesher__get_cyclic_boundary_order(reset_gmsh, subtests):
     with subtests.test("walks around the loop"):
         mesher = Mesher()
         _, (l1, l2, l3, l4), _ = mesher._create_domain(Domain((0, 0), (1, 1)))
@@ -327,7 +327,7 @@ def test_mesher__get_cyclic_boundary_order(reset_gmsh, subtests):
         assert mesher._get_cyclic_boundary_order(lines1[:2] + lines2[:2]) is None
 
 
-def test_mesher__add_additional_lines(reset_gmsh, generate_mesh, subtests):
+def test_Mesher__add_additional_lines(reset_gmsh, generate_mesh, subtests):
     with subtests.test("embeds the line"):
         line = Line((0.5, 0), (0.5, 1))
         mesher = Mesher()
@@ -344,7 +344,7 @@ def test_mesher__add_additional_lines(reset_gmsh, generate_mesh, subtests):
             Mesher()._add_additional_lines(0, [])
 
 
-def test_mesher__add_additional_points(reset_gmsh, generate_mesh, subtests):
+def test_Mesher__add_additional_points(reset_gmsh, generate_mesh, subtests):
     with subtests.test("puts a node on each point"):
         mesher = Mesher()
         mesher._create_surfaces(Domain((0, 0), (1, 1), 1 / 2))
@@ -361,7 +361,7 @@ def test_mesher__add_additional_points(reset_gmsh, generate_mesh, subtests):
             mesher._add_additional_points(2, [(0.3, 0.4)])
 
 
-def test_mesher__create_spline_from_points():
+def test_Mesher__create_spline_from_points():
     mesher = Mesher()
 
     spline, ends = mesher._create_spline_from_points(Points([(0, 0), (1, 0), (2, 0)]))
@@ -370,7 +370,7 @@ def test_mesher__create_spline_from_points():
     assert len(ends) == 2 and len(gmsh.model.getEntities(0)) == 2, "keeps only its ends"
 
 
-def test_mesher__set_physical_groups(reset_gmsh, subtests):
+def test_Mesher__set_physical_groups(reset_gmsh, subtests):
     lines = {"L0", "L1", "L2", "L3", "S0"}
     for set_points in [True, False]:
         with subtests.test("names each entity", set_points=set_points):
@@ -387,7 +387,7 @@ def test_mesher__set_physical_groups(reset_gmsh, subtests):
             assert names == (lines | {"P0", "P1", "P2", "P3"} if set_points else lines)
 
 
-def test_mesher__extrude(reset_gmsh, generate_mesh, subtests):
+def test_Mesher__extrude(reset_gmsh, generate_mesh, subtests):
     with subtests.test("sweeps the surface"):
         mesher = Mesher()
         surfaces, _, _ = mesher._create_surfaces(Domain((0, 0), (2, 1)))
@@ -407,7 +407,7 @@ def test_mesher__extrude(reset_gmsh, generate_mesh, subtests):
         assert generate_mesh(mesher, 3, ElemType.HEXA8).num_elements == 2 * 3
 
 
-def test_mesher__revolve(reset_gmsh, generate_mesh, subtests):
+def test_Mesher__revolve(reset_gmsh, generate_mesh, subtests):
     for angle in [90, 360]:
         with subtests.test("follows Pappus: θ/2 (r2² - r1²) h", angle=angle):
             reset_gmsh()
@@ -431,7 +431,7 @@ def test_mesher__revolve(reset_gmsh, generate_mesh, subtests):
         assert rel_error(mesh.volume, 6 / 2 * np.sin(np.pi / 12) * 3) < 1e-9
 
 
-def test_mesher__create_linking_surfaces(reset_gmsh, generate_mesh, subtests):
+def test_Mesher__create_linking_surfaces(reset_gmsh, generate_mesh, subtests):
     with subtests.test("needs matching contours"):
         with pytest.raises(AssertionError, match="same number"):
             Mesher()._create_linking_surfaces(
@@ -459,7 +459,7 @@ def test_mesher__create_linking_surfaces(reset_gmsh, generate_mesh, subtests):
         assert rel_error(mesh.volume, 1.0) < 1e-9
 
 
-def test_mesher__link_contours(reset_gmsh, generate_mesh, capsys, subtests):
+def test_Mesher__link_contours(reset_gmsh, generate_mesh, capsys, subtests):
     for elem_type, ne in [(ElemType.TETRA4, None), (ElemType.HEXA8, 8)]:
         with subtests.test("fills a unit cube", elem_type=str(elem_type)):
             reset_gmsh()
@@ -489,7 +489,7 @@ def test_mesher__link_contours(reset_gmsh, generate_mesh, capsys, subtests):
         assert rel_error(mesh.volume, 0.5) < 1e-9
 
 
-def test_mesher_create_mesh_from_file(tmp_path, reset_gmsh, subtests):
+def test_Mesher_create_mesh_from_file(tmp_path, reset_gmsh, subtests):
     path = str(tmp_path / "square.msh")
     with subtests.test("names the entities and scales"):
         mesher = Mesher()
@@ -519,7 +519,7 @@ def test_mesher_create_mesh_from_file(tmp_path, reset_gmsh, subtests):
         assert rel_error(mesh.area, 2.0) < 1e-9
 
 
-def test_mesher_create_mesh_from_part(box_step, capsys, subtests):
+def test_Mesher_create_mesh_from_part(box_step, capsys, subtests):
     with subtests.test("meshes the STEP volume"):
         mesh = Mesher().create_mesh_from_part(box_step, 3, mesh_size=0.5)
 
@@ -532,7 +532,7 @@ def test_mesher_create_mesh_from_part(box_step, capsys, subtests):
         assert "TETRA4" in capsys.readouterr().out
 
 
-def test_mesher__set_cracks_physical_groups(reset_gmsh, subtests):
+def test_Mesher__set_cracks_physical_groups(reset_gmsh, subtests):
     with subtests.test("without cracks is empty"):
         assert Mesher()._set_cracks_physical_groups([], []) == (None,) * 4
     with subtests.test("rejects a surface"):
@@ -575,7 +575,7 @@ def test_mesher__set_cracks_physical_groups(reset_gmsh, subtests):
         assert mesh.num_nodes > plain.num_nodes
 
 
-def test_mesher_create_mesh_1d(reset_gmsh, subtests):
+def test_Mesher_create_mesh_1d(reset_gmsh, subtests):
     for elem_type in ElemType.get_list_elem_type(1):
         with subtests.test("meshes each curve", elem_type=str(elem_type)):
             reset_gmsh()
@@ -592,7 +592,7 @@ def test_mesher_create_mesh_1d(reset_gmsh, subtests):
             Mesher().create_mesh_1d([Domain((0, 0), (1, 1))])
 
 
-def test_mesher_create_mesh_beams():
+def test_Mesher_create_mesh_beams():
     beams = [
         SimpleNamespace(line=Line((0, 0), (1, 0), 0.25), name="left"),
         SimpleNamespace(line=Line((1, 0), (1, 1), 0.25), name="right"),
@@ -607,7 +607,7 @@ def test_mesher_create_mesh_beams():
     assert rel_error(mesh.length, 2.0) < 1e-12
 
 
-def test_mesher_create_mesh_2d(reset_gmsh, subtests):
+def test_Mesher_create_mesh_2d(reset_gmsh, subtests):
     for elem_type in ElemType.get_list_elem_type(2):
         with subtests.test("keeps the area", elem_type=str(elem_type)):
             reset_gmsh()
@@ -644,7 +644,7 @@ def test_mesher_create_mesh_2d(reset_gmsh, subtests):
         assert error.value.geoms == [contour]
 
 
-def test_mesher_create_mesh_extrusion(reset_gmsh, subtests):
+def test_Mesher_create_mesh_extrusion(reset_gmsh, subtests):
     for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test("keeps the volume", elem_type=str(elem_type)):
             reset_gmsh()
@@ -665,7 +665,7 @@ def test_mesher_create_mesh_extrusion(reset_gmsh, subtests):
             assert rel_error(mesh.volume, 4.0) < 1e-9
 
 
-def test_mesher_create_mesh_revolution(reset_gmsh, subtests):
+def test_Mesher_create_mesh_revolution(reset_gmsh, subtests):
     # polygonal Pappus, n/2 sin(θ/n) (r2² - r1²) h, exact for straight-sided elements
     exact = 6 / 2 * np.sin(np.pi / 12) * 3
     for elem_type in ElemType.get_list_elem_type(3):
@@ -689,7 +689,7 @@ def test_mesher_create_mesh_revolution(reset_gmsh, subtests):
             assert exact - 1e-9 <= mesh.volume <= 3 * np.pi / 4 + 1e-9
 
 
-def test_mesher_create_pos_file(tmp_path, subtests):
+def test_Mesher_create_pos_file(tmp_path, subtests):
     with subtests.test("writes a scalar view"):
         coord = np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0]], dtype=float)
 
@@ -703,7 +703,7 @@ def test_mesher_create_pos_file(tmp_path, subtests):
             Mesher().create_pos_file(np.zeros((3, 2)), np.ones(3), str(tmp_path))
 
 
-def test_mesher_set_mesh_size(generate_mesh):
+def test_Mesher_set_mesh_size(generate_mesh):
     mesher = Mesher()
     mesher._create_surfaces(Domain((0, 0), (1, 1)))
 
@@ -713,7 +713,7 @@ def test_mesher_set_mesh_size(generate_mesh):
     assert mesh.get_nodes_line(Line((0, 0), (1, 0))).size == 5, "divides each side"
 
 
-def test_mesher__refine_mesh(tmp_path, reset_gmsh, refined_ne, capsys, subtests):
+def test_Mesher__refine_mesh(tmp_path, reset_gmsh, refined_ne, capsys, subtests):
     for name, make_refine in REFINES.items():
         with subtests.test("refines the background", refine_geom=name):
             reset_gmsh()
@@ -734,7 +734,7 @@ def test_mesher__refine_mesh(tmp_path, reset_gmsh, refined_ne, capsys, subtests)
             refined_ne([1.0])
 
 
-def test_mesher__set_mesh_order(reset_gmsh, subtests):
+def test_Mesher__set_mesh_order(reset_gmsh, subtests):
     for elem_type in ElemType.get_list_elem_type(1) + ElemType.get_list_elem_type(2):
         with subtests.test("raises the element order", elem_type=str(elem_type)):
             reset_gmsh()
@@ -754,7 +754,7 @@ def test_mesher__set_mesh_order(reset_gmsh, subtests):
             assert mesher._get_mesh().elem_type == elem_type
 
 
-def test_mesher__set_mesh_algorithm(reset_gmsh, subtests):
+def test_Mesher__set_mesh_algorithm(reset_gmsh, subtests):
     for elem_type, option, value in [
         (ElemType.TRI3, "Mesh.Algorithm", 6),
         (ElemType.TETRA4, "Mesh.Algorithm3D", 1),
@@ -768,7 +768,7 @@ def test_mesher__set_mesh_algorithm(reset_gmsh, subtests):
             Mesher()._set_mesh_algorithm(ElemType.POINT)
 
 
-def test_mesher__raise_mesh_error(reset_gmsh, subtests):
+def test_Mesher__raise_mesh_error(reset_gmsh, subtests):
     for message in ["bad loop", ""]:
         with subtests.test("names the geoms", message=message):
             reset_gmsh()
@@ -795,7 +795,7 @@ def test_mesher__raise_mesh_error(reset_gmsh, subtests):
         assert rel_error(mesh.area, 1.0) < 1e-12
 
 
-def test_mesher__generate_mesh(tmp_path):
+def test_Mesher__generate_mesh(tmp_path):
     path = tmp_path / "out" / "square.msh"
     mesher = Mesher()
     mesher._create_surfaces(Domain((0, 0), (1, 1), 1 / 2))
@@ -805,7 +805,7 @@ def test_mesher__generate_mesh(tmp_path):
     assert path.exists() and mesher._is_meshed, "writes the mesh"
 
 
-def test_mesher__get_mesh():
+def test_Mesher__get_mesh():
     mesher = Mesher()
     mesher._create_surfaces(Domain((0, 0), (1, 1), 1 / 2))
     mesher._generate_mesh(2, ElemType.TRI3)
@@ -816,7 +816,7 @@ def test_mesher__get_mesh():
     assert not gmsh.isInitialized()
 
 
-def test_mesher__get_meshes(reset_gmsh, subtests):
+def test_Mesher__get_meshes(reset_gmsh, subtests):
     """`_get_meshes` builds every rank's piece in one process."""
     num_processes, size = 3, 10.0
     for elem_type in [ElemType.TRI3, ElemType.TETRA4]:

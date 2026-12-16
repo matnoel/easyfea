@@ -8,15 +8,15 @@ from easyfea.fem import ElemType
 from tests._checks import assert_spans, complete, tensor
 
 
-def test_quad4(reference_element):
+def test_QUAD4(reference_element):
     assert_spans(reference_element(ElemType.QUAD4), tensor(2, 1))
 
 
-def test_quad8(reference_element):
+def test_QUAD8(reference_element):
     # quadratics plus ξ²η and ξη²
     space = complete(2, 2) + [(2, 1), (1, 2)]
     assert_spans(reference_element(ElemType.QUAD8), space)
 
 
-def test_quad9(reference_element):
+def test_QUAD9(reference_element):
     assert_spans(reference_element(ElemType.QUAD9), tensor(2, 2))

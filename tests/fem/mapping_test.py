@@ -15,7 +15,7 @@ from easyfea.fem._mapping import _Mapping
 RIGI = MatrixType.RIGI
 
 
-def test__mapping_get_jacobian(rectangle, tilted_triangle, reference_element, subtests):
+def test__Mapping_get_jacobian(rectangle, tilted_triangle, reference_element, subtests):
     with subtests.test("is the actual over the reference measure"):
         # reference quad: area 4, actual: area 2
         assert np.allclose(_Mapping(rectangle).get_jacobian(RIGI), 0.5)
@@ -29,7 +29,7 @@ def test__mapping_get_jacobian(rectangle, tilted_triangle, reference_element, su
         assert np.allclose(_Mapping(line).get_jacobian(RIGI), 1.0)
 
 
-def test__mapping_get_inverse_jacobian_matrix(rectangle):
+def test__Mapping_get_inverse_jacobian_matrix(rectangle):
     mapping = _Mapping(rectangle)
     J = np.asarray(mapping.get_jacobian_matrix(RIGI))
     invJ = np.asarray(mapping.get_inverse_jacobian_matrix(RIGI))
@@ -37,7 +37,7 @@ def test__mapping_get_inverse_jacobian_matrix(rectangle):
     assert np.allclose(J @ invJ, np.eye(2))
 
 
-def test__mapping_get_shape_derivatives(rectangle, subtests):
+def test__Mapping_get_shape_derivatives(rectangle, subtests):
     mapping = _Mapping(rectangle)
 
     with subtests.test("of a rectangle scale by its sides"):
@@ -56,7 +56,7 @@ def test__mapping_get_shape_derivatives(rectangle, subtests):
         )
 
 
-def test__mapping_get_normals(
+def test__Mapping_get_normals(
     tilted_triangle, reference_element, construct_mesh, subtests
 ):
     with subtests.test("are unit and perpendicular to the face"):
@@ -77,7 +77,7 @@ def test__mapping_get_normals(
             _Mapping(group_elem).get_normals(RIGI)
 
 
-def test__mapping_get_frame(tilted_triangle, construct_mesh, subtests):
+def test__Mapping_get_frame(tilted_triangle, construct_mesh, subtests):
     with subtests.test("is the identity for a volume"):
         group_elem = construct_mesh(ElemType.HEXA8).group_elem
         frame = _Mapping(group_elem).get_frame()
@@ -91,7 +91,7 @@ def test__mapping_get_frame(tilted_triangle, construct_mesh, subtests):
         assert np.allclose(frame[:, 2], [0, -1, 1] / np.sqrt(2))
 
 
-def test__mapping_get_physical_coordinates(rectangle, subtests):
+def test__Mapping_get_physical_coordinates(rectangle, subtests):
     mapping = _Mapping(rectangle)
 
     with subtests.test("maps the reference points"):
@@ -112,14 +112,14 @@ def test__mapping_get_physical_coordinates(rectangle, subtests):
             mapping.get_physical_coordinates(RIGI, displacement_matrix=np.zeros((2, 3)))
 
 
-def test__mapping_get_physical_nodes(rectangle):
+def test__Mapping_get_physical_nodes(rectangle):
     x = _Mapping(rectangle).get_physical_nodes(np.zeros((1, 2)), np.array([0]))
 
     # the reference centre is the centroid
     assert np.allclose(x, [[1, 0.5, 0]])
 
 
-def test__mapping_get_xi(rectangle, subtests):
+def test__Mapping_get_xi(rectangle, subtests):
     mapping = _Mapping(rectangle)
 
     with subtests.test("inverts the map on an affine element"):

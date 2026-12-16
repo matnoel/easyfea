@@ -6,7 +6,7 @@
 from easyfea.fem import MatrixType
 
 
-def test_point(point_group, subtests):
+def test_POINT(point_group, subtests):
     with subtests.test("is a point"):
         assert point_group.dim == 0
     with subtests.test("has no shape functions"):

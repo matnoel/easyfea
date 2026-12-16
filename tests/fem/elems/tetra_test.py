@@ -8,9 +8,9 @@ from easyfea.fem import ElemType
 from tests._checks import assert_spans, complete
 
 
-def test_tetra4(reference_element):
+def test_TETRA4(reference_element):
     assert_spans(reference_element(ElemType.TETRA4), complete(3, 1))
 
 
-def test_tetra10(reference_element):
+def test_TETRA10(reference_element):
     assert_spans(reference_element(ElemType.TETRA10), complete(3, 2))

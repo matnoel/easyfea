@@ -15,7 +15,7 @@ from easyfea.fem._group_elem import GroupElemFactory
 reference = GroupElemFactory._get_reference_element
 
 
-def test__reference_element(subtests):
+def test__ReferenceElement(subtests):
     for elem_type in ElemType:
         with subtests.test(elem_type=str(elem_type)):
             ref = reference(elem_type)
@@ -30,7 +30,7 @@ def test__reference_element(subtests):
             assert pickle.loads(pickle.dumps(ref)) is ref
 
 
-def test__reference_element_num_vertices():
+def test__ReferenceElement_num_vertices():
     counts = {
         ElemType.SEG2: 2,
         ElemType.TRI3: 3,
@@ -43,7 +43,7 @@ def test__reference_element_num_vertices():
         assert reference(elem_type).num_vertices == expected
 
 
-def test__reference_element_edges(subtests):
+def test__ReferenceElement_edges(subtests):
     quad = reference(ElemType.QUAD4)
 
     with subtests.test("index the element vertices"):
@@ -51,11 +51,11 @@ def test__reference_element_edges(subtests):
         assert quad.segments.shape == (4, 2)
 
 
-def test__reference_element_faces():
+def test__ReferenceElement_faces():
     assert np.array_equal(reference(ElemType.QUAD4).faces, [0, 1, 2, 3])
 
 
-def test__reference_element_get_ref_distance(subtests):
+def test__ReferenceElement_get_ref_distance(subtests):
     with subtests.test("is positive inside, zero on a side, negative outside"):
         tri = reference(ElemType.TRI3)
         xi = np.array([[0.2, 0.2], [0.5, 0.5], [1.0, 1.0], [np.nan, 0.0]])

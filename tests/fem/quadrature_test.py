@@ -18,7 +18,7 @@ from tests._checks import (
 NOT_POINT = [e for e in ElemType if e != ElemType.POINT]
 
 
-def test_quadrature(subtests):
+def test_Quadrature(subtests):
     with subtests.test("rejects an unknown matrix type"):
         with pytest.raises(NotImplementedError):
             Quadrature(ElemType.TRI3, 1.5)  # type: ignore [arg-type]
@@ -41,7 +41,7 @@ def test_quadrature(subtests):
                 assert abs(quadrature.weights.sum() - measure) / measure < 1e-12
 
 
-def test_quadrature_coord(subtests):
+def test_Quadrature_coord(subtests):
     for elem_type in NOT_POINT:
         with subtests.test(elem_type=str(elem_type)):
             coord = Quadrature(elem_type, MatrixType.MASS).coord
@@ -56,7 +56,7 @@ def test_quadrature_coord(subtests):
                 assert np.all(np.abs(coord[:, 2]) <= 1)
 
 
-def test_quadrature_weights(subtests):
+def test_Quadrature_weights(subtests):
     for elem_type in NOT_POINT:
         for matrix_type in [MatrixType.RIGI, MatrixType.MASS]:
             with subtests.test(elem_type=str(elem_type), matrix_type=str(matrix_type)):
@@ -67,13 +67,13 @@ def test_quadrature_weights(subtests):
                 assert abs(quadrature.weights.sum() - measure) / measure < 1e-14
 
 
-def test_quadrature_num_quadrature_points():
+def test_Quadrature_num_quadrature_points():
     quadrature = Quadrature(ElemType.HEXA27, MatrixType.RIGI)
 
     assert quadrature.num_quadrature_points == 27 == quadrature.coord.shape[0]
 
 
-def test_quadrature__get_triangle_quadrature(subtests):
+def test_Quadrature__get_triangle_quadrature(subtests):
     with subtests.test("integrates its order exactly"):
         for nq, order in [(1, 1), (3, 2), (6, 3), (7, 4), (12, 5)]:
             with subtests.test(Nq=nq):
@@ -86,7 +86,7 @@ def test_quadrature__get_triangle_quadrature(subtests):
             Quadrature._get_triangle_quadrature(2)
 
 
-def test_quadrature__get_quadrangle_quadrature(subtests):
+def test_Quadrature__get_quadrangle_quadrature(subtests):
     with subtests.test("integrates its order exactly"):
         for nq, order in [(4, 3), (9, 5)]:
             with subtests.test(Nq=nq):
@@ -104,7 +104,7 @@ def test_quadrature__get_quadrangle_quadrature(subtests):
             Quadrature._get_quadrangle_quadrature(2)
 
 
-def test_quadrature__get_tetrahedron_quadrature(subtests):
+def test_Quadrature__get_tetrahedron_quadrature(subtests):
     with subtests.test("integrates its order exactly"):
         for nq, order in [(1, 1), (4, 2), (5, 3), (15, 5)]:
             with subtests.test(Nq=nq):
@@ -117,7 +117,7 @@ def test_quadrature__get_tetrahedron_quadrature(subtests):
             Quadrature._get_tetrahedron_quadrature(2)
 
 
-def test_quadrature__get_hexahedron_quadrature(subtests):
+def test_Quadrature__get_hexahedron_quadrature(subtests):
     with subtests.test("integrates its order exactly"):
         for nq, order in [(8, 3), (27, 5)]:
             with subtests.test(Nq=nq):
@@ -137,7 +137,7 @@ def test_quadrature__get_hexahedron_quadrature(subtests):
             Quadrature._get_hexahedron_quadrature(2)
 
 
-def test_quadrature__get_prism_quadrature(subtests):
+def test_Quadrature__get_prism_quadrature(subtests):
     with subtests.test("integrates its order exactly"):
         # a triangle in (x, y) times a segment in z
         for nq, order in [(6, 2), (8, 3), (21, 5)]:
@@ -156,7 +156,7 @@ def test_quadrature__get_prism_quadrature(subtests):
             Quadrature._get_prism_quadrature(2)
 
 
-def test_quadrature_create(subtests):
+def test_Quadrature_create(subtests):
     with subtests.test("reduces beam shear to one point less"):
         # SEGn: n - 1 points for the Timoshenko shear term
         for elem_type in ElemType.get_list_elem_type(1):
@@ -194,12 +194,12 @@ def test_quadrature_create(subtests):
             Quadrature.create(ElemType.POINT, MatrixType.RIGI)
 
 
-def test_quadrature__create_num_quadrature_points():
+def test_Quadrature__create_num_quadrature_points():
     with pytest.raises(NotImplementedError):
         Quadrature._create_num_quadrature_points(ElemType.POINT, 1)
 
 
-def test_quadrature__get_num_quadrature_points(subtests):
+def test_Quadrature__get_num_quadrature_points(subtests):
     with subtests.test("is the smallest rule exact at the order"):
         for topology, order, nq in [
             ("SEG", 5, 3),
