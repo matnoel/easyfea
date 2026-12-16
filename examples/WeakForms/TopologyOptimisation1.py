@@ -17,7 +17,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, paths, ElemType, models, simulations
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.fem import FeArray, Field, BiLinearForm, sym_grad, trace
 from easyfea.geoms import Domain
 
@@ -92,7 +91,7 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    elastic = models.mechanics.elastic.Isotropic(E=1, v=0.3, formulation=PlaneStress())
+    elastic = models.mechanics.elastic.Isotropic(E=1, v=0.3, is_plane_strain=False)
     mu = elastic.get_mu()
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
 
@@ -114,13 +113,13 @@ if __name__ == "__main__":
         return simp_scaling * compute_k(u, v)
 
     field = Field(mesh.group_elem, dim)
-    model = models.WeakForms(field, compute_penalized_k, thickness=H)
+    model = models.WeakForms(field, compute_penalized_k)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    simu = simulations.WeakForms(mesh, model)
+    simu = simulations.WeakForms(mesh, model, thickness=H)
 
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
     simu.add_neumann(nodes_load, [-1], ["y"])

@@ -23,7 +23,6 @@ from easyfea import (
     simulations,
     io,
 )
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain, Point
 
 from MeshOptim1 import zz1_error
@@ -49,9 +48,7 @@ if __name__ == "__main__":
     # model
     E = 210000  # MPa (Young's modulus)
     v = 0.25  # Poisson's ratio
-    material = models.mechanics.elastic.Isotropic(
-        E=E, v=v, formulation=PlaneStress(thickness=b)
-    )
+    material = models.mechanics.elastic.Isotropic(E=E, v=v, is_plane_strain=False)
 
     # load
     P = 800  # N
@@ -105,7 +102,7 @@ if __name__ == "__main__":
             # Generate the mesh using Gmsh
             if dim == 2:
                 mesh = domain.create_mesh_2d([], elem_type, is_organised=is_organised)
-                volume = mesh.area * material.thickness
+                volume = mesh.area * b
             else:
                 mesh = domain.create_mesh_extrusion(
                     [],
@@ -124,7 +121,7 @@ if __name__ == "__main__":
 
             # Create or update the simulation object with the current mesh
             if e == 0 and N == list_divisions[0]:
-                simu = simulations.mechanics.Elastic(mesh, material)
+                simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
             else:
                 simu.reset_bc()
                 simu.mesh = mesh

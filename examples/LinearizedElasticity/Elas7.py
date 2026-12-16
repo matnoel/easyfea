@@ -29,7 +29,6 @@ from easyfea import (
     viz,
     io,
 )
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Points, Point, Circle
 
 if __name__ == "__main__":
@@ -122,10 +121,10 @@ if __name__ == "__main__":
     material = models.mechanics.elastic.Isotropic(
         E=210000,
         v=0.25,
-        formulation=PlaneStress(thickness=thickness),
+        is_plane_strain=False,
     )
 
-    simu = simulations.mechanics.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
 
     fixed = [0] * dim
     unknowns = simu.get_unknowns()

@@ -16,7 +16,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, ElemType, models, simulations, viz
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.fem import Field, BiLinearForm, FeArray, sym_grad, trace
 from easyfea.geoms import Domain
 
@@ -38,9 +37,7 @@ if __name__ == "__main__":
     h = 13
 
     # model
-    elastic = models.mechanics.elastic.Isotropic(
-        210000, 0.3, formulation=PlaneStress(thickness=h)
-    )
+    elastic = models.mechanics.elastic.Isotropic(210000, 0.3, is_plane_strain=False)
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
     mu = elastic.get_mu()
     rho = 8100 * 1e-9

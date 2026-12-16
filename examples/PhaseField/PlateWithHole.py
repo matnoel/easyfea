@@ -22,7 +22,6 @@ from easyfea import (
     simulations,
     io,
 )
-from easyfea.formulations.mechanics import PlaneStrain
 from easyfea.geoms import Domain, Circle
 from easyfea.models.mechanics.fracture import phasefield as pf
 
@@ -124,9 +123,7 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Material
         # ----------------------------------------------
-        material = models.mechanics.elastic.Isotropic(
-            E, v, formulation=PlaneStrain(thickness=thickness)
-        )
+        material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=True)
         pfm = pf.PhaseField(material, split, regu, Gc, l0, solver=solver)
 
         # ----------------------------------------------
@@ -152,7 +149,9 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Simulation
         # ----------------------------------------------
-        simu = simulations.mechanics.fracture.PhaseField(mesh, pfm, folder=folder_save)
+        simu = simulations.mechanics.fracture.PhaseField(
+            mesh, pfm, folder=folder_save, thickness=thickness
+        )
         simu.set_results_bc_summary(config)
 
         dofs_y_upper = simu.get_nodes_dofs(nodes_upper, ["y"])

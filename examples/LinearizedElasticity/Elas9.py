@@ -21,7 +21,6 @@ from easyfea import (
     simulations,
     io,
 )
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -81,8 +80,8 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    material = models.mechanics.elastic.Isotropic(formulation=PlaneStress(thickness=b))
-    simu = simulations.mechanics.Elastic(mesh, material)
+    material = models.mechanics.elastic.Isotropic(is_plane_strain=False)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
     simu.rho = 8100 * 1e-9
 
     # static simulation

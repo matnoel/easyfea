@@ -62,9 +62,9 @@ and set up the {py:class}`~easyfea.simulations.mechanics.Elastic` simulation:
     v = 0.3
     F = -800  # N
 
-    mat = models.mechanics.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
+    mat = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
 
-    simu = simulations.mechanics.Elastic(mesh, mat)
+    simu = simulations.mechanics.Elastic(mesh, mat, thickness=h)
 ```
 
 ______________________________________________________________________

@@ -14,7 +14,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, models, ElemType, simulations
-from easyfea.formulations.mechanics import PlaneStrain
 from easyfea.geoms import Point, Line, Circle, CircleArc, Contour
 
 if __name__ == "__main__":
@@ -97,9 +96,9 @@ if __name__ == "__main__":
     material = models.mechanics.elastic.Isotropic(
         E=210000,
         v=0.3,
-        formulation=PlaneStrain(thickness=thickness),
+        is_plane_strain=True,
     )
-    simu = simulations.mechanics.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
 
     if is_symmetric:
         nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

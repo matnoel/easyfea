@@ -23,7 +23,6 @@ from PIL import Image  # matplotlib dependency
 import numpy as np
 
 from easyfea import viz, paths, models
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.simulations.mechanics import Elastic
 from easyfea.inverse.dic import DIC
 from easyfea.geoms import Circle, Domain
@@ -91,7 +90,7 @@ if __name__ == "__main__":
     # Generate an elastic simulation to streamline the visualization of results.
     simu = Elastic(
         mesh,
-        models.mechanics.elastic.Isotropic(E=1, v=0.3, formulation=PlaneStress()),
+        models.mechanics.elastic.Isotropic(E=1, v=0.3, is_plane_strain=False),
     )
 
     for image in images[1:]:

@@ -16,7 +16,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, models, geoms, ElemType, simulations
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.fem import FeArray, MatrixType
 
 from Homog1 import compute_ukl, plot_paired_nodes
@@ -115,7 +114,7 @@ if __name__ == "__main__":
 
     # elastic behavior of the beam
     material_inclsuion = models.mechanics.elastic.Isotropic(
-        E=E, v=v, formulation=PlaneStress(thickness=b)
+        E=E, v=v, is_plane_strain=False
     )
     CMandel = material_inclsuion.get_stiffness(2)
 
@@ -129,8 +128,10 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Homogenization
     # ----------------------------------------------
-    simu_inclusions = simulations.mechanics.Elastic(mesh_inclusions, material_inclsuion)
-    simu_ver = simulations.mechanics.Elastic(mesh_rve, material_inclsuion)
+    simu_inclusions = simulations.mechanics.Elastic(
+        mesh_inclusions, material_inclsuion, thickness=b
+    )
+    simu_ver = simulations.mechanics.Elastic(mesh_rve, material_inclsuion, thickness=b)
     simu = simulations.mechanics.Elastic(mesh, material)
 
     r2 = np.sqrt(2)

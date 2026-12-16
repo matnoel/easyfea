@@ -26,7 +26,6 @@ from easyfea import (
     io,
     MatrixType,
 )
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Point, Points
 from easyfea.fem import assemble_projector, Kinematics, optimize_mesh
 
@@ -34,7 +33,7 @@ from easyfea.fem import assemble_projector, Kinematics, optimize_mesh
 def zz1_error(simu: simulations.mechanics.Elastic) -> tuple[float, np.ndarray]:
     """ZZ1 error, globally and per element: the strain energy of the raw stress against the node-smoothed one [F. Pled, Vers une stratégie robuste ... ingénierie mécanique, p. 20-21]."""
     mesh, material = simu.mesh, simu.material
-    thickness = material.thickness if simu.dim == 2 else 1.0
+    thickness = simu.thickness
     list_kinematics = [
         Kinematics(group_elem, simu.displacement, MatrixType.RIGI)
         for group_elem in mesh.get_list_group_elem(simu.dim)
@@ -126,9 +125,9 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(
-        E=210000, v=0.3, formulation=PlaneStress(thickness=b)
+        E=210000, v=0.3, is_plane_strain=False
     )
-    simu = simulations.mechanics.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
     simu.rho = 8100 * 1e-9
 
     def solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:

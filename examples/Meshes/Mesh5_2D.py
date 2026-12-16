@@ -13,7 +13,6 @@ Mesh of a 2D cracked part.
 # sphinx_gallery_thumbnail_number = 3
 
 from easyfea import terminal, ElemType, models, simulations, viz
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Point, Line, Points, Domain
 
 if __name__ == "__main__":
@@ -55,7 +54,7 @@ if __name__ == "__main__":
     # SIMU
     # ----------------------------------------------
 
-    material = models.mechanics.elastic.Isotropic(formulation=PlaneStress())
+    material = models.mechanics.elastic.Isotropic(is_plane_strain=False)
     simu = simulations.mechanics.Elastic(mesh, material)
 
     simu.add_dirichlet(

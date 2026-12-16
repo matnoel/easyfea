@@ -14,7 +14,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, viz, models, ElemType, simulations
-from easyfea.formulations.mechanics import PlaneStrain
 from easyfea.geoms import Points
 
 if __name__ == "__main__":
@@ -63,10 +62,8 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    material = models.mechanics.elastic.Isotropic(
-        E, v, formulation=PlaneStrain(thickness=thickness)
-    )
-    simu = simulations.mechanics.Elastic(mesh, material)
+    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=True)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
 
     simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
     simu.add_surface_load(

@@ -17,7 +17,6 @@ import numpy as np
 from scipy.sparse import linalg
 
 from easyfea import terminal, viz, models, ElemType, simulations
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -53,11 +52,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    material = models.mechanics.elastic.Isotropic(
-        formulation=PlaneStress(thickness=thickness)
-    )
+    material = models.mechanics.elastic.Isotropic(is_plane_strain=False)
 
-    simu = simulations.mechanics.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
 
     simu.set_solver_hyperbolic_algorithm(0.1)
 

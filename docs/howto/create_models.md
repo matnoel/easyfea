@@ -34,17 +34,19 @@ Defined by Young's modulus `E` and Poisson's ratio `v`:
 ```python
 from easyfea import models
 
-# 2D plane stress (default), steel
-mat = models.mechanics.elastic.Isotropic(
-    dim=2, E=210000, v=0.3, plane_stress=True, thickness=1.0
-)
+# plane strain on a 2D mesh (default), steel
+mat = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
 
-# 3D
-mat3d = models.mechanics.elastic.Isotropic(dim=3, E=210000, v=0.3)
+# plane stress on a 2D mesh
+mat_plane_stress = models.mechanics.elastic.Isotropic(
+    E=210000, v=0.3, is_plane_strain=False
+)
 ```
 
-`plane_stress=True` (default) applies the plane-stress assumption in 2D. Set
-`plane_stress=False` for plane strain.
+`is_plane_strain=True` (default) applies the plane-strain assumption on a 2D mesh,
+`is_plane_strain=False` the plane-stress one; a 3D mesh ignores it. The out-of-plane
+thickness of a 2D mesh is a keyword of the simulation,
+`simulations.mechanics.Elastic(mesh, mat, thickness=h)`.
 
 ### {py:class}`~easyfea.models.mechanics.elastic.TransverselyIsotropic`
 
@@ -109,7 +111,7 @@ ______________________________________________________________________
 ```python
 from easyfea import models
 
-mat = models.mechanics.hyperelastic.NeoHookean(dim=2, K=100000, thickness=1.0)
+mat = models.mechanics.hyperelastic.NeoHookean(K=100000)
 ```
 
 ### {py:class}`~easyfea.models.mechanics.hyperelastic.MooneyRivlin`
@@ -161,21 +163,21 @@ ______________________________________________________________________
 An inelastic model is a {py:class}`~easyfea.models.mechanics.inelastic._Behavior`,
 driven by {py:class}`~easyfea.simulations.mechanics.Inelastic`, and relies on
 [JAX](https://docs.jax.dev), an optional dependency: `pip install easyfea[jax]`. It
-takes an elastic model, whose `dim`, `plane_stress` and `thickness` it keeps:
+takes an elastic model, whose `is_plane_strain` it keeps:
 
 ```python
 from easyfea import models
 
 # plasticity: any surface from Yield, any hardening from IsotropicHardening
 mat = models.mechanics.inelastic.Plasticity(
-    models.mechanics.elastic.Isotropic(2, E=210e3, v=0.3, plane_stress=True),
+    models.mechanics.elastic.Isotropic(E=210e3, v=0.3, is_plane_strain=False),
     models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y=250.0),
     models.mechanics.inelastic.isotropic_hardening.Voce(Q=100.0, b=10.0),
 )
 
 # viscoelasticity: one g and one tau per Maxwell branch
 mat = models.mechanics.inelastic.Maxwell(
-    models.mechanics.elastic.Isotropic(3, E=210e3, v=0.3),
+    models.mechanics.elastic.Isotropic(E=210e3, v=0.3),
     g=[0.3, 0.2],
     tau=[1.0, 10.0],
 )
@@ -329,7 +331,7 @@ from easyfea import models
 mat = models.scalar.Heat(k=1.0)
 
 # transient (k + c)
-mat_transient = models.scalar.Heat(k=1.0, c=500.0, thickness=1.0)
+mat_transient = models.scalar.Heat(k=1.0, c=500.0)
 ```
 
 ______________________________________________________________________
@@ -433,8 +435,7 @@ restrict one {py:class}`~easyfea.simulations.Term` to each group with `group_ele
 - the per-group dispatch happens in `get_terms`, nowhere else;
 - the simulation still needs one model at construction: give it any of them, here the
   first;
-- every model must share the same `thickness`: every group is scaled by the given
-  model's.
+- the `thickness` is the simulation's, so every group is scaled by the same one.
 
 On the dam of {ref}`sphx_glr_examples_LinearizedElasticity_Elas3.py`, with stiffer
 triangles (`(ne,)` values here; `(ne, nq)` values work the same):
@@ -456,18 +457,15 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
         value = 15e9 if group_elem.topology == "QUAD" else 30e9
         E = np.full(group_elem.num_elements, value)
         materials[group_elem] = models.mechanics.elastic.Isotropic(
-            2,
-            E,
+            E=E,
             v=0.25,
-            plane_stress=False,
-            thickness=2 * h,
         )
 
 
     class MixedElastic(simulations.mechanics.Elastic):
 
-        def __init__(self, mesh, materials):
-            super().__init__(mesh, next(iter(materials.values())))
+        def __init__(self, mesh, materials, thickness=1.0):
+            super().__init__(mesh, next(iter(materials.values())), thickness=thickness)
             self._materials = materials
 
         def get_terms(self, x, problem_type=None):
@@ -486,7 +484,7 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: y == 0)
     nodes_water = mesh.get_nodes_where(lambda x, y, z: x == 0)
 
-    simu = MixedElastic(mesh, materials)
+    simu = MixedElastic(mesh, materials, thickness=2 * h)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
     simu.add_surface_load(nodes_water, [lambda x, y, z: 1000 * 9.81 * (h - y)], ["x"])
     simu.add_volume_load(mesh.nodes, [-2400 * 9.81], ["y"])

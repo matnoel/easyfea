@@ -25,7 +25,6 @@ from easyfea import (
     simulations,
     io,
 )
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Point, Points
 from easyfea.fem import assemble_projector, optimize_mesh
 
@@ -131,9 +130,9 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(
-        E=210000, v=0.3, formulation=PlaneStress(thickness=b)
+        E=210000, v=0.3, is_plane_strain=False
     )
-    simu = simulations.mechanics.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
     simu.rho = 8100 * 1e-9
 
     def solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:

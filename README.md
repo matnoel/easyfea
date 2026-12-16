@@ -80,9 +80,9 @@ E = 210000  # MPa
 v = 0.3
 F = -800  # N
 
-mat = models.elastic.Isotropic(2, E, v, plane_stress=True, thickness=h)
+mat = models.elastic.Isotropic(E, v, is_plane_strain=False)
 
-simu = simulations.Elastic(mesh, mat)
+simu = simulations.Elastic(mesh, mat, thickness=h)
 
 nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
 nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L)

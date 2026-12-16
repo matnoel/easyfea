@@ -15,7 +15,6 @@ A hyper elastic cube in compression.
 import numpy as np
 
 from easyfea import terminal, ElemType, models, simulations, viz
-from easyfea.formulations.mechanics import PlaneStrain, PlaneStress
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -51,14 +50,14 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    isot = models.mechanics.elastic.Isotropic(E=1, v=0.3, formulation=PlaneStress())
+    isot = models.mechanics.elastic.Isotropic(E=1, v=0.3, is_plane_strain=False)
     lmbda = isot.get_stiffness(dim)[0, 1]  # λ*, in plane stress
     mu = isot.get_mu()
     mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(
-        lmbda, mu, formulation=PlaneStrain(thickness=h)
+        lmbda, mu, is_plane_strain=True
     )
 
-    simu = simulations.mechanics.Hyperelastic(mesh, mat)
+    simu = simulations.mechanics.Hyperelastic(mesh, mat, thickness=h)
 
     uc = -0.3
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())

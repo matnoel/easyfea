@@ -13,7 +13,6 @@ Plate with a hole subjected to uniform tensile loading.
 import matplotlib.pyplot as plt
 
 from easyfea import terminal, viz, ElemType, models, simulations
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Point, Points, Domain, Circle
 
 if __name__ == "__main__":
@@ -64,9 +63,9 @@ if __name__ == "__main__":
     material = models.mechanics.elastic.Isotropic(
         E=210000,
         v=0.3,
-        formulation=PlaneStress(thickness=thickness),
+        is_plane_strain=False,
     )
-    simu = simulations.mechanics.Elastic(mesh, material)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
 
     if is_symmetric:
         nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

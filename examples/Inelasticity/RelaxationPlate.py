@@ -32,7 +32,6 @@ discrete form and holds to machine precision.
 import numpy as np
 
 from easyfea import paths, ElemType, models, simulations, viz
-from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Point, Points
 
 # ----------------------------------------------
@@ -79,13 +78,11 @@ nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L / 2)
 # ----------------------------------------------
 # no yield surface: this never flows, it only relaxes
 material = models.mechanics.inelastic.Maxwell(
-    models.mechanics.elastic.Isotropic(
-        E=E, v=v, formulation=PlaneStress(thickness=thickness)
-    ),
+    models.mechanics.elastic.Isotropic(E=E, v=v, is_plane_strain=False),
     g,
     tau,
 )
-simu = simulations.mechanics.Inelastic(mesh, material)
+simu = simulations.mechanics.Inelastic(mesh, material, thickness=thickness)
 simu.dt = dt
 
 # Stretch, then hold
