@@ -106,6 +106,15 @@ def affine(coord: np.ndarray, G) -> np.ndarray:
     return (coord[:, : G.shape[1]] @ G.T).ravel()
 
 
+def active_shape_function(field) -> np.ndarray:
+    """N of the active node of a `_Field` at the quadrature points, (ne, nq)."""
+    group_elem = field.group_elem
+    N_q = group_elem.get_shape_functions(field.matrix_type)[
+        :, 0, field._get_current_active_node()
+    ]
+    return np.broadcast_to(N_q, (group_elem.num_elements, N_q.size))
+
+
 def nearest_rows(coord: np.ndarray, points: np.ndarray) -> np.ndarray:
     """Row of `points` nearest to each row of `coord`."""
     return np.argmin(np.linalg.norm(coord[:, None] - points, axis=2), axis=1)
