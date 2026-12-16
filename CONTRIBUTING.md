@@ -91,11 +91,12 @@ test of its own: it is tested through the names that use it.
    ```
 
    Use `test_<name>`, or `test_<class>_<member>` for a method or a property, all in
-   snake_case (`GroupElem` reads `group_elem`); drop the class's leading `_`, keep the
-   member's (`test_simu__set_dofs_values`). No `_behaviour` suffix and no second test on
-   the same name. A method several classes inherit is tested once, in its defining
-   module's file. A member a simulation overrides is tested in that simulation's file
-   (`test_heat_assemble` in `tests/simulations/scalar/heat_test.py`).
+   snake_case (`GroupElem` reads `group_elem`); a leading `_` stays, the class's and the
+   member's (`test__simu__set_dofs_values` for `_Simu._set_dofs_values`). No
+   `_behaviour` suffix and no second test on the same name. A method several classes
+   inherit is tested once, in its defining module's file. A member a simulation
+   overrides is tested in that simulation's file (`test_heat_assemble` in
+   `tests/simulations/scalar/heat_test.py`).
 
    A behaviour belongs to the test of the member it exercises. The class's own test
    covers only what constructing it does; it never collects its members' behaviours:
