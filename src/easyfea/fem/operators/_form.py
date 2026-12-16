@@ -57,9 +57,20 @@ class _FormOperator:
     integral and the result stays full-group, zero outside.
     """
 
-    def __init__(self, fn: Callable, field_names: tuple[str, ...]):
+    def __init__(
+        self,
+        fn: Callable,
+        field_names: tuple[str, ...],
+        matrix_type: MatrixType = MatrixType.MASS,
+    ):
         self.__fn = fn
         self.__field_names = field_names
+        self.__matrix_type = matrix_type
+
+    @property
+    def matrix_type(self) -> MatrixType:
+        """The integration rule of the form's fields."""
+        return self.__matrix_type
 
     @property
     def field_names(self) -> tuple[str, ...]:
@@ -127,7 +138,7 @@ class _FormOperator:
         # one quadrature rule for every field: the test's, on its own group, as an
         # explicit order so a trial field on another space samples the same points
         test = fields[self.__field_names[-1]]
-        rule = _FunctionSpace.get_rule(test.group_elem, test.matrix_type)
+        rule = _FunctionSpace.get_rule(test.group_elem, self.matrix_type)
         fields = {
             name: _Field(
                 field.group_elem,

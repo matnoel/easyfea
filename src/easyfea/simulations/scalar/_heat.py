@@ -120,7 +120,7 @@ class Heat(_Simu):
                 "K",
                 operators.bilinear.grad_u_grad_v,
                 coef=heat_model.k,
-                constant=True,
+                is_constant=True,
             ),
             # reaction
             Term(
@@ -128,6 +128,6 @@ class Heat(_Simu):
                 operators.bilinear.uv,
                 coef=self.rho * heat_model.c,
                 num_dofs_per_node=1,
-                constant=True,
+                is_constant=True,
             ),
         ]

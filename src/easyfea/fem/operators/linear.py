@@ -17,16 +17,19 @@ if TYPE_CHECKING:
     from .._group_elem import _GroupElem
 
 
-def form(fn):
+def form(fn=None, *, matrix_type: MatrixType = MatrixType.MASS):
     """Turn ``fn(v, *, ...)`` into a linear form operator, as a decorator or a plain call.
 
     The positional parameter is the test function; every other parameter is a
     keyword-only coefficient. A wrong signature raises ``TypeError`` here, at the
-    definition line. Called on a group with its field as a kwarg
+    definition line. ``matrix_type`` is the integration rule the field is sampled at
+    (``MASS`` by default). Called on a group with its field as a kwarg
     (``source(group_elem, v=v, f=f)``), the operator returns its ``(ne, n_test)``
     element vector.
     """
-    return _FormOperator(fn, check_arity(fn, 1))
+    if fn is None:
+        return lambda f: _FormOperator(f, check_arity(f, 1), matrix_type)
+    return _FormOperator(fn, check_arity(fn, 1), matrix_type)
 
 
 def v(

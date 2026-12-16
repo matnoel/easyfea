@@ -121,7 +121,7 @@ def test_term_repr_names_the_operator_its_tag_and_its_group():
 def test_term_rejects_a_constant_bound_method():
     simu = make_simu()
     with pytest.raises(TypeError, match="bound method"):
-        Term("K", simu.get_unknowns, constant=True)
+        Term("K", simu.get_unknowns, is_constant=True)
 
 
 def test_term_rejects_a_constant_operator_it_cannot_key(subtests):
@@ -142,7 +142,7 @@ def test_term_rejects_a_constant_operator_it_cannot_key(subtests):
     for name, operator in operators.items():
         with subtests.test(operator=name):
             with pytest.raises(TypeError, match="constant=True"):
-                Term("K", operator, constant=True)
+                Term("K", operator, is_constant=True)
 
 
 def test_term_rejects_a_constant_argument_it_cannot_compare(subtests):
@@ -163,7 +163,7 @@ def test_term_rejects_a_constant_argument_it_cannot_compare(subtests):
     for value in refused:
         with subtests.test(value=type(value).__name__):
             with pytest.raises(TypeError, match="constant=True"):
-                Term("K", stand_in_operator, constant=True, value=value)
+                Term("K", stand_in_operator, is_constant=True, value=value)
 
 
 def test_term_accepts_a_constant_argument_of_data_only(subtests):
@@ -179,7 +179,7 @@ def test_term_accepts_a_constant_argument_of_data_only(subtests):
     )
     for value in accepted:
         with subtests.test(value=type(value).__name__):
-            Term("K", stand_in_operator, constant=True, value=value)
+            Term("K", stand_in_operator, is_constant=True, value=value)
 
 
 def test_term_slots_are_the_declared_letters():
@@ -189,7 +189,9 @@ def test_term_slots_are_the_declared_letters():
 
 def test_term_constant_is_the_declared_flag():
     for constant in (False, True):
-        assert Term("K", stand_in_operator, constant=constant).constant is constant
+        assert (
+            Term("K", stand_in_operator, is_constant=constant).is_constant is constant
+        )
 
 
 def test_term_scale_is_one_until_scaled():
@@ -317,13 +319,13 @@ def test_term__cached_integrates_once_while_the_arguments_are_unchanged():
     group_elem = simu.mesh.group_elem
     operator = Counted()
 
-    first = Term("K", operator, coef=1.0, constant=True)._get_cached(
+    first = Term("K", operator, coef=1.0, is_constant=True)._get_cached(
         simu, group_elem, [group_elem]
     )
-    again = Term("K", operator, coef=1.0, constant=True)._get_cached(
+    again = Term("K", operator, coef=1.0, is_constant=True)._get_cached(
         simu, group_elem, [group_elem]
     )
-    changed = Term("K", operator, coef=2.0, constant=True)._get_cached(
+    changed = Term("K", operator, coef=2.0, is_constant=True)._get_cached(
         simu, group_elem, [group_elem]
     )
 
@@ -336,8 +338,8 @@ def test_term__cached_keeps_terms_of_other_slots_apart():
     simu = make_simu()
     group_elem = simu.mesh.group_elem
     operator = Counted()
-    stiffness = Term("K", operator, coef=1.0, constant=True)
-    damping = Term("C", operator, coef=2.0, constant=True)
+    stiffness = Term("K", operator, coef=1.0, is_constant=True)
+    damping = Term("C", operator, coef=2.0, is_constant=True)
 
     for _ in range(2):
         stiffness._get_cached(simu, group_elem, [group_elem])
@@ -358,10 +360,10 @@ def test_term__cached_compares_arguments_by_type_and_value(subtests):
             group_elem = simu.mesh.group_elem
             operator = Recorded()
 
-            Term("K", operator, value=first, constant=True)._get_cached(
+            Term("K", operator, value=first, is_constant=True)._get_cached(
                 simu, group_elem, [group_elem]
             )
-            Term("K", operator, value=second, constant=True)._get_cached(
+            Term("K", operator, value=second, is_constant=True)._get_cached(
                 simu, group_elem, [group_elem]
             )
 
@@ -376,7 +378,7 @@ def test_term__cached_hits_on_an_argument_holding_nan(subtests):
             operator = Recorded()
 
             for _ in range(2):
-                Term("K", operator, value=value, constant=True)._get_cached(
+                Term("K", operator, value=value, is_constant=True)._get_cached(
                     simu, group_elem, [group_elem]
                 )
 
@@ -390,7 +392,7 @@ def test_term__cached_saves_the_arguments_before_the_call():
 
     value = np.zeros(1)
     for _ in range(2):
-        Term("K", operator, value=value, constant=True)._get_cached(
+        Term("K", operator, value=value, is_constant=True)._get_cached(
             simu, group_elem, [group_elem]
         )
 
@@ -479,7 +481,7 @@ def test_integrate_terms_keeps_each_array_unsummed_by_reference():
 
 def test_integrate_terms_keeps_the_cached_array_of_a_constant_term():
     simu = make_simu()
-    term = Term("M", operators.bilinear.uv, constant=True)
+    term = Term("M", operators.bilinear.uv, is_constant=True)
 
     first, again = (
         contribution_array(integrate_terms(simu, [term]), "M") for _ in range(2)
@@ -660,7 +662,7 @@ class Stiffened(Heated):
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         return super().get_list_term(x, problem_type) + [
-            Term("K", self.operator, coef=self.stiffness, constant=True)
+            Term("K", self.operator, coef=self.stiffness, is_constant=True)
         ]
 
 
@@ -676,7 +678,7 @@ class Sprung(Heated):
     def get_list_term(
         self, x: UnknownValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
-        spring = Term("K", self.operator, constant=True)
+        spring = Term("K", self.operator, is_constant=True)
         return super().get_list_term(x, problem_type) + [
             spring.with_scale(self.alpha),
             spring.with_scale(self.beta, "C"),
@@ -759,7 +761,7 @@ class MixedElastic(simulations.mechanics.Elastic):
                 operators.bilinear.linearized_elasticity,
                 group_elem=group_elem,
                 C=material.get_stiffness(2),
-                constant=True,
+                is_constant=True,
             )
             for group_elem, material in self.materials.items()
         ]
@@ -894,7 +896,7 @@ def test_constant_form_term_integrates_once_while_its_fields_are_unchanged():
         operators.bilinear.form(counted),
         u=simu.get_field(),
         v=simu.get_field(),
-        constant=True,
+        is_constant=True,
     )
 
     integrate_terms(simu, [term])
@@ -905,16 +907,20 @@ def test_constant_form_term_integrates_once_while_its_fields_are_unchanged():
     assert counted.calls == calls
 
 
-def test_form_term_added_in_an_elastic_subclass_equals_the_builtin_term():
+@pytest.mark.parametrize("matrix_type", [MatrixType.MASS, MatrixType.RIGI])
+def test_form_term_added_in_an_elastic_subclass_equals_the_builtin_term(matrix_type):
     mesh = bar_mesh("QUAD4")
     material = models.mechanics.elastic.Isotropic(E=210000.0, v=0.3)
 
-    class ElasticWithForm(simulations.mechanics.Elastic):
-        matrix_type = MatrixType.RIGI
+    @operators.bilinear.form(matrix_type=matrix_type)
+    def laplacian(u, v):
+        grad = u.grad * v.grad
+        return grad.sum(axis=tuple(range(2, grad.ndim)))
 
+    class ElasticWithForm(simulations.mechanics.Elastic):
         def get_list_term(self, x, problem_type=None):
             return super().get_list_term(x, problem_type) + [
-                Term("K", _laplacian, u=self.get_field(), v=self.get_field())
+                Term("K", laplacian, u=self.get_field(), v=self.get_field())
             ]
 
     simu = ElasticWithForm(mesh, material)
@@ -924,7 +930,7 @@ def test_form_term_added_in_an_elastic_subclass_equals_the_builtin_term():
         "K",
         operators.bilinear.grad_u_grad_v,
         num_dofs_per_node=simu.get_num_dofs_per_node(),
-        matrix_type=MatrixType.RIGI,
+        matrix_type=matrix_type,
     )
 
     form_arrays = [c.array for c in integrate_terms(simu, [form_term])]

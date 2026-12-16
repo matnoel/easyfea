@@ -275,13 +275,17 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
         order = None if is_isoparametric else space.order
         return Field(
-            problem_type, self.get_num_dofs_per_node(problem_type), order=order
+            problem_type,
+            self.get_num_dofs_per_node(problem_type),
+            order=order,
         )
 
-    def evaluate_at_elements(
+    def _evaluate(
         self,
-        fn: Callable[[_Field], FeArray],
+        function: Callable[[_Field], FeArray],
         field: Field | None = None,
+        *,
+        matrix_type: MatrixType = MatrixType.RIGI,
         return_mean_values: bool = True,
     ) -> _types.FloatArray:
         """Evaluate ``fn`` of a solved field at the quadrature points of every main-dimension group.
@@ -291,7 +295,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         concatenated in the mesh groups' order: ``(ne, ...)`` averaged over the
         quadrature points, or ``(ne, nq, ...)`` with
         ``return_mean_values=False``. ``field`` defaults to the default problem
-        type's field.
+        type's field; ``matrix_type`` is the integration rule the field is
+        sampled at.
         """
         if field is None:
             field = self.get_field()
@@ -301,22 +306,32 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # one value per node id, zero at the nodes carrying no dof
         dofs_values = space.get_node_values(self._get_u(problem_type), dpn)
         values_e = [
-            _Field(space_group, dpn, MatrixType.RIGI).evaluate_at_elements(
-                fn, dofs_values, return_mean_values
+            _Field(space_group, dpn, matrix_type).evaluate_at_elements(
+                function, dofs_values, return_mean_values
             )
             for space_group in space.get_list_group_elem(self.mesh.dim)
         ]
         return np.concatenate(values_e, axis=0)
 
-    def evaluate_at_nodes(
-        self, fn: Callable[[_Field], FeArray], field: Field | None = None
+    def _evaluate_at_nodes(
+        self,
+        function: Callable[[_Field], FeArray],
+        field: Field | None = None,
+        *,
+        matrix_type: MatrixType = MatrixType.RIGI,
     ) -> _types.FloatArray:
         """Evaluate ``fn`` of a solved field at the nodes: its element means, transferred by the mesh's ``get_node_values``.
 
-        ``fn`` takes the private per-group field of :meth:`evaluate_at_elements`;
-        ``field`` defaults to the default problem type's field.
+        ``fn`` takes the private per-group field of
+        :meth:`_evaluate`, which also takes
+        ``matrix_type``; ``field`` defaults to the default problem type's field.
         """
-        values_e = self.evaluate_at_elements(fn, field, return_mean_values=True)
+        values_e = self._evaluate(
+            function,
+            field,
+            matrix_type=matrix_type,
+            return_mean_values=True,
+        )
         return self.mesh.get_node_values(values_e)
 
     def _get_function_space(

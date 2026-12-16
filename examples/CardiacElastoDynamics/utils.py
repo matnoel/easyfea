@@ -615,14 +615,14 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
             dim=2,
             tag="top",
             num_dofs_per_node=3,
-            constant=True,
+            is_constant=True,
         )
         epi = Term(
             "K",
             operators.bilinear.mass_along_normal,
             dim=2,
             tag="epi",
-            constant=True,
+            is_constant=True,
         )
         return super().get_list_term(x, problem_type) + [
             top.with_scale(self.alpha_top),

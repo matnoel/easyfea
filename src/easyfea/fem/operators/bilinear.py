@@ -18,16 +18,19 @@ if TYPE_CHECKING:
     from .._group_elem import _GroupElem
 
 
-def form(fn):
+def form(fn=None, *, matrix_type: MatrixType = MatrixType.MASS):
     """Turn ``fn(u, v, *, ...)`` into a bilinear form operator, as a decorator or a plain call.
 
     The positional parameters are the trial function, then the test; every other
     parameter is a keyword-only coefficient. A wrong signature raises ``TypeError``
-    here, at the definition line. Called on a group with its fields as kwargs
-    (``stiffness(group_elem, u=u, v=u, k=k)``), the operator returns its
-    ``(ne, n_test, n_trial)`` element matrices.
+    here, at the definition line. ``matrix_type`` is the integration rule the fields
+    are sampled at (``MASS`` by default; ``RIGI`` for a stiffness form). Called on a
+    group with its fields as kwargs (``stiffness(group_elem, u=u, v=u, k=k)``), the
+    operator returns its ``(ne, n_test, n_trial)`` element matrices.
     """
-    return _FormOperator(fn, check_arity(fn, 2))
+    if fn is None:
+        return lambda f: _FormOperator(f, check_arity(f, 2), matrix_type)
+    return _FormOperator(fn, check_arity(fn, 2), matrix_type)
 
 
 def grad_u_grad_v(

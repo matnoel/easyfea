@@ -16,7 +16,7 @@ from typing import Any, Callable, Iterator, TYPE_CHECKING
 import numpy as np
 
 from ...utilities._cache import cached_computed_values
-from ...fem import Field, MatrixType, _Field
+from ...fem import Field, _Field
 from ...fem.operators._form import _FormOperator
 
 if TYPE_CHECKING:
@@ -132,7 +132,7 @@ class Term:
         dim: int | None = None,
         tag: str | None = None,
         group_elem: "_GroupElem | None" = None,
-        constant: bool = False,
+        is_constant: bool = False,
         problem_types: tuple["_Block | ProblemType | None", ...] | None = None,
         **kwargs,
     ):
@@ -150,7 +150,7 @@ class Term:
             Restricts the term to a tagged element subset; groups without the tag are skipped.
         group_elem : _GroupElem, optional
             Restricts the term to this element group of the simulation's mesh, so a mixed mesh can carry one model per group.
-        constant : bool, optional
+        is_constant : bool, optional
             Declares the contribution independent of the solution, so it is built once and reused across Newton iterations and time steps while its arguments are unchanged. `fn` must then read nothing but its arguments, so it cannot be a bound method, and `kwargs` must be arrays, scalars or tuples of scalars. Defaults to False.
         problem_types : tuple, optional
             Block of each returned array, one entry per slot: ``(rows, cols)`` for a matrix, ``rows`` for a vector, None for the integrated problem's diagonal. Defaults to the diagonal for every slot.
@@ -196,7 +196,7 @@ class Term:
                 f"dim={dim} contradicts group_elem={group_elem.elem_type}, of dimension {group_elem.dim}."
             )
 
-        if constant:
+        if is_constant:
             if inspect.ismethod(fn):
                 raise TypeError(
                     f"{fn.__name__} is a bound method: it can read state no argument carries, "
@@ -231,7 +231,7 @@ class Term:
         self.__dim = group_elem.dim if dim is None and group_elem is not None else dim
         self.__tag = tag
         self.__group_elem = group_elem
-        self.__constant = constant
+        self.__is_constant = is_constant
         # set once: a Scaled copy, re-slotted or not, keeps it and so shares the cache entry
         self.__declaration = (
             fn,
@@ -294,9 +294,9 @@ class Term:
         return self.__slots
 
     @property
-    def constant(self) -> bool:
+    def is_constant(self) -> bool:
         """Whether the contribution is built once and reused across Newton iterations and time steps."""
-        return self.__constant
+        return self.__is_constant
 
     @property
     def scale(self) -> float:
@@ -425,7 +425,11 @@ class Term:
             if problem_type is None:
                 problem_type = simu.problem_type
             kwargs = self.__get_fields(
-                simu, kwargs, problem_types, list_space_group_elem, problem_type
+                simu,
+                kwargs,
+                problem_types,
+                list_space_group_elem,
+                problem_type,
             )
         if self.__tag is not None:
             kwargs = {**kwargs, "elements": group_elem.get_elements_tag(self.__tag)}
@@ -455,7 +459,6 @@ class Term:
             fields[name] = _Field(
                 dict_group[field.problem_type],
                 field.num_dofs_per_node,
-                getattr(simu, "matrix_type", MatrixType.MASS),
             )
         return {**kwargs, **fields}
 
@@ -490,7 +493,7 @@ def integrate_terms(
         for group_elem, *list_space_group_elem in term._get_problem_types_groups(
             simu, problem_types
         ):
-            if term.constant:
+            if term.is_constant:
                 arrays = term._get_cached(
                     simu,
                     group_elem,

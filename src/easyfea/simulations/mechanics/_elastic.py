@@ -138,14 +138,14 @@ class Elastic(_Simu):
             "K",
             operators.bilinear.linearized_elasticity,
             C=self.material.get_stiffness(self.mesh.dim),
-            constant=True,
+            is_constant=True,
         )
         mass = Term(
             "M",
             operators.bilinear.uv,
             coef=self.rho,
             num_dofs_per_node=self.mesh.dim,
-            constant=True,
+            is_constant=True,
         )
         terms = [stiffness, mass]
 

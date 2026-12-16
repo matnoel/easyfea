@@ -155,6 +155,19 @@ def test_form_accepts_keyword_only_coefficients():
     assert form.field_names == ("u", "v")
 
 
+def test_form_matrix_type_is_mass_by_default_and_settable():
+    assert bilinear.form(lambda u, v: u + v).matrix_type is MatrixType.MASS
+    assert (
+        bilinear.form(lambda u, v: u + v, matrix_type=MatrixType.RIGI).matrix_type
+        is MatrixType.RIGI
+    )
+    assert linear.form(lambda v: v).matrix_type is MatrixType.MASS
+    assert (
+        linear.form(lambda v: v, matrix_type=MatrixType.RIGI).matrix_type
+        is MatrixType.RIGI
+    )
+
+
 @pytest.mark.parametrize(
     "fn",
     [

@@ -191,7 +191,7 @@ class Hyperelastic(_Simu):
                     operators.bilinear.uv,
                     coef=self.rho,
                     num_dofs_per_node=self.mesh.dim,
-                    constant=True,
+                    is_constant=True,
                 )
             )
 

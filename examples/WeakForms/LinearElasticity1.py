@@ -108,7 +108,7 @@ if __name__ == "__main__":
             stress_d = stress - 1 / 3 * trace(stress) * np.eye(3)
             return np.sqrt(3 / 2 * stress_d.ddot(stress_d))
 
-    svm_e = simu.evaluate_at_elements(von_mises_stress)
+    svm_e = simu._evaluate(von_mises_stress)
 
     viz.matplotlib.plot(simu, svm_e, plot_mesh=True, num_colors=11)
 

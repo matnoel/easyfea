@@ -73,8 +73,8 @@ simu = simulations.Custom(mesh, [Field(U, 1)], [Term("K", stiffness, k=k)])
 - {py:meth}`~easyfea.simulations._Simu.get_list_term` is what a simulation declares its
   terms in; {py:meth}`~easyfea.simulations._Simu.get_field` gives the
   {py:class}`~easyfea.fem.Field` of a problem type.
-- {py:meth}`~easyfea.simulations._Simu.evaluate_at_elements` and
-  {py:meth}`~easyfea.simulations._Simu.evaluate_at_nodes` evaluate a function of a
+- {py:meth}`~easyfea.simulations._Simu._evaluate` and
+  {py:meth}`~easyfea.simulations._Simu._evaluate_at_nodes` evaluate a function of a
   solved field on every group, so post-processing needs no group either.
 
 ```{seealso}

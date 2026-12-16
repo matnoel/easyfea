@@ -231,8 +231,8 @@ def test_custom_p2_field_on_a_linear_mesh_is_the_quadratic_mesh(unit_square):
     p2 = _poisson(mesh, field=Field(U, 1, order=2))
     quadratic = _poisson(mesh._with_function_space(U, 2))
 
-    values = p2.evaluate_at_elements(lambda u: u(), return_mean_values=False)
-    expected = quadratic.evaluate_at_elements(lambda u: u(), return_mean_values=False)
+    values = p2._evaluate(lambda u: u(), return_mean_values=False)
+    expected = quadratic._evaluate(lambda u: u(), return_mean_values=False)
 
     assert rel_error(values, expected) < 1e-12
 
@@ -443,7 +443,15 @@ def test_custom_constant_form_term_is_reused_across_steps():
     simu = simulations.Custom(
         mesh,
         [field],
-        [Term("K", operators.bilinear.form(counted), u=field, v=field, constant=True)],
+        [
+            Term(
+                "K",
+                operators.bilinear.form(counted),
+                u=field,
+                v=field,
+                is_constant=True,
+            )
+        ],
     )
     simu.solver = SolverType.SCIPY
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

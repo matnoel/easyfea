@@ -26,7 +26,7 @@ from easyfea import (
     SolverType,
     time_schemes,
 )
-from easyfea.fem import Field, LagrangeCondition, load_mesh, operators
+from easyfea.fem import Field, LagrangeCondition, MatrixType, load_mesh, operators
 from easyfea.geoms import Domain, Line
 from easyfea.simulations import ProblemType, Term, integrate_terms
 from easyfea.simulations.problem import Problem
@@ -370,7 +370,7 @@ def test_simu_get_field_reads_the_space_order():
     assert quadratic.get_field().order == 2
 
 
-def test_simu_evaluate_at_elements_matches_the_von_mises_result():
+def test_simu_evaluate_matches_the_von_mises_result():
     simu = _elastic_bar()
     simu.solve()
     C = simu.material.get_stiffness(2)
@@ -385,36 +385,65 @@ def test_simu_evaluate_at_elements_matches_the_von_mises_result():
         xy = sig[..., 2] / np.sqrt(2)
         return np.sqrt(0.5 * ((xx - yy) ** 2 + yy**2 + xx**2 + 6 * xy**2))
 
-    values_e = simu.evaluate_at_elements(von_mises)
+    values_e = simu._evaluate(von_mises)
 
     expected = simu.get_result("Svm", at_nodes=False)
     assert rel_error(values_e, expected) < 1e-10
 
 
-def test_simu_evaluate_at_elements_covers_every_group_of_a_mixed_mesh():
+def test_simu_evaluate_covers_every_group_of_a_mixed_mesh():
     mesh = quads_beside_tris(ElemType.QUAD4, ElemType.TRI3)
     simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
     _heat(simu, ["t"])
     simu.solve()
 
-    values_e = simu.evaluate_at_elements(lambda u: u.grad)
+    values_e = simu._evaluate(lambda u: u.grad)
 
     assert values_e.shape == (mesh.num_elements, mesh.dim)
     assert np.isfinite(values_e).all()
     assert np.abs(values_e).sum(axis=-1).min() > 0
 
-    values_n = simu.evaluate_at_nodes(lambda u: u.grad)
+    values_n = simu._evaluate_at_nodes(lambda u: u.grad)
     assert values_n.shape == (mesh.num_nodes, mesh.dim)
     assert np.isfinite(values_n).all()
 
 
-def test_simu_evaluate_at_elements_defaults_to_the_default_field():
+def test_simu_evaluate_defaults_to_the_default_field():
     simu = _elastic_bar()
     simu.solve()
 
     np.testing.assert_allclose(
-        simu.evaluate_at_elements(lambda u: u()),
-        simu.evaluate_at_elements(lambda u: u(), simu.get_field()),
+        simu._evaluate(lambda u: u()),
+        simu._evaluate(lambda u: u(), simu.get_field()),
+    )
+
+
+def test_simu_evaluate_takes_the_matrix_type():
+    domain = Domain((0, 0), (L, H), H)
+    mesh = domain.create_mesh_2d([], ElemType.TRI3, is_organised=True)
+    simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
+    simu.solver = SolverType.SCIPY
+    _heat(simu, ["t"])
+    simu.solve()
+
+    def squared(u):
+        return u() ** 2
+
+    mass_e_q = simu._evaluate(
+        squared, matrix_type=MatrixType.MASS, return_mean_values=False
+    )
+    rigi_e_q = simu._evaluate(
+        squared, matrix_type=MatrixType.RIGI, return_mean_values=False
+    )
+    # TRI3 P1: MASS integrates at 3 points, RIGI at 1
+    assert mass_e_q.shape[1] > rigi_e_q.shape[1]
+
+    mass_e = simu._evaluate(squared, matrix_type=MatrixType.MASS)
+    rigi_e = simu._evaluate(squared, matrix_type=MatrixType.RIGI)
+    assert not np.allclose(mass_e, rigi_e)
+    np.testing.assert_allclose(
+        simu._evaluate_at_nodes(squared, matrix_type=MatrixType.MASS),
+        simu.mesh.get_node_values(mass_e),
     )
 
 
@@ -1212,7 +1241,7 @@ class ThermoElastic(simulations._Simu):
                 "K",
                 operators.bilinear.grad_u_grad_v,
                 coef=self.heat_model.k,
-                constant=True,
+                is_constant=True,
             )
         ]
 
@@ -1266,7 +1295,7 @@ class Poisson(simulations._Simu):
     def get_list_term(self, x, problem_type=None):
         return [
             simulations.Term(
-                "K", operators.bilinear.grad_u_grad_v, coef=1.0, constant=True
+                "K", operators.bilinear.grad_u_grad_v, coef=1.0, is_constant=True
             )
         ]
 
