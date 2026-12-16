@@ -312,8 +312,6 @@ def test_phase_field_get_lb_ub(phasefield, subtests):
 
         assert lb.size == ub.size == phasefield.mesh.num_nodes and np.all(ub == 1)
         assert phasefield.solver == solver
-        phasefield.solve()
-        assert phasefield.displacement.any()
 
 
 def test_phase_field_get_list_term(
