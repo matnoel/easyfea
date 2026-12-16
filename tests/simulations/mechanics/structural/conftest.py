@@ -203,7 +203,7 @@ def solve_beam(beam_of) -> Callable[..., Beam]:
             simu.add_line_load(simu.mesh.nodes, [Q], ["y"])
         else:
             nodes_loaded = simu.mesh.get_nodes_point((case.load_point, 0))
-            simu.add_neumann(nodes_loaded, [F], ["y"])
+            simu.add_point_load(nodes_loaded, [F], ["y"])
         simu.solve()
         return simu
 
@@ -238,7 +238,7 @@ def load_the_joint():
 
     def load(simu, nodes_joint) -> None:
         assert nodes_joint.size == 2
-        simu.add_neumann(nodes_joint, [F], ["y"])
+        simu.add_point_load(nodes_joint, [F], ["y"])
         simu.solve()
 
     return load

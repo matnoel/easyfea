@@ -35,7 +35,7 @@ ______________________________________________________________________
 | Method                                                  | Physical meaning                | Integration             |
 | ------------------------------------------------------- | ------------------------------- | ----------------------- |
 | {py:meth}`~easyfea.simulations._Simu.add_dirichlet`     | Prescribed DOF value            | —                       |
-| {py:meth}`~easyfea.simulations._Simu.add_neumann`       | Concentrated nodal force / flux | Point                   |
+| {py:meth}`~easyfea.simulations._Simu.add_point_load`       | Concentrated nodal force / flux | Point                   |
 | {py:meth}`~easyfea.simulations._Simu.add_line_load`     | Force per unit length           | Along a line            |
 | {py:meth}`~easyfea.simulations._Simu.add_surface_load`  | Force per unit area             | Over a surface          |
 | {py:meth}`~easyfea.simulations._Simu.add_volume_load`   | Body force per unit volume      | Over a volume           |
@@ -91,7 +91,7 @@ on the top of a heat simulation:
 
 ______________________________________________________________________
 
-## Concentrated force with {py:meth}`~easyfea.simulations._Simu.add_neumann`
+## Concentrated force with {py:meth}`~easyfea.simulations._Simu.add_point_load`
 
 Applies a concentrated force (or flux) directly on the selected nodes. No integration is
 performed — the value is added as-is to the right-hand side. Useful for point loads on
@@ -104,8 +104,8 @@ On the plate's top right corner:
 
     simu.reset_bc()
     nodes_corner = mesh.get_nodes_point((L, H))
-    simu.add_neumann(nodes_corner, [-500], ["y"])
-    viz.matplotlib.plot_boundary_conditions(simu, title="add_neumann")
+    simu.add_point_load(nodes_corner, [-500], ["y"])
+    viz.matplotlib.plot_boundary_conditions(simu, title="add_point_load")
 ```
 
 ______________________________________________________________________

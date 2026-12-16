@@ -146,7 +146,7 @@ if __name__ == "__main__":
     )
 
     simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
-    simu.add_neumann(nodes_load, [-1], ["y"])
+    simu.add_point_load(nodes_load, [-1], ["y"])
 
     # ----------------------------------------------
     # Optim topo

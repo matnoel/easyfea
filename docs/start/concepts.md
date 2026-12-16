@@ -12,7 +12,7 @@ Every EasyFEA script follows the same five steps.
 3. **Simulation**: combine the mesh and the model in a simulation of
    {py:mod}`easyfea.simulations`, for example `simulations.mechanics.Elastic`. It
    assembles K u + C v + M a = F.
-4. **Boundary conditions**: `add_dirichlet`, `add_neumann`, `add_surface_load`, … on
+4. **Boundary conditions**: `add_dirichlet`, `add_point_load`, `add_surface_load`, … on
    nodes selected with `mesh.get_nodes_where`.
 5. **Solve and post-process**: `simu.solve()`, then plot with {py:mod}`easyfea.viz`.
 

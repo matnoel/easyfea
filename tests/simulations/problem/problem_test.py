@@ -197,7 +197,7 @@ def test_Problem_warn_orphan_conditions(
 
     with subtests.test("warns about a load on orphan dofs, counting each dof once"):
         simu.reset_bc()
-        simu.add_neumann(orphans, [1.0, 2.0], ["x", "y"])
+        simu.add_point_load(orphans, [1.0, 2.0], ["x", "y"])
 
         problem.warn_orphan_conditions()
 

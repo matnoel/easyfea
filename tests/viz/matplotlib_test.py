@@ -503,10 +503,10 @@ def test_plot_boundary_conditions(
         nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == 0)
         bar_simu.reset_bc()
         bar_simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"], description="clamp")
-        bar_simu.add_neumann(nodes_right, [-1], ["x"], description="left")
-        bar_simu.add_neumann(nodes_right, [1], ["x"], description="right")
-        bar_simu.add_neumann(nodes_top, [-1], ["y"], description="down")
-        bar_simu.add_neumann(nodes_bottom, [1], ["y"], description="up")
+        bar_simu.add_point_load(nodes_right, [-1], ["x"], description="left")
+        bar_simu.add_point_load(nodes_right, [1], ["x"], description="right")
+        bar_simu.add_point_load(nodes_top, [-1], ["y"], description="down")
+        bar_simu.add_point_load(nodes_bottom, [1], ["y"], description="up")
 
         ax = viz.matplotlib.plot_boundary_conditions(bar_simu)
 
@@ -527,7 +527,7 @@ def test_plot_boundary_conditions(
         bar_simu_3d.add_dirichlet(
             nodes_left, [0, 0, 0], ["x", "y", "z"], description="a"
         )
-        bar_simu_3d.add_neumann(nodes_right, [1], ["z"], description="b")
+        bar_simu_3d.add_point_load(nodes_right, [1], ["z"], description="b")
 
         ax = viz.matplotlib.plot_boundary_conditions(bar_simu_3d)
 
@@ -559,7 +559,7 @@ def test_plot_boundary_conditions(
     with subtests.test("draws the z load of a 3D beam in a plane"):
         # planar geometry, 3D axes
         beam_mesh = beam_3d_simu.mesh
-        beam_3d_simu.add_neumann(
+        beam_3d_simu.add_point_load(
             beam_mesh.get_nodes_point((0, 2)), [-1.0, 1.0], ["y", "z"]
         )
 

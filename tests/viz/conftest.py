@@ -122,7 +122,7 @@ def frame_simu() -> simulations.mechanics.structural.Beam:
     mesh = simu.mesh
     simu.add_dirichlet(mesh.get_nodes_point(origin), [0, 0, 0], ["x", "y", "rz"])
     simu.add_connection_hinged(mesh.get_nodes_point(corner))
-    simu.add_neumann(mesh.get_nodes_point(tip), [1.0], ["rz"])
+    simu.add_point_load(mesh.get_nodes_point(tip), [1.0], ["rz"])
     return simu
 
 

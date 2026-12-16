@@ -105,7 +105,7 @@ if __name__ == "__main__":
         [0] * simu_beam.get_num_dofs_per_node(),
         simu_beam.get_unknowns(),
     )
-    simu_beam.add_neumann(
+    simu_beam.add_point_load(
         mesh_beam.get_nodes_where(lambda x, y, z: x == 0),
         [-load],
         ["y"],

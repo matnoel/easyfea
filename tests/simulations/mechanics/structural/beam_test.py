@@ -276,7 +276,7 @@ def test_Beam_add_connection_fixed(two_beams, load_the_joint, beam_of, clamp, su
                 nodes_tip = mesh.get_nodes_point((length, length))
                 simu.add_dirichlet(nodes_clamped, [0, 0, 0], ["x", "y", "rz"])
                 simu.add_connection_fixed(nodes_corner)
-                simu.add_neumann(nodes_tip, [force], ["x"])
+                simu.add_point_load(nodes_tip, [force], ["x"])
                 simu.solve()
 
                 shear = (
@@ -427,7 +427,7 @@ def test_Beam_get_list_term(
         kGA = KAPPA * 0 + simu.list_beam[0].ky * E / (2 * (1 + v)) * B * H
         clamp(simu, 0.0)
         nodes_tip = simu.mesh.get_nodes_point((L_EB, 0))
-        simu.add_neumann(nodes_tip, [F], ["y"])
+        simu.add_point_load(nodes_tip, [F], ["y"])
         simu.solve()
 
         x_n, x_e = x_nodes_and_centers(simu.mesh)
@@ -458,7 +458,7 @@ def test_Beam_get_list_term(
                 nodes_line = simu.mesh.get_nodes_line(simu.list_beam[0].line)
                 nodes_tip = simu.mesh.get_nodes_point((length, 0))
                 simu.add_line_load(nodes_line, [q], ["x"])
-                simu.add_neumann(nodes_tip, [P], ["x"])
+                simu.add_point_load(nodes_tip, [P], ["x"])
                 simu.solve()
 
                 x_n, x_e = x_nodes_and_centers(simu.mesh)

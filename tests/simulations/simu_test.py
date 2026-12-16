@@ -1721,7 +1721,7 @@ def test__Simu_solve(simu, hyperelastic, stokes, capsys, tmp_path, subtests):
             simu.reset_bc()
             simu.add_dirichlet(nodes_x0, [0], ["x"])
             simu.add_dirichlet(nodes_y0, [0], ["y"])
-            simu.add_neumann(nodes_tip, [load], ["x"])
+            simu.add_point_load(nodes_tip, [load], ["x"])
             simu.solve()
             return np.concatenate([simu.displacement, simu.velocity, simu.accel])
 
@@ -1892,7 +1892,7 @@ def test__Simu__set_dofs_values(simu, subtests):
 def test__Simu__assemble_solver_system(simu, stokes, monkeypatch, elastic_of, subtests):
     with subtests.test("is the load when static"):
         nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
-        simu.add_neumann(nodes, [5.0], ["y"])
+        simu.add_point_load(nodes, [5.0], ["y"])
 
         _, b = simu._assemble_solver_system()
 
@@ -1992,7 +1992,7 @@ def test__Simu__get_monolithic_problems(simu, stokes, subtests):
 def test__Simu_reset_bc(simu, subtests):
     with subtests.test("clears every condition"):
         nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
-        simu.add_neumann(nodes, [1.0], ["y"])
+        simu.add_point_load(nodes, [1.0], ["y"])
         simu._add_bc_display(nodes, ["y"], "shown")
 
         simu.reset_bc()
@@ -2017,7 +2017,7 @@ def test__Simu_list_bc_dirichlet(simu, subtests):
 
 def test__Simu_list_bc_neumann(simu, subtests):
     with subtests.test("is a copy of the conditions"):
-        simu.add_neumann(simu.mesh.nodes[:1], [1.0], ["y"])
+        simu.add_point_load(simu.mesh.nodes[:1], [1.0], ["y"])
 
         simu.list_bc_neumann.clear()
 
@@ -2133,7 +2133,7 @@ def test__Simu_get_bc_vector_dirichlet(simu, subtests):
 def test__Simu_get_bc_vector_neumann(simu, subtests):
     with subtests.test("spreads the loads over the dofs"):
         nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
-        simu.add_neumann(nodes, [-2.0], ["y"])
+        simu.add_point_load(nodes, [-2.0], ["y"])
 
         vector = simu.get_bc_vector_neumann()
 
@@ -2172,7 +2172,7 @@ def test__Simu_get_bc_values_dirichlet(simu, subtests):
 def test__Simu_get_bc_dofs_neumann(simu, subtests):
     with subtests.test("are the loaded dofs"):
         nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
-        simu.add_neumann(nodes, [1.0], ["y"])
+        simu.add_point_load(nodes, [1.0], ["y"])
 
         dofs = simu.get_bc_dofs_neumann()
 
@@ -2182,7 +2182,7 @@ def test__Simu_get_bc_dofs_neumann(simu, subtests):
 def test__Simu_get_bc_values_neumann(simu, subtests):
     with subtests.test("follow their dofs"):
         nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
-        simu.add_neumann(nodes, [-4.0], ["y"])
+        simu.add_point_load(nodes, [-4.0], ["y"])
 
         assert np.array_equal(
             simu.get_bc_values_neumann(), np.full(nodes.size, -4.0 / nodes.size)
@@ -2288,7 +2288,7 @@ def test__Simu_add_dirichlet(simu, elastic_of, stokes, subtests):
         assert np.array_equal(np.sort(held), np.sort(nodes_p))
 
 
-def test__Simu_add_neumann(box_simu, subtests):
+def test__Simu_add_point_load(box_simu, subtests):
     for elem_type in ElemType.get_list_elem_type(2) + ElemType.get_list_elem_type(3):
         with subtests.test(
             "shares the force between the nodes", elem_type=str(elem_type)
@@ -2296,7 +2296,7 @@ def test__Simu_add_neumann(box_simu, subtests):
             run = box_simu(elem_type)
             nodes = run.mesh.get_nodes_where(lambda x, y, z: x == 2)
 
-            run.add_neumann(nodes, [-7.0], ["y"])
+            run.add_point_load(nodes, [-7.0], ["y"])
 
             assert rel_error(box_simu.total(run, "y"), -7.0) < 1e-12
             assert rel_error(run.get_bc_values_neumann(), -7.0 / nodes.size) < 1e-12
@@ -3227,7 +3227,7 @@ def test__Simu__get_solver_load(simu, stokes, subtests):
 
     with subtests.test("is the Neumann load of the problem"):
         nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
-        simu.add_neumann(nodes, [5.0], ["y"])
+        simu.add_point_load(nodes, [5.0], ["y"])
 
         load = simu._get_solver_load()
 

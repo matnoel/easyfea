@@ -2259,7 +2259,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             description,
         )
 
-    def add_neumann(
+    def add_point_load(
         self,
         nodes: _types.IntArray,
         values: list,
@@ -2290,7 +2290,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         Concentrated force of -500 N in y at the beam tip (beam simulation):
 
         >>> nodes = mesh.get_nodes_point((L, h/2))
-        >>> simu.add_neumann(nodes, [-500], ["y"])
+        >>> simu.add_point_load(nodes, [-500], ["y"])
         """
 
         if not self.__check_bc_inputs(nodes, values, unknowns):

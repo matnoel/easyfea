@@ -84,7 +84,7 @@ if __name__ == "__main__":
             simu.add_connection_hinged([first_nodes, n])
 
     simu.add_dirichlet(nodes_rigi, [0, 0], ["x", "y"])
-    simu.add_neumann(nodes_a, [-4 * 9.81], ["y"])
+    simu.add_point_load(nodes_a, [-4 * 9.81], ["y"])
 
     simu.solve()
 

@@ -100,7 +100,7 @@ if __name__ == "__main__":
 
         # Set Neumann boundary conditions (loading) at t = t0
         if t == t0:
-            simu.add_neumann(nodes_load, [load], ["x"])
+            simu.add_point_load(nodes_load, [load], ["x"])
 
         # Solve the simulation
         simu.solve()
