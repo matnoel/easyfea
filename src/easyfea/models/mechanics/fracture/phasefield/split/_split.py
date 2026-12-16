@@ -128,7 +128,7 @@ class _Split(ABC):
     def _broadcast(
         value, epsilon: FeArray, *, tensor_shape: tuple[int, ...] = ()
     ) -> FeArray:
-        """``value`` held at the points of ``epsilon``, (ne, nq, *tensor_shape)."""
+        """``value`` held at the points of ``epsilon``, ``(ne, nq, *tensor_shape)``."""
         return FeArray.broadcast(value, *epsilon.shape[:2], tensor_shape=tensor_shape)
 
     @staticmethod

@@ -56,7 +56,17 @@ extensions = [
 suppress_warnings = [
     "toc.not_included",
     "toc.not_readable",
+    # sphinx_gallery_conf holds functions and classes, which cannot be pickled
+    "config.cache",
 ]
+
+# ipykernel warns on every unencrypted TCP kernel: jupyter-execute keeps only errors
+jupyter_execute_kwargs = {
+    "allow_errors": True,
+    "timeout": -1,
+    "store_widget_state": True,
+    "extra_arguments": ["--IPKernelApp.log_level=ERROR"],
+}
 
 # -- Auto doc ---------------------------------------------------
 
