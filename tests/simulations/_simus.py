@@ -8,8 +8,6 @@
 import numpy as np
 
 from easyfea import ElemType, Mesh, models, simulations
-from easyfea.fem import Field
-from easyfea.fem.operators import bilinear
 from easyfea.geoms import Domain
 
 from tests._builders import element_mesh
@@ -40,21 +38,6 @@ def pulled_bar(
         simu._set_dofs_values(simu.problem_type, u.ravel())
         simu.save_iter()
     return simu
-
-
-@bilinear.form
-def laplacian_form(u, v):
-    """∫ ∇u · ∇v."""
-    return u.grad.dot(v.grad)
-
-
-def laplacian(mesh: Mesh, dof_n: int = 1) -> simulations.Custom:
-    """A `dpn` field on the mesh, its only term `laplacian_form`."""
-    return simulations.Custom(
-        mesh,
-        [Field(simulations.ProblemType("u"), dof_n)],
-        [simulations.Term("K", laplacian_form)],
-    )
 
 
 def measure(mesh: Mesh) -> float:

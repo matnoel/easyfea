@@ -3,6 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+import importlib.util
 from typing import Callable
 
 import numpy as np
@@ -10,7 +11,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, Mesher, SolverType, models, simulations
 from easyfea.fem import Field, FeArray, operators
-from easyfea.geoms import Points
+from easyfea.geoms import Domain, Line, Points
 from easyfea.simulations import ProblemType, Term, _Simu
 from easyfea.simulations import _iterations
 from easyfea.simulations._state import _SimuState
@@ -167,10 +168,8 @@ def elastic_of(construct_mesh) -> Callable[..., simulations.mechanics.Elastic]:
     return make
 
 
-@pytest.fixture
-def simu(elastic_of) -> simulations.mechanics.Elastic:
-    """The bar [0, 4] × [0, 1] of 4 QUAD4, E = 210e3, v = 0.3, plane stress: rollers on x = 0 and y = 0, ux = 1e-3 at x = 4. Unsolved; its exact displacement is the affine one of `bar_displacement`."""
-    simu = elastic_of(ElemType.QUAD4, num_cells=(4, 1))
+def _pull_bar(simu: _Simu, ud: float = UD) -> None:
+    """Rollers on x = 0 and y = 0 and ux = `ud` at x = 4: the bar expands freely, so its affine displacement is exact."""
     mesh = simu.mesh
     for unknown, select in (
         ("x", lambda x, y, z: x == 0),
@@ -178,11 +177,30 @@ def simu(elastic_of) -> simulations.mechanics.Elastic:
     ):
         simu.add_dirichlet(mesh.get_nodes_where(select), [0], [unknown])
     nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 4)
-    simu.add_dirichlet(nodes_pulled, [UD], ["x"])
+    simu.add_dirichlet(nodes_pulled, [ud], ["x"])
+
+
+@pytest.fixture
+def simu(elastic_of) -> simulations.mechanics.Elastic:
+    """The bar [0, 4] × [0, 1] of 4 QUAD4, E = 210e3, v = 0.3, plane stress, pulled by `_pull_bar`. Unsolved; its exact displacement is the affine one of `bar_displacement`."""
+    simu = elastic_of(ElemType.QUAD4, num_cells=(4, 1))
+    _pull_bar(simu)
     return simu
 
 
-U_FIELD, P_FIELD = ProblemType("u"), ProblemType("p")
+@pytest.fixture
+def hyperelastic(construct_mesh) -> simulations.mechanics.Hyperelastic:
+    """The same bar, NeoHookean (K = 5e4): a nonlinear simulation, so a Newton solve takes more than one iteration. Unsolved."""
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+    material = models.mechanics.hyperelastic.NeoHookean(K=5e4)
+    simu = simulations.mechanics.Hyperelastic(mesh, material)
+    if mpi.SIZE == 1:
+        simu.solver = SolverType.SCIPY
+    _pull_bar(simu)
+    return simu
+
+
+U, P = ProblemType("u"), ProblemType("p")
 
 
 @operators.bilinear.form
@@ -210,7 +228,7 @@ def custom() -> type[simulations.Custom]:
 def stokes(construct_mesh) -> simulations.Custom:
     """Stokes (mu = 2) on the channel [0, 2] × [0, 2] of 2 × 2 TRI6, u (2 dofs, P2) and p (1 dof, P1) as one monolithic problem, solved with scipy, no condition."""
     mesh = construct_mesh(ElemType.TRI6, num_cells=2)
-    u, p = Field(U_FIELD, 2), Field(P_FIELD, 1, order=1)
+    u, p = Field(U, 2), Field(P, 1, order=1)
     terms = [
         Term("K", _viscous, u=u, v=u, mu=2.0),
         Term("K", _pressure, p=p, v=u),
@@ -309,3 +327,129 @@ class _RecordingNewton:
 def recording_newton() -> _RecordingNewton:
     """A nonlinear strategy that is Newton and records the fields of each problem it solves."""
     return _RecordingNewton()
+
+
+@pytest.fixture
+def inject() -> Callable[..., _Simu]:
+    """`inject(simu, scale=1.0)`: `scale` times a smooth u, 2u, 3u on every problem of `simu`, a state no solve gave."""
+
+    def smooth(simu: _Simu, problem_type: ProblemType, scale: float) -> np.ndarray:
+        """`scale·(1 + x/L)` times the dof index, on every node."""
+        x = simu.mesh.coord[:, 0] / simu.mesh.coord[:, 0].max()
+        dofs_per_node = simu.get_num_dofs_per_node(problem_type)
+        return scale * np.outer(1 + x, np.arange(1, dofs_per_node + 1)).ravel()
+
+    def set_state(simu: _Simu, scale: float = 1.0) -> _Simu:
+        for problem_type in simu.problem_types:
+            u = scale * smooth(
+                simu, problem_type, 0.1 if problem_type == "damage" else 1e-3
+            )
+            simu._set_dofs_values(problem_type, u, 2 * u, 3 * u)
+        return simu
+
+    return set_state
+
+
+@pytest.fixture
+def box_simu(elastic_of):
+    """`box_simu(elem_type)`: an `Elastic` on the box of 2 × 1 (× 1) unit cells, a plane of thickness 3 in 2D; `box_simu.total(simu, unknown)` is the sum of its Neumann loads on `unknown`, `box_simu.depth(simu)` its out-of-plane length and `box_simu.load_vector(simu)` its Neumann conditions as one vector over the DOFs."""
+
+    def make(elem_type: ElemType) -> simulations.mechanics.Elastic:
+        is_plane = elem_type in ElemType.get_list_elem_type(2)
+        num_cells = (2, 1) if is_plane else (2, 1, 1)
+        return elastic_of(elem_type, num_cells=num_cells, thickness=3.0)
+
+    def total(simu: _Simu, unknown: str) -> float:
+        index = simu.get_unknowns().index(unknown)
+        step = simu.get_num_dofs_per_node()
+        return float(simu.get_bc_vector_neumann()[index::step].sum())
+
+    def depth(simu: _Simu) -> float:
+        return 3.0 if simu.mesh.dim == 2 else 1.0
+
+    def load_vector(simu: _Simu) -> np.ndarray:
+        return np.bincount(
+            simu.get_bc_dofs_neumann(simu.problem_type),
+            simu.get_bc_values_neumann(simu.problem_type),
+            minlength=simu.displacement.size,
+        )
+
+    make.total, make.depth, make.load_vector = total, depth, load_vector
+    return make
+
+
+@pytest.fixture
+def phasefield(construct_mesh) -> simulations.mechanics.fracture.PhaseField:
+    """The same bar, phase field (Gc = 1, l0 = 0.5, He split, AT2), pulled by 1e-2: two problem types, u and damage. Unsolved."""
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+    material = models.mechanics.elastic.Isotropic(E, v)
+    pf = models.mechanics.fracture.phasefield
+    model = pf.PhaseField(
+        1.0, 0.5, split=pf.split.He(), regularization=pf.regularization.AT2()
+    )
+    simu = simulations.mechanics.fracture.PhaseField(mesh, material, model)
+    if mpi.SIZE == 1:
+        simu.solver = SolverType.SCIPY
+    _pull_bar(simu, 1e-2)
+    return simu
+
+
+@pytest.fixture
+def inelastic(construct_mesh) -> simulations.mechanics.Inelastic:
+    """The same bar, Maxwell, dt = 0.5. Skipped without jax. Unsolved."""
+    pytest.importorskip("jax")
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+    elastic = models.mechanics.elastic.Isotropic(E, v)
+    behavior = models.mechanics.inelastic.Maxwell(elastic, [0.3], [1.0])
+    simu = simulations.mechanics.Inelastic(mesh, behavior)
+    simu.dt = 0.5
+    if mpi.SIZE == 1:
+        simu.solver = SolverType.SCIPY
+    _pull_bar(simu)
+    return simu
+
+
+@pytest.fixture
+def beam(construct_mesh) -> Callable[..., simulations.mechanics.structural.Beam]:
+    """`beam(dim, timoshenko=False)`: a clamped 10 long beam of a unit square section in `dim` dimensions, a unit tip load, under Euler-Bernoulli or Timoshenko. Unsolved."""
+
+    def make(dim: int, timoshenko: bool = False):
+        formulation = models.mechanics.structural.beam
+        formulation = (
+            formulation.Timoshenko() if timoshenko else formulation.EulerBernoulli()
+        )
+        line = Line((0, 0), (10, 0), 1)
+        section = Domain((-0.5, -0.5), (0.5, 0.5)).create_mesh_2d()
+        beam = models.mechanics.structural.beam.Isotropic(
+            line, section, 210e3, 0.3, space_dim=dim, formulation=formulation
+        )
+        mesh = Mesher().create_mesh_beams([beam], elem_type=ElemType.SEG2)
+        simu = simulations.mechanics.structural.Beam(mesh, [beam])
+        nodes_clamped = mesh.get_nodes_point((0, 0))
+        nodes_tip = mesh.get_nodes_point((10, 0))
+        simu.add_dirichlet(
+            nodes_clamped, [0] * simu.get_num_dofs_per_node(), simu.get_unknowns()
+        )
+        loaded = [u for u in ("x", "y", "z") if u in simu.get_unknowns()]
+        simu.add_neumann(nodes_tip, [-1] * len(loaded), loaded)
+        return simu
+
+    return make
+
+
+@pytest.fixture
+def kinds(simu, hyperelastic, phasefield, stokes, beam, request) -> dict[str, _Simu]:
+    """One unsolved simulation of each kind whose results, node fields or summaries a `_Simu` member reads through an override: Elastic, Hyperelastic, Inelastic (with jax), PhaseField, Beam (1D, 2D, 3D, Timoshenko) and the Stokes `Custom`. Until each package tests its overrides, `simu_test.py` reads them here."""
+    sims = {
+        "Elastic": simu,
+        "Hyperelastic": hyperelastic,
+        "PhaseField": phasefield,
+        "Stokes": stokes,
+        "Beam 1D": beam(1),
+        "Beam 2D": beam(2),
+        "Beam 3D": beam(3),
+        "Beam 3D Timoshenko": beam(3, timoshenko=True),
+    }
+    if importlib.util.find_spec("jax") is not None:
+        sims["Inelastic"] = request.getfixturevalue("inelastic")
+    return sims
