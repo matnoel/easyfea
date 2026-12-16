@@ -120,7 +120,7 @@ class BeamCase:
         elem_type: ElemType = ElemType.SEG3,
         angle: float = 0.0,
     ):
-        section = _rectangle(B, H, -B / 2, ElemType.QUAD4, B / 4).copy()
+        section = _rectangle(B, H, -B / 2, ElemType.QUAD4, 0.0).copy()
         axis = np.array([np.cos(np.radians(angle)), np.sin(np.radians(angle))])
         line = Line((0, 0), tuple(L * axis), L / 4)
         self.beam = models.mechanics.structural.beam.Isotropic(
@@ -213,7 +213,7 @@ def beam_case() -> Callable[..., BeamCase]:
 
 @functools.cache
 def _two_elements(elem_type: ElemType):
-    section = _rectangle(B, H, -B / 2, ElemType.QUAD4, B / 4).copy()
+    section = _rectangle(B, H, -B / 2, ElemType.QUAD4, 0.0).copy()
     lines = [Line((0, 0), (1, 0), 1.0), Line((1, 0), (3.5, 0), 2.5)]
     list_beam = [
         models.mechanics.structural.beam.Isotropic(
@@ -273,3 +273,15 @@ def centered_rectangle(rectangle) -> Mesh:
     section = rectangle()
     section.translate(-B / 2, -H / 2, 0)
     return section
+
+
+@pytest.fixture
+def l_frame(beam_of) -> tuple[list, Mesh]:
+    """Two 3D beams, one along x and one along y from its end, on a SEG2 mesh."""
+    horizontal = Line((0, 0), (L, 0), L / 4)
+    vertical = Line((L, 0), (L, L), L / 4)
+    list_beam = [
+        beam_of(3, line=horizontal),
+        beam_of(3, line=vertical, y_axis=(-1, 0, 0)),
+    ]
+    return list_beam, Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG2)

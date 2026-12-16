@@ -17,7 +17,7 @@ from easyfea.models.mechanics.structural.beam import (
     Isotropic,
     Timoshenko,
 )
-from easyfea.models.mechanics.structural.beam._beam import _Beam
+from easyfea.models.mechanics.structural.beam._beam import _Beam, _BeamStructure
 from easyfea.utilities import Event
 
 from tests._checks import rel_error
@@ -76,8 +76,14 @@ def test__Beam_space_dim(beam_of, subtests):
             assert beam_of(space_dim).space_dim == space_dim
 
 
-def test__Beam_area(beam_of):
-    assert np.isclose(beam_of().area, B * H)
+def test__Beam_area(beam_of, rectangle, subtests):
+    with subtests.test("is B H"):
+        assert np.isclose(beam_of().area, B * H)
+    with subtests.test("a structure lists the area of each beam"):
+        list_beam = [beam_of(2), beam_of(2, section=rectangle(width=2 * B))]
+        structure = _BeamStructure(list_beam)
+        assert structure.num_beams == 2
+        assert np.allclose(structure.areas, [B * H, 2 * B * H])
 
 
 def test__Beam_Iy(beam_of):
@@ -137,9 +143,20 @@ def test__Beam_section(beam_of, rectangle, circle, two_type_section, subtests):
         assert abs(beam.ky - 5 / 6) < 1e-2 and abs(beam.kz - 5 / 6) < 1e-2
 
 
-def test__Beam_x_axis(beam_of):
-    diagonal = Line((0, 0), (1, 1), 0.5)
-    assert np.allclose(beam_of(line=diagonal).x_axis, np.array([1, 1, 0]) / np.sqrt(2))
+def test__Beam_x_axis(beam_of, rectangle, l_frame, subtests):
+    with subtests.test("is the line direction"):
+        diagonal = Line((0, 0), (1, 1), 0.5)
+        x_axis = beam_of(line=diagonal).x_axis
+        assert np.allclose(x_axis, np.array([1, 1, 0]) / np.sqrt(2))
+    with subtests.test("a structure gives each element its beam's axes"):
+        list_beam, mesh = l_frame
+        x_axis_e, y_axis_e = _BeamStructure(list_beam).get_axis(mesh.group_elem)
+        for beam in list_beam:
+            elems = mesh.group_elem.get_elements_tag(beam.name)
+            assert np.allclose(x_axis_e[elems], beam.x_axis)
+            assert np.allclose(y_axis_e[elems], beam.y_axis)
+    with subtests.test("a structure gives none off a line mesh"):
+        assert _BeamStructure([beam_of(3)]).get_axis(rectangle().group_elem) is None
 
 
 def test__Beam_y_axis(beam_of, subtests):
