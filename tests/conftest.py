@@ -25,12 +25,12 @@ pytest.register_assert_rewrite("tests.simulations._ranks")
 def pytest_collection_modifyitems(
     config: pytest.Config, items: list[pytest.Item]
 ) -> None:
-    """`structure` checks run only when asked: `-m structure`, or a path in `tests/structure`."""
+    """`api` checks run only when asked: `-m api`, or a path in `tests/api`."""
     asked = config.option.markexpr or any(
-        "structure" in Path(str(arg)).parts for arg in config.args
+        "api" in Path(str(arg)).parts for arg in config.args
     )
     if not asked:
-        kept = [item for item in items if "structure" not in item.keywords]
+        kept = [item for item in items if "api" not in item.keywords]
         config.hook.pytest_deselected(
             items=[item for item in items if item not in kept]
         )

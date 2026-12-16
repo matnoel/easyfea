@@ -89,7 +89,7 @@ testpaths = ["tests"]
 addopts = "-n auto"
 markers = [
     "mpi: runs under `pixi run test-mpi`, skipped otherwise",
-    "structure: checks the source tree (naming, test layout), run by `pixi run test-structure` or `pytest tests/structure`, not while iterating",
+    "api: checks the source tree (naming, test layout), run by `pixi run test-api` or `pytest tests/api`, not while iterating",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:vtkmodules.util.numpy_support",

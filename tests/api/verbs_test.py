@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.structure
+pytestmark = pytest.mark.api
 
 SRC = Path(__file__).parents[2] / "src" / "easyfea"
 

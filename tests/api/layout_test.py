@@ -9,7 +9,7 @@ from pathlib import Path
 
 import pytest
 
-pytestmark = pytest.mark.structure
+pytestmark = pytest.mark.api
 
 ROOT = Path(__file__).parents[2]
 SRC = ROOT / "src" / "easyfea"
@@ -46,7 +46,7 @@ def _issues(src: Path, tests: Path) -> list[str]:
             )
     for file in sorted(tests.rglob("*_test.py")):
         relative = file.relative_to(tests)
-        if relative.parts[0] == "structure" or relative in expected:
+        if relative.parts[0] == "api" or relative in expected:
             continue
         issues.append(f"ORPHAN  tests/{relative.as_posix()}  mirrors no module")
     return issues
@@ -73,7 +73,7 @@ def test_the_walk_reports_missing_and_orphans(tmp_path):
         "tests/a/x_test.py",
         "tests/a/z_test.py",
         "tests/a/old_test.py",
-        "tests/structure/s_test.py",
+        "tests/api/s_test.py",
     ):
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / path).write_text("")

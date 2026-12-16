@@ -14,7 +14,7 @@ import pytest
 PYPROJECT = Path(__file__).parents[2] / "pyproject.toml"
 
 pytestmark = [
-    pytest.mark.structure,
+    pytest.mark.api,
     pytest.mark.skipif(shutil.which("ruff") is None, reason="needs ruff"),
 ]
 
