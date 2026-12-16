@@ -4,9 +4,6 @@
 
 Choose the linear solver of a {py:class}`~easyfea.simulations._Simu` when the default is too slow, runs out of memory, or fails on your problem.
 
-**Prerequisites**: a simulation with its model and boundary conditions, for instance from
-{ref}`howto-create-elastic-model` and {ref}`howto-add-boundary-conditions`.
-
 The default solver is picked when the simulation is created, so most scripts need no change.
 
 ______________________________________________________________________
@@ -24,7 +21,8 @@ replaces the solver:
 
     domain = Domain((0, 0), (2, 1), mesh_size=0.25)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-    simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(2))
+    material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
+    simu = simulations.mechanics.Elastic(mesh, material)
 
     print(simu.solver)          # the default of this environment
     simu.solver = SolverType.CG
@@ -65,18 +63,14 @@ ______________________________________________________________________
 
 ## Pitfalls
 
-- **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls
-  back to `SCIPY`; nothing warns. Print `simu.solver` to see what you got.
-- **Under MPI**, `petsc4py` is required (the constructor raises `ModuleNotFoundError`
-  without it) and setting any other solver raises `ValueError`.
-- **Setting an unknown solver does not raise.** `simu.solver = "FOO"` prints a red message
-  and leaves the previous solver in place.
-- **Saddle points need a direct solver.** With Lagrange constraints (for example beam
-  connections) or a zero on the diagonal, an iterative solver raises `ValueError`.
-- **PETSc LU is `preonly`.** `pc_type="lu"` or `"cholesky"` with another `ksp_type`
-  raises `ValueError`, as does a `solver_type` or `pc_type="hypre"` the PETSc build lacks.
-- **Bounds and Newton do not mix.** A problem with solver bounds (phase-field
-  `BOUND_CONSTRAIN`) cannot use a nonlinear strategy.
+```{warning}
+- **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls back to `SCIPY`; nothing warns. Print `simu.solver` to see what you got.
+- **Under MPI**, `petsc4py` is required (the constructor raises `ModuleNotFoundError` without it) and setting any other solver raises `ValueError`.
+- **Setting an unknown solver does not raise.** `simu.solver = "FOO"` prints a red message and leaves the previous solver in place.
+- **Saddle points need a direct solver.** With Lagrange constraints (for example beam connections) or a zero on the diagonal, an iterative solver raises `ValueError`.
+- **PETSc LU is `preonly`.** `pc_type="lu"` or `"cholesky"` with another `ksp_type` raises `ValueError`, as does a `solver_type` or `pc_type="hypre"` the PETSc build lacks.
+- **Bounds and Newton do not mix.** A problem with solver bounds (phase-field `BOUND_CONSTRAIN`) cannot use a nonlinear strategy.
+```
 
 ______________________________________________________________________
 

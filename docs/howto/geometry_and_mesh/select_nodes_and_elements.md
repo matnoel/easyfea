@@ -18,14 +18,14 @@ and return the union.
 
 | Selector | Selects |
 | -------- | ------- |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_point` `(Point(x, y))` | the nodes at a point: exact match first, then within `1e-6` times the largest extent of the mesh |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_line` `(Line(pt1, pt2))` | the nodes on a segment, within `1e-12` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_domain` `(Domain(pt1, pt2))` | the nodes inside or on a box, within `1e-12` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_circle` `(circle, only_on_edge=True)` | the nodes on the edge of a circle, or in the whole disc with `only_on_edge=False` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` `(circle, direction=(0, 0, 1))` | the nodes of a circle extruded along `direction`; unlike the circle, it defaults to `only_on_edge=False` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_where` `(lambda x, y, z: ...)` | the nodes where a condition on the coordinates holds |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_point` | the nodes at a point: exact match first, then within `1e-6` times the largest extent of the mesh |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_line` | the nodes on a segment, within `1e-12` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_domain` | the nodes inside or on a box, within `1e-12` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_circle` | the nodes on the edge of a circle, or in the whole disc with `only_on_edge=False` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` | the nodes of a circle extruded along `direction`; unlike the circle, it defaults to `only_on_edge=False` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_where` | the nodes where a condition on the coordinates holds |
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_tags` / {py:meth}`~easyfea.fem.Mesh.get_elements_tags` | the nodes or elements of one or several tags |
-| {py:meth}`~easyfea.fem.Mesh.get_elements_nodes` `(nodes, exclusively=True)` | the elements built on a set of nodes |
+| {py:meth}`~easyfea.fem.Mesh.get_elements_nodes` | the elements built on a set of nodes |
 
 A function space that adds nodes needs `problem_type=`; see
 {ref}`howto-add-boundary-conditions-check-selection`.
@@ -49,9 +49,16 @@ A function space that adds nodes needs `problem_type=`; see
     nodes_hole = mesh.get_nodes_circle(circle)
     nodes_corner = mesh.get_nodes_where(lambda x, y, z: (x > 1.5) & (y > 0.5))
 
+    selections = {
+        "bottom": nodes_bottom,
+        "box": nodes_box,
+        "hole": nodes_hole,
+        "corner": nodes_corner,
+    }
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0, title="selected nodes")
-    for nodes in [nodes_bottom, nodes_box, nodes_hole, nodes_corner]:
-        viz.matplotlib.plot_nodes(mesh, nodes, ax=ax)
+    for (label, nodes), color in zip(selections.items(), viz.matplotlib.tab10_colors):
+        viz.matplotlib.plot_nodes(mesh, nodes, color=color, label=label, ax=ax)
+    ax.legend()
 ```
 
 ## Nodes by condition
@@ -111,6 +118,7 @@ For per-region material parameters, use the elements of a tag as shown in
 
 ## Pitfalls
 
+```{warning}
 - **Floats**: `get_nodes_where(lambda x, y, z: x == 0.7)` returns an empty array if no
   node sits exactly at `0.7`. Use a range, or a geometry selector.
 - **Nothing matches**: the selectors return an empty integer array; `get_nodes_tags`
@@ -120,6 +128,7 @@ For per-region material parameters, use the elements of a tag as shown in
   `The function must return a Boolean.` and returns `None`.
 - **Order**: the returned indices are not guaranteed sorted (point, line, domain,
   circle and tag selectors go through a set); use `np.sort` if needed.
+```
 
 ## Next
 
