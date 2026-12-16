@@ -68,8 +68,8 @@ if __name__ == "__main__":
     p3 = (L / 2, L)
     line1 = Line(p1, p2, L / 9)
     line2 = Line(p2, p3, L / 9)
-    beam1 = models.beam.Isotropic(3, line1, section, E, v)
-    beam2 = models.beam.Isotropic(3, line2, section, E, v)
+    beam1 = models.mechanics.structural.beam.Isotropic(3, line1, section, E, v)
+    beam2 = models.mechanics.structural.beam.Isotropic(3, line2, section, E, v)
     list_beam = [beam1, beam2]
 
     mesh = mesher.create_mesh_beams(list_beam)

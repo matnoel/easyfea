@@ -10,19 +10,19 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # geom
-from ...geoms import Line, as_coords, normalize
+from .....geoms import Line, as_coords, normalize
 
 # fem
-from ...fem import FeArray
-from ...fem._structural import get_frame
+from .....fem import FeArray
+from .....fem._structural import get_frame
 from . import formulations, _section
 
 if TYPE_CHECKING:
-    from ...fem import Mesh, _GroupElem, Kinematics
+    from .....fem import Mesh, _GroupElem, Kinematics
 
 # materials
-from .._utils import _IModel, _format_parameter
-from ...utilities import _params, _types, Tic
+from ...._utils import _IModel, _format_parameter
+from .....utilities import _params, _types, Tic
 
 # ----------------------------------------------
 # Beam

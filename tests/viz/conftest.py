@@ -61,7 +61,7 @@ def frame_simu() -> simulations.Beam:
     line1 = Line(origin, corner, L / 4)
     line2 = Line(corner, tip, L / 4)
     list_beam = [
-        models.beam.Isotropic(2, line, section, 210e3, 0.3) for line in (line1, line2)
+        models.mechanics.structural.beam.Isotropic(2, line, section, 210e3, 0.3) for line in (line1, line2)
     ]
     mesh = Mesher().create_mesh_beams(list_beam)
     simu = simulations.Beam(mesh, list_beam)

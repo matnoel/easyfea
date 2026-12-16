@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 from ..fem import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
 
 # models
-from ..models.beam._beam import _BeamStructure, _Beam
-from ..models.beam import formulations
+from ..models.mechanics.structural.beam._beam import _BeamStructure, _Beam
+from ..models.mechanics.structural.beam import formulations
 
 # simu
 from ._simu import _Simu, SolverType, UnknownValues

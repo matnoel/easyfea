@@ -8,9 +8,9 @@ import pytest
 
 from easyfea.fem import ElemType, Kinematics, MatrixType, Mesh, Mesher
 from easyfea.geoms import Circle, Domain, Line
-from easyfea.models.beam import Isotropic
-from easyfea.models.beam._beam import _BeamStructure
-from easyfea.models.beam.formulations import EulerBernoulli, Timoshenko
+from easyfea.models.mechanics.structural.beam import Isotropic
+from easyfea.models.mechanics.structural.beam._beam import _BeamStructure
+from easyfea.models.mechanics.structural.beam.formulations import EulerBernoulli, Timoshenko
 
 from tests._numerics import rel_error
 

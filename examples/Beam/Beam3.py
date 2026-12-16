@@ -69,7 +69,7 @@ if __name__ == "__main__":
     p_load = Point(x=L * 0.75)
     p2 = Point(x=L)
     line = Line(p1, p2, L / 9)
-    beam = models.beam.Isotropic(beam_dim, line, section, E, v)
+    beam = models.mechanics.structural.beam.Isotropic(beam_dim, line, section, E, v)
 
     list_beam = [beam]
     mesh = Mesher().create_mesh_beams(list_beam, additional_points=[p_load])

@@ -24,14 +24,14 @@ from typing import TYPE_CHECKING, Callable, ClassVar, NamedTuple
 import numpy as np
 from numpy.polynomial import legendre
 
-from ...fem import ElemType, FeArray, MatrixType
-from ...fem._group_elem import GroupElemFactory
-from ...fem._structural import get_rotation
-from ...fem.operators._utils import restrict, scatter
-from ...utilities import _types
+from .....fem import ElemType, FeArray, MatrixType
+from .....fem._group_elem import GroupElemFactory
+from .....fem._structural import get_rotation
+from .....fem.operators._utils import restrict, scatter
+from .....utilities import _types
 
 if TYPE_CHECKING:
-    from ...fem import _GroupElem
+    from .....fem import _GroupElem
 
 _Function = Callable[["_GroupElem", int, MatrixType], FeArray.FeArrayALike]
 """``(group_elem, dim, matrix_type) -> (ne, nq, rows, dpn·npe)``, in the local frame"""

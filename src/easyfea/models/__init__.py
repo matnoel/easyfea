@@ -5,7 +5,6 @@
 
 """Module implementing constitutive laws used in simulations."""
 
-from . import beam
 from . import mechanics
 from ._phasefield import PhaseField
 from ._thermal import Thermal

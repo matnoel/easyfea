@@ -8,4 +8,5 @@
 from . import elastic
 from . import hyperelastic
 from . import inelastic
+from . import structural
 from ._pmat import get_pmat, apply_pmat

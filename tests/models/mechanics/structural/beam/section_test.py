@@ -10,7 +10,7 @@ import pytest
 
 from easyfea.fem import ElemType
 from easyfea.geoms import Circle, Domain
-from easyfea.models.beam import _section
+from easyfea.models.mechanics.structural.beam import _section
 
 B, H = 0.1, 0.2
 

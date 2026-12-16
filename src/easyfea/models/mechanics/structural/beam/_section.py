@@ -11,11 +11,11 @@ import numpy as np
 from scipy.sparse import csr_matrix
 from scipy.sparse.linalg import spsolve
 
-from ...fem import MatrixType
-from ...fem.operators import bilinear, linear
+from .....fem import MatrixType
+from .....fem.operators import bilinear, linear
 
 if TYPE_CHECKING:
-    from ...fem import Mesh
+    from .....fem import Mesh
 
 
 def _integrate(section: "Mesh", func: Callable) -> float:

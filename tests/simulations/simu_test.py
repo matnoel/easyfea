@@ -150,12 +150,12 @@ def _phasefield(split: str = "HE") -> simulations.PhaseField:
 
 
 def _beam(
-    dim: int, formulation=models.beam.formulations.EulerBernoulli
+    dim: int, formulation=models.mechanics.structural.beam.formulations.EulerBernoulli
 ) -> simulations.Beam:
     line = Line((0, 0), (10, 0), 1)
     domain = Domain((-0.5, -0.5), (0.5, 0.5))
     section = domain.create_mesh_2d()
-    beam = models.beam.Isotropic(
+    beam = models.mechanics.structural.beam.Isotropic(
         dim,
         line,
         section,
@@ -198,8 +198,8 @@ SIMULATIONS: dict[str, Callable[[], simulations._Simu]] = {
     "Beam 1D": lambda: _beam(1),
     "Beam 2D": lambda: _beam(2),
     "Beam 3D": lambda: _beam(3),
-    "Beam 2D Timoshenko": lambda: _beam(2, models.beam.formulations.Timoshenko),
-    "Beam 3D Timoshenko": lambda: _beam(3, models.beam.formulations.Timoshenko),
+    "Beam 2D Timoshenko": lambda: _beam(2, models.mechanics.structural.beam.formulations.Timoshenko),
+    "Beam 3D Timoshenko": lambda: _beam(3, models.mechanics.structural.beam.formulations.Timoshenko),
     "WeakForms": _weakforms,
 }
 if HAS_JAX:

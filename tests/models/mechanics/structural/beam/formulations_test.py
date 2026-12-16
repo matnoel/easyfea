@@ -16,7 +16,7 @@ from easyfea.fem._structural import get_frame
 from easyfea.geoms import Domain, Line
 import pytest
 
-from easyfea.models.beam.formulations import BeamFormulation, EulerBernoulli, Timoshenko
+from easyfea.models.mechanics.structural.beam.formulations import BeamFormulation, EulerBernoulli, Timoshenko
 
 from tests._numerics import quadratic_form, rel_error
 
@@ -38,7 +38,7 @@ class Beam:
         section = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
         axis = np.array([np.cos(np.radians(angle)), np.sin(np.radians(angle))])
         line = Line((0, 0), tuple(L * axis), L / 4)
-        self.beam = models.beam.Isotropic(
+        self.beam = models.mechanics.structural.beam.Isotropic(
             dim,
             line,
             section,
@@ -296,7 +296,7 @@ def _two_elements(elem_type: ElemType):
     contour = Domain((-0.05, -0.1), (0.05, 0.1))
     section = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     lines = [Line((0, 0), (1, 0), 1.0), Line((1, 0), (3.5, 0), 2.5)]
-    list_beam = [models.beam.Isotropic(1, line, section, E, v) for line in lines]
+    list_beam = [models.mechanics.structural.beam.Isotropic(1, line, section, E, v) for line in lines]
     mesh = Mesher().create_mesh_beams(list_beam, elem_type=elem_type)
     assert mesh.num_elements == 2
     return mesh.group_elem, mesh.coord[:, 0]

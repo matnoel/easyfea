@@ -48,7 +48,7 @@ from ._mesh import Mesh, ElemType
 
 if TYPE_CHECKING:
     # materials
-    from ..models.beam._beam import _Beam
+    from ..models.mechanics.structural.beam._beam import _Beam
 
 # types
 GeomCompatible: TypeAlias = _Geom | Circle | Domain | Points | Contour

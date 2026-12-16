@@ -82,7 +82,7 @@ if __name__ == "__main__":
     # Beam simulation
     # ----------------------------------------------
 
-    beam = models.beam.Isotropic(
+    beam = models.mechanics.structural.beam.Isotropic(
         2, Line(Point(-L / 2), Point(L / 2), L / 10), mesh_section, E, v
     )
 

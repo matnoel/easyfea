@@ -60,7 +60,7 @@ if __name__ == "__main__":
     section = Mesher().create_mesh_2d(contour)
 
     list_beam = [
-        models.beam.Isotropic(
+        models.mechanics.structural.beam.Isotropic(
             beam_dim,
             line,
             section,
