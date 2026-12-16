@@ -4,18 +4,16 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh5_3D
+mesh5_2d
 ========
 
-Mesh of a 3D cracked part.
+Mesh of a 2D cracked part.
 """
 
 # sphinx_gallery_thumbnail_number = 3
 
-import matplotlib.pyplot as plt
-
-from easyfea import terminal, ElemType, models, simulations, viz
-from easyfea.geoms import Point, Line, Points, Domain, Contour
+from easyfea import terminal, models, simulations, viz, ElemType
+from easyfea.geoms import Domain, Line, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -29,27 +27,26 @@ if __name__ == "__main__":
     # CRACK
     # ----------------------------------------------
 
-    line1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=open_crack)
-    line2 = Line(line1.pt2, line1.pt2 + [0, 0.25, L])
-    line3 = Line(line2.pt2, line1.pt1 + [0, 0.25, L], is_open=open_crack)
-    line4 = Line(line3.pt2, line1.pt1)
-    crack1 = Points(
-        [
-            Point(L / 2, L / 5, L),
-            Point(2 * L / 3, L / 5, L),
-            Point(L, L / 2, L, is_open=True),
-        ],
+    crack1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=open_crack)
+    crack2 = Line(
+        Point(0, L / 3, is_open=open_crack), Point(L / 2, L / 3), is_open=open_crack
+    )
+    crack3 = Line(
+        Point(0, 2 * L / 3, is_open=open_crack),
+        Point(L / 2, 2 * L / 3),
+        is_open=open_crack,
+    )
+    crack4 = Line(Point(0, 4 * L / 5), Point(L, 4 * L / 5), is_open=False)
+    crack5 = Points(
+        [Point(L / 2, L / 5), Point(2 * L / 3, L / 5), Point(L, L / 10, is_open=True)],
         is_open=True,
     )
 
-    cracks = [Contour([line1, line2, line3, line4], is_open=open_crack), crack1]
+    cracks = [crack1, crack2, crack3, crack4, crack5]
 
     viz.pyvista.plot_geoms([contour, *cracks]).show()
 
-    # WARNING:
-    # only works with TETRA4 and TETRA10
-    # only works with nLayers = []
-    mesh = contour.create_mesh_extrusion([], [0, 0, L], [], ElemType.TETRA4, cracks)
+    mesh = contour.create_mesh_2d([], ElemType.TRI6, cracks)
 
     viz.pyvista.plot_tags(mesh).show()
 
@@ -57,14 +54,12 @@ if __name__ == "__main__":
     # SIMU
     # ----------------------------------------------
 
-    material = models.mechanics.elastic.Isotropic()
+    material = models.mechanics.elastic.Isotropic(is_plane_strain=False)
     simu = simulations.mechanics.Elastic(mesh, material)
 
     simu.add_dirichlet(
-        mesh.get_nodes_where(lambda x, y, z: y == 0), [0] * 3, simu.get_unknowns()
+        mesh.get_nodes_where(lambda x, y, z: y == 0), [0] * 2, simu.get_unknowns()
     )
     simu.add_dirichlet(mesh.get_nodes_where(lambda x, y, z: y == L), [L * 0.05], ["y"])
     simu.solve()
     viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()
-
-    plt.show()

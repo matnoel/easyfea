@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh6_2D
+mesh6_2d
 ========
 
 Refined 2D mesh in zones.
@@ -12,7 +12,7 @@ Refined 2D mesh in zones.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from easyfea import terminal, ElemType, viz
+from easyfea import terminal, viz, ElemType
 from easyfea.geoms import Circle, Domain
 
 if __name__ == "__main__":

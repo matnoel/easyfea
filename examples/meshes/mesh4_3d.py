@@ -4,27 +4,35 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh3_3D
+mesh4_3d
 ========
 
-Meshing a 3D domain with hole.
+Meshing a 3D bracket.
 """
 
 # sphinx_gallery_thumbnail_number = 2
 
-from easyfea import terminal, ElemType, viz
-from easyfea.geoms import Domain, Circle
+from easyfea import terminal, viz, ElemType
+from easyfea.geoms import Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
 
-    contour = Domain((0, 0), (1, 1), 1 / 10)
-    circle = Circle((1 / 2, 1 / 2), 1 / 3, 1 / 10, is_filled=False)
-    viz.pyvista.plot_geoms([contour, circle]).show()
+    L = 120
+    h = L * 0.3
+    N = 8
+
+    pt1 = Point(is_open=True, r=-10)
+    pt2 = Point(x=L)
+    pt3 = Point(x=L, y=h)
+    pt4 = Point(x=h, y=h, r=10)
+    pt5 = Point(x=h, y=L)
+    pt6 = Point(y=L)
+
+    contour = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / N)
+    viz.pyvista.plot_geoms(contour).show()
 
     # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
     elem_type = ElemType.PRISM15
-    mesh = contour.create_mesh_extrusion(
-        [circle], [0, 0, 0.5], [3], elem_type, is_organised=True
-    )
+    mesh = contour.create_mesh_extrusion([], [0, 0, -h], [3], elem_type)
     viz.pyvista.plot_mesh(mesh).show()

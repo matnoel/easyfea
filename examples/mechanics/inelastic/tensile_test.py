@@ -7,7 +7,7 @@ r"""
 tensile_test
 ============
 
-The specimen of :ref:`Mesh11` pulled past yield, in 3D: the waist is the smallest section, so
+The specimen of :ref:`mesh11` pulled past yield, in 3D: the waist is the smallest section, so
 it yields first while the grips stay elastic. Quadratic elements are used on purpose — plastic
 flow is incompressible and fully integrated trilinear hexahedra lock under it. The grips are
 fully clamped and the specimen is short, so the waist is not quite in uniaxial tension; the

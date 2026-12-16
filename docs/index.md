@@ -29,7 +29,7 @@ For each simulation, users create a {py:class}`~easyfea.fem._mesh.Mesh` and a
 boundary conditions, solving the problem and visualizing the results is straightforward.
 
 Numerous examples of mesh creation are available in the
-{doc}`/examples/Meshes <examples/Meshes/index>` gallery.
+{doc}`/examples/meshes <examples/meshes/index>` gallery.
 
 The simplest and quickest introduction is available in the {ref}`begin`.
 

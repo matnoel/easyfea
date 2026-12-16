@@ -4,9 +4,9 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-.. _Mesh11:
+.. _mesh11:
 
-Mesh11
+mesh11
 ======
 
 Meshing of a specimen for a spatially oriented tensile test.
@@ -16,8 +16,8 @@ Meshing of a specimen for a spatially oriented tensile test.
 
 import numpy as np
 
-from easyfea import terminal, ElemType, viz
-from easyfea.geoms import Point, Line, CircleArc, Contour, Domain
+from easyfea import terminal, viz, ElemType
+from easyfea.geoms import CircleArc, Contour, Domain, Line, Point
 
 if __name__ == "__main__":
     terminal.clear()

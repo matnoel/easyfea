@@ -4,24 +4,29 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh1_3D
+mesh2_2d
 ========
 
-Meshing a 3D domain.
+Meshing a triangle.
 """
 
 # sphinx_gallery_thumbnail_number = 2
 
-from easyfea import terminal, ElemType, viz
-from easyfea.geoms import Point, Domain
+from easyfea import terminal, viz, ElemType
+from easyfea.geoms import Points
 
 if __name__ == "__main__":
     terminal.clear()
 
-    contour = Domain((0, 0), Point(1, 1))
+    h = 180
+    N = 5
+
+    contour = Points([(0, 0), (h, 0), (0, h)], h / N)
     viz.pyvista.plot_geoms(contour).show()
 
-    # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
-    elem_type = ElemType.HEXA8
-    mesh = contour.create_mesh_extrusion([], [0, 0, 0.5], [3], elem_type)
-    viz.pyvista.plot_mesh(mesh).show()
+    # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8", "QUAD9"
+    elem_type = ElemType.QUAD4
+    mesh = contour.create_mesh_2d([], elem_type)
+    plotter = viz.pyvista.plot_mesh(mesh)
+    plotter.add_title(str(mesh))
+    plotter.show()

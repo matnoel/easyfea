@@ -53,7 +53,7 @@ been set up, defining the boundary conditions, solving the problem, and visualiz
 results are straightforward.
 
 Numerous examples of mesh creation are available in the
-[Meshes](https://easyfea.readthedocs.io/en/stable/examples/Meshes/index.html) gallery.
+[Meshes](https://easyfea.readthedocs.io/en/stable/examples/meshes/index.html) gallery.
 
 The simplest and quickest introduction is shown below and is available in the
 [Beginner’s Guide](https://easyfea.readthedocs.io/en/stable/begin.html).

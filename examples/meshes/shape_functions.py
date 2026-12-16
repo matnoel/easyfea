@@ -6,31 +6,25 @@
 """
 .. _examples-meshes-shape-functions:
 
-ShapeFunctions
-==============
+shape_functions
+===============
 
 Create Lagrange finite element shape functions.
 """
 
 # sphinx_gallery_thumbnail_number = 6
 
-import numpy as np
 import matplotlib.pyplot as plt
-from easyfea import terminal, viz
+import numpy as np
 
 try:
     import sympy
 except ModuleNotFoundError as err:
     raise Exception("sympy must be installed!") from err
 
-terminal.clear()
+from easyfea import terminal, viz
 
-# SEGMENTS
-# TRIANGLES
-# QUADRANGLES
-# TETRAHEDRON
-# HEXAHEDRON
-# PRISM
+terminal.clear()
 
 # ----------------------------------------------
 # Options
@@ -41,7 +35,6 @@ plot_ddn = True
 plot_dddn = True
 plot_ddddn = True
 
-# coords = sympy.symbols("x, y, z")
 coords = sympy.symbols("r, s, t")
 
 # ----------------------------------------------

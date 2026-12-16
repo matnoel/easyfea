@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh13
+mesh13
 ======
 
 Mesh a heterogeneous RVE with cracks.
@@ -12,8 +12,8 @@ Mesh a heterogeneous RVE with cracks.
 
 # sphinx_gallery_thumbnail_number = 2
 
-from easyfea import terminal, ElemType, viz
-from easyfea.geoms import Point, Line, Domain, Circle
+from easyfea import terminal, viz, ElemType
+from easyfea.geoms import Circle, Domain, Line, Point
 
 if __name__ == "__main__":
     terminal.clear()
@@ -36,22 +36,7 @@ if __name__ == "__main__":
     def create_crack(
         pt1: tuple[float, float], pt2: tuple[float, float], is_open=True
     ) -> Line:
-        """Creates a crack.
-
-        Parameters
-        ----------
-        pt1 : tuple[float, float]
-            Point 1 (x, y)
-        pt2 : tuple[float, float]
-            Point 2 (x, y)
-        is_open : bool, optional
-            The crack is open, by default True
-
-        Returns
-        -------
-        Line
-            The crack
-        """
+        """Creates a crack from two (x, y) points."""
 
         assert len(pt1) == 2, "Must give 2 coordinates"
         assert len(pt2) == 2, "Must give 2 coordinates"
@@ -62,22 +47,7 @@ if __name__ == "__main__":
         return Line(pt1, pt2, mesh_size, is_open)
 
     def create_circle(pt: tuple[float, float], diam: float, is_filled=True) -> Circle:
-        """Creates a circle.
-
-        Parameters
-        ----------
-        pt : tuple[float, float]
-            center point (x, y)
-        diam : float
-            diameter
-        is_filled : bool, optional
-            the enclosed region is filled (solid inclusion), by default True
-
-        Returns
-        -------
-        Circle
-            The circle
-        """
+        """Creates a circle centered on pt (x, y); filled unless is_filled=False."""
 
         assert len(pt) == 2, "Must give 2 coordinates"
 

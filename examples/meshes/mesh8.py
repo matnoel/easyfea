@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh8
+mesh8
 =====
 
 Meshing of a grooved 3D part with calculation of element quality.
@@ -13,8 +13,8 @@ Meshing of a grooved 3D part with calculation of element quality.
 import numpy as np
 import gmsh
 
-from easyfea import terminal, Mesher, ElemType, viz
-from easyfea.geoms import Point, Circle, Points
+from easyfea import terminal, viz, ElemType, Mesher
+from easyfea.geoms import Circle, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -44,7 +44,6 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     mesher = Mesher(False, False)
-    # dim, elem_type = 2, ElemType.TRI3
     dim, elem_type = 3, ElemType.TETRA4
 
     factory = mesher._factory

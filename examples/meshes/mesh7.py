@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh7
+mesh7
 =====
 
 Meshing a 3D part in revolution.
@@ -14,8 +14,8 @@ Meshing a 3D part in revolution.
 
 import numpy as np
 
-from easyfea import terminal, ElemType, viz
-from easyfea.geoms import Point, Points, Circle, Line
+from easyfea import terminal, viz, ElemType
+from easyfea.geoms import Circle, Line, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     axis = Line(Point(), Point(radius / 3, height))
     axis.name = "rot axis"
 
-    plotter = viz.pyvista.plot_geoms([contour, *inclusions, axis]).show()
+    viz.pyvista.plot_geoms([contour, *inclusions, axis]).show()
 
     angle = 360 * 4 / 6
 

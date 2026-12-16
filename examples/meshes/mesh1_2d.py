@@ -4,36 +4,24 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh4_2D
+mesh1_2d
 ========
 
-Meshing a 2D bracket.
+Meshing a 2D domain.
 """
 
 # sphinx_gallery_thumbnail_number = 2
 
-from easyfea import terminal, ElemType, viz
-from easyfea.geoms import Point, Points
+from easyfea import terminal, viz, ElemType
+from easyfea.geoms import Domain
 
 if __name__ == "__main__":
     terminal.clear()
 
-    L = 120
-    h = L * 0.3
-    N = 8
-
-    pt1 = Point(is_open=True, r=-10)
-    pt2 = Point(x=L)
-    pt3 = Point(x=L, y=h)
-    pt4 = Point(x=h, y=h, r=10)
-    pt5 = Point(x=h, y=L)
-    pt6 = Point(y=L)
-    pt7 = Point(x=h, y=h)
-
-    contour = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / N)
+    contour = Domain((0, 0), (1, 1))
     viz.pyvista.plot_geoms(contour).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"
-    elem_type = ElemType.TRI10
+    elem_type = ElemType.TRI3
     mesh = contour.create_mesh_2d([], elem_type)
     viz.pyvista.plot_mesh(mesh).show()

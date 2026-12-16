@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh9
+mesh9
 =====
 
 Meshing of a perforated plate with a structured mesh.
@@ -18,7 +18,7 @@ take N as well, since a block forces equal counts on opposite sides.
 
 import numpy as np
 
-from easyfea import terminal, ElemType, viz
+from easyfea import terminal, viz, ElemType
 from easyfea.geoms import Circle, Domain, Line
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Mesh10
+mesh10
 ======
 
 Simplified turbine mesh with data extraction in matlab.
@@ -12,11 +12,10 @@ Simplified turbine mesh with data extraction in matlab.
 
 import matplotlib.pyplot as plt
 import numpy as np
-
-from easyfea import terminal, paths, Mesher, ElemType, viz
-from easyfea.geoms import Point, Points, Contour, CircleArc, Line
-
 import scipy.io
+
+from easyfea import paths, terminal, viz, ElemType, Mesher
+from easyfea.geoms import CircleArc, Contour, Line, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
