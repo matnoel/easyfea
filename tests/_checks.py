@@ -806,3 +806,19 @@ def assembled(group_elem: _GroupElem, A_e: np.ndarray, size: int) -> np.ndarray:
         out = np.zeros((size, size))
         np.add.at(out, (dofs[:, :, None], dofs[:, None, :]), A_e)
     return out
+
+
+# --- material frames ---
+
+
+def random_frame(dim: int, lead: tuple) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Random rotations R (…lead, dim, dim) whose columns are the material axes, with the first two axes."""
+    rng = np.random.default_rng(dim + len(lead))
+    Q, _ = np.linalg.qr(rng.standard_normal((*lead, dim, dim)))
+    return Q, Q[..., :, 0], Q[..., :, 1]
+
+
+def random_symmetric(dim: int, lead: tuple) -> np.ndarray:
+    """A random symmetric (…lead, dim, dim) matrix."""
+    S = np.random.default_rng(1).standard_normal((*lead, dim, dim))
+    return S + np.swapaxes(S, -1, -2)

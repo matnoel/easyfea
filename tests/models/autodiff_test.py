@@ -14,21 +14,21 @@ from easyfea.fem._fearray import FeArray
 from easyfea.models import _autodiff
 
 
-def test_enable_x64_switches_jax_to_float64():
+def test_enable_x64():
     import jax.numpy as jnp
 
     _autodiff.enable_x64()
     assert jnp.zeros(1).dtype == jnp.float64
 
 
-def test_kelvin_to_tensor_is_symmetric():
+def test_kelvin_to_tensor():
     _autodiff.enable_x64()
     tensor = np.asarray(_autodiff.kelvin_to_tensor(np.arange(1.0, 7.0)))
     assert tensor.shape == (3, 3)
     assert np.allclose(tensor, tensor.T)
 
 
-def test_vmap_e_q_lifts_a_point_kernel_to_fearrays():
+def test_vmap_e_q():
     _autodiff.enable_x64()
     field = _autodiff.vmap_e_q(lambda a, b: a * b.sum())
     a = np.arange(6.0).reshape(2, 3)
