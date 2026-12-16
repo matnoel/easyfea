@@ -15,8 +15,6 @@ class Event(str, Enum):
     """The mesh's geometry changed."""
     MODEL_MODIFIED = "MODEL_MODIFIED"
     """A model requested an update."""
-    FORMULATION_MODIFIED = "FORMULATION_MODIFIED"
-    """A formulation's parameter changed."""
     SIMULATION_MODIFIED = "SIMULATION_MODIFIED"
     """One of a simulation's own parameters was written."""
 

@@ -8,9 +8,10 @@ import pytest
 
 from easyfea.fem import ElemType, Kinematics, MatrixType, Mesh, Mesher
 from easyfea.geoms import Circle, Domain, Line
+from easyfea import models, simulations
 from easyfea.models.mechanics.structural.beam import Isotropic
 from easyfea.models.mechanics.structural.beam._beam import _BeamStructure
-from easyfea.models.mechanics.structural.beam.formulations import (
+from easyfea.models.mechanics.structural.beam import (
     EulerBernoulli,
     Timoshenko,
 )
@@ -53,11 +54,12 @@ def _partitioned_section():
     return piece
 
 
-def _structure(dim: int, formulation=EulerBernoulli, list_beam=None):
+def _structure(dim: int, formulation=None, list_beam=None):
     """(structure, group_elem, x): beams along x, meshed with SEG3."""
     list_beam = [_beam(dim)] if list_beam is None else list_beam
     for beam in list_beam:
-        beam.formulation = formulation
+        if formulation is not None:
+            beam.formulation = formulation
     mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
     structure = _BeamStructure(list_beam)
     return structure, mesh.group_elem, mesh.coord[:, 0]
@@ -153,10 +155,31 @@ def test_beam_y_axis_along_the_fiber_falls_back_to_z_cross_x():
 
 def test_beam_formulation_must_be_a_beam_formulation(subtests):
     beam = _beam()
-    for value in ("Timoshenko", type(Timoshenko), None):
-        with subtests.test(value=value):
+    elastic = models.mechanics.elastic.Isotropic()
+    for value in ("Timoshenko", type(Timoshenko()), None, elastic):
+        with subtests.test(value=type(value).__name__):
             with pytest.raises(TypeError, match="BeamFormulation"):
                 beam.formulation = value
+
+
+def test_each_beam_gets_its_own_default_formulation():
+    first, second = _beam(), _beam()
+
+    assert isinstance(first.formulation, EulerBernoulli)
+    assert first.formulation is not second.formulation
+
+
+def test_a_formulation_swap_makes_the_beam_and_its_simulation_need_an_update():
+    beam = _beam(2)
+    mesh = Mesher().create_mesh_beams([beam], elem_type=ElemType.SEG3)
+    simu = simulations.mechanics.structural.Beam(mesh, [beam])
+    simu.assemble()
+    beam.request_update(False)
+    assert not beam.needs_update and not simu.needs_update
+
+    beam.formulation = Timoshenko()
+
+    assert beam.needs_update and simu.needs_update
 
 
 def test_beam_name_is_unique():
@@ -191,11 +214,11 @@ def _d(dim: int) -> list[float]:
 
 
 BEAMS = [
-    (1, EulerBernoulli),
-    (2, EulerBernoulli),
-    (2, Timoshenko),
-    (3, EulerBernoulli),
-    (3, Timoshenko),
+    (1, EulerBernoulli()),
+    (2, EulerBernoulli()),
+    (2, Timoshenko()),
+    (3, EulerBernoulli()),
+    (3, Timoshenko()),
 ]
 """(dim, formulation) of every beam kinematics."""
 
@@ -349,6 +372,21 @@ def test_beam_structure_rejects_mixed_dimensions():
         _BeamStructure([_beam(2), _beam(3)])
 
 
+def test_a_structure_groups_its_elements_by_formulation_class():
+    lines = [Line((i * L, 0), ((i + 1) * L, 0), L / 4) for i in range(4)]
+    list_beam = [_beam(2, line=line) for line in lines]
+    formulations = [EulerBernoulli(), Timoshenko(), EulerBernoulli(), Timoshenko()]
+    for beam, formulation in zip(list_beam, formulations):
+        beam.formulation = formulation
+    mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
+
+    groups = _BeamStructure(list_beam).get_formulations(mesh.group_elem)
+
+    assert sorted(type(f).__name__ for f in groups) == ["EulerBernoulli", "Timoshenko"]
+    all_elements = np.concatenate(list(groups.values()))
+    assert np.array_equal(np.sort(all_elements), np.arange(mesh.group_elem.num_elements))
+
+
 def test_beam_structure_get_element_stiffness_matrices_gives_each_element_its_beam_d(
     subtests,
 ):
@@ -397,7 +435,7 @@ def test_beam_structure_compute_internal_forces_of_a_stretch_is_e_a_eps(subtests
 def test_beam_structure_compute_sigma_of_a_stretch_is_e_eps(subtests):
     for dim, num_strains in [(1, 1), (2, 3), (3, 6)]:
         with subtests.test(dim=dim):
-            structure, kinematics = _stretched(dim, EulerBernoulli)
+            structure, kinematics = _stretched(dim, EulerBernoulli())
             sigma = structure.compute_sigma(kinematics)
             expected = np.zeros(num_strains)
             expected[0] = E * AXIAL

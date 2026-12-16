@@ -33,7 +33,7 @@ if __name__ == "__main__":
     E = 210000
     v = 0.3
     beam_dim = 2  # must be >= 2
-    formulation = models.mechanics.structural.beam.formulations.Timoshenko
+    formulation = models.mechanics.structural.beam.Timoshenko()
 
     # load
     F = -800  # applied tip force in y (negative = downward)
@@ -97,7 +97,7 @@ if __name__ == "__main__":
 
     x = np.linspace(0, L, 100)
     uy_x_eb = lambda x: F * (L * x**2 / 2 - x**3 / 6) / (E * Iz)
-    if beam.formulation == models.mechanics.structural.beam.formulations.Timoshenko:
+    if isinstance(beam.formulation, models.mechanics.structural.beam.Timoshenko):
         kappa = beam.ky
         uy_x = lambda x: uy_x_eb(x) + F * x / (kappa * G * A)
     else:

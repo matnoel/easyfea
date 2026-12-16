@@ -261,8 +261,8 @@ def test_behavior_is_plane_strain_modified_rebuilds_the_kernel():
 def test_behavior__update_raises_on_an_unhandled_event():
     behavior = Linear(_elastic())
 
-    with pytest.raises(NotImplementedError, match="Linear.*FORMULATION_MODIFIED"):
-        behavior._update(behavior.elastic, Event.FORMULATION_MODIFIED)
+    with pytest.raises(NotImplementedError, match="Linear.*SIMULATION_MODIFIED"):
+        behavior._update(behavior.elastic, Event.SIMULATION_MODIFIED)
 
 
 def test_behavior_external_names_missing_or_unknown_are_refused():

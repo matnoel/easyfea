@@ -3,7 +3,9 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Beam module."""
+"""Beam model: the beam element, its section and the structure the simulation assembles."""
 
 from ._beam import _Beam, Isotropic
-from . import formulations
+from ._beam_formulation import _BeamFormulation
+from .euler_bernoulli import EulerBernoulli
+from .timoshenko import Timoshenko

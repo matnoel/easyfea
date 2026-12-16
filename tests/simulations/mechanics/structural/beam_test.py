@@ -11,7 +11,7 @@ import pytest
 from easyfea import ElemType, Mesh, Mesher, models, simulations
 from easyfea.fem import FeArray, MatrixType
 from easyfea.geoms import Domain, Line, Point
-from easyfea.models.mechanics.structural.beam.formulations import (
+from easyfea.models.mechanics.structural.beam import (
     EulerBernoulli,
     Timoshenko,
 )
@@ -46,7 +46,7 @@ def _beam(
     beam_dim: int,
     length: float,
     load_point: float | None = None,
-    formulation=EulerBernoulli,
+    formulation=None,
 ) -> simulations.mechanics.structural.Beam:
     """A straight beam along x in `length / 10` elements, with a node at `load_point`."""
     line = Line((0, 0), (length, 0), length / 10)
@@ -139,7 +139,7 @@ def _solve(
     elem_type: ElemType,
     beam_dim: int,
     length: float,
-    formulation=EulerBernoulli,
+    formulation=None,
 ) -> simulations.mechanics.structural.Beam:
     simu = _beam(
         elem_type,
@@ -217,7 +217,7 @@ def test_beam_timoshenko_adds_the_shear_deflection(subtests):
                         elem_type,
                         beam_dim,
                         L_TIMOSHENKO,
-                        formulation=Timoshenko,
+                        formulation=Timoshenko(),
                     )
                     x_n, x_e = _x_nodes_and_centers(simu.mesh)
 
@@ -235,7 +235,9 @@ def test_beam_timoshenko_shear_strain_is_the_shear_force_over_kga(subtests):
     for elem_type in ElemType.get_list_elem_type(1):
         for beam_dim in (2, 3):
             with subtests.test(elem_type=str(elem_type), beam_dim=beam_dim):
-                simu = _beam(elem_type, beam_dim, L_TIMOSHENKO, formulation=Timoshenko)
+                simu = _beam(
+                    elem_type, beam_dim, L_TIMOSHENKO, formulation=Timoshenko()
+                )
                 _cantilever(simu, L_TIMOSHENKO)
                 nodes_loaded = simu.mesh.nodes
                 simu.add_line_load(nodes_loaded, [Q], ["y"])
@@ -249,7 +251,7 @@ def test_beam_timoshenko_shear_strain_is_the_shear_force_over_kga(subtests):
 
 def test_beam_gy_gz_are_the_shear_forces_over_kga(subtests):
     """Timoshenko under a line load in y and z; Euler-Bernoulli has no shear strain."""
-    for formulation in (Timoshenko, EulerBernoulli):
+    for formulation in (Timoshenko(), EulerBernoulli()):
         with subtests.test(formulation=formulation):
             simu = _beam(ElemType.SEG3, 3, L_TIMOSHENKO, formulation=formulation)
             _cantilever(simu, L_TIMOSHENKO)
@@ -259,7 +261,7 @@ def test_beam_gy_gz_are_the_shear_forces_over_kga(subtests):
 
             for strain, force in (("gy", "Ty"), ("gz", "Tz")):
                 gamma = simu.get_result(strain, at_nodes=False)
-                if formulation == Timoshenko:
+                if isinstance(formulation, Timoshenko):
                     expected = simu.get_result(force, at_nodes=False) / KGA
                     assert rel_error(gamma, expected) < TOL
                 else:
@@ -273,9 +275,9 @@ def test_beam_strain_has_every_generalized_strain_whatever_the_formulations(
     subtests,
 ):
     mixes = [
-        (EulerBernoulli, EulerBernoulli),
-        (Timoshenko, Timoshenko),
-        (EulerBernoulli, Timoshenko),
+        (EulerBernoulli(), EulerBernoulli()),
+        (Timoshenko(), Timoshenko()),
+        (EulerBernoulli(), Timoshenko()),
     ]
     for beam_dim, strains in STRAINS.items():
         for mix in mixes:
@@ -302,7 +304,7 @@ def test_beam_slender_timoshenko_cantilever_on_a_tri6_section():
         section,
         E,
         v,
-        formulation=Timoshenko,
+        formulation=Timoshenko(),
     )
     kGA = _kGA(E, B * H, beam.ky)
     list_beam = [beam]
@@ -421,7 +423,7 @@ def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
     simu.add_neumann(nodes_tip, [force], ["x"])
     simu.solve()
 
-    shear = force * length / kGA if formulation is Timoshenko else 0.0
+    shear = force * length / kGA if isinstance(formulation, Timoshenko) else 0.0
     ux = force * length / (E_steel * A) + 4 * force * length**3 / (3 * EI_frame)
     uy = force * length**3 / (2 * EI_frame)
     # SEG2's linear deflection converges in O(h²); SEG3+ are exact
@@ -433,7 +435,7 @@ def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
 def test_beam_add_connection_fixed_welds_an_l_frame(subtests):
     """Clamped at the origin, welded at (L, 0), pushed in +x at (L, L): the vertical leg bends on a base rotated by the horizontal one."""
     for elem_type in ElemType.get_list_elem_type(1):
-        for formulation in (EulerBernoulli, Timoshenko):
+        for formulation in (EulerBernoulli(), Timoshenko()):
             with subtests.test(elem_type=str(elem_type), formulation=formulation):
                 _weld_an_l_frame(elem_type, formulation)
 
@@ -442,7 +444,7 @@ CHANGES = {
     "E": lambda beam, section: setattr(beam, "E", 2 * beam.E),
     "v": lambda beam, section: setattr(beam, "v", 0.4),
     "section": lambda beam, section: setattr(beam, "section", section),
-    "formulation": lambda beam, section: setattr(beam, "formulation", Timoshenko),
+    "formulation": lambda beam, section: setattr(beam, "formulation", Timoshenko()),
 }
 
 
@@ -480,7 +482,7 @@ def test_beam_formulation_switch_regroups_the_beams(subtests):
             K0, _, M0, _ = simu.assemble()
             beam = simu.list_beam[1]
 
-            beam.formulation = Timoshenko
+            beam.formulation = Timoshenko()
             K1, _, M1, _ = simu.assemble()
             fresh = simulations.mechanics.structural.Beam(simu.mesh, simu.list_beam)
             fresh_k, _, fresh_m, _ = fresh.assemble()
@@ -488,7 +490,7 @@ def test_beam_formulation_switch_regroups_the_beams(subtests):
             assert (K1 != K0).nnz > 0
             assert (K1 != fresh_k).nnz == 0 and (M1 != fresh_m).nnz == 0
 
-            beam.formulation = EulerBernoulli
+            beam.formulation = EulerBernoulli()
             K2, _, M2, _ = simu.assemble()
 
             assert (K2 != K0).nnz == 0 and (M2 != M0).nnz == 0
@@ -523,11 +525,11 @@ def test_beam_rejects_a_non_isoparametric_space():
 
 
 LINE_LOADS = [
-    (1, "x", EulerBernoulli),
-    (2, "y", EulerBernoulli),
-    (3, "z", EulerBernoulli),
+    (1, "x", EulerBernoulli()),
+    (2, "y", EulerBernoulli()),
+    (3, "z", EulerBernoulli()),
 ]
-LINE_LOADS += [(2, "y", Timoshenko), (3, "z", Timoshenko)]  # no shear in 1D
+LINE_LOADS += [(2, "y", Timoshenko()), (3, "z", Timoshenko())]  # no shear in 1D
 
 
 def test_beam_add_line_load_sums_to_the_load_times_the_length(subtests):
@@ -550,7 +552,7 @@ def test_beam_add_line_load_on_an_inclined_beam_sums_to_the_load_times_the_lengt
     """At 30° from x, loaded along y by a constant, a function or nodal values."""
     angle = np.radians(30)
     line = Line((0, 0), (L_EB * np.cos(angle), L_EB * np.sin(angle)), L_EB / 10)
-    for formulation in (EulerBernoulli, Timoshenko):
+    for formulation in (EulerBernoulli(), Timoshenko()):
         beam = models.mechanics.structural.beam.Isotropic(
             2, line, _section(), E, v, formulation=formulation
         )
@@ -643,7 +645,7 @@ def test_beam_refuses_to_run_over_the_ranks():
 
 
 def _two_beams(
-    beam_dim: int, formulations=(EulerBernoulli, EulerBernoulli)
+    beam_dim: int, formulations=(EulerBernoulli(), EulerBernoulli())
 ) -> tuple[simulations.mechanics.structural.Beam, np.ndarray]:
     """Two collinear beams meeting at x = a = `A_JOINT`, clamped at x=0 and x=2a, and the joint's nodes."""
     a = A_JOINT

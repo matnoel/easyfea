@@ -18,7 +18,8 @@ from ....fem import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
 
 # models
 from ....models.mechanics.structural.beam._beam import _BeamStructure, _Beam
-from ....models.mechanics.structural.beam import formulations
+from ....models.mechanics.structural.beam._beam_formulation import _BeamFormulation
+from ....models.mechanics.structural.beam.timoshenko import Timoshenko
 
 # simu
 from ..._simu import _Simu, SolverType, UnknownValues
@@ -27,7 +28,7 @@ from ...problem._terms import Term
 from ...problem._problem_type import ProblemType
 
 # rows of a beam's get_stiffness_matrix(), keyed by dim: strains, then internal forces
-_STRAINS = formulations.BeamFormulation.STRAINS
+_STRAINS = _BeamFormulation.STRAINS
 _FORCES = {
     1: ["N"],
     2: ["N", "Mz", "Ty"],
@@ -43,7 +44,7 @@ _STRESSES = {
 class Beam(_Simu):
     """Structural beam/frame simulation (Euler-Bernoulli or Timoshenko).
 
-    Solves the static or dynamic response of 1D members (axial, bending, shear and torsion) assembled into a structure embedded in 1D/2D/3D, from a list of beams, on a plain ``SEGn`` mesh. Each beam's ``formulation`` picks its element: ``Formulations.EulerBernoulli`` (default) or ``Formulations.Timoshenko`` for transverse-shear flexibility; a structure mixes them freely.
+    Solves the static or dynamic response of 1D members (axial, bending, shear and torsion) assembled into a structure embedded in 1D/2D/3D, from a list of beams, on a plain ``SEGn`` mesh. Each beam's ``formulation`` picks its element: ``EulerBernoulli`` (default) or ``Timoshenko`` for transverse-shear flexibility; a structure mixes them freely.
 
     Timoshenko uses Lagrange interpolation with an assumed shear strain, sampled at n-1 points per ``SEGn`` (the selective reduced-integration K), so accuracy follows the element order: ``SEG2`` converges in O(h²) and needs a fine mesh, while ``SEG3`` and above are exact under a tip load. Prefer ``SEG3`` or higher with Timoshenko — the Euler-Bernoulli ``SEG2`` is already exact for a cubic transverse displacement.
     """
@@ -104,7 +105,7 @@ class Beam(_Simu):
 
         # SEG2 + Timoshenko is valid (Abaqus B31 / ANSYS BEAM188) but only O(h²) accurate
         if (
-            any(beam.formulation == formulations.Timoshenko for beam in list_beam)
+            any(isinstance(beam.formulation, Timoshenko) for beam in list_beam)
             and mesh.get_list_group_elem(dim=1)[0].elem_type is ElemType.SEG2
         ):
             terminal.print_color(

@@ -68,8 +68,8 @@ def test_dic_rejects_a_mesh_change():
 def test_dic__update_raises_on_an_unhandled_event():
     dic = _dic()
 
-    with pytest.raises(NotImplementedError, match="DIC.*FORMULATION_MODIFIED"):
-        dic._update(dic.mesh, Event.FORMULATION_MODIFIED)
+    with pytest.raises(NotImplementedError, match="DIC.*SIMULATION_MODIFIED"):
+        dic._update(dic.mesh, Event.SIMULATION_MODIFIED)
 
 
 @pytest.mark.mpi

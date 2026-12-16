@@ -15,7 +15,9 @@ from .....geoms import Line, as_coords, normalize
 # fem
 from .....fem import FeArray
 from .....fem._structural import get_frame
-from . import formulations, _section
+from . import _section
+from ._beam_formulation import _BeamFormulation
+from .euler_bernoulli import EulerBernoulli
 
 if TYPE_CHECKING:
     from .....fem import Mesh, _GroupElem, Kinematics
@@ -23,13 +25,14 @@ if TYPE_CHECKING:
 # materials
 from ...._utils import _IModel, _format_parameter
 from .....utilities import _params, _types, Tic
+from .....utilities._observers import Event, Observable, _IObserver
 
 # ----------------------------------------------
 # Beam
 # ----------------------------------------------
 
 
-class _Beam(_IModel):
+class _Beam(_IModel, _IObserver):
     """Beam class model."""
 
     # number of created beams
@@ -42,6 +45,9 @@ class _Beam(_IModel):
     kz = _params.PositiveScalarParameter()
     """Shear correction factor along z (pairs with Iy), reset by each ``section``.
     Cowper at ν = 0 unless set."""
+
+    formulation: _BeamFormulation = _params.ObservedParameter(_BeamFormulation)
+    """the beam element; editable, the next solve uses it"""
 
     @property
     def dim(self):
@@ -80,7 +86,7 @@ class _Beam(_IModel):
         line: Line,
         section: "Mesh",
         y_axis: _types.Coords = (0, 1, 0),
-        formulation: formulations.BeamFormulation = formulations.EulerBernoulli,
+        formulation: _BeamFormulation | None = None,
     ):
         """Creates a beam.
 
@@ -96,8 +102,8 @@ class _Beam(_IModel):
             The cross-section will automatically be centered on its center of gravity.
         y_axis: _types.Coords, optional
             vertical cross-beam axis, by default (0,1,0)
-        formulation : BeamFormulation, optional
-            beam element, by default Formulations.EulerBernoulli
+        formulation : _BeamFormulation, optional
+            beam element, by default a new EulerBernoulli
         """
 
         _Beam.__num_beams += 1
@@ -110,7 +116,13 @@ class _Beam(_IModel):
 
         self.y_axis = y_axis  # type: ignore [assignment]
 
-        self.formulation = formulation
+        self.formulation = EulerBernoulli() if formulation is None else formulation
+
+    def _update(self, observable: Observable, event: Event) -> None:
+        if event is Event.MODEL_MODIFIED:
+            self.request_update()
+        else:
+            self._raise_unhandled(event)
 
     @property
     def line(self) -> Line:
@@ -178,18 +190,6 @@ class _Beam(_IModel):
         self.__y_axis = y_axis
 
     @property
-    def formulation(self) -> formulations.BeamFormulation:
-        """beam element (a ``BeamFormulation``); editable"""
-        return self.__formulation
-
-    @formulation.setter
-    def formulation(self, value: formulations.BeamFormulation) -> None:
-        if not isinstance(value, formulations.BeamFormulation):
-            raise TypeError("formulation must be a BeamFormulation.")
-        self.request_update()
-        self.__formulation = value
-
-    @property
     def name(self) -> str:
         """beam name/tag"""
         return self.__name
@@ -236,7 +236,7 @@ class Isotropic(_Beam):
         E: float,
         v: float,
         y_axis: _types.Coords = (0, 1, 0),
-        formulation: formulations.BeamFormulation = formulations.EulerBernoulli,
+        formulation: _BeamFormulation | None = None,
     ):
         """Creates an isotropic elastic beam.
 
@@ -254,8 +254,8 @@ class Isotropic(_Beam):
             Poisson's ratio
         y_axis: _types.Coords, optional
             vertical cross-beam axis, by default (0,1,0)
-        formulation : BeamFormulation, optional
-            beam element, by default Formulations.EulerBernoulli
+        formulation : _BeamFormulation, optional
+            beam element, by default a new EulerBernoulli
         """
 
         _Beam.__init__(
@@ -376,17 +376,27 @@ class _BeamStructure(_IModel):
 
     def get_unknowns(self) -> list[str]:
         """Unknowns per node."""
-        return formulations.BeamFormulation.UNKNOWNS[self.__dim]
+        return _BeamFormulation.UNKNOWNS[self.__dim]
 
     def get_formulations(
         self, group_elem: "_GroupElem"
-    ) -> dict[formulations.BeamFormulation, _types.IntArray]:
-        """Elements of each formulation in the structure."""
-        elements: dict[formulations.BeamFormulation, list] = {}
+    ) -> dict[_BeamFormulation, _types.IntArray]:
+        """Elements of each formulation class in the structure.
+
+        Grouped by ``type(beam.formulation)``, one representative instance per class: a formulation that gains a parameter must group by class and parameters.
+        """
+        elements: dict[type, list] = {}
+        representatives: dict[type, _BeamFormulation] = {}
         for beam in self.__list_beam:
-            elems = group_elem.get_elements_tag(beam.name)
-            elements.setdefault(beam.formulation, []).append(elems)
-        return {f: np.concatenate(elems) for f, elems in elements.items()}
+            formulation_type = type(beam.formulation)
+            representatives.setdefault(formulation_type, beam.formulation)
+            elements.setdefault(formulation_type, []).append(
+                group_elem.get_elements_tag(beam.name)
+            )
+        return {
+            representatives[formulation_type]: np.concatenate(elems)
+            for formulation_type, elems in elements.items()
+        }
 
     def get_element_stiffness_matrices(
         self, group_elem: "_GroupElem"

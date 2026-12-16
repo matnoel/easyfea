@@ -150,7 +150,7 @@ def _phasefield(split: str = "HE") -> simulations.mechanics.fracture.PhaseField:
 
 
 def _beam(
-    dim: int, formulation=models.mechanics.structural.beam.formulations.EulerBernoulli
+    dim: int, formulation=models.mechanics.structural.beam.EulerBernoulli()
 ) -> simulations.mechanics.structural.Beam:
     line = Line((0, 0), (10, 0), 1)
     domain = Domain((-0.5, -0.5), (0.5, 0.5))
@@ -199,10 +199,10 @@ SIMULATIONS: dict[str, Callable[[], simulations._Simu]] = {
     "Beam 2D": lambda: _beam(2),
     "Beam 3D": lambda: _beam(3),
     "Beam 2D Timoshenko": lambda: _beam(
-        2, models.mechanics.structural.beam.formulations.Timoshenko
+        2, models.mechanics.structural.beam.Timoshenko()
     ),
     "Beam 3D Timoshenko": lambda: _beam(
-        3, models.mechanics.structural.beam.formulations.Timoshenko
+        3, models.mechanics.structural.beam.Timoshenko()
     ),
     "WeakForms": _weakforms,
 }
@@ -1213,8 +1213,8 @@ def test_simu_user_simulation_without_a_model_solves_poisson():
 def test_simu__update_raises_on_an_unhandled_event():
     simu = _elastic_bar()
 
-    with pytest.raises(NotImplementedError, match="Elastic.*FORMULATION_MODIFIED"):
-        simu._update(simu.material, Event.FORMULATION_MODIFIED)
+    with pytest.raises(NotImplementedError, match="Elastic.*SIMULATION_MODIFIED"):
+        simu._update(simu.material, Event.SIMULATION_MODIFIED)
 
 
 def test_simu_mass_is_rho_times_the_volume():
