@@ -2549,8 +2549,8 @@ def test__simu_add_pressure_load(
             assert rel_error(abs(box_simu.total(run, "x")), 4.0 * area) < 1e-12
             assert abs(box_simu.total(run, "y")) < 1e-12 * area
 
-    with subtests.test("pushes the other way in 2D and 3D, for now"):
-        # pressure follows the boundary elements' own normals: inward on a counterclockwise 2D contour, outward on 3D faces; if this fails, the two agree
+    with subtests.test("known bug: pushes the other way in 2D and 3D"):
+        # pressure follows the boundary elements' own normals: inward on a counterclockwise 2D contour, outward on 3D faces; if this fails, the two agree and the bug is fixed: see Hub EasyFEA/01_ideas/pressure-sign/README.md
         plate, block = box_simu(ElemType.QUAD4), box_simu(ElemType.HEXA8)
 
         for run in (plate, block):
