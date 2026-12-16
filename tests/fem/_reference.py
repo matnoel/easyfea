@@ -9,20 +9,12 @@ import numpy as np
 
 from easyfea.fem import ElemType, GroupElemFactory, Mesh, _GroupElem
 
+from tests._checks import REFERENCE_MEASURES  # noqa: F401
+
 MeshOf = Callable[[ElemType], Mesh]
 
 MEASURES = {1: 1.0, 2: 2.0, 3: 4.0}
 """of `mesh_of` (conftest): unit line on x, 2 × 1 rectangle, 2 × 1 × 2 box"""
-
-REFERENCE_MEASURES = {
-    "SEG": 2.0,
-    "TRI": 1 / 2,
-    "QUAD": 4.0,
-    "TETRA": 1 / 6,
-    "HEXA": 8.0,
-    "PRISM": 1.0,
-}
-"""Length, area or volume of each reference element"""
 
 
 def reference_element(
