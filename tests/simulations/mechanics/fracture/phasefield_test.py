@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
+from easyfea.fem import FeArray
 from easyfea.models.mechanics.fracture.phasefield import (
     regularization as regu,
     split as splits,
@@ -489,6 +490,58 @@ def test_phase_field_result_psip_between_steps_leaves_the_next_step_alone():
     _pulled_steps(unlooked, UNLOADED)
 
     assert np.array_equal(looked.damage, unlooked.damage)
+
+
+def test_phase_field_solves_with_a_user_split_that_implements_only_compute(
+    make_mesh_2d,
+):
+    class MySplit(splits._Split):
+        def compute(self, law, e):
+            C = FeArray.broadcast(
+                law.get_stiffness(3), *e.shape[:2], tensor_shape=(6, 6)
+            )
+            sp = C @ e
+            sm = FeArray.zeros(*sp.shape)
+            return splits.SplitResponse(
+                psip=0.5 * (e @ sp),
+                psim=0.5 * (e @ sm),
+                sp=sp,
+                sm=sm,
+                cp=C,
+                cm=sm,
+            )
+
+    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
+    pfm = models.mechanics.fracture.phasefield.PhaseField(
+        GC, L0, split=MySplit(), regularization=regu.AT2()
+    )
+    simu = simulations.mechanics.fracture.PhaseField(
+        _quad4(make_mesh_2d), material, pfm
+    )
+    _reference.pull_bar(simu, 1e-4)
+
+    _, _, converged = simu.solve(1e-6, 50, conv_option=0)
+
+    assert converged
+
+
+def test_phase_field_rejects_an_a_that_does_not_match_the_mesh_dimension(make_mesh_2d):
+    pfm = models.mechanics.fracture.phasefield.PhaseField(
+        GC, L0, split=splits.Bourdin(), regularization=regu.AT2(), A=np.eye(3)
+    )
+    simu = simulations.mechanics.fracture.PhaseField(
+        _quad4(make_mesh_2d), models.mechanics.elastic.Isotropic(E, v), pfm
+    )
+
+    with pytest.raises(ValueError, match="A must be"):
+        simu.assemble(simu.D)
+
+
+def test_phase_field_irreversibility_rejects_a_non_member(make_mesh_2d):
+    simu = _simu(_quad4(make_mesh_2d))
+
+    with pytest.raises(TypeError, match="irreversibility"):
+        simu.irreversibility = "HISTORY"  # type: ignore[assignment]
 
 
 # ----------------------------------------------

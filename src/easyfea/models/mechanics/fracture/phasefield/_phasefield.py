@@ -13,7 +13,13 @@ import numpy as np
 if TYPE_CHECKING:
     from .....fem import Kinematics
 from .....fem import FeArray
-from .....fem._kelvin_mandel import IDX, INDEX, expand_vector
+from .....fem._kelvin_mandel import (
+    IDX,
+    INDEX,
+    expand_vector,
+    reduce_matrix,
+    reduce_vector,
+)
 from .....utilities import _params, _types
 
 # others
@@ -269,15 +275,21 @@ class PhaseField(_IModel):
     def compute_sigma(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:
-        """Damaged stress ``σ = g(d)·σ⁺ + σ⁻`` for the nodal damage `d`, shape (ne, nq, 3 or 6)."""
+        """Damaged stress ``σ = g(d)·σ⁺ + σ⁻`` for the nodal damage `d`, shape (ne, nq, 3 on a 2D mesh else 6)."""
         response = self._get_split_response(law, kinematics)
         g_e_q = self.get_degradation(kinematics, d)
-        return FeArray.asfearray(g_e_q * response.sp + response.sm)
+        sigma_e_q = FeArray.asfearray(g_e_q * response.sp + response.sm)
+        if kinematics.dim == 2 and sigma_e_q.shape[-1] == 6:
+            return reduce_vector(sigma_e_q, 2)
+        return sigma_e_q
 
-    def compute_c(
+    def compute_damaged_stiffness(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:
-        """Damaged stiffness ``c = g(d)·cP + cM`` for the nodal damage `d`, shape (ne, nq, 3 or 6, 3 or 6)."""
+        """Damaged stiffness ``c = g(d)·cP + cM`` for the nodal damage `d`, the in-plane block on a 2D mesh."""
         response = self._get_split_response(law, kinematics)
         g_e_q = self.get_degradation(kinematics, d)
-        return FeArray.asfearray(g_e_q * response.cp + response.cm)
+        c_e_q = FeArray.asfearray(g_e_q * response.cp + response.cm)
+        if kinematics.dim == 2 and c_e_q.shape[-1] == 6:
+            return reduce_matrix(c_e_q, 2)
+        return c_e_q

@@ -190,7 +190,7 @@ def compute_eigen_values_vectors_projectors(
         v1_m_v2 = eigs_e_q[:, :, 0] - eigs_e_q[:, :, 1]
 
         # element identification and quadrature points where vp1 != vp2
-        elems, pdgs = np.where(eigs_e_q[:, :, 0] != eigs_e_q[:, :, 1])
+        elems, points = np.where(eigs_e_q[:, :, 0] != eigs_e_q[:, :, 1])
 
         # m1 and m2 [e,q,dim,dim]
         M1 = FeArray.zeros(ne, nq, 2, 2)
@@ -198,7 +198,7 @@ def compute_eigen_values_vectors_projectors(
         if elems.size > 0:
             v1_m_v2[v1_m_v2 == 0] = 1  # to avoid dividing by 0
             m1_tot = (matrix_e_q - eigs_e_q[:, :, 1] * I_e_q) / v1_m_v2
-            M1[elems, pdgs] = m1_tot[elems, pdgs]
+            M1[elems, points] = m1_tot[elems, points]
         M2 = I_e_q - M1
 
         tic.tac("Split", "Eigenprojectors", False)
@@ -478,7 +478,7 @@ def compute_spectral_projectors(
         # eigenvectors
         m1, m2 = list_m[0], list_m[1]
 
-        # elements and pdgs where eigenvalues 1 and 2 are different
+        # elements and points where eigenvalues 1 and 2 are different
         v1_m_v2 = val_e_q[..., 0] - val_e_q[..., 1]  # val1 - val2
         v1_m_v2[v1_m_v2 == 0] = 1
 

@@ -440,7 +440,7 @@ class PhaseField(_Simu):
             self._get_node_values(self.U),
             matrix_type,
         )
-        c_e_q = phase_field_model.compute_c(
+        c_e_q = phase_field_model.compute_damaged_stiffness(
             self.material, kinematics, self._get_node_values(self.D)
         )
 

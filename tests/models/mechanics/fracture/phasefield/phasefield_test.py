@@ -96,7 +96,10 @@ def test_phase_field_compute_c_degrades_only_the_tensile_part(subtests):
         with subtests.test(d=d):
             d_n = np.full(kinematics.group_elem.num_nodes, d)
             expected = ((1 - d) ** 2 + 1e-12) * response.cp + response.cm
-            assert rel_error(pfm.compute_c(law, kinematics, d_n), expected) < TOL
+            assert (
+                rel_error(pfm.compute_damaged_stiffness(law, kinematics, d_n), expected)
+                < TOL
+            )
 
 
 def test_phase_field_compute_split_is_kelvin_6_on_a_2d_mesh():
