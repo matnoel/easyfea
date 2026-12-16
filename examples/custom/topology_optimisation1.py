@@ -57,10 +57,18 @@ if __name__ == "__main__":
     assert H / mesh_size % 2 == 0
 
     if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+        mesh = contour.create_mesh_2d(
+            [],
+            ElemType.QUAD4,
+            is_organised=True,
+        )
     else:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, H], [H / mesh_size], ElemType.HEXA8, is_organised=True
+            [],
+            [0, 0, H],
+            [H / mesh_size],
+            ElemType.HEXA8,
+            is_organised=True,
         )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
@@ -90,7 +98,11 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    elastic = models.mechanics.elastic.Isotropic(E=1, v=0.3, is_plane_strain=False)
+    elastic = models.mechanics.elastic.Isotropic(
+        E=1,
+        v=0.3,
+        is_plane_strain=False,
+    )
     mu = elastic.get_mu()
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
 

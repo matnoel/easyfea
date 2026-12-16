@@ -10,6 +10,8 @@ elas1
 A cantilever beam undergoing bending deformation.
 """
 
+# sphinx_gallery_thumbnail_number = -1
+
 import matplotlib.pyplot as plt
 import numpy as np
 

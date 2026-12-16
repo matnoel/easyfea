@@ -12,6 +12,8 @@ A cantilever beam undergoing bending deformation.
 Note that this simulation is also performed in `examples/mechanics/elastic/elas1.py`.
 """
 
+# sphinx_gallery_thumbnail_number = -1
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -40,7 +42,11 @@ if __name__ == "__main__":
     E = 210000  # MPa
     v = 0.3
 
-    elastic = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
+    elastic = models.mechanics.elastic.Isotropic(
+        E,
+        v,
+        is_plane_strain=False,
+    )
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
     mu = elastic.get_mu()
 
@@ -51,7 +57,11 @@ if __name__ == "__main__":
     contour = Domain((0, 0), (L, h), h / 3)
 
     if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
+        mesh = contour.create_mesh_2d(
+            [],
+            ElemType.QUAD9,
+            is_organised=True,
+        )
     else:
         mesh = contour.create_mesh_extrusion(
             [],

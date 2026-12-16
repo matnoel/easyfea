@@ -38,7 +38,11 @@ if __name__ == "__main__":
     h = 13
 
     # model
-    elastic = models.mechanics.elastic.Isotropic(210000, 0.3, is_plane_strain=False)
+    elastic = models.mechanics.elastic.Isotropic(
+        210000,
+        0.3,
+        is_plane_strain=False,
+    )
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
     mu = elastic.get_mu()
     rho = 8100 * 1e-9
@@ -56,7 +60,11 @@ if __name__ == "__main__":
     contour = Domain((0, 0), (L, h), h / 3)
 
     if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+        mesh = contour.create_mesh_2d(
+            [],
+            ElemType.QUAD4,
+            is_organised=True,
+        )
     else:
         mesh = contour.create_mesh_extrusion(
             [],

@@ -12,6 +12,8 @@ Active-stress and pressure time histories for the cardiac benchmark.
 Both follow the same first-order ODE ``dτ/dt = -|a(t)| τ + σ0 max(a(t), 0)``, where the activation ``a(t)`` is a smooth systole/diastole window built from two ``tanh`` functions; the pressure adds a pre-ejection term.
 """
 
+# sphinx_gallery_thumbnail_number = 2
+
 import numpy as np
 
 from easyfea import viz

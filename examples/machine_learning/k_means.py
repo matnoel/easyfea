@@ -10,6 +10,8 @@ k_means
 KMeans using scikit-learn according to https://www.youtube.com/watch?v=i-gxm_ofjBo.
 """
 
+# sphinx_gallery_thumbnail_number = 2
+
 import matplotlib.pyplot as plt
 import numpy as np
 
