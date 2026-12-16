@@ -13,47 +13,39 @@ from easyfea.models.mechanics.inelastic.isotropic_hardening import (
     Voce,
 )
 
-pytest.importorskip("jax")
-
 P = np.array([0.0, 1e-3, 1e-2, 1.0])
 
 
-def test_perfect_never_hardens():
-    assert np.array_equal(Perfect()(P), np.zeros_like(P))
+def test_Perfect(jax, subtests):
+    with subtests.test("never hardens"):
+        assert np.array_equal(Perfect()(P), np.zeros_like(P))
 
 
-def test_linear_is_h_p():
-    assert np.allclose(Linear(2000.0)(P), 2000.0 * P)
+def test_Linear(jax, subtests):
+    with subtests.test("is H p"):
+        assert np.allclose(Linear(2000.0)(P), 2000.0 * P)
+    with subtests.test("rejects a negative slope"):
+        with pytest.raises(AssertionError, match="H must be >= 0"):
+            Linear(-1.0)
 
 
-def test_linear_rejects_a_negative_slope():
-    with pytest.raises(AssertionError, match="H must be >= 0"):
-        Linear(-1.0)
-
-
-def test_voce_saturates_at_q():
-    R = np.asarray(Voce(150.0, 30.0)(P))
-
-    assert np.allclose(R, 150.0 * (1 - np.exp(-30.0 * P)))
-    assert np.isclose(Voce(150.0, 30.0)(1e3), 150.0)
-
-
-def test_voce_rejects_bad_parameters(subtests):
+def test_Voce(jax, subtests):
+    with subtests.test("saturates at Q"):
+        R = np.asarray(Voce(150.0, 30.0)(P))
+        assert np.allclose(R, 150.0 * (1 - np.exp(-30.0 * P)))
+        assert np.isclose(Voce(150.0, 30.0)(1e3), 150.0)
     for Q, b in [(-1.0, 1.0), (1.0, 0.0)]:
-        with subtests.test(Q=Q, b=b):
+        with subtests.test("rejects bad parameters", Q=Q, b=b):
             with pytest.raises(AssertionError, match="Q must be >= 0 and b > 0"):
                 Voce(Q, b)
 
 
-def test_swift_is_zero_at_the_origin_and_power_law_after():
+def test_Swift(jax, subtests):
     K, n, eps0 = 600.0, 0.2, 1e-4
-
-    assert np.allclose(Swift(K, n)(P), K * ((eps0 + P) ** n - eps0**n))
-    assert Swift(K, n)(0.0) == 0.0
-
-
-def test_swift_rejects_bad_parameters(subtests):
+    with subtests.test("is zero at the origin and a power law after"):
+        assert np.allclose(Swift(K, n)(P), K * ((eps0 + P) ** n - eps0**n))
+        assert Swift(K, n)(0.0) == 0.0
     for K, n, eps0 in [(0.0, 0.2, 1e-4), (1.0, 1.0, 1e-4), (1.0, 0.2, 0.0)]:
-        with subtests.test(K=K, n=n, eps0=eps0):
+        with subtests.test("rejects bad parameters", K=K, n=n, eps0=eps0):
             with pytest.raises(AssertionError, match="need K > 0"):
                 Swift(K, n, eps0)
