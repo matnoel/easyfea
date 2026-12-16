@@ -3,7 +3,6 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-import importlib.util
 from typing import Callable
 
 import numpy as np
@@ -11,7 +10,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, Mesher, SolverType, models, simulations
 from easyfea.fem import Field, FeArray, operators
-from easyfea.geoms import Domain, Line, Points
+from easyfea.geoms import Points
 from easyfea.simulations import ProblemType, Term, _Simu
 from easyfea.simulations import _iterations
 from easyfea.simulations._state import _SimuState
@@ -407,64 +406,3 @@ def phasefield(construct_mesh) -> simulations.mechanics.fracture.PhaseField:
         simu.solver = SolverType.SCIPY
     _pull_bar(simu, 1e-2)
     return simu
-
-
-@pytest.fixture
-def inelastic(construct_mesh) -> simulations.mechanics.Inelastic:
-    """The same bar, Maxwell, dt = 0.5. Skipped without jax. Unsolved."""
-    pytest.importorskip("jax")
-    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
-    elastic = models.mechanics.elastic.Isotropic(E, v)
-    behavior = models.mechanics.inelastic.Maxwell(elastic, [0.3], [1.0])
-    simu = simulations.mechanics.Inelastic(mesh, behavior)
-    simu.dt = 0.5
-    if mpi.SIZE == 1:
-        simu.solver = SolverType.SCIPY
-    _pull_bar(simu)
-    return simu
-
-
-@pytest.fixture
-def beam(construct_mesh) -> Callable[..., simulations.mechanics.structural.Beam]:
-    """`beam(dim, timoshenko=False)`: a clamped 10 long beam of a unit square section in `dim` dimensions, a unit tip load, under Euler-Bernoulli or Timoshenko. Unsolved."""
-
-    def make(dim: int, timoshenko: bool = False):
-        formulation = models.mechanics.structural.beam
-        formulation = (
-            formulation.Timoshenko() if timoshenko else formulation.EulerBernoulli()
-        )
-        line = Line((0, 0), (10, 0), 1)
-        section = Domain((-0.5, -0.5), (0.5, 0.5)).create_mesh_2d()
-        beam = models.mechanics.structural.beam.Isotropic(
-            line, section, 210e3, 0.3, space_dim=dim, formulation=formulation
-        )
-        mesh = Mesher().create_mesh_beams([beam], elem_type=ElemType.SEG2)
-        simu = simulations.mechanics.structural.Beam(mesh, [beam])
-        nodes_clamped = mesh.get_nodes_point((0, 0))
-        nodes_tip = mesh.get_nodes_point((10, 0))
-        simu.add_dirichlet(
-            nodes_clamped, [0] * simu.get_num_dofs_per_node(), simu.get_unknowns()
-        )
-        loaded = [u for u in ("x", "y", "z") if u in simu.get_unknowns()]
-        simu.add_neumann(nodes_tip, [-1] * len(loaded), loaded)
-        return simu
-
-    return make
-
-
-@pytest.fixture
-def kinds(simu, hyperelastic, phasefield, stokes, beam, request) -> dict[str, _Simu]:
-    """One unsolved simulation of each kind whose results, node fields or summaries a `_Simu` member reads through an override: Elastic, Hyperelastic, Inelastic (with jax), PhaseField, Beam (1D, 2D, 3D, Timoshenko) and the Stokes `Custom`. Until each package tests its overrides, `simu_test.py` reads them here."""
-    sims = {
-        "Elastic": simu,
-        "Hyperelastic": hyperelastic,
-        "PhaseField": phasefield,
-        "Stokes": stokes,
-        "Beam 1D": beam(1),
-        "Beam 2D": beam(2),
-        "Beam 3D": beam(3),
-        "Beam 3D Timoshenko": beam(3, timoshenko=True),
-    }
-    if importlib.util.find_spec("jax") is not None:
-        sims["Inelastic"] = request.getfixturevalue("inelastic")
-    return sims

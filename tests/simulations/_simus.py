@@ -11,9 +11,8 @@ from easyfea import ElemType, Mesh, models, simulations
 from easyfea.geoms import Domain
 
 from tests._builders import element_mesh
-from tests._numerics import nearest_rows, node_dofs
+from tests._checks import bar_displacement
 
-from . import _reference
 
 LOADS = (10.0, 20.0, 30.0)
 """σxx of the saved `pulled_bar` states."""
@@ -34,15 +33,10 @@ def pulled_bar(
             simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
             simu.add_surface_load(nodes_pulled, [load], ["x"])
         ud = load / material.E * length
-        u = _reference.bar_displacement(mesh.coord, length, ud, material.v, mesh.dim)
+        u = bar_displacement(mesh.coord, length, ud, material.v, mesh.dim)
         simu._set_dofs_values(simu.problem_type, u.ravel())
         simu.save_iter()
     return simu
-
-
-def measure(mesh: Mesh) -> float:
-    """Area in 2D, volume in 3D."""
-    return mesh.area if mesh.dim == 2 else mesh.volume
 
 
 def he_at1_model() -> models.mechanics.fracture.phasefield.PhaseField:
@@ -95,32 +89,6 @@ def incompressible_square(
 ) -> simulations.mechanics.IncompressibleHyperelastic:
     """`incompressible` on a 2 × 2 organised unit square."""
     return incompressible(element_mesh(2, elem_type, layers=2))
-
-
-def stretch_square(simu: simulations._Simu, stretch: float) -> None:
-    """Rollers on the left and bottom, the right side pulled to x = `stretch`, the top free."""
-    mesh = simu.mesh
-    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
-    nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == 0)
-    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == 1)
-    simu.add_dirichlet(nodes_left, [0], ["x"])
-    simu.add_dirichlet(nodes_bottom, [0], ["y"])
-    simu.add_dirichlet(nodes_right, [stretch - 1], ["x"])
-
-
-def inject_uneven_stretch(simu: simulations._Simu, amplitude: float) -> None:
-    """Injects ux = `amplitude`·x(1 + yz) on the space of the 3D `simu`: a state no solve gave."""
-    space = simu.mesh._get_function_space(simu.problem_type)
-    x, y, z = space.get_mesh().coord.T
-    u = np.zeros((x.size, 3))
-    u[:, 0] = amplitude * x * (1 + y * z)
-    simu._set_dofs_values(simu.problem_type, u.ravel())
-
-
-def dofs_of_iso(simu: simulations._Simu, iso: simulations._Simu) -> np.ndarray:
-    """DOFs of `iso` at the points of `simu`'s space, in `simu`'s order."""
-    coord = simu.mesh._get_function_space(simu.problem_type).get_mesh().coord
-    return node_dofs(nearest_rows(coord, iso.mesh.coord), simu.get_num_dofs_per_node())
 
 
 def moved_on(simu: simulations._Simu) -> simulations._Simu:

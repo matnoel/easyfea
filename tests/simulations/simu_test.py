@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from easyfea import ElemType, SolverType, models, simulations, time_schemes
+from easyfea import ElemType, SolverType, simulations, time_schemes
 from easyfea.fem import Field, LagrangeCondition, MatrixType, load_mesh
 from easyfea.simulations import ProblemType, integrate_terms
 from easyfea.solvers import Newton
@@ -448,7 +448,7 @@ def test__simu_get_list_term(simu, elastic_of, subtests):
 
 @pytest.mark.mpi(serial=True)
 def test__simu_save_iter(
-    simu, hyperelastic, phasefield, elastic_of, inject, tmp_path, request, subtests
+    simu, hyperelastic, elastic_of, inject, tmp_path, request, subtests
 ):
     def mesh_files(folder: str) -> dict[str, int]:
         """Every mesh file in `folder`, by path relative to it, with its modification time."""
@@ -514,21 +514,6 @@ def test__simu_save_iter(
         assert (
             results["num_newton_iterations"] == len(results["list_residual_norms"]) > 0
         )
-
-    with subtests.test("of a phase field stores the max of the damage it saves"):
-        for _ in range(2):
-            phasefield.solve()
-            phasefield.save_iter()
-        phasefield.set_iter(0)
-        phasefield.save_iter()
-
-        damage = [
-            phasefield._get_dict_results(i)["damage"]
-            for i in range(phasefield.num_iterations)
-        ]
-        assert damage[1].max() != damage[0].max()
-        for i, d in enumerate(damage):
-            assert phasefield._get_dict_results(i)["damage_max"] == d.max()
 
 
 @pytest.mark.mpi(serial=True)
@@ -1041,71 +1026,28 @@ def test__simu__get_dict_results(simu, stokes, elastic_of, inject, tmp_path, sub
         assert run._get_dict_results(0)["loads"] == [1.0]
 
 
-def test__simu_get_results_available(
-    kinds, simu, elastic_of, hyperelastic, construct_mesh, subtests
-):
-    def block(available, names):
-        """Whether `names` come in a row in `available`."""
-        start = available.index(names[0])
-        return available[start : start + len(names)] == names
-
-    stress_2d = ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
-    strain_2d = ["Exx", "Eyy", "Ezz", "Exy", "Evm", "strain"]
-    stress_3d = ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy", "Svm", "stress"]
-    strain_3d = ["Exx", "Eyy", "Ezz", "Eyz", "Exz", "Exy", "Evm", "strain"]
-
-    for name, s in kinds.items():
+def test__simu_get_results_available(stokes, poisson, subtests):
+    for name, s_ in (("Stokes", stokes), ("a user simulation", poisson)):
         with subtests.test("include the displacement matrix", simulation=name):
-            assert "displacement_matrix" in s.get_results_available()
+            assert "displacement_matrix" in s_.get_results_available()
 
-    with subtests.test("of a 2D model with an out-of-plane stress has its Szz"):
-        available = simu.get_results_available()
-
-        assert block(available, stress_2d) and block(available, strain_2d)
-
-    with subtests.test("of a 2D model without an out-of-plane stress has no Szz"):
-        C = simu.material.get_stiffness(2)
-        material = models.mechanics.elastic.Anisotropic(C, False)
-        flat = simulations.mechanics.Elastic(simu.mesh, material)
-
-        available = flat.get_results_available()
-
-        assert block(available, ["Sxx", "Syy", "Sxy"])
-        assert {"Szz", "Svm", "stress"}.isdisjoint(available)
-        assert block(available, strain_2d)
-
-    with subtests.test("of a 3D model has the six components"):
-        available = elastic_of(ElemType.HEXA8).get_results_available()
-
-        assert block(available, stress_3d) and block(available, strain_3d)
-
-    with subtests.test("of a hyperelastic one names the whole tensors"):
-        available_2d = hyperelastic.get_results_available()
-        box = simulations.mechanics.Hyperelastic(
-            construct_mesh(ElemType.HEXA8), hyperelastic.material
-        )
-        available_3d = box.get_results_available()
-
-        assert block(available_2d, [*stress_2d[:-1], "piola_kirchhoff"])
-        assert block(available_2d, [*strain_2d[:-1], "green_lagrange"])
-        assert block(available_3d, [*stress_3d[:-1], "piola_kirchhoff"])
-        assert block(available_3d, [*strain_3d[:-1], "green_lagrange"])
+    with subtests.test("list the dof-field results of the simulation"):
+        assert poisson.get_results_available() == ["u", "displacement_matrix"]
 
 
-def test__simu_get_result(simu, kinds, elastic_of, inject, subtests):
+def test__simu_get_result(simu, stokes, poisson, elastic_of, inject, subtests):
     # per node or per element (dof vectors flattened), or a scalar
-    for name, s in kinds.items():
-        if name != "Stokes":
-            inject(s)
-        for result in s.get_results_available():
+    inject(poisson)
+    for name, s_ in (("Stokes", stokes), ("a user simulation", poisson)):
+        for result in s_.get_results_available():
             with subtests.test(
                 "computes every available result", simulation=name, result=result
             ):
                 for at_nodes, N in (
-                    (True, s.mesh.num_nodes),
-                    (False, s.mesh.num_elements),
+                    (True, s_.mesh.num_nodes),
+                    (False, s_.mesh.num_elements),
                 ):
-                    values = s.get_result(result, at_nodes=at_nodes)
+                    values = s_.get_result(result, at_nodes=at_nodes)
                     assert values is not None
                     assert np.isfinite(values).all()
                     assert np.ndim(values) == 0 or np.shape(values)[0] % N == 0
@@ -1164,95 +1106,42 @@ def test__simu_get_result(simu, kinds, elastic_of, inject, subtests):
                 assert np.array_equal(values[key], value, equal_nan=True), key
 
 
-def test__simu_get_results_iter_summary(simu, phasefield, inject, tmp_path, subtests):
+def test__simu_get_results_iter_summary(simu, inject, subtests):
     with subtests.test("is empty by default"):
         assert inject(simu).get_results_iter_summary() == ([], [])
 
-    phasefield.solve()
-    phasefield.save_iter()
 
-    with subtests.test("of a phase field follows each iteration"):
-        phasefield.solve()
-        phasefield.save_iter()
-
-        iterations, label_values = phasefield.get_results_iter_summary()
-
-        assert iterations == [0, 1]
-        assert all(values.shape == (2,) for _, values in label_values)
-        damage = dict(label_values)[r"$\phi$"]
-        assert damage[1] == phasefield.damage.max()
-
-    with subtests.test("of a folder run reads no result file"):
-        phasefield.folder = str(tmp_path)
-        for _ in range(2):
-            phasefield.solve()
-            phasefield.save_iter()
-        iterations, label_values = phasefield.get_results_iter_summary()
-
-        shutil.rmtree(os.path.join(phasefield.folder, "Results"))
-
-        assert phasefield.get_results_iter_summary()[0] == iterations
-        for (label, values), (_, expected) in zip(
-            phasefield.get_results_iter_summary()[1], label_values
-        ):
-            assert np.array_equal(values, expected), label
-
-
-def test__simu_get_results_dict_energy(simu, phasefield, poisson, inject, subtests):
-    with subtests.test("is the strain energy of an elastic simulation"):
-        inject(simu)
-
-        assert simu.get_results_dict_energy() == {
-            r"$\Psi_{elas}$": simu.get_result("strain_energy")
-        }
-
-    with subtests.test("adds the crack energy of a phase field"):
-        inject(phasefield)
-
-        energies = list(phasefield.get_results_dict_energy().values())
-
-        assert energies[2] == energies[0] + energies[1]
-
+def test__simu_get_results_dict_energy(poisson, subtests):
     with subtests.test("is empty by default"):
         assert poisson.get_results_dict_energy() == {}
 
 
-def test__simu_get_results_displacement_matrix(simu, kinds, inject, subtests):
-    for name, s in kinds.items():
-        with subtests.test("is one row per node and three columns", simulation=name):
-            assert s.get_results_displacement_matrix().shape == (s.mesh.num_nodes, 3)
+def test__simu_get_results_displacement_matrix(stokes, poisson, subtests):
+    with subtests.test("is zero by default, one row per node and three columns"):
+        matrix = poisson.get_results_displacement_matrix()
 
-    with subtests.test("pads the translations to three columns"):
-        inject(simu)
-        nn = simu.mesh.num_nodes
+        assert matrix.shape == (poisson.mesh.num_nodes, 3)
+        assert not matrix.any()
 
-        matrix = simu.get_results_displacement_matrix()
-
-        assert matrix.shape == (nn, 3)
-        assert np.array_equal(matrix[:, :2], simu.displacement.reshape(nn, 2))
-        assert np.all(matrix[:, 2] == 0)
+    with subtests.test("is one row per node and three columns for Stokes"):
+        assert stokes.get_results_displacement_matrix().shape == (
+            stokes.mesh.num_nodes,
+            3,
+        )
 
 
-def test__simu_get_results_node_fields_element_fields(kinds, subtests):
-    for name in ("Elastic", "Hyperelastic"):
-        with subtests.test("add speed and acceleration when dynamic", simulation=name):
-            kinds[name].set_solver_hyperbolic_algorithm(0.1)
-
-            nodes_field, _ = kinds[name].get_results_node_fields_element_fields()
-
-            assert {"velocity", "accel"} <= set(nodes_field)
-
-    for name, s in kinds.items():
+def test__simu_get_results_node_fields_element_fields(stokes, poisson, subtests):
+    for name, s_ in (("Stokes", stokes), ("a user simulation", poisson)):
         for details in (False, True):
             with subtests.test(
                 "are available results", simulation=name, details=details
             ):
-                nodes_field, elements_field = s.get_results_node_fields_element_fields(
+                nodes_field, elements_field = s_.get_results_node_fields_element_fields(
                     details
                 )
 
                 assert set(nodes_field + elements_field) <= set(
-                    s.get_results_available()
+                    s_.get_results_available()
                 )
 
 
@@ -1277,26 +1166,16 @@ def test__simu_set_results_iteration_summary(poisson, capsys, subtests):
         assert "step 1" in capsys.readouterr().out
 
 
-def test__simu_get_results_iteration_summary(poisson, phasefield, capsys, subtests):
+def test__simu_get_results_iteration_summary(poisson, subtests):
     with subtests.test("is empty by default"):
         assert poisson.get_results_iteration_summary() == ""
 
-    with subtests.test("of a phase field reports the step"):
-        phasefield.solve()
-        phasefield.save_iter()
 
-        phasefield.set_results_iteration_summary(0, 1.0, "mm", percentage=0.5)
+def test__simu_set_results_bc_summary(poisson, subtests):
+    with subtests.test("does nothing by default"):
+        poisson.set_results_bc_summary()
 
-        summary = phasefield.get_results_iteration_summary()
-        assert "conv_option = 2" in summary and "1: 1.000mm" in summary
-        assert "1: 1.000mm" in capsys.readouterr().out
-
-
-def test__simu_set_results_bc_summary(phasefield, subtests):
-    with subtests.test("is kept by a phase field"):
-        phasefield.set_results_bc_summary("pulled")
-
-        assert phasefield.get_results_bc_summary() == "pulled"
+        assert poisson.get_results_bc_summary() == ""
 
 
 def test__simu_get_results_bc_summary(poisson, subtests):
@@ -1392,23 +1271,9 @@ def test__simu_center(elastic_of, custom, construct_mesh, subtests):
         assert bar.center is None
 
 
-def test__simu_get_lb_ub(simu, phasefield, monkeypatch, subtests):
+def test__simu_get_lb_ub(simu, monkeypatch, subtests):
     with subtests.test("bounds nothing by default"):
         assert [b.size for b in simu.get_lb_ub(simu.problem_type)] == [0, 0]
-
-    with subtests.test("bounds only a bound-constrained damage"):
-        assert [b.size for b in phasefield.get_lb_ub(phasefield.D)] == [0, 0]
-        phasefield.irreversibility = (
-            simulations.mechanics.fracture.Irreversibility.BOUND_CONSTRAIN
-        )
-        solver = phasefield.solver
-
-        lb, ub = phasefield.get_lb_ub(phasefield.D)
-
-        assert lb.size == ub.size == phasefield.mesh.num_nodes and np.all(ub == 1)
-        assert phasefield.solver == solver
-        phasefield.solve()
-        assert phasefield.displacement.any()
 
     with subtests.test("the bounds constrain a solve"):
         _, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
