@@ -19,7 +19,7 @@ from ....elastic._laws import _Elastic
 class _Split(ABC):
     """A split of the undamaged elastic energy into a tensile part, degraded by the damage, and a compressive part.
 
-    :meth:`compute` returns the stiffnesses (cp, cm), with cp + cm = C and c± the tangent of σ± = c±:ε; then ψ± = 1/2 ε:σ±. Override :meth:`check` to refuse a law; test with :meth:`_check_contract`.
+    :meth:`compute` returns the stiffnesses (cp, cm) at the Kelvin-Mandel strain ε, 3 components on a 2D mesh, 6 in 3D, with cp + cm = C, the law's stiffness in that dimension, and c± the tangent of σ± = c±:ε; then ψ± = 1/2 ε:σ±. A split must handle both dimensions (9.x sends only 6). Override :meth:`check` to refuse a law; test with :meth:`_check_contract`.
     """
 
     _default_options: dict[str, object] = {}
@@ -27,7 +27,7 @@ class _Split(ABC):
 
     @abstractmethod
     def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:
-        """(cp, cm), (ne, nq, 6, 6), at the Kelvin-Mandel 6 strain ``epsilon``."""
+        """(cp, cm), (ne, nq, n, n), at the Kelvin-Mandel strain ``epsilon`` (ne, nq, n), n = 3 in 2D, 6 in 3D."""
 
     def check(self, law: _Elastic) -> None:
         """Raise ``TypeError`` for a law the split cannot handle; accepts any law by default."""
@@ -45,11 +45,9 @@ class _Split(ABC):
 
     def _check_contract(self, law: _Elastic, epsilon: FeArray) -> None:
         """Raises ``AssertionError`` unless cp + cm = C and c± is the tangent of c±:ε at ``epsilon`` (central difference along one direction), away from the split's kinks."""
-        num_strains = epsilon.shape[-1]
-        dim = 3 if num_strains == 6 else 2
         cp, cm = self.compute(law, epsilon)
-        C = self._get_stiffness(law, epsilon, dim)
-        v = np.cos(np.arange(1, num_strains + 1))
+        C = self._get_stiffness(law, epsilon)
+        v = np.cos(np.arange(1, epsilon.shape[-1] + 1))
         h = 1e-6 * max(1.0, float(np.abs(np.asarray(epsilon)).max()))
         epsilon_forward = FeArray.asfearray(epsilon + h * v)
         epsilon_backward = FeArray.asfearray(epsilon - h * v)
@@ -79,14 +77,52 @@ class _Split(ABC):
                 f"{self} breaks {identity}: relative error {error:.1e} > {tol:.0e}"
             )
 
+    # ----------------------------------------------
+    # zz on a 2D mesh: the 8.x rules, results only (deleted by 9.x)
+    # ----------------------------------------------
+
+    def _has_sigma_zz(self, law: _Elastic) -> bool:
+        """σzz is defined on a 2D mesh under plane strain: no, unless the split overrides it."""
+        return False
+
+    def _compute_sigma_zz(
+        self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
+    ) -> tuple[FeArray, FeArray]:
+        """(σzz+, σzz-) of the 2D stiffnesses ``cp``, ``cm`` at ``epsilon`` under plane strain, where :meth:`_has_sigma_zz`; 0 by default."""
+        zeros = FeArray.zeros(*epsilon.shape[:2])
+        return zeros, zeros
+
+    def _has_epsilon_zz(self, law: _Elastic) -> bool:
+        """εzz is defined on a 2D mesh under plane stress, as the undamaged Poisson contraction (the 8.x value): no, unless the split overrides it."""
+        return False
+
+    @classmethod
+    def _compute_elastic_sigma_zz(cls, law: _Elastic, epsilon: FeArray) -> FeArray:
+        """The undamaged elastic σzz = (C3 : ε6)zz of the in-plane strain ``epsilon`` under plane strain (εzz = 0)."""
+        epsilon_6 = expand_vector(epsilon, 2)
+        return (cls._get_stiffness(law, epsilon_6) @ epsilon_6)[..., INDEX["zz"]]
+
     @staticmethod
-    def _check_kelvin_6(epsilon: FeArray) -> None:
-        """Raises ``ValueError`` unless ``epsilon`` is a Kelvin-Mandel 6 vector."""
-        if epsilon.shape[-1] != 6:
+    def _is_z_a_symmetry_axis(law: _Elastic) -> bool:
+        """z is normal to a symmetry plane of C3: in-plane ε and εzz never shear the thickness."""
+        C3 = law.get_stiffness(3)
+        shears = [INDEX["yz"], INDEX["xz"]]
+        coupling = C3[..., shears, :][..., [*IDX[2], INDEX["zz"]]]
+        return bool(np.all(np.abs(coupling) <= 1e-12 * np.abs(C3).max()))
+
+    # ----------------------------------------------
+    # Helpers
+    # ----------------------------------------------
+
+    @staticmethod
+    def _get_dim(epsilon: FeArray) -> int:
+        """The dimension of the Kelvin-Mandel strain ``epsilon``: 2 for 3 components, 3 for 6."""
+        num_strains = epsilon.shape[-1]
+        if num_strains not in (3, 6):
             raise ValueError(
-                "epsilon must be a Kelvin-Mandel 6 vector, "
-                f"got {epsilon.shape[-1]} components."
+                f"epsilon must be a Kelvin-Mandel 3 or 6 vector, got {num_strains}."
             )
+        return 2 if num_strains == 3 else 3
 
     @staticmethod
     def _broadcast(
@@ -101,20 +137,18 @@ class _Split(ABC):
         return FeArray.broadcast_coef(value, *epsilon.shape[:2])
 
     @classmethod
-    def _get_stiffness(cls, law: _Elastic, epsilon: FeArray, dim: int) -> FeArray:
-        """The law's stiffness in ``dim`` at the points of ``epsilon``, (ne, nq, n, n)."""
-        num_strains = epsilon.shape[-1]
-        return cls._broadcast(
-            law.get_stiffness(dim), epsilon, tensor_shape=(num_strains, num_strains)
-        )
+    def _get_stiffness(cls, law: _Elastic, epsilon: FeArray) -> FeArray:
+        """The law's stiffness in the dimension of ``epsilon``, at its points, (ne, nq, n, n)."""
+        n = epsilon.shape[-1]
+        C = law.get_stiffness(cls._get_dim(epsilon))
+        return cls._broadcast(C, epsilon, tensor_shape=(n, n))
 
     @classmethod
-    def _get_compliance(cls, law: _Elastic, epsilon: FeArray, dim: int) -> FeArray:
-        """The law's compliance in ``dim`` at the points of ``epsilon``, (ne, nq, n, n)."""
-        num_strains = epsilon.shape[-1]
-        return cls._broadcast(
-            law.get_compliance(dim), epsilon, tensor_shape=(num_strains, num_strains)
-        )
+    def _get_compliance(cls, law: _Elastic, epsilon: FeArray) -> FeArray:
+        """The law's compliance in the dimension of ``epsilon``, at its points, (ne, nq, n, n)."""
+        n = epsilon.shape[-1]
+        S = law.get_compliance(cls._get_dim(epsilon))
+        return cls._broadcast(S, epsilon, tensor_shape=(n, n))
 
     def _get_options(self) -> dict[str, object]:
         return {
@@ -135,61 +169,3 @@ class _Split(ABC):
 
     def __hash__(self) -> int:
         return hash((type(self), tuple(sorted(vars(self).items()))))
-
-
-class _InPlaneSplit(_Split):
-    """A split computed by one code path for the 2D in-plane strain (3 components) and for 3D, keeping the numbers of the 9.0.0 phase-field model.
-
-    The phase-field model calls :meth:`_compute_in_plane` on a 2D mesh and expands the
-    stresses to Kelvin-Mandel 6, with :meth:`_compute_in_plane_sigma_zz` under plane strain.
-    This private path is deleted by the 9.x engine.
-    """
-
-    @abstractmethod
-    def _compute(
-        self, law: _Elastic, epsilon: FeArray, dim: int
-    ) -> tuple[FeArray, FeArray]:
-        """(cp, cm) at the Kelvin-Mandel ``dim`` strain ``epsilon`` (3 in-plane, 6 in 3D)."""
-
-    def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:
-        self._check_kelvin_6(epsilon)
-        self.check(law)
-        return self._compute(law, epsilon, 3)
-
-    def _compute_in_plane(
-        self, law: _Elastic, epsilon: FeArray
-    ) -> tuple[FeArray, FeArray]:
-        """(cp, cm), (ne, nq, 3, 3), at the in-plane Kelvin-Mandel 3 strain ``epsilon``, shape (ne, nq, 3)."""
-        if epsilon.shape[-1] != 3:
-            raise ValueError("epsilon must be a Kelvin-Mandel 3 vector in 2D.")
-        self.check(law)
-        return self._compute(law, epsilon, 2)
-
-    def _has_sigma_zz(self, law: _Elastic) -> bool:
-        """σzz is defined in 2D under plane strain: no, unless the split overrides it."""
-        return False
-
-    def _has_epsilon_zz(self, law: _Elastic) -> bool:
-        """εzz is defined in 2D under plane stress: no, unless the split overrides it."""
-        return False
-
-    def _compute_in_plane_sigma_zz(
-        self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
-    ) -> tuple[FeArray, FeArray]:
-        """(σzz+, σzz-) of the in-plane stiffnesses ``cp``, ``cm`` at ``epsilon`` under plane strain, where :meth:`_has_sigma_zz`; 0 by default."""
-        zeros = FeArray.zeros(*epsilon.shape[:2])
-        return zeros, zeros
-
-    @classmethod
-    def _compute_elastic_sigma_zz(cls, law: _Elastic, epsilon: FeArray) -> FeArray:
-        """The undamaged elastic σzz = (C3 : ε6)zz of the in-plane strain ``epsilon`` under plane strain (εzz = 0)."""
-        epsilon_6 = expand_vector(epsilon, 2)
-        return (cls._get_stiffness(law, epsilon_6, 3) @ epsilon_6)[..., INDEX["zz"]]
-
-    @staticmethod
-    def _is_z_a_symmetry_axis(law: _Elastic) -> bool:
-        """z is normal to a symmetry plane of C3: in-plane ε and εzz never shear the thickness."""
-        C3 = law.get_stiffness(3)
-        shears = [INDEX["yz"], INDEX["xz"]]
-        coupling = C3[..., shears, :][..., [*IDX[2], INDEX["zz"]]]
-        return bool(np.all(np.abs(coupling) <= 1e-12 * np.abs(C3).max()))

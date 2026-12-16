@@ -663,7 +663,7 @@ class PhaseField(_Simu):
 
     @property
     def has_epsilon3d(self) -> bool:
-        """εzz is defined: always in 3D and under plane strain; under plane stress where the law and the phase-field model define it."""
+        """εzz is defined: always in 3D and under plane strain; under plane stress where the law and the phase-field model define it, as the undamaged Poisson contraction (the 8.x value)."""
         if self.mesh.dim == 3 or self.material.is_plane_strain:
             return True
         material = self.material

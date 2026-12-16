@@ -17,10 +17,10 @@ from ......utilities import _types
 
 from ....elastic._laws import Isotropic, _Elastic
 
-from ._split import _InPlaneSplit
+from ._split import _Split
 
 
-class _IsotropicSplit(_InPlaneSplit):
+class _IsotropicSplit(_Split):
     """A split implemented for isotropic laws only."""
 
     def check(self, law: _Elastic) -> None:
@@ -42,16 +42,14 @@ class _IsotropicSplit(_InPlaneSplit):
         return lamb, lamb + law.get_mu()
 
 
-class Bourdin(_InPlaneSplit):
+class Bourdin(_Split):
     """[Bourdin 2000] DOI : 10.1016/S0022-5096(99)00028-9
 
     The whole undamaged energy is tensile: psi+ = psi0, psi- = 0; any law.
     """
 
-    def _compute(
-        self, law: _Elastic, epsilon: FeArray, dim: int
-    ) -> tuple[FeArray, FeArray]:
-        cp = self._get_stiffness(law, epsilon, dim)
+    def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:
+        cp = self._get_stiffness(law, epsilon)
         cm = FeArray.zeros(*cp.shape)
         return cp, cm
 
@@ -61,7 +59,7 @@ class Bourdin(_InPlaneSplit):
     def _has_epsilon_zz(self, law: _Elastic) -> bool:
         return True
 
-    def _compute_in_plane_sigma_zz(
+    def _compute_sigma_zz(
         self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
     ) -> tuple[FeArray, FeArray]:
         """All of σzz is tensile."""
@@ -76,10 +74,9 @@ class Amor(_IsotropicSplit):
     Derived from a potential; the compressive part is driven by the sign of the trace.
     """
 
-    def _compute(
-        self, law: _Elastic, epsilon: FeArray, dim: int
-    ) -> tuple[FeArray, FeArray]:
+    def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:
         law = self._check_isotropic(law)
+        dim = self._get_dim(epsilon)
         rp, rm = compute_trace_signs(epsilon)
 
         ixi = compute_ixi(dim)
@@ -99,10 +96,9 @@ class Miehe(_IsotropicSplit):
     Derived from a potential; the spectral split of the strain.
     """
 
-    def _compute(
-        self, law: _Elastic, epsilon: FeArray, dim: int
-    ) -> tuple[FeArray, FeArray]:
+    def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:
         law = self._check_isotropic(law)
+        dim = self._get_dim(epsilon)
         projP, projM = compute_spectral_projectors(epsilon)
         rp, rm = compute_trace_signs(epsilon)
 
@@ -119,7 +115,7 @@ class Miehe(_IsotropicSplit):
     def _has_sigma_zz(self, law: _Elastic) -> bool:
         return law.has_sigma3d
 
-    def _compute_in_plane_sigma_zz(
+    def _compute_sigma_zz(
         self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
     ) -> tuple[FeArray, FeArray]:
         """λ <tr ε>±, with εzz = 0."""
@@ -134,11 +130,10 @@ class MieheStress(_IsotropicSplit):
     Derived from a potential for an isotropic law; the spectral split of the stress.
     """
 
-    def _compute(
-        self, law: _Elastic, epsilon: FeArray, dim: int
-    ) -> tuple[FeArray, FeArray]:
+    def compute(self, law: _Elastic, epsilon: FeArray) -> tuple[FeArray, FeArray]:
         law = self._check_isotropic(law)
-        C = self._get_stiffness(law, epsilon, dim)
+        dim = self._get_dim(epsilon)
+        C = self._get_stiffness(law, epsilon)
         sigma = C @ epsilon
 
         projP, projM = compute_spectral_projectors(sigma)
@@ -159,11 +154,9 @@ class MieheStress(_IsotropicSplit):
                 sP = ((1 + v) / E * projP) - (v * (1 + v) / E * rp * ixi)
                 sM = ((1 + v) / E * projM) - (v * (1 + v) / E * rm * ixi)
 
-        elif dim == 3:
+        else:
             sP = (1 / (2 * mu) * projP) - (v / E * rp * ixi)
             sM = (1 / (2 * mu) * projM) - (v / E * rm * ixi)
-        else:
-            raise TypeError("dim error")
 
         cp = C.T @ sP @ C
         cm = C.T @ sM @ C
@@ -174,13 +167,13 @@ class MieheStress(_IsotropicSplit):
         law = self._check_isotropic(law)
         return law.has_sigma3d and bool(np.all(np.asarray(law.v) >= 0))
 
-    def _compute_in_plane_sigma_zz(
+    def _compute_sigma_zz(
         self, law: _Elastic, epsilon: FeArray, cp: FeArray, cm: FeArray
     ) -> tuple[FeArray, FeArray]:
         """λ tr(ε±), with ε± = S2 : σ± the strains of the in-plane stresses σ± = c±:ε."""
         law = self._check_isotropic(law)
         lamb = self._broadcast_coef(law.get_lambda(), epsilon)
-        S = self._get_compliance(law, epsilon, 2)
+        S = self._get_compliance(law, epsilon)
         ep = S @ (cp @ epsilon)
         em = S @ (cm @ epsilon)
         return lamb * (ep[..., 0] + ep[..., 1]), lamb * (em[..., 0] + em[..., 1])

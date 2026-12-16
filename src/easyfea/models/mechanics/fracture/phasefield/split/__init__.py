@@ -5,6 +5,6 @@
 
 """Splits of the undamaged elastic energy density into tensile and compressive parts."""
 
-from ._split import _InPlaneSplit, _Split
+from ._split import _Split
 from ._isotropic import Amor, Bourdin, Miehe, MieheStress
 from ._spectral import He, SpectralStrain, SpectralStress, Zhang

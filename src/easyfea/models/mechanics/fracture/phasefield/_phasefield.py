@@ -13,18 +13,14 @@ import numpy as np
 if TYPE_CHECKING:
     from .....fem import Kinematics
 from .....fem import FeArray
-from .....fem._kelvin_mandel import (
-    INDEX,
-    expand_vector,
-    reduce_matrix,
-)
+from .....fem._kelvin_mandel import INDEX, expand_vector
 from .....utilities import _params, _types
 
 # others
 from ...._utils import _IModel
 
 from .regularization import AT2, _Regularization
-from .split import Miehe, _InPlaneSplit, _Split
+from .split import Miehe, _Split
 
 # ----------------------------------------------
 # Elasticity
@@ -155,95 +151,55 @@ class PhaseField(_IModel):
 
         return g_e_q
 
-    def __get_strain_6(
-        self, law: _Elastic, kinematics: "Kinematics", e_e_q: FeArray
-    ) -> FeArray:
-        """The Kelvin-Mandel 6 strain of the kinematics: ``e`` in 3D, else ε6 from the law's 2D hypothesis."""
-        if e_e_q.shape[-1] == 6:
-            return e_e_q
-        if law.is_plane_strain:
-            return kinematics.compute_epsilon_3d()
-        return law.compute_epsilon_3d(kinematics)
-
-    def __compute_split(
-        self, law: _Elastic, kinematics: "Kinematics"
-    ) -> tuple[FeArray, FeArray, FeArray]:
-        """(ε, cp, cm) at the kinematics: on a 2D mesh the private in-plane path keeps the 9.0.0 numbers, otherwise ``split.compute`` on the Kelvin-Mandel 6 strain."""
-        e_e_q = kinematics.compute_epsilon()
-        if kinematics.dim == 2 and isinstance(self.split, _InPlaneSplit):
-            return e_e_q, *self.split._compute_in_plane(law, e_e_q)
-        e6_e_q = self.__get_strain_6(law, kinematics, e_e_q)
-        return e6_e_q, *self.split.compute(law, e6_e_q)
-
-    def __expand_in_plane(
-        self,
-        law: _Elastic,
-        e_e_q: FeArray,
-        cp_e_q: FeArray,
-        cm_e_q: FeArray,
-    ) -> tuple[FeArray, FeArray]:
-        """(σ⁺, σ⁻) of the in-plane stiffnesses in Kelvin-Mandel 6: the split's σzz rule under plane strain, 0 where it has none."""
-        split = self.split
-        assert isinstance(split, _InPlaneSplit)
-        sp_e_q = expand_vector(cp_e_q @ e_e_q, 2)
-        sm_e_q = expand_vector(cm_e_q @ e_e_q, 2)
-        if law.is_plane_strain and split._has_sigma_zz(law):
-            sp_zz, sm_zz = split._compute_in_plane_sigma_zz(law, e_e_q, cp_e_q, cm_e_q)
-            sp_e_q[..., INDEX["zz"]] = sp_zz
-            sm_e_q[..., INDEX["zz"]] = sm_zz
-        return sp_e_q, sm_e_q
-
     def compute_psi(
         self, law: _Elastic, kinematics: "Kinematics"
     ) -> tuple[FeArray, FeArray]:
         """Undegraded elastic energy densities ``(ψ⁺, ψ⁻)`` with ``ψ± = 1/2 ε : c± : ε``, shape (ne, nq)."""
-        e_e_q, cp_e_q, cm_e_q = self.__compute_split(law, kinematics)
-        psip_e_q = FeArray.asfearray(0.5 * (e_e_q @ (cp_e_q @ e_e_q)))
-        psim_e_q = FeArray.asfearray(0.5 * (e_e_q @ (cm_e_q @ e_e_q)))
+        epsilon_e_q = kinematics.compute_epsilon()
+        cp_e_q, cm_e_q = self.split.compute(law, epsilon_e_q)
+        psip_e_q = FeArray.asfearray(0.5 * (epsilon_e_q @ (cp_e_q @ epsilon_e_q)))
+        psim_e_q = FeArray.asfearray(0.5 * (epsilon_e_q @ (cm_e_q @ epsilon_e_q)))
         return psip_e_q, psim_e_q
 
     def compute_sigma(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:
-        """Damaged stress ``σ = g(d)·σ⁺ + σ⁻``, ``σ± = c± : ε``, for the nodal damage `d`, Kelvin-Mandel 6 (ne, nq, 6).
-
-        On a 2D mesh a built-in split gives its in-plane parts and, under plane strain,
-        its σzz rule (0 where it has none).
-        """
-        e_e_q, cp_e_q, cm_e_q = self.__compute_split(law, kinematics)
-        if e_e_q.shape[-1] == 3:
-            sp_e_q, sm_e_q = self.__expand_in_plane(law, e_e_q, cp_e_q, cm_e_q)
-        else:
-            sp_e_q, sm_e_q = cp_e_q @ e_e_q, cm_e_q @ e_e_q
+        """Damaged stress ``σ = g(d)·σ⁺ + σ⁻``, ``σ± = c± : ε``, for the nodal damage `d`, in the kinematics' dimension (ne, nq, 3 or 6)."""
+        epsilon_e_q = kinematics.compute_epsilon()
+        cp_e_q, cm_e_q = self.split.compute(law, epsilon_e_q)
         g_e_q = self.get_degradation(kinematics, d)
-        return FeArray.asfearray(g_e_q * sp_e_q + sm_e_q)
+        return FeArray.asfearray(g_e_q * (cp_e_q @ epsilon_e_q) + cm_e_q @ epsilon_e_q)
 
     def compute_sigma_3d(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:
         """Damaged stress (ne, nq, 6) in Kelvin-Mandel form, for results; plane stress σzz = 0, plane strain ``g(d)·σzz⁺ + σzz⁻`` where :meth:`_has_sigma3d`, else 0."""
-        sigma_e_q = self.compute_sigma(law, kinematics, d)
-        if kinematics.dim == 2 and not law.is_plane_strain:
-            sigma_e_q[..., INDEX["zz"]] = 0
+        dim = kinematics.dim
+        epsilon_e_q = kinematics.compute_epsilon()
+        cp_e_q, cm_e_q = self.split.compute(law, epsilon_e_q)
+        g_e_q = self.get_degradation(kinematics, d)
+        sigma_e_q = g_e_q * (cp_e_q @ epsilon_e_q) + cm_e_q @ epsilon_e_q
+        sigma_e_q = expand_vector(sigma_e_q, dim)
+        if dim == 2 and law.is_plane_strain and self._has_sigma3d(law):
+            sp_zz, sm_zz = self.split._compute_sigma_zz(
+                law, epsilon_e_q, cp_e_q, cm_e_q
+            )
+            sigma_e_q[..., INDEX["zz"]] = g_e_q * sp_zz + sm_zz
         return sigma_e_q
 
     def _has_sigma3d(self, law: _Elastic) -> bool:
         """The split defines σzz on a 2D mesh under plane strain."""
-        split = self.split
-        return not isinstance(split, _InPlaneSplit) or split._has_sigma_zz(law)
+        return self.split._has_sigma_zz(law)
 
     def _has_epsilon3d(self, law: _Elastic) -> bool:
         """The split defines εzz on a 2D mesh under plane stress."""
-        split = self.split
-        return not isinstance(split, _InPlaneSplit) or split._has_epsilon_zz(law)
+        return self.split._has_epsilon_zz(law)
 
     def compute_damaged_stiffness(
         self, law: _Elastic, kinematics: "Kinematics", d: _types.FloatArray
     ) -> FeArray:
-        """Damaged stiffness ``c = g(d)·cP + cM`` for the nodal damage `d`, the in-plane block on a 2D mesh."""
-        _, cp_e_q, cm_e_q = self.__compute_split(law, kinematics)
+        """Damaged stiffness ``c = g(d)·cP + cM`` for the nodal damage `d`, in the kinematics' dimension."""
+        epsilon_e_q = kinematics.compute_epsilon()
+        cp_e_q, cm_e_q = self.split.compute(law, epsilon_e_q)
         g_e_q = self.get_degradation(kinematics, d)
-        c_e_q = FeArray.asfearray(g_e_q * cp_e_q + cm_e_q)
-        if kinematics.dim == 2 and c_e_q.shape[-1] == 6:
-            return FeArray.asfearray(reduce_matrix(c_e_q, 2))
-        return c_e_q
+        return FeArray.asfearray(g_e_q * cp_e_q + cm_e_q)

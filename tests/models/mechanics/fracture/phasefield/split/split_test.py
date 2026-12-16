@@ -55,15 +55,6 @@ def _law(dim: int, plane_stress: bool = False):
     return Isotropic(210e9, 0.3, is_plane_strain=not plane_stress)
 
 
-def _e6(kinematics, dim: int) -> FeArray:
-    e = kinematics.compute_epsilon()
-    if dim == 3:
-        return FeArray.asfearray(e)
-    e6 = FeArray.zeros(*e.shape[:2], 6)
-    e6[..., [0, 1, 5]] = e
-    return e6
-
-
 def _finite_difference(function, x: FeArray, component: int) -> np.ndarray:
     h = 1e-6 * max(1.0, float(np.abs(np.asarray(x)).max()))
     xp = x.copy()
@@ -84,49 +75,49 @@ def _psip(s: phasefield.split._Split, law, epsilon: FeArray) -> FeArray:
     return 0.5 * (epsilon @ (cp @ epsilon))
 
 
-@pytest.mark.parametrize("dim", [2, 3])
-def test_split_stiffnesses_sum_to_the_elastic_stiffness(dim: int, subtests):
-    law = _law(dim)
-    epsilon = _e6(affine_kinematics(dim).kinematics, dim)
-    C = FeArray.broadcast(law.get_stiffness(3), *epsilon.shape[:2], tensor_shape=(6, 6))
+@pytest.mark.parametrize("dim, plane_stress", [(2, False), (2, True), (3, False)])
+def test_split_stiffnesses_sum_to_the_stiffness_of_the_strain_dimension(
+    dim: int, plane_stress: bool, subtests
+):
+    law = _law(dim, plane_stress)
+    epsilon = affine_kinematics(dim).kinematics.compute_epsilon()
+    n = epsilon.shape[-1]
+    C = FeArray.broadcast(
+        law.get_stiffness(dim), *epsilon.shape[:2], tensor_shape=(n, n)
+    )
     for s in ALL:
         with subtests.test(split=str(s)):
             _assert_stiffnesses(*s.compute(law, epsilon), epsilon, C)
 
 
-@pytest.mark.parametrize("dim", [2, 3])
-def test_split_in_plane_stiffnesses_sum_to_the_reduced_stiffness(dim: int, subtests):
-    if dim == 3:
-        pytest.skip("the in-plane path is 2D only")
-    for plane_stress in (False, True):
-        law = _law(2, plane_stress)
-        epsilon = affine_kinematics(2).kinematics.compute_epsilon()
-        C = FeArray.broadcast(
-            law.get_stiffness(2), *epsilon.shape[:2], tensor_shape=(3, 3)
-        )
-        for s in ALL:
-            with subtests.test(split=str(s), plane_stress=plane_stress):
-                cp, cm = s._compute_in_plane(law, epsilon)
-                _assert_stiffnesses(cp, cm, epsilon, C)
-
-
 def _random_e6(seed: int = 0) -> FeArray:
     """A Kelvin 6 strain with distinct eigenvalues: no zero-eigenvalue ambiguity in a tangent."""
+    return _random_strain(6, seed)
+
+
+def _random_strain(num_strains: int, seed: int = 0) -> FeArray:
+    """A Kelvin-Mandel 3 or 6 strain with distinct eigenvalues."""
     rng = np.random.default_rng(seed)
-    return FeArray.asfearray(rng.standard_normal((3, 4, 6)))
+    return FeArray.asfearray(rng.standard_normal((3, 4, num_strains)))
 
 
-TRANSVERSELY_ISOTROPIC = TransverselyIsotropic(
-    El=11580, Et=500, Gl=450, vl=0.02, vt=0.44
-)
+HYPOTHESES = {
+    "3D": (6, None),
+    "plane strain": (3, True),
+    "plane stress": (3, False),
+}
+"""The strain size and the 2D hypothesis (None in 3D) of every contract check."""
 
 
-def _laws_of(s) -> dict[str, object]:
-    """The laws the split accepts: isotropic, heterogeneous (one E per element of _random_e6) and transversely isotropic."""
+def _laws_of(s, is_plane_strain: bool | None) -> dict[str, object]:
+    """The laws the split accepts: isotropic, heterogeneous (one E per element of _random_strain) and transversely isotropic."""
+    plane = {} if is_plane_strain is None else {"is_plane_strain": is_plane_strain}
     laws = {
-        "isotropic": _law(3),
-        "heterogeneous": Isotropic(E=np.array([1.0, 2.0, 3.0]) * 210e9, v=0.3),
-        "transversely isotropic": TRANSVERSELY_ISOTROPIC,
+        "isotropic": Isotropic(210e9, 0.3, **plane),
+        "heterogeneous": Isotropic(E=np.array([1.0, 2.0, 3.0]) * 210e9, v=0.3, **plane),
+        "transversely isotropic": TransverselyIsotropic(
+            El=11580, Et=500, Gl=450, vl=0.02, vt=0.44, **plane
+        ),
     }
     if any(s == other for other in ISOTROPIC_ONLY):
         del laws["transversely isotropic"]
@@ -134,21 +125,23 @@ def _laws_of(s) -> dict[str, object]:
 
 
 def test_split_honours_the_contract(subtests):
-    epsilon = _random_e6()
-    for s in EXACT:
-        for name, law in _laws_of(s).items():
-            with subtests.test(split=str(s), law=name):
-                s._check_contract(law, epsilon)
+    for hypothesis, (num_strains, is_plane_strain) in HYPOTHESES.items():
+        epsilon = _random_strain(num_strains)
+        for s in EXACT:
+            for name, law in _laws_of(s, is_plane_strain).items():
+                with subtests.test(split=str(s), law=name, hypothesis=hypothesis):
+                    s._check_contract(law, epsilon)
 
 
 def test_spectral_split_breaks_only_the_tangent(subtests):
     """cp + cm = C holds, but cp lacks the derivative of the projectors until 9.x."""
-    epsilon = _random_e6()
-    for s in SPECTRAL:
-        for name, law in _laws_of(s).items():
-            with subtests.test(split=str(s), law=name):
-                with pytest.raises(AssertionError, match="tangent of cp"):
-                    s._check_contract(law, epsilon)
+    for hypothesis, (num_strains, is_plane_strain) in HYPOTHESES.items():
+        epsilon = _random_strain(num_strains)
+        for s in SPECTRAL:
+            for name, law in _laws_of(s, is_plane_strain).items():
+                with subtests.test(split=str(s), law=name, hypothesis=hypothesis):
+                    with pytest.raises(AssertionError, match="tangent of cp"):
+                        s._check_contract(law, epsilon)
 
 
 class _Faulty(phasefield.split._Split):
@@ -163,11 +156,11 @@ class _Faulty(phasefield.split._Split):
         self.excess = excess
 
     def compute(self, law, epsilon):
-        C = self._get_stiffness(law, epsilon, 3)
+        C = self._get_stiffness(law, epsilon)
         norm = FeArray.asfearray(np.linalg.norm(np.asarray(epsilon), axis=-1))
         cp = 0.5 * (1 + self.stiffening * norm) * C
         cm = C - cp
-        return cp + self.excess * np.eye(6), cm
+        return cp + self.excess * np.eye(epsilon.shape[-1]), cm
 
 
 def test_a_split_whose_stiffnesses_do_not_sum_to_c_breaks_the_sum():
@@ -182,6 +175,7 @@ def test_a_split_whose_stiffness_is_not_its_tangent_breaks_the_tangent():
 
 def test_a_sound_user_split_honours_the_contract():
     _Faulty()._check_contract(_law(3), _random_e6())
+    _Faulty()._check_contract(_law(2, plane_stress=True), _random_strain(3))
 
 
 def test_potential_split_stress_matches_a_finite_difference_of_its_energy(subtests):
@@ -246,9 +240,8 @@ def test_split_is_picklable():
 def test_a_user_split_implements_only_compute():
     class MySplit(phasefield.split._Split):
         def compute(self, law, epsilon):
-            C = FeArray.broadcast(
-                law.get_stiffness(3), *epsilon.shape[:2], tensor_shape=(6, 6)
-            )
+            C = self._get_stiffness(law, epsilon)
             return C, FeArray.zeros(*C.shape)
 
     MySplit()._check_contract(_law(3), _random_e6())
+    MySplit()._check_contract(_law(2), _random_strain(3))

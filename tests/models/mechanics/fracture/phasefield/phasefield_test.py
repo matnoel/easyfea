@@ -77,8 +77,9 @@ def test_phase_field_get_degradation_is_the_quadratic_degradation(subtests):
             assert rel_error(g, np.full(g.shape, (1 - d) ** 2 + 1e-6)) < TOL
 
 
-def test_phase_field_compute_sigma_degrades_only_the_tensile_part(subtests):
-    kinematics = affine_kinematics(3).kinematics
+@pytest.mark.parametrize("dim", [2, 3])
+def test_phase_field_compute_sigma_degrades_only_the_tensile_part(dim: int, subtests):
+    kinematics = affine_kinematics(dim).kinematics
     law = Isotropic(E=210e9, v=0.3)
     pfm = _model()
     epsilon = kinematics.compute_epsilon()
@@ -90,8 +91,9 @@ def test_phase_field_compute_sigma_degrades_only_the_tensile_part(subtests):
             assert rel_error(pfm.compute_sigma(law, kinematics, d_n), expected) < TOL
 
 
-def test_phase_field_compute_c_degrades_only_the_tensile_part(subtests):
-    kinematics = affine_kinematics(3).kinematics
+@pytest.mark.parametrize("dim", [2, 3])
+def test_phase_field_compute_c_degrades_only_the_tensile_part(dim: int, subtests):
+    kinematics = affine_kinematics(dim).kinematics
     law = Isotropic(E=210e9, v=0.3)
     pfm = _model()
     cp, cm = pfm.split.compute(law, kinematics.compute_epsilon())
@@ -177,7 +179,7 @@ def test_phase_field_accepts_an_anisotropic_split_with_an_anisotropic_law():
     kinematics = affine_kinematics(2).kinematics
     d_n = np.zeros(kinematics.group_elem.num_nodes)
     pfm = _model(split=phasefield.split.Bourdin())
-    assert pfm.compute_sigma(law, kinematics, d_n).shape[-1] == 6
+    assert pfm.compute_sigma(law, kinematics, d_n).shape[-1] == 3
 
 
 def test_phase_field_a_is_none_until_given():

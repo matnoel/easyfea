@@ -542,9 +542,7 @@ def test_phase_field_solves_with_a_user_split_that_implements_only_compute(
 ):
     class MySplit(phasefield.split._Split):
         def compute(self, law, epsilon):
-            C = FeArray.broadcast(
-                law.get_stiffness(3), *epsilon.shape[:2], tensor_shape=(6, 6)
-            )
+            C = self._get_stiffness(law, epsilon)
             return C, FeArray.zeros(*C.shape)
 
     material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
@@ -621,31 +619,64 @@ def test_phase_field_2d_plane_strain_results_are_the_3d_ones(subtests):
 
 
 class _AllTensile(phasefield.split._Split):
-    """A user split: all of C:e is tensile, computed on ε6 only."""
+    """A user split: all of C is tensile, Bourdin's stiffnesses without its zz rules."""
 
     def compute(self, law, epsilon):
-        C = FeArray.broadcast(
-            law.get_stiffness(3), *epsilon.shape[:2], tensor_shape=(6, 6)
-        )
+        C = self._get_stiffness(law, epsilon)
         return C, FeArray.zeros(*C.shape)
 
 
-def test_phase_field_2d_results_of_a_user_split_are_the_3d_ones(subtests):
+IN_PLANE_STRESS = ("Sxx", "Syy", "Sxy")
+IN_PLANE_STRAIN = ("Exx", "Eyy", "Exy")
+
+
+def test_phase_field_2d_results_of_an_all_tensile_user_split_are_bourdin_ones(
+    subtests,
+):
     for plane_strain in (True, False):
         with subtests.test(plane_strain=plane_strain):
-            simu_2d = _affine_phasefield(unit_square(), _AllTensile())
-            simu_3d = _affine_phasefield(unit_slab(), _AllTensile())
-            simu_2d.material.is_plane_strain = plane_strain
-            simu_3d.material.is_plane_strain = plane_strain
-            assert simu_2d.has_sigma3d and simu_2d.has_epsilon3d
-            if plane_strain:
-                assert_same_results(simu_2d, simu_3d, ("stress", *STRESS_NAMES))
-                assert_same_results(simu_2d, simu_3d, ("strain", *STRAIN_NAMES))
-            else:
-                bourdin = _affine_phasefield(unit_square(), phasefield.split.Bourdin())
-                bourdin.material.is_plane_strain = False
-                assert_same_results(simu_2d, bourdin, ("stress", *STRESS_NAMES))
-                assert_same_results(simu_2d, bourdin, ("strain", *STRAIN_NAMES))
+            user = _affine_phasefield(unit_square(), _AllTensile())
+            bourdin = _affine_phasefield(unit_square(), phasefield.split.Bourdin())
+            user.material.is_plane_strain = plane_strain
+            bourdin.material.is_plane_strain = plane_strain
+
+            assert_same_results(user, bourdin, IN_PLANE_STRESS)
+            assert_same_results(user, bourdin, IN_PLANE_STRAIN)
+
+
+def test_phase_field_user_split_offers_no_zz_it_does_not_define(subtests):
+    for plane_strain, missing in (
+        (True, ("Szz", "Svm")),
+        (False, ("Ezz", "Evm")),
+    ):
+        with subtests.test(plane_strain=plane_strain):
+            simu = _affine_phasefield(unit_square(), _AllTensile())
+            simu.material.is_plane_strain = plane_strain
+
+            assert set(missing).isdisjoint(simu.get_results_available())
+            with pytest.raises(ValueError, match="is not a result"):
+                simu.get_result(missing[0])
+
+
+def test_phase_field_plane_stress_user_split_solves_to_bourdin_displacement(
+    make_mesh_2d,
+):
+    """The stiffness the solve assembles is the one of the stress the split gives."""
+
+    def solved(split: phasefield.split._Split) -> np.ndarray:
+        material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
+        pfm = phasefield.PhaseField(GC, L0, split=split, regularization=regu.AT2())
+        simu = simulations.mechanics.fracture.PhaseField(
+            _quad4(make_mesh_2d), material, pfm
+        )
+        _reference.pull_bar(simu, 1e-4)
+        simu.solve(1e-6, 50, conv_option=0)
+        return simu.displacement
+
+    u_user = solved(_AllTensile())
+    u_bourdin = solved(phasefield.split.Bourdin())
+
+    assert rel_error(u_user, u_bourdin) < 1e-12
 
 
 def test_phase_field_miehe_plane_strain_szz_degrades_the_positive_trace():
