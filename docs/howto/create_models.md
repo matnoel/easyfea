@@ -472,7 +472,7 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
                     "K",
                     operators.bilinear.linearized_elasticity,
                     group_elem=group_elem,
-                    C=material.get_stiffness(self.dim),
+                    C=material.get_stiffness(self.mesh.dim),
                     constant=True,
                 )
                 for group_elem, material in self._materials.items()

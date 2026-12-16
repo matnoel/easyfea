@@ -834,10 +834,10 @@ def plot_boundary_conditions(
             else:
                 plotter.add_arrows(
                     tails,
-                    vector,
+                    np.asarray(vector, dtype=float),
                     factor,
                     label=label,
-                    color=color,  # type: ignore [arg-type]
+                    color=color,
                 )
 
             if True in [direction in unknowns_rot for direction in unknowns]:
@@ -856,7 +856,7 @@ def plot_boundary_conditions(
                     # here the arrow will end at the node coordinates
                     plotter.add_arrows(
                         start,  # type: ignore [arg-type]
-                        vector_rot,  # type: ignore [arg-type]
+                        np.asarray(vector_rot, dtype=float),
                         factor / 2,
                         label=label,
                         color=color,

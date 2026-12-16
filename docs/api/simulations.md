@@ -3,14 +3,36 @@
 # Simulations
 
 The {py:mod}`easyfea.simulations` module provides essential tools for creating and
-managing simulations. These simulations are built using a {py:class}`~easyfea.fem.Mesh`
-and a {py:class}`~easyfea.models._IModel` (see {ref}`models`).
+managing simulations. These simulations are built from a {py:class}`~easyfea.fem.Mesh`
+and the models they declare (see {ref}`models`).
 
 In the simulation workflow, {py:class}`~easyfea.simulations._Simu` is the **central
-step**: it takes a mesh and a model, exposes boundary-condition methods
-({py:func}`~easyfea.simulations._Simu.add_dirichlet`,
+step**: it takes a mesh and the models its subclass declares, exposes boundary-condition
+methods ({py:func}`~easyfea.simulations._Simu.add_dirichlet`,
 {py:func}`~easyfea.simulations._Simu.add_surface_load`, …), drives the linear solver,
 and stores the solution history.
+
+Each simulation declares its models as attributes:
+
+| Simulation                   | Model attribute                                                                 |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| `Elastic`                    | {py:attr}`~easyfea.simulations.mechanics.Elastic.material`                      |
+| `Hyperelastic`               | {py:attr}`~easyfea.simulations.mechanics.Hyperelastic.material`                 |
+| `IncompressibleHyperelastic` | {py:attr}`~easyfea.simulations.mechanics.IncompressibleHyperelastic.material`   |
+| `Inelastic`                  | {py:attr}`~easyfea.simulations.mechanics.Inelastic.material`                    |
+| `PhaseField`                 | {py:attr}`~easyfea.simulations.mechanics.fracture.PhaseField.phase_field_model` |
+| `Heat`                       | {py:attr}`~easyfea.simulations.scalar.Heat.heat_model`                          |
+| `WeakForms`                  | {py:attr}`~easyfea.simulations.WeakForms.weak_forms`                            |
+| `Beam`                       | {py:attr}`~easyfea.simulations.mechanics.structural.Beam._structure`            |
+
+A mechanics simulation holds its model as `simu.material` (the other simulations under
+their attribute names): `simu.material is material`, and assigning another one,
+`simu.material = other`, makes the next solve use it. There is no `simu.model`.
+`simu.thickness` is the out-of-plane thickness the integrals are multiplied by on a 2D
+mesh, 1.0 otherwise (ignored on a 1D or 3D mesh); only `WeakForms` overrides it, keyed
+on the ambient dimension, because a form written on a surface embedded in 3D already
+integrates over that surface. It is a constructor keyword:
+`Elastic(mesh, model, thickness=h)`.
 
 With this module, you can construct:
 
@@ -217,8 +239,10 @@ J_e = simu.result("J", at_nodes=False)  # on the elements
 
 To create new simulation classes, you can take inspiration from existing
 implementations. Make sure to follow the {py:class}`~easyfea.simulations._Simu`
-interface. The {py:class}`~easyfea.simulations.scalar.Heat` class is relatively simple
-and can serve as a good starting point.
+interface: a subclass declares its models as `ObservedParameter` class attributes before
+calling `super().__init__`, and its 2D thickness is `simu.thickness`, given to the
+constructor. The {py:class}`~easyfea.simulations.scalar.Heat` class is relatively
+simple, uses both, and can serve as a good starting point.
 
 ```{seealso}
 - {ref}`howto-new-simulation`

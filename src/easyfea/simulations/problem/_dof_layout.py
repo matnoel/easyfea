@@ -69,13 +69,13 @@ class DofLayout:
 
     def get_owners(self) -> tuple[_types.IntArray | None, int]:
         """Owner rank of each dof, None when never partitioned, and this rank."""
-        spaces = [space for space, *_ in self.blocks.values()]
-        rank = spaces[0].rank
-        if any(space._dof_owners is None for space in spaces):
-            return None, rank
-        owners = [
-            np.repeat(space._dof_owners, dpn) for space, dpn, _ in self.blocks.values()
-        ]
+        rank = next(iter(self.blocks.values()))[0].rank
+        owners = []
+        for space, dpn, _ in self.blocks.values():
+            dof_owners = space._dof_owners
+            if dof_owners is None:
+                return None, rank
+            owners.append(np.repeat(dof_owners, dpn))
         return np.concatenate(owners), rank
 
     def get_owned_mask(self) -> _types.BoolArray:

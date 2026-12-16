@@ -81,21 +81,48 @@ UnknownValues = dict[ProblemType, _types.FloatArray]
 class _Simu(_IObserver, _params.Updatable, ABC):
     r"""
     The following classes inherit from the parent class _Simu:
-        - Elastic
-        - Hyperelastic
-        - IncompressibleHyperelastic
-        - Inelastic
-        - PhaseField
-        - Beam
-        - Heat
-        - WeakForms
+        - ``simulations.mechanics.Elastic``
+        - ``simulations.mechanics.Hyperelastic``
+        - ``simulations.mechanics.IncompressibleHyperelastic``
+        - ``simulations.mechanics.Inelastic``
+        - ``simulations.mechanics.fracture.PhaseField``
+        - ``simulations.mechanics.structural.Beam``
+        - ``simulations.scalar.Heat``
+        - ``simulations.WeakForms``
 
     To create new simulation classes, you can take inspiration from existing implementations.\n
     Make sure to follow this interface.\n
     The Heat class is relatively simple and can serve as a good starting point.\n
-    See `simulations/scalar/_heat.py` for more details.
+    See ``simulations/scalar/_heat.py`` for more details.
 
     To use the interface/inheritance, 3 methods and the class attributes ``problem_types`` and ``dict_dof_fields`` need to be defined.
+
+    Models:
+    -------
+
+        A simulation declares the models it owns as ``_params.ObservedParameter`` class attributes and assigns them before calling ``super().__init__``: the attribute names the model, the simulation observes it, and its parameters belong to the instance rather than to the class. ::
+
+            class MySimulation(_Simu):
+
+                heat_model = _params.ObservedParameter(models.scalar.Heat)
+
+                def __init__(
+                    self,
+                    mesh,
+                    heat_model,
+                    folder="",
+                    verbosity=False,
+                    thickness=1.0,
+                ):
+                    self.heat_model = heat_model
+                    super().__init__(mesh, folder, verbosity, thickness)
+
+        ``str(simu)`` prints each model under its attribute name and the parameter walk follows each one, so ``simu.heat_model.k = ...`` marks the simulation outdated. A subclass may declare several models (a heat model and an elastic material sharing one thickness) or none (a Poisson problem). No single ``model`` attribute holds them all.
+
+    Thickness:
+    ----------
+
+        The out-of-plane thickness is the simulation's, ``simu.thickness``: the value given to the constructor on a 2D mesh, 1.0 otherwise (ignored on a 1D or 3D mesh). ``integrate_terms`` scales every 2D contribution by it once, so a planar solid or heat simulation passes ``thickness`` to ``super().__init__`` and nothing else. Only ``simulations.WeakForms`` overrides ``thickness``, on the ambient dimension, since a form written on a surface embedded in 3D already integrates over that surface.
 
     General:
     --------

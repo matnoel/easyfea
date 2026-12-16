@@ -174,7 +174,7 @@ class RigidContact(simulations.mechanics.Elastic):
     ) -> list[Term]:
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
         return super().get_terms(x, problem_type) + [
-            Term("KR", self.__Contact, dim=self.dim - 1, u=u_t)
+            Term("KR", self.__Contact, dim=self.mesh.dim - 1, u=u_t)
         ]
 
     def __contact(self, group_elem, u):
@@ -214,8 +214,8 @@ class MySimulation(_Simu):
     problem_types = (U,)  # the first is the default, `problem_type`
     dict_dof_fields = {U: ("u", "v", "a")}  # see below
 
-    def __init__(self, mesh, model, folder="", verbosity=False):
-        super().__init__(mesh, model, folder, verbosity)
+    def __init__(self, mesh, folder="", verbosity=False, thickness=1.0):
+        super().__init__(mesh, folder, verbosity, thickness)
 
     # --- problem definition ---
 
@@ -468,13 +468,13 @@ def get_terms(self, x, problem_type=None):
 
 No mass term: the heat problem has no inertia. No load term either — volumetric sources
 are applied as Neumann boundary conditions. For structural dynamics you would add
-`Term("M", operators.bilinear.uv, coef=self.rho, num_dofs_per_node=self.dim)`.
+`Term("M", operators.bilinear.uv, coef=self.rho, num_dofs_per_node=self.mesh.dim)`.
 
 ```{warning}
 Neither term passes `dim=`, so each is integrated over the groups of the mesh's own
-dimension. Do not pass `dim=self.dim`: that is the *field* dimension (dofs per node,
-`1` for a heat problem), not the mesh dimension, so it would silently assemble over
-the `SEG2` boundary edges of a 2D mesh instead of its `QUAD4` cells.
+dimension. Do not confuse `dim=` with the number of dofs per node: `dim=1` on a 2D
+mesh would silently assemble over its `SEG2` boundary edges instead of its `QUAD4`
+cells, and the dof count is `num_dofs_per_node`.
 ```
 
 Each operator returns the element matrix already integrated, of shape

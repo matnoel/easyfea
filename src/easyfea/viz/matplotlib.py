@@ -333,7 +333,9 @@ def plot(
     simu, mesh, coord_def, in_dim = _init_obj(obj, deform_factor)  # type: ignore
     dim_elem = mesh.dim  # Dimension of displayed elements
     result = _average_quadrature_points(mesh, result)
-    clim = (None, None) if clim is None else clim  # type: ignore [assignment]
+    clim_bounds: tuple[float | None, float | None] = (
+        (None, None) if clim is None else clim
+    )
     colorbar_title = "" if colorbar_title is None else colorbar_title
 
     has_result = result is not None
@@ -357,10 +359,10 @@ def plot(
         # Get values and colorbar properties
         values = _get_values(simu, mesh, result, at_nodes) * coef
         ticks, levels, norm, vmin, vmax = __get_colorbar_properties(
-            clim,
+            clim_bounds,
             result,
             values,
-            num_colors,  # type: ignore [arg-type]
+            num_colors,
         )
     else:
         values = None  # type: ignore [assignment]
@@ -549,27 +551,23 @@ def __get_axis(ax: plt.Axes | Axes3D | None, in_dim: int):
 
 @requires_matplotlib
 def __get_colorbar_properties(
-    clim: tuple[int, int],
+    clim_bounds: tuple[float | None, float | None],
     result: str | np.ndarray,
     values: np.ndarray,
     num_colors: int,
 ):
     """Returns ticks, levels, norm"""
-    min, max = clim
+    min, max = clim_bounds
     if min is None and max is None:
+        min = values.min() - 1e-12
         if isinstance(result, str) and result == "damage":
-            min = values.min() - 1e-12
             max = np.max([values.max() + 1e-12, 1])
-            ticks = np.linspace(min, max, 11)
-            # ticks = np.linspace(0,1,11) # ticks colorbar
         else:
-            max = np.max(values) + 1e-12 if max is None else max
-            min = np.min(values) - 1e-12 if min is None else min
-            ticks = np.linspace(min, max, 11)
-        levels = np.linspace(min, max, num_colors)
+            max = np.max(values) + 1e-12
     else:
-        ticks = np.linspace(min, max, 11)
-        levels = np.linspace(min, max, num_colors)
+        assert min is not None and max is not None
+    ticks = np.linspace(min, max, 11)
+    levels = np.linspace(min, max, num_colors)
 
     if num_colors != 256:
         norm = colors.BoundaryNorm(boundaries=levels, ncolors=256)
