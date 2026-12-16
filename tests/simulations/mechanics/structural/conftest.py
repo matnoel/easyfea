@@ -86,6 +86,24 @@ def beam_of(section_mesh) -> Callable[..., Beam]:
 
 
 @pytest.fixture
+def beam_mesh() -> Callable[..., Mesh]:
+    """`beam_mesh(list_beam, elem_type=SEG3)`: the mesh of those beams."""
+    return lambda list_beam, elem_type=ElemType.SEG3: Mesher().create_mesh_beams(
+        list_beam, elem_type
+    )
+
+
+@pytest.fixture
+def make_beam() -> Callable[..., Beam]:
+    """`make_beam(mesh, beams)`: a `Beam` of `mesh` and one beam or a list of beams."""
+
+    def make(mesh: Mesh, beams) -> Beam:
+        return Beam(mesh, beams)
+
+    return make
+
+
+@pytest.fixture
 def clamp() -> Callable[[Beam, float], None]:
     """`clamp(simu, x)`: every dof of the node at (x, 0) held at zero."""
 

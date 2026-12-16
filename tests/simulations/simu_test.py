@@ -38,27 +38,6 @@ UD = 1e-3
 U, P = ProblemType("u"), ProblemType("p")
 """of the `stokes` simulation"""
 
-SWEEP = """
-import sys
-import numpy as np
-from mpi4py import MPI
-from easyfea import ElemType, models, simulations, SolverType
-from easyfea.geoms import Domain
-
-rank = MPI.COMM_WORLD.Get_rank()
-domain = Domain((0, 0), (4, 1), 1)
-mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
-simu.solver = SolverType.PETSC
-nodesCold = mesh.get_nodes_where(lambda x, y, z: x == 0)
-nodesHot = mesh.get_nodes_where(lambda x, y, z: x == 4)
-simu.add_dirichlet(nodesCold, [0], ["t"])
-simu.add_dirichlet(nodesHot, [rank + 1], ["t"])
-simu.solve()
-np.save(f"{sys.argv[1]}/rank{rank}.npy", simu.heat - (rank + 1) * mesh.coord[:, 0] / 4)
-"""
-"""A child of `test_simu`: one heat simulation per process under `EASYFEA_MPI=off`."""
-
 HYPERBOLIC = {
     hyperbolic.Newmark: {},
     hyperbolic.Midpoint: {},
@@ -1884,7 +1863,7 @@ def test__Simu_solve(simu, hyperelastic, stokes, capsys, tmp_path, subtests):
         if mpirun is None or mpi.SIZE > 1:
             pytest.skip("needs mpirun, outside of it")
         script = tmp_path / "sweep.py"
-        script.write_text(SWEEP)
+        script.write_text(_ranks.SWEEP)
         env = {**os.environ, "EASYFEA_MPI": "off"}
 
         subprocess.run(

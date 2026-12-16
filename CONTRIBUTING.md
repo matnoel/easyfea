@@ -207,6 +207,6 @@ simulation per case.
      (`tests/io/_checks.py` for the file readers,
      `tests/simulations/mechanics/structural/_checks.py` for the beam closed forms) and
      moves up one level only when a second folder needs it. `tests/_checks.py` holds
-     only what two top-level packages use (`rel_error`, `owned_nodes`). A `_checks.py`
-     imports from a `_checks.py` above it, never from a sibling or a child.
+     only what two top-level packages use (for example `rel_error`, `owned_nodes`). A
+     `_checks.py` imports from a `_checks.py` above it, never from a sibling or a child.
      `tests/_ranks.py` holds the MPI children, which a child process imports.

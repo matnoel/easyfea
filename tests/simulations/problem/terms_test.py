@@ -28,6 +28,7 @@ def test_Term(
     heat,
     laplacian_form,
     mixed_elastic,
+    make_elastic,
     construct_mesh,
     subtests,
 ):
@@ -145,7 +146,7 @@ def test_Term(
         )
 
         K_groups = mixed_elastic(mesh, {quad: material, tri: material}).assemble()[0]
-        K_whole = simulations.mechanics.Elastic(mesh, material).assemble()[0]
+        K_whole = make_elastic(mesh, material).assemble()[0]
 
         np.testing.assert_allclose(
             K_groups.toarray(), K_whole.toarray(), rtol=1e-12, atol=1e-9

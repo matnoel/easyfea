@@ -260,6 +260,16 @@ def sprung(construct_mesh) -> _Sprung:
 
 
 @pytest.fixture
+def make_elastic() -> Callable[..., simulations.mechanics.Elastic]:
+    """`make_elastic(mesh, material)`: a plain `Elastic` of `mesh` and `material`."""
+
+    def make(mesh: Mesh, material) -> simulations.mechanics.Elastic:
+        return simulations.mechanics.Elastic(mesh, material)
+
+    return make
+
+
+@pytest.fixture
 def mixed_elastic() -> Callable[..., simulations.mechanics.Elastic]:
     """`mixed_elastic(mesh, {group_elem: material})`: Elastic with one stiffness term per group."""
     return _MixedElastic

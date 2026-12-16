@@ -8,7 +8,7 @@ import pickle
 import numpy as np
 import pytest
 
-from easyfea import ElemType, Mesher, models, simulations
+from easyfea import ElemType, models, simulations
 from easyfea.fem import FeArray, MatrixType
 from easyfea.geoms import Line
 from easyfea.models.mechanics.structural.beam import EulerBernoulli, Timoshenko
@@ -46,7 +46,13 @@ TOLS_DISTRIBUTED = {"SEG2": 2e-2, "SEG3": 1e-5, "SEG4": 1e-6, "SEG5": 1e-11}
 
 @pytest.mark.mpi(serial=True)
 def test_Beam(
-    beam_of, section_mesh, assert_change_flags_reassembly, monkeypatch, subtests
+    beam_of,
+    beam_mesh,
+    make_beam,
+    section_mesh,
+    assert_change_flags_reassembly,
+    monkeypatch,
+    subtests,
 ):
     if mpi.SIZE > 1:
         with subtests.test("refuses to run over the ranks"):
@@ -68,19 +74,19 @@ def test_Beam(
             line, section_mesh(), E, v, space_dim=2
         )
         list_beam = [beam]
-        mesh = Mesher().create_mesh_beams(list_beam)
+        mesh = beam_mesh(list_beam)
 
         for given in (beam, list_beam):
-            simu = simulations.mechanics.structural.Beam(mesh, given)
+            simu = make_beam(mesh, given)
 
             assert simu.list_beam == list_beam
 
     with subtests.test("rejects a non-isoparametric space"):
-        mesh = Mesher().create_mesh_beams(list_beam, ElemType.SEG2)
+        mesh = beam_mesh(list_beam, ElemType.SEG2)
         mesh_p2 = mesh._with_function_space(simulations.mechanics.structural.Beam.U, 2)
 
         with pytest.raises(ValueError, match="isoparametric"):
-            simulations.mechanics.structural.Beam(mesh_p2, beam)
+            make_beam(mesh_p2, beam)
 
     with subtests.test("pickles with instantiated formulations"):
         simu = beam_of([((0, 0), (L_EB, 0))], 2, ElemType.SEG3, Timoshenko())
@@ -346,6 +352,7 @@ def test_Beam_add_connection(two_beams, load_the_joint, beam_of, subtests):
 
 def test_Beam_get_list_term(
     beam_of,
+    make_beam,
     beam_cases,
     solve_beam,
     two_beams,
@@ -469,7 +476,7 @@ def test_Beam_get_list_term(
 
             beam.formulation = Timoshenko()
             K1, _, M1, _ = simu.assemble()
-            fresh = simulations.mechanics.structural.Beam(simu.mesh, simu.list_beam)
+            fresh = make_beam(simu.mesh, simu.list_beam)
             fresh_k, _, fresh_m, _ = fresh.assemble()
 
             assert (K1 != K0).nnz > 0

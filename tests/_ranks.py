@@ -27,7 +27,6 @@ from easyfea.models.mechanics.inelastic.yield_surfaces import VonMises
 from easyfea.utilities import mpi
 
 from tests._checks import owned_nodes
-from tests.simulations._simus import incompressible
 
 
 def _cracked_plate(elem_type: ElemType):
@@ -102,9 +101,17 @@ def _inelastic() -> simulations.mechanics.Inelastic:
     return simu
 
 
+def _incompressible(
+    mesh: Mesh, K: float = 1.0
+) -> simulations.mechanics.IncompressibleHyperelastic:
+    """NeoHookean (`K` = μ/2) u/p simulation of `mesh`."""
+    material = models.mechanics.hyperelastic.NeoHookean(K)
+    return simulations.mechanics.IncompressibleHyperelastic(mesh, material)
+
+
 def _monolithic(folder: str = "") -> simulations.mechanics.IncompressibleHyperelastic:
     """u and p side by side, a saddle point, P2 and P1; saved."""
-    simu = incompressible(_cracked_plate(ElemType.TRI6))
+    simu = _incompressible(_cracked_plate(ElemType.TRI6))
     simu.folder = folder
     _clamped_and_pulled(simu, [0.1, 0.05], ["x", "y"])
     simu.solve()
@@ -115,7 +122,7 @@ def _monolithic(folder: str = "") -> simulations.mechanics.IncompressibleHyperel
 def _pinned() -> simulations.mechanics.IncompressibleHyperelastic:
     """u prescribed on the whole boundary, so that p is free up to a constant, pinned at one node."""
     mesh = _cracked_plate(ElemType.TRI6)
-    simu = incompressible(mesh)
+    simu = _incompressible(mesh)
     nodes_boundary = mesh.get_nodes_where(
         lambda x, y, z: (x == 0) | (x == 2) | (y == 0) | (y == 1)
     )
@@ -367,6 +374,28 @@ _CHILDREN = {
 }
 
 
+SWEEP = """
+import sys
+import numpy as np
+from mpi4py import MPI
+from easyfea import ElemType, models, simulations, SolverType
+from easyfea.geoms import Domain
+
+rank = MPI.COMM_WORLD.Get_rank()
+domain = Domain((0, 0), (4, 1), 1)
+mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
+simu.solver = SolverType.PETSC
+nodesCold = mesh.get_nodes_where(lambda x, y, z: x == 0)
+nodesHot = mesh.get_nodes_where(lambda x, y, z: x == 4)
+simu.add_dirichlet(nodesCold, [0], ["t"])
+simu.add_dirichlet(nodesHot, [rank + 1], ["t"])
+simu.solve()
+np.save(f"{sys.argv[1]}/rank{rank}.npy", simu.heat - (rank + 1) * mesh.coord[:, 0] / 4)
+"""
+"""A child script: one heat simulation per process under `EASYFEA_MPI=off`."""
+
+
 @functools.cache
 def serial_run_here(child: str, *args: str) -> dict[str, np.ndarray]:
     """`_CHILDREN[child](*args)` run serially, in a child process, once per session of this rank."""
@@ -376,7 +405,7 @@ def serial_run_here(child: str, *args: str) -> dict[str, np.ndarray]:
         if not k.startswith(("OMPI_", "PMI", "MV2_"))
     }
     env["EASYFEA_MPI"] = "off"
-    # the child runs this file as a script and imports `tests._checks` and `tests.simulations._simus`
+    # the child runs this file as a script and imports `tests._checks`
     env["PYTHONPATH"] = os.pathsep.join(
         [str(Path(__file__).parents[1]), env.get("PYTHONPATH", "")]
     )

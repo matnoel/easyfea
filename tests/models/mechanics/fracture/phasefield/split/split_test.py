@@ -14,6 +14,12 @@ from easyfea.models.mechanics.elastic import Isotropic, TransverselyIsotropic
 from easyfea.models.mechanics.fracture import phasefield
 
 from tests._checks import rel_error
+from tests.models.mechanics.fracture.phasefield.split._checks import (
+    ISOTROPIC_ONLY,
+    _finite_difference,
+    _law,
+    _laws_of,
+)
 
 TOL = 1e-12
 FD_TOL = 1e-5
@@ -40,47 +46,12 @@ POTENTIAL = [*EXACT[:-1], *SPECTRAL]
 
 ALL = [*EXACT, *SPECTRAL]
 
-ISOTROPIC_ONLY = [
-    phasefield.split.Amor(),
-    phasefield.split.Miehe(),
-    phasefield.split.MieheStress(),
-]
-
 HYPOTHESES = {
     "3D": (6, None),
     "plane strain": (3, True),
     "plane stress": (3, False),
 }
 """The strain size and the 2D hypothesis (None in 3D) of every contract check."""
-
-
-def _law(dim: int, plane_stress: bool = False):
-    if dim == 3:
-        return Isotropic(210e9, 0.3)
-    return Isotropic(210e9, 0.3, is_plane_strain=not plane_stress)
-
-
-def _laws_of(split, is_plane_strain: bool | None) -> dict[str, object]:
-    """The laws the split accepts: isotropic, heterogeneous (one E per element of a random strain) and transversely isotropic."""
-    plane = {} if is_plane_strain is None else {"is_plane_strain": is_plane_strain}
-    laws = {
-        "isotropic": Isotropic(210e9, 0.3, **plane),
-        "heterogeneous": Isotropic(E=np.array([1.0, 2.0, 3.0]) * 210e9, v=0.3, **plane),
-        "transversely isotropic": TransverselyIsotropic(
-            El=11580, Et=500, Gl=450, vl=0.02, vt=0.44, **plane
-        ),
-    }
-    if any(split == other for other in ISOTROPIC_ONLY):
-        del laws["transversely isotropic"]
-    return laws
-
-
-def _finite_difference(function, x: FeArray, component: int) -> np.ndarray:
-    h = 1e-6 * max(1.0, float(np.abs(np.asarray(x)).max()))
-    xp, xm = x.copy(), x.copy()
-    xp[..., component] += h
-    xm[..., component] -= h
-    return (np.asarray(function(xp)) - np.asarray(function(xm))) / (2 * h)
 
 
 def test__Split(faulty_split, user_split, subtests):

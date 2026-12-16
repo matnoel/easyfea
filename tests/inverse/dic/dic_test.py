@@ -10,8 +10,6 @@ from importlib.util import find_spec
 import numpy as np
 import pytest
 
-from easyfea import ElemType
-from easyfea.geoms import Domain
 from easyfea.inverse.dic import DIC, load_dic
 from easyfea.utilities import Event, mpi
 
@@ -21,28 +19,18 @@ from .conftest import MESH_SIZE, N, TOL, UX, UY
 
 
 @pytest.mark.mpi(serial=True)
-def test_DIC(images, subtests):
+def test_DIC(images, shared_mesh, mesh_3d, subtests):
     if mpi.SIZE > 1:
         with subtests.test("refuses a mesh shared by the ranks"):
-            domain = Domain((0, 0), (20, 10), 2)
-            mesh = domain.create_mesh_2d([], ElemType.TRI3, is_organised=True)
             image = np.zeros((11, 21))
 
             with pytest.raises(ValueError, match="DIC is serial"):
-                DIC(mesh, image)
+                DIC(shared_mesh, image)
         return
 
     with subtests.test("rejects a 3d mesh"):
-        domain = Domain((8, 8), (56, 56), MESH_SIZE)
-        mesh = domain.create_mesh_extrusion(
-            [],
-            [0, 0, 8],
-            [1],
-            ElemType.HEXA8,
-        )
-
         with pytest.raises(AssertionError, match="2D"):
-            DIC(mesh, images[0])
+            DIC(mesh_3d, images[0])
 
 
 def test_DIC_mesh(mesh, dic, images, subtests):
