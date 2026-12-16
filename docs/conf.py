@@ -450,6 +450,13 @@ def skip_member_handler(app, obj_type, name, obj, skip, options):
     return skip  # default behavior
 
 
+def _unset_mpl_backend(app):
+    # The gallery has generated its pages (workers inherited Agg): the kernels of
+    # jupyter-execute must not, or they lose the inline backend and show no figure.
+    os.environ.pop("MPLBACKEND", None)
+
+
 def setup(app):
+    app.connect("builder-inited", _unset_mpl_backend)
     app.connect("autodoc-skip-member", skip_member_handler)
     app.connect("source-read", _flatten_nested_galleries)
