@@ -53,7 +53,7 @@ class Ventricle(simulations.mechanics.Hyperelastic):
 simu = Ventricle(mesh, material)
 for t in times:
     simu.pressure = pressure_at(t)
-    simu.solve()
+    _ = simu.solve()
 ```
 
 Ready-made operators live in {py:mod}`easyfea.fem.operators` (`Bilinear`, `Linear`,
