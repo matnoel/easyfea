@@ -11,7 +11,7 @@ from typing import Callable, NamedTuple
 import numpy as np
 from scipy import sparse
 
-from easyfea.fem import _GroupElem
+from easyfea.fem import FeArray, MatrixType, _GroupElem
 from easyfea.utilities import mpi
 
 Field = Callable[[np.ndarray], np.ndarray]
@@ -335,3 +335,45 @@ def axial_bar(L: float, P: float, q: float, EA: float) -> AxialFields:
         ux=lambda x: (P * x + q * x * (2 * L - x) / 2) / EA,
         N=lambda x: P + q * (L - x),
     )
+
+
+# --- results of a simulation on its elements ---
+
+GRAD = np.array([[0.010, 0.004], [0.002, -0.006]])
+"""In-plane displacement gradient: tension along x, compression along y, shear."""
+
+STRESS_NAMES = ("Sxx", "Syy", "Szz", "Sxy", "Svm")
+STRAIN_NAMES = ("Exx", "Eyy", "Ezz", "Exy", "Evm")
+
+
+def component(
+    field, mesh, index: int, matrix_type: MatrixType = MatrixType.RIGI
+) -> np.ndarray:
+    """Component `index` at every quadrature point, after checking `field` is {group_elem: FeArray} over the mesh's groups, one entry per group even for one."""
+    groups = mesh.get_list_group_elem()
+    assert isinstance(field, dict) and list(field) == groups
+    for group_elem, field_e_q in field.items():
+        assert isinstance(field_e_q, FeArray)
+        nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
+        assert field_e_q.shape[:2] == (group_elem.num_elements, nq)
+    return np.concatenate([np.ravel(f[..., index]) for f in field.values()])
+
+
+def affine_u(coord: np.ndarray, dim: int, grad: np.ndarray = GRAD) -> np.ndarray:
+    """``u = grad · x`` in plane, uz = 0: a plane strain state in 3D."""
+    grad3 = np.zeros((3, 3))
+    grad3[:2, :2] = grad
+    return affine(coord, grad3[:dim, :dim])
+
+
+def result_e(simu, result: str) -> np.ndarray:
+    """`result` of `simu` at the elements."""
+    return np.asarray(simu.get_result(result, at_nodes=False))
+
+
+def assert_same_results(simu_2d, simu_3d, names, rtol: float = 1e-10) -> None:
+    """``names[0]`` the whole tensor, which scales the tolerance."""
+    scale = np.abs(result_e(simu_3d, names[0])).max()
+    for name in names:
+        error = np.abs(result_e(simu_2d, name) - result_e(simu_3d, name)).max()
+        assert error <= rtol * scale, name

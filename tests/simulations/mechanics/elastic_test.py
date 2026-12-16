@@ -3,458 +3,30 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-from typing import Callable
-
 import numpy as np
 import pytest
 
-from easyfea import ElemType, Mesh, models, simulations, time_schemes
-from easyfea.geoms import Circle, Domain
+from easyfea import ElemType, models, simulations, time_schemes
+from easyfea.utilities import mpi
 
-from tests._numerics import mandel, rel_error
-from .. import _reference
-from .._fields import (
-    BAR_MESHES,
+from tests import _ranks
+from tests._checks import (
     GRAD,
     STRAIN_NAMES,
     STRESS_NAMES,
     assert_same_results,
-    bar_mesh,
+    bar_stress,
     component,
-    inject_affine,
+    mandel,
+    rel_error,
     result_e,
-    unit_slab,
-    unit_square,
 )
-from .._simus import dofs_of_iso, inject_uneven_stretch, measure, pulled_bar
-from .. import _ranks
 
 E, v = 210e3, 0.3
 UD = 1e-3
-L, H = 120.0, 13.0
-
-
-def _quad4_bar(make_mesh_2d) -> Mesh:
-    return make_mesh_2d(elem_type=ElemType.QUAD4, is_organised=True)
-
-
-def _pulled_bar(mesh: Mesh) -> simulations.mechanics.Elastic:
-    """`pulled_bar` stretched by UD at x = L."""
-    return pulled_bar(mesh, [E * UD / mesh.coord[:, 0].max()])
-
-
-def test_elastic_stiffness_holds_the_rigid_motions(make_mesh_2d):
-    mesh = _quad4_bar(make_mesh_2d)
-    simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(E, v))
-    x, y = mesh.coord[:, 0], mesh.coord[:, 1]
-    rigid = {
-        "x": np.column_stack([np.ones_like(x), 0 * x]),
-        "y": np.column_stack([0 * x, np.ones_like(x)]),
-        "rotation": np.column_stack([-y, x]),
-    }
-
-    K = simu.assemble()[0]
-
-    scale = abs(K).max() * np.abs(mesh.coord).max()
-    for u in rigid.values():
-        assert rel_error(K @ u.ravel(), 0.0, scale=scale) < 1e-12
-
-
-def test_elastic_stiffness_stores_half_e_eps2_v_in_a_pulled_bar(make_mesh_2d):
-    simu = _pulled_bar(_quad4_bar(make_mesh_2d))
-    length = simu.mesh.coord[:, 0].max()
-    K = simu.assemble()[0]
-
-    energy = simu.displacement @ K @ simu.displacement / 2
-
-    expected = E * (UD / length) ** 2 / 2 * measure(simu.mesh)
-    assert rel_error(energy, expected) < 1e-12
-
-
-def test_elastic_rejects_a_model_that_is_not_elastic(make_mesh_2d):
-    with pytest.raises(TypeError, match="_Elastic"):
-        simulations.mechanics.Elastic(make_mesh_2d(), models.scalar.Heat(1.0))
-
-
-def test_elastic_displacement_of_the_pulled_bar_gives_its_exact_stress(make_mesh_2d):
-    mesh = _quad4_bar(make_mesh_2d)
-    simu = _pulled_bar(mesh)
-    length = mesh.coord[:, 0].max()
-
-    Sxx = simu.get_result("Sxx", at_nodes=False)
-    Syy = simu.get_result("Syy", at_nodes=False)
-
-    ux = simu.displacement.reshape(mesh.num_nodes, 2)[:, 0]
-    assert np.array_equal(ux, UD / length * mesh.coord[:, 0])
-    assert rel_error(Sxx, _reference.bar_stress(E, length, UD)) < 1e-12
-    assert rel_error(Syy, 0.0, scale=E * UD) < 1e-12
-
-
-def _dynamic(make_mesh_2d) -> tuple[simulations.mechanics.Elastic, np.ndarray]:
-    """A Newmark simulation with u, 2u and 3u injected; returns it and u."""
-    mesh = _quad4_bar(make_mesh_2d)
-    simu = simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic(E, v))
-    simu.set_solver_hyperbolic_algorithm(0.1)
-    u = np.linspace(0, 1, mesh.num_nodes * 2)
-    simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
-    return simu, u
-
-
-def test_elastic_speed_is_the_velocity_dof_vector(make_mesh_2d):
-    simu, u = _dynamic(make_mesh_2d)
-
-    assert np.array_equal(simu.velocity, 2 * u)
-
-
-def test_elastic_accel_is_the_acceleration_dof_vector(make_mesh_2d):
-    simu, u = _dynamic(make_mesh_2d)
-
-    assert np.array_equal(simu.accel, 3 * u)
-
-
-def test_elastic_material_is_the_given_model(make_mesh_2d):
-    material = models.mechanics.elastic.Isotropic()
-
-    simu = simulations.mechanics.Elastic(make_mesh_2d(), material)
-
-    assert simu.material is material
-
-
-def _isotropic() -> models.mechanics.elastic.Isotropic:
-    return models.mechanics.elastic.Isotropic()
-
-
-def _transversely_isotropic() -> models.mechanics.elastic.TransverselyIsotropic:
-    return models.mechanics.elastic.TransverselyIsotropic(
-        El=10,
-        Et=10,
-        Gl=10,
-        vl=0.1,
-        vt=0.1,
-    )
-
-
-def _anisotropic() -> models.mechanics.elastic.Anisotropic:
-    P = models.mechanics.get_pmat(np.array([0.0, 1.0]), np.array([-1.0, 0.0]))
-    C = models.mechanics.apply_pmat(P, _transversely_isotropic().get_stiffness(2))
-    return models.mechanics.elastic.Anisotropic(C, False)
-
-
-def _toggle_plane_hypothesis(material) -> None:
-    material.is_plane_strain = not material.is_plane_strain
-
-
-CHANGES: dict[str, tuple[Callable, Callable]] = {
-    "isotropic E": (_isotropic, lambda m: setattr(m, "E", 2 * m.E)),
-    "isotropic v": (_isotropic, lambda m: setattr(m, "v", 0.2)),
-    "isotropic is_plane_strain": (_isotropic, _toggle_plane_hypothesis),
-    "transversely isotropic El": (
-        _transversely_isotropic,
-        lambda m: setattr(m, "El", 2 * m.El),
-    ),
-    "transversely isotropic Et": (
-        _transversely_isotropic,
-        lambda m: setattr(m, "Et", 2 * m.Et),
-    ),
-    "transversely isotropic Gl": (
-        _transversely_isotropic,
-        lambda m: setattr(m, "Gl", 2 * m.Gl),
-    ),
-    "transversely isotropic vl": (
-        _transversely_isotropic,
-        lambda m: setattr(m, "vl", 0.2),
-    ),
-    "transversely isotropic vt": (
-        _transversely_isotropic,
-        lambda m: setattr(m, "vt", 0.4),
-    ),
-    "transversely isotropic is_plane_strain": (
-        _transversely_isotropic,
-        _toggle_plane_hypothesis,
-    ),
-    "anisotropic C": (
-        _anisotropic,
-        lambda m: m.set_stiffness(_isotropic().get_stiffness(2), False),
-    ),
-}
-
-
-def test_elastic_material_change_flags_reassembly(
-    subtests, make_mesh_2d, assert_change_flags_reassembly
-):
-    mesh = make_mesh_2d()
-    for name, (make, change) in CHANGES.items():
-        with subtests.test(change=name):
-            material = make()
-            simu = simulations.mechanics.Elastic(mesh, material)
-
-            assert_change_flags_reassembly(simu, lambda: change(material))
-
-
-INVALID = {
-    "negative E": ("E", -10),
-    "v above 0.5": ("v", 10),
-    "is_plane_strain not a bool": ("is_plane_strain", 10),
-}
-
-
-def test_elastic_material_rejected_change_does_not_flag_reassembly(
-    subtests, make_mesh_2d
-):
-    mesh = make_mesh_2d()
-    for case, (name, value) in INVALID.items():
-        with subtests.test(change=case):
-            material = _isotropic()
-            simu = simulations.mechanics.Elastic(mesh, material)
-            simu.assemble()
-            assert not simu.needs_update
-
-            with pytest.raises((AssertionError, TypeError)):
-                setattr(material, name, value)
-
-            assert not simu.needs_update
-
-
-def _plate(
-    is_plane_strain: bool = True, thickness: float = 1.0
-) -> simulations.mechanics.Elastic:
-    """A 2D bar of the given plane hypothesis and thickness pulled by UD, solved."""
-    domain = Domain((0, 0), (L, H), H)
-    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=is_plane_strain)
-    simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
-    _reference.pull_bar(simu, UD)
-    simu.solve()
-    return simu
-
-
-def _pull_reaction(simu: simulations.mechanics.Elastic) -> float:
-    nodes = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
-    return simu.compute_resultant(simu.get_nodes_dofs(nodes, ["x"]))
-
-
-def test_elastic_thickness_scales_the_reaction_but_not_the_displacement(subtests):
-    for is_plane_strain in (True, False):
-        with subtests.test(is_plane_strain=is_plane_strain):
-            thin = _plate(is_plane_strain)
-            thick = _plate(is_plane_strain, thickness=3.0)
-
-            assert rel_error(_pull_reaction(thick), 3 * _pull_reaction(thin)) < 1e-10
-            assert rel_error(thick.displacement, thin.displacement) < 1e-10
-            assert rel_error(thick.get_result("Sxx"), thin.get_result("Sxx")) < 1e-10
-
-
-def test_elastic_a_thickness_write_is_used_by_the_next_solve():
-    simu = _plate(False)
-    reaction, displacement = _pull_reaction(simu), simu.displacement
-    assert not simu.needs_update
-
-    simu.thickness = 4.0
-    assert simu.needs_update
-    simu.solve()
-
-    assert rel_error(_pull_reaction(simu), 4 * reaction) < 1e-10
-    assert rel_error(simu.displacement, displacement) < 1e-10
-
-
-def test_elastic_a_plane_hypothesis_swap_is_used_by_the_next_solve():
-    simu = _plate(False)
-    swapped = _plate(True)
-    reaction = _pull_reaction(simu)
-    assert not simu.needs_update
-
-    simu.material.is_plane_strain = True
-    assert simu.needs_update
-    simu.solve()
-
-    assert rel_error(_pull_reaction(simu), _pull_reaction(swapped)) < 1e-10
-    assert abs(_pull_reaction(simu) - reaction) > 1e-3 * reaction
-
-
-def test_elastic_set_rayleigh_damping_coefs_builds_c_from_k_and_m(make_mesh_2d):
-    simu = simulations.mechanics.Elastic(
-        make_mesh_2d(), models.mechanics.elastic.Isotropic()
-    )
-    simu.rho = 7.8
-    K, C, M, _ = simu.assemble()
-    assert not C.data.any()
-
-    simu.set_rayleigh_damping_coefs(coef_m=0.3, coef_k=2e-3)
-    K, C, M, _ = simu.assemble()
-
-    expected = 2e-3 * K + 0.3 * M
-    assert rel_error(C.toarray(), expected.toarray()) < 1e-14
-
-
-def test_elastic__compute_strain_energy_of_a_pulled_bar_is_half_e_eps2_v(
-    make_mesh_2d,
-):
-    mesh = _quad4_bar(make_mesh_2d)
-    simu = _pulled_bar(mesh)
-    length = mesh.coord[:, 0].max()
-    expected = E * (UD / length) ** 2 / 2 * measure(mesh)
-
-    W_e = simu.get_result("strain_energy_e", at_nodes=False)
-
-    assert rel_error(simu.get_result("strain_energy"), expected) < 1e-10
-    assert W_e.shape == (mesh.num_elements,)
-    assert rel_error(W_e.sum(), expected) < 1e-10
-
-
-def test_elastic__compute_epsilon_is_per_group_and_uniaxial(subtests):
-    for mesh_name in BAR_MESHES:
-        with subtests.test(mesh=mesh_name):
-            mesh = bar_mesh(mesh_name)
-            simu = _pulled_bar(mesh)
-
-            strain = simu._compute_epsilon()
-
-            assert rel_error(component(strain, mesh, 0), UD / L) < 1e-10
-            assert rel_error(component(strain, mesh, 1), -v * UD / L) < 1e-10
-            assert rel_error(component(strain, mesh, -1), 0.0, scale=UD / L) < 1e-10
-
-
-def test_elastic__compute_sigma_is_per_group_and_uniaxial(subtests):
-    for mesh_name in BAR_MESHES:
-        with subtests.test(mesh=mesh_name):
-            mesh = bar_mesh(mesh_name)
-            simu = _pulled_bar(mesh)
-
-            stress = simu._compute_sigma()
-
-            Sxx = E * UD / L
-            assert rel_error(component(stress, mesh, 0), Sxx) < 1e-10
-            assert rel_error(component(stress, mesh, 1), 0.0, scale=Sxx) < 1e-10
-
-
-def test_elastic_results_get_iteration_summary_reports_the_energy_and_extremes(
-    make_mesh_3d,
-):
-    simu = _pulled_bar(make_mesh_3d(elem_type=ElemType.HEXA8, is_organised=True))
-
-    summary = simu.get_results_iteration_summary()
-
-    assert f"W def = {simu.get_result('strain_energy'):.2f}" in summary
-    assert f"Ux max = {UD:.2e}" in summary
-    assert "Uz max" in summary
-
-
-def test_elastic_results_node_fields_element_fields_adds_velocity_and_accel_when_dynamic(
-    make_mesh_2d,
-):
-    simu = simulations.mechanics.Elastic(
-        make_mesh_2d(), models.mechanics.elastic.Isotropic()
-    )
-    static = simu.get_results_node_fields_element_fields(details=True)
-
-    simu.set_solver_hyperbolic_algorithm(0.1, time_schemes.hyperbolic.Midpoint)
-
-    assert static == (["displacement"], ["Svm", "stress", "strain"])
-    assert simu.get_results_node_fields_element_fields()[0] == [
-        "displacement",
-        "velocity",
-        "accel",
-    ]
-
-
-# ----------------------------------------------------------------------------
-# function spaces: the field's space against the geometry
-# ----------------------------------------------------------------------------
-
 ELASTIC = simulations.mechanics.Elastic.problem_type
 G = np.array([[1e-3, 2e-3, 0.0], [0.0, -1e-3, 3e-3], [1e-3, 0.0, 2e-3]])
 """An affine displacement u = G x for the patch tests."""
-
-
-def _cylinder(elem_type: ElemType) -> Mesh:
-    """Unit radius, height 0.5: curved sides on a quadratic geometry."""
-    circle = Circle((0, 0), 2.0, 0.6)
-    return circle.create_mesh_extrusion(
-        [],
-        (0, 0, 0.5),
-        [2],
-        elem_type,
-    )
-
-
-def _stretched(mesh: Mesh) -> simulations.mechanics.Elastic:
-    """Stretched unevenly along x, injected: never solved."""
-    simu = simulations.mechanics.Elastic(
-        mesh, models.mechanics.elastic.Isotropic(E=1.0, v=0.3)
-    )
-    inject_uneven_stretch(simu, 0.02)
-    return simu
-
-
-def _patch_error(mesh: Mesh, is_boundary: Callable) -> float:
-    """Relative residual of u = G x on the DOFs off the nodes `is_boundary` selects."""
-    simu = simulations.mechanics.Elastic(
-        mesh, models.mechanics.elastic.Isotropic(E=1.0, v=0.3)
-    )
-    space = mesh._get_function_space(ELASTIC)
-    nodes_boundary = mesh.get_nodes_where(is_boundary, problem_type=ELASTIC)
-    dofs_boundary = simu.get_nodes_dofs(nodes_boundary, ["x", "y", "z"], ELASTIC)
-    u = (space.get_mesh().coord @ G.T).ravel()
-    K = simu.assemble()[0]
-    free = np.setdiff1d(np.arange(u.size), dofs_boundary)
-    assert free.size > 0
-    return np.abs(K[free] @ u).max() / (np.abs(K).max() * np.abs(u).max())
-
-
-def _on_box(x, y, z):
-    return (x == 0) | (x == 1) | (y == 0) | (y == 1) | (z == 0) | (z == 1)
-
-
-def _on_cylinder(x, y, z):
-    return np.isclose(np.hypot(x, y), 1.0, atol=1e-8) | (z == 0) | (z == 0.5)
-
-
-def test_elastic_p2_on_tetra4_is_the_straight_tetra10(unit_box):
-    simu = _stretched(unit_box(ElemType.TETRA4)._with_function_space(ELASTIC, 2))
-    iso = _stretched(unit_box(ElemType.TETRA10))
-    dofs = dofs_of_iso(simu, iso)
-
-    K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
-
-    assert rel_error(K.toarray(), K_iso.toarray()) < 1e-12
-    svm = simu.get_result("Svm", at_nodes=False)
-    assert rel_error(svm, iso.get_result("Svm", at_nodes=False)) < 1e-12
-
-
-def test_elastic_p1_on_a_straight_tetra10_is_the_tetra4(unit_box):
-    simu = _stretched(unit_box(ElemType.TETRA10)._with_function_space(ELASTIC, 1))
-    iso = _stretched(unit_box(ElemType.TETRA4))
-    dofs = dofs_of_iso(simu, iso)
-
-    K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
-
-    # the partner TETRA4 group integrates as the TETRA4 mesh does
-    assert np.array_equal(K.toarray(), K_iso.toarray())
-
-
-def test_elastic_patch_test_holds_iso_and_p2_on_tetra4(unit_box, subtests):
-    for name, mesh, is_boundary in [
-        ("TETRA4", unit_box(ElemType.TETRA4), _on_box),
-        (
-            "P2 on TETRA4",
-            unit_box(ElemType.TETRA4)._with_function_space(ELASTIC, 2),
-            _on_box,
-        ),
-        ("curved TETRA10", _cylinder(ElemType.TETRA10), _on_cylinder),
-    ]:
-        with subtests.test(name):
-            assert _patch_error(mesh, is_boundary) < 1e-10
-
-
-# ----------------------------------------------
-# 2D results: zz, vm and whole tensors from the 6-component state
-# ----------------------------------------------
-
-
-def _affine_elastic(mesh: Mesh, material) -> simulations.mechanics.Elastic:
-    simu = simulations.mechanics.Elastic(mesh, material)
-    inject_affine(simu, simu.problem_type)
-    return simu
 
 
 def _rotated_transversely_isotropic(plane_stress: bool = False):
@@ -470,89 +42,516 @@ def _rotated_transversely_isotropic(plane_stress: bool = False):
     )
 
 
-def test_elastic_2d_plane_strain_results_are_the_3d_ones(subtests):
-    cases = {
+@pytest.mark.mpi(serial=True)
+def test_elastic(
+    make_elastic, construct_mesh, assert_change_flags_reassembly, subtests
+):
+    if mpi.SIZE > 1:
+        with subtests.test("solves over the ranks like the serial run"):
+            for case in ("elastic", "newmark"):
+                _ranks.check_solve(case)
+                _ranks.check_gather(case)
+            _ranks.check_ghost_rows("newmark")
+        return
+
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+
+    with subtests.test("rejects a model that is not elastic"):
+        with pytest.raises(TypeError, match="_Elastic"):
+            make_elastic(mesh, models.scalar.Heat(1.0))
+
+    with subtests.test("holds the given material"):
+        material = models.mechanics.elastic.Isotropic()
+
+        assert make_elastic(mesh, material).material is material
+
+    def isotropic():
+        return models.mechanics.elastic.Isotropic()
+
+    def transversely_isotropic():
+        return models.mechanics.elastic.TransverselyIsotropic(
+            El=10, Et=10, Gl=10, vl=0.1, vt=0.1
+        )
+
+    def anisotropic():
+        P = models.mechanics.get_pmat(np.array([0.0, 1.0]), np.array([-1.0, 0.0]))
+        C = models.mechanics.apply_pmat(P, transversely_isotropic().get_stiffness(2))
+        return models.mechanics.elastic.Anisotropic(C, False)
+
+    def toggle_plane_hypothesis(material) -> None:
+        material.is_plane_strain = not material.is_plane_strain
+
+    changes = {
+        "isotropic E": (isotropic, lambda m: setattr(m, "E", 2 * m.E)),
+        "isotropic v": (isotropic, lambda m: setattr(m, "v", 0.2)),
+        "isotropic is_plane_strain": (isotropic, toggle_plane_hypothesis),
+        "transversely isotropic El": (
+            transversely_isotropic,
+            lambda m: setattr(m, "El", 2 * m.El),
+        ),
+        "transversely isotropic Et": (
+            transversely_isotropic,
+            lambda m: setattr(m, "Et", 2 * m.Et),
+        ),
+        "transversely isotropic Gl": (
+            transversely_isotropic,
+            lambda m: setattr(m, "Gl", 2 * m.Gl),
+        ),
+        "transversely isotropic vl": (
+            transversely_isotropic,
+            lambda m: setattr(m, "vl", 0.2),
+        ),
+        "transversely isotropic vt": (
+            transversely_isotropic,
+            lambda m: setattr(m, "vt", 0.4),
+        ),
+        "transversely isotropic is_plane_strain": (
+            transversely_isotropic,
+            toggle_plane_hypothesis,
+        ),
+        "anisotropic C": (
+            anisotropic,
+            lambda m: m.set_stiffness(isotropic().get_stiffness(2), False),
+        ),
+    }
+    for name, (build, change) in changes.items():
+        with subtests.test("a material change flags reassembly", change=name):
+            material = build()
+            simu = make_elastic(mesh, material)
+
+            assert_change_flags_reassembly(simu, lambda: change(material))
+
+    invalid = {
+        "negative E": ("E", -10),
+        "v above 0.5": ("v", 10),
+        "is_plane_strain not a bool": ("is_plane_strain", 10),
+    }
+    for case, (name, value) in invalid.items():
+        with subtests.test("a rejected material change flags nothing", change=case):
+            material = isotropic()
+            simu = make_elastic(mesh, material)
+            simu.assemble()
+            assert not simu.needs_update
+
+            with pytest.raises((AssertionError, TypeError)):
+                setattr(material, name, value)
+
+            assert not simu.needs_update
+
+
+def test_elastic_get_unknowns(make_elastic, construct_mesh, subtests):
+    with subtests.test("follow the dimension"):
+        square = make_elastic(construct_mesh(ElemType.QUAD4))
+        cube = make_elastic(construct_mesh(ElemType.HEXA8))
+
+        assert square.get_unknowns() == ["x", "y"]
+        assert cube.get_unknowns() == ["x", "y", "z"]
+
+
+def test_elastic_get_list_term(
+    make_elastic,
+    construct_mesh,
+    pulled_bar,
+    dofs_of_iso,
+    inject_uneven_stretch,
+    cylinder,
+    subtests,
+):
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+
+    with subtests.test("the stiffness holds the rigid motions"):
+        simu = make_elastic(mesh)
+        x, y = mesh.coord[:, 0], mesh.coord[:, 1]
+        rigid = {
+            "x": np.column_stack([np.ones_like(x), 0 * x]),
+            "y": np.column_stack([0 * x, np.ones_like(x)]),
+            "rotation": np.column_stack([-y, x]),
+        }
+
+        K = simu.assemble()[0]
+
+        scale = abs(K).max() * np.abs(mesh.coord).max()
+        for u in rigid.values():
+            assert rel_error(K @ u.ravel(), 0.0, scale=scale) < 1e-12
+
+    with subtests.test("the stiffness stores half E eps² V in a pulled bar"):
+        simu = pulled_bar(mesh)
+        K = simu.assemble()[0]
+
+        energy = simu.displacement @ K @ simu.displacement / 2
+
+        expected = E * (UD / 4) ** 2 / 2 * mesh.area
+        assert rel_error(energy, expected) < 1e-12
+
+    with subtests.test("the thickness scales the stiffness, not the strain"):
+        thin = make_elastic(mesh)
+        thick = make_elastic(mesh, thickness=3.0)
+
+        assert (
+            rel_error(thick.assemble()[0].toarray(), 3 * thin.assemble()[0].toarray())
+            < 1e-12
+        )
+
+    with subtests.test("a thickness write is used by the next assembly"):
+        simu = make_elastic(mesh)
+        K = simu.assemble()[0].toarray()
+        assert not simu.needs_update
+
+        simu.thickness = 4.0
+
+        assert simu.needs_update
+        assert rel_error(simu.assemble()[0].toarray(), 4 * K) < 1e-12
+
+    with subtests.test("a plane hypothesis swap is used by the next assembly"):
+        simu = make_elastic(
+            mesh, models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
+        )
+        swapped = make_elastic(
+            mesh, models.mechanics.elastic.Isotropic(E, v, is_plane_strain=True)
+        )
+        K = simu.assemble()[0].toarray()
+
+        simu.material.is_plane_strain = True
+
+        assert simu.needs_update
+        K_swapped = simu.assemble()[0].toarray()
+        assert rel_error(K_swapped, swapped.assemble()[0].toarray()) < 1e-12
+        assert rel_error(K_swapped, K) > 1e-3
+
+    def stretched(mesh):
+        simu = make_elastic(mesh, models.mechanics.elastic.Isotropic(E=1.0, v=0.3))
+        inject_uneven_stretch(simu, 0.02)
+        return simu
+
+    with subtests.test("P2 on TETRA4 is the straight TETRA10"):
+        tetra4 = construct_mesh(ElemType.TETRA4, num_cells=2)
+        simu = stretched(tetra4._with_function_space(ELASTIC, 2))
+        iso = stretched(construct_mesh(ElemType.TETRA10, num_cells=2))
+        dofs = dofs_of_iso(simu, iso)
+
+        K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
+
+        assert rel_error(K.toarray(), K_iso.toarray()) < 1e-12
+        svm = simu.get_result("Svm", at_nodes=False)
+        assert rel_error(svm, iso.get_result("Svm", at_nodes=False)) < 1e-12
+
+    with subtests.test("P1 on a straight TETRA10 is the TETRA4"):
+        tetra10 = construct_mesh(ElemType.TETRA10, num_cells=2)
+        simu = stretched(tetra10._with_function_space(ELASTIC, 1))
+        iso = stretched(construct_mesh(ElemType.TETRA4, num_cells=2))
+        dofs = dofs_of_iso(simu, iso)
+
+        K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
+
+        # the partner TETRA4 group integrates as the TETRA4 mesh does
+        assert np.array_equal(K.toarray(), K_iso.toarray())
+
+    def on_box(x, y, z):
+        return (x == 0) | (x == 2) | (y == 0) | (y == 2) | (z == 0) | (z == 2)
+
+    def on_cylinder(x, y, z):
+        return np.isclose(np.hypot(x, y), 1.0, atol=1e-8) | (z == 0) | (z == 0.5)
+
+    def patch_error(mesh, is_boundary) -> float:
+        """Relative residual of u = G x on the DOFs off the nodes `is_boundary` selects."""
+        simu = make_elastic(mesh, models.mechanics.elastic.Isotropic(E=1.0, v=0.3))
+        space = mesh._get_function_space(ELASTIC)
+        nodes_boundary = mesh.get_nodes_where(is_boundary, problem_type=ELASTIC)
+        dofs_boundary = simu.get_nodes_dofs(nodes_boundary, ["x", "y", "z"], ELASTIC)
+        u = (space.get_mesh().coord @ G.T).ravel()
+        K = simu.assemble()[0]
+        free = np.setdiff1d(np.arange(u.size), dofs_boundary)
+        assert free.size > 0
+        return np.abs(K[free] @ u).max() / (np.abs(K).max() * np.abs(u).max())
+
+    for name, build, is_boundary in (
+        ("TETRA4", lambda: construct_mesh(ElemType.TETRA4, num_cells=2), on_box),
+        (
+            "P2 on TETRA4",
+            lambda: construct_mesh(ElemType.TETRA4, num_cells=2)._with_function_space(
+                ELASTIC, 2
+            ),
+            on_box,
+        ),
+        ("curved TETRA10", lambda: cylinder(ElemType.TETRA10), on_cylinder),
+    ):
+        with subtests.test("the patch test holds", mesh=name):
+            assert patch_error(build(), is_boundary) < 1e-10
+
+
+def test_elastic_displacement(make_elastic, construct_mesh, subtests):
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+
+    with subtests.test("is the dof vector"):
+        simu = make_elastic(mesh)
+        u = np.linspace(0, 1, mesh.num_nodes * 2)
+        simu._set_dofs_values(simu.problem_type, u)
+
+        assert np.array_equal(simu.displacement, u)
+
+
+def test_elastic_velocity(make_elastic, construct_mesh, subtests):
+    with subtests.test("is the velocity dof vector"):
+        mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+        simu = make_elastic(mesh)
+        simu.set_solver_hyperbolic_algorithm(0.1)
+        u = np.linspace(0, 1, mesh.num_nodes * 2)
+        simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
+
+        assert np.array_equal(simu.velocity, 2 * u)
+
+
+def test_elastic_accel(make_elastic, construct_mesh, subtests):
+    with subtests.test("is the acceleration dof vector"):
+        mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+        simu = make_elastic(mesh)
+        simu.set_solver_hyperbolic_algorithm(0.1)
+        u = np.linspace(0, 1, mesh.num_nodes * 2)
+        simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
+
+        assert np.array_equal(simu.accel, 3 * u)
+
+
+def test_elastic_set_rayleigh_damping_coefs(make_elastic, construct_mesh, subtests):
+    with subtests.test("builds C from K and M"):
+        simu = make_elastic(construct_mesh(ElemType.QUAD4))
+        simu.rho = 7.8
+        K, C, M, _ = simu.assemble()
+        assert not C.data.any()
+
+        simu.set_rayleigh_damping_coefs(coef_m=0.3, coef_k=2e-3)
+        K, C, M, _ = simu.assemble()
+
+        expected = 2e-3 * K + 0.3 * M
+        assert rel_error(C.toarray(), expected.toarray()) < 1e-14
+
+
+def test_elastic__compute_strain_energy(pulled_bar, construct_mesh, subtests):
+    with subtests.test("of a pulled bar is half E eps² V"):
+        mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+        simu = pulled_bar(mesh)
+        expected = E * (UD / 4) ** 2 / 2 * mesh.area
+
+        W_e = simu.get_result("strain_energy_e", at_nodes=False)
+
+        assert rel_error(simu.get_result("strain_energy"), expected) < 1e-10
+        assert W_e.shape == (mesh.num_elements,)
+        assert rel_error(W_e.sum(), expected) < 1e-10
+
+
+def test_elastic__compute_epsilon(pulled_bar, bar_meshes, subtests):
+    for name, mesh in bar_meshes.items():
+        with subtests.test("is per group and uniaxial", mesh=name):
+            L = mesh.coord[:, 0].max()
+            simu = pulled_bar(mesh)
+
+            strain = simu._compute_epsilon()
+
+            assert rel_error(component(strain, mesh, 0), UD / L) < 1e-10
+            assert rel_error(component(strain, mesh, 1), -v * UD / L) < 1e-10
+            assert rel_error(component(strain, mesh, -1), 0.0, scale=UD / L) < 1e-10
+
+
+def test_elastic__compute_sigma(pulled_bar, bar_meshes, subtests):
+    for name, mesh in bar_meshes.items():
+        with subtests.test("is per group and uniaxial", mesh=name):
+            L = mesh.coord[:, 0].max()
+            simu = pulled_bar(mesh)
+
+            stress = simu._compute_sigma()
+
+            Sxx = E * UD / L
+            assert rel_error(component(stress, mesh, 0), Sxx) < 1e-10
+            assert rel_error(component(stress, mesh, 1), 0.0, scale=Sxx) < 1e-10
+
+
+def test_elastic_get_results_iteration_summary(pulled_bar, construct_mesh, subtests):
+    with subtests.test("reports the energy and the extremes"):
+        simu = pulled_bar(construct_mesh(ElemType.HEXA8, num_cells=(4, 1, 1)))
+
+        summary = simu.get_results_iteration_summary()
+
+        assert f"W def = {simu.get_result('strain_energy'):.2f}" in summary
+        assert f"Ux max = {UD:.2e}" in summary
+        assert "Uz max" in summary
+
+
+def test_elastic_get_results_node_fields_element_fields(
+    make_elastic, construct_mesh, subtests
+):
+    for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
+        simu = make_elastic(construct_mesh(elem_type))
+        for details in (False, True):
+            with subtests.test("are available results", dim=dim, details=details):
+                nodes_field, elements_field = (
+                    simu.get_results_node_fields_element_fields(details)
+                )
+
+                assert set(nodes_field + elements_field) <= set(
+                    simu.get_results_available()
+                )
+
+    with subtests.test("add the velocity and the acceleration when dynamic"):
+        simu = make_elastic(construct_mesh(ElemType.QUAD4))
+        static = simu.get_results_node_fields_element_fields(details=True)
+
+        simu.set_solver_hyperbolic_algorithm(0.1, time_schemes.hyperbolic.Midpoint)
+
+        assert static == (["displacement"], ["Svm", "stress", "strain"])
+        assert simu.get_results_node_fields_element_fields()[0] == [
+            "displacement",
+            "velocity",
+            "accel",
+        ]
+
+
+def test_elastic_get_results_available(make_elastic, construct_mesh, subtests):
+    def block(available, names):
+        """Whether `names` come in a row in `available`."""
+        start = available.index(names[0])
+        return available[start : start + len(names)] == names
+
+    stress_2d = ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
+    strain_2d = ["Exx", "Eyy", "Ezz", "Exy", "Evm", "strain"]
+    stress_3d = ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy", "Svm", "stress"]
+    strain_3d = ["Exx", "Eyy", "Ezz", "Eyz", "Exz", "Exy", "Evm", "strain"]
+    square = construct_mesh(ElemType.QUAD4)
+
+    with subtests.test("include the displacement matrix"):
+        assert "displacement_matrix" in make_elastic(square).get_results_available()
+
+    with subtests.test("of a 2D model with an out-of-plane stress has its Szz"):
+        available = make_elastic(square).get_results_available()
+
+        assert block(available, stress_2d) and block(available, strain_2d)
+
+    with subtests.test("of a 2D model without an out-of-plane stress has no Szz"):
+        C = models.mechanics.elastic.Isotropic(E, v).get_stiffness(2)
+        flat = make_elastic(square, models.mechanics.elastic.Anisotropic(C, False))
+
+        available = flat.get_results_available()
+
+        assert block(available, ["Sxx", "Syy", "Sxy"])
+        assert {"Szz", "Svm", "stress"}.isdisjoint(available)
+        assert block(available, strain_2d)
+
+    with subtests.test("of a 3D model has the six components"):
+        available = make_elastic(construct_mesh(ElemType.HEXA8)).get_results_available()
+
+        assert block(available, stress_3d) and block(available, strain_3d)
+
+
+def test_elastic__get_result(
+    make_elastic, construct_mesh, pulled_bar, inject, inject_affine, subtests
+):
+    mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+
+    with subtests.test("computes every available result"):
+        simu = inject(make_elastic(mesh))
+        for result in simu.get_results_available():
+            for at_nodes, N in ((True, mesh.num_nodes), (False, mesh.num_elements)):
+                values = simu.get_result(result, at_nodes=at_nodes)
+                assert np.isfinite(values).all(), result
+                assert np.ndim(values) == 0 or np.shape(values)[0] % N == 0
+
+    with subtests.test("the displacement of a pulled bar gives its exact stress"):
+        simu = pulled_bar(mesh)
+
+        Sxx = simu.get_result("Sxx", at_nodes=False)
+        Syy = simu.get_result("Syy", at_nodes=False)
+
+        ux = simu.displacement.reshape(mesh.num_nodes, 2)[:, 0]
+        assert np.array_equal(ux, UD / 4 * mesh.coord[:, 0])
+        assert rel_error(Sxx, bar_stress(E, 4, UD)) < 1e-12
+        assert rel_error(Syy, 0.0, scale=E * UD) < 1e-12
+
+    def affine_elastic(mesh, material):
+        simu = make_elastic(mesh, material)
+        inject_affine(simu, simu.problem_type)
+        return simu
+
+    cells = (2, 2)
+    square, slab = (
+        construct_mesh(ElemType.QUAD4, num_cells=cells),
+        construct_mesh(ElemType.HEXA8, num_cells=(*cells, 1)),
+    )
+
+    for name, material in {
         "Isotropic": lambda: models.mechanics.elastic.Isotropic(E, v),
         "rotated TransverselyIsotropic": _rotated_transversely_isotropic,
-    }
-    for name, material in cases.items():
-        with subtests.test(name):
-            simu_2d = _affine_elastic(unit_square(), material())
-            simu_3d = _affine_elastic(unit_slab(), material())
+    }.items():
+        with subtests.test("a 2D plane strain state is the 3D one", material=name):
+            simu_2d = affine_elastic(square, material())
+            simu_3d = affine_elastic(slab, material())
 
             assert_same_results(simu_2d, simu_3d, ("stress", *STRESS_NAMES))
             assert_same_results(simu_2d, simu_3d, ("strain", *STRAIN_NAMES))
 
+    with subtests.test("isotropic plane strain Szz is v times the in-plane trace"):
+        simu = affine_elastic(square, models.mechanics.elastic.Isotropic(E, v))
 
-def test_elastic_isotropic_plane_strain_szz_is_v_times_the_in_plane_trace():
-    simu = _affine_elastic(unit_square(), models.mechanics.elastic.Isotropic(E, v))
+        expected = v * (result_e(simu, "Sxx") + result_e(simu, "Syy"))
 
-    expected = v * (result_e(simu, "Sxx") + result_e(simu, "Syy"))
+        assert np.allclose(result_e(simu, "Szz"), expected, rtol=1e-12)
+        assert np.abs(result_e(simu, "Ezz")).max() == 0
 
-    assert np.allclose(result_e(simu, "Szz"), expected, rtol=1e-12)
-    assert np.abs(result_e(simu, "Ezz")).max() == 0
+    with subtests.test("isotropic plane stress Ezz is the Poisson contraction"):
+        simu = affine_elastic(
+            square, models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
+        )
+        Exx, Eyy, Ezz, Exy = (
+            result_e(simu, name) for name in ("Exx", "Eyy", "Ezz", "Exy")
+        )
 
+        assert np.allclose(Ezz, -v / (1 - v) * (Exx + Eyy), rtol=1e-12)
+        assert np.abs(result_e(simu, "Szz")).max() == 0
+        evm = np.sqrt(
+            0.5 * ((Exx - Eyy) ** 2 + (Eyy - Ezz) ** 2 + (Ezz - Exx) ** 2 + 6 * Exy**2)
+        )
+        assert np.allclose(result_e(simu, "Evm"), evm, rtol=1e-12)
 
-def test_elastic_isotropic_plane_stress_ezz_is_the_poisson_contraction():
-    simu = _affine_elastic(
-        unit_square(),
-        models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False),
-    )
-    Exx, Eyy, Ezz, Exy = (result_e(simu, name) for name in ("Exx", "Eyy", "Ezz", "Exy"))
+    with subtests.test("a rotated orthotropic plane stress has no out-of-plane stress"):
+        simu = affine_elastic(square, _rotated_transversely_isotropic(True))
 
-    assert np.allclose(Ezz, -v / (1 - v) * (Exx + Eyy), rtol=1e-12)
-    assert np.abs(result_e(simu, "Szz")).max() == 0
-    evm = np.sqrt(
-        0.5 * ((Exx - Eyy) ** 2 + (Eyy - Ezz) ** 2 + (Ezz - Exx) ** 2 + 6 * Exy**2)
-    )
-    assert np.allclose(result_e(simu, "Evm"), evm, rtol=1e-12)
+        stress = result_e(simu, "stress").reshape(square.num_elements, 6)
 
+        assert np.abs(stress[:, 2:5]).max() <= 1e-12 * np.abs(stress).max()
 
-def test_elastic_rotated_orthotropic_plane_stress_has_no_out_of_plane_stress():
-    simu = _affine_elastic(
-        unit_square(), _rotated_transversely_isotropic(plane_stress=True)
-    )
+    with subtests.test("a 2D-only C offers no out-of-plane stress"):
+        C = _rotated_transversely_isotropic().get_stiffness(2)
+        simu = affine_elastic(square, models.mechanics.elastic.Anisotropic(C, False))
 
-    stress = result_e(simu, "stress").reshape(simu.mesh.num_elements, 6)
+        available = simu.get_results_available()
+        summary = simu.get_results_iteration_summary()
 
-    assert np.abs(stress[:, 2:5]).max() <= 1e-12 * np.abs(stress).max()
-
-
-def test_elastic_2d_only_c_offers_no_out_of_plane_stress():
-    C = _rotated_transversely_isotropic().get_stiffness(2)
-    simu = _affine_elastic(
-        unit_square(), models.mechanics.elastic.Anisotropic(C, False)
-    )
-
-    available = simu.get_results_available()
-    summary = simu.get_results_iteration_summary()
-
-    assert {"Svm", "Szz", "stress"}.isdisjoint(available)
-    assert {"Sxx", "Syy", "Sxy", "Ezz", "Evm", "strain"} <= set(available)
-    with pytest.raises(ValueError, match="'Svm' is not a result"):
-        simu.get_result("Svm")
-    assert np.allclose(
-        result_e(simu, "Sxx"),
-        C[0] @ mandel(GRAD),
-    )
-    assert simu.get_results_node_fields_element_fields(True)[1] == ["strain"]
-    assert "Svm" not in summary and "Evm max" in summary
+        assert {"Svm", "Szz", "stress"}.isdisjoint(available)
+        assert {"Sxx", "Syy", "Sxy", "Ezz", "Evm", "strain"} <= set(available)
+        with pytest.raises(ValueError, match="'Svm' is not a result"):
+            simu.get_result("Svm")
+        assert np.allclose(result_e(simu, "Sxx"), C[0] @ mandel(GRAD))
+        assert simu.get_results_node_fields_element_fields(True)[1] == ["strain"]
+        assert "Svm" not in summary and "Evm max" in summary
 
 
-# ----------------------------------------------
-# Over the ranks (`mpi` marker)
-# ----------------------------------------------
+def test_elastic_get_results_displacement_matrix(
+    make_elastic, construct_mesh, inject, subtests
+):
+    for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
+        with subtests.test("is one row per node and three columns", dim=dim):
+            simu = inject(make_elastic(construct_mesh(elem_type)))
+            nn = simu.mesh.num_nodes
+
+            matrix = simu.get_results_displacement_matrix()
+
+            assert matrix.shape == (nn, 3)
+            assert np.array_equal(matrix[:, :dim], simu.displacement.reshape(nn, dim))
+            assert np.all(matrix[:, dim:] == 0)
 
 
-@pytest.mark.mpi
-@pytest.mark.usefixtures("petsc")
-@pytest.mark.parametrize("case", ["elastic", "newmark"])
-def test_elastic_solve_over_the_ranks_matches_the_serial_solve(case):
-    _ranks.check_solve(case)
-    _ranks.check_gather(case)
+def test_elastic_get_results_dict_energy(pulled_bar, construct_mesh, subtests):
+    with subtests.test("is the strain energy"):
+        simu = pulled_bar(construct_mesh(ElemType.QUAD4, num_cells=(4, 1)))
 
-
-@pytest.mark.mpi
-@pytest.mark.usefixtures("petsc")
-def test_elastic_solve_over_the_ranks_leaves_the_ghost_rows_equal_to_their_owners():
-    _ranks.check_ghost_rows("newmark")
+        assert simu.get_results_dict_energy() == {
+            r"$\Psi_{elas}$": simu.get_result("strain_energy")
+        }
