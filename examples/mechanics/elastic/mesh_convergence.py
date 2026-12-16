@@ -34,7 +34,8 @@ def zz1_error(simu: simulations.mechanics.Elastic) -> float:
         sigma_s = group_elem.interpolate_at_quadrature_points(sigma_n)
         W_e.append((wJ * (0.5 * sigma @ epsilon)).integrate())
         Ws_e.append((wJ * (0.5 * sigma_s @ epsilon)).integrate())
-    W_e, Ws_e = np.concatenate(W_e), np.concatenate(Ws_e)
+    W_e = np.concatenate(W_e)
+    Ws_e = np.concatenate(Ws_e)
     W = W_e.sum()
     return float(abs(W - Ws_e.sum()) / W)
 
