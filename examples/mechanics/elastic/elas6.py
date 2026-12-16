@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas6
+elas6
 =====
 
 A bi-fixed beam undergoing bending deformation.
@@ -13,8 +13,8 @@ A bi-fixed beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, Mesher, ElemType, simulations
-from easyfea.geoms import Point, Points, Line
+from easyfea import terminal, models, simulations, viz, ElemType, Mesher
+from easyfea.geoms import Line, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()

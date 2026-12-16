@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas4
+elas4
 =====
 
 Plate with a hole subjected to uniform tensile loading.
@@ -12,8 +12,8 @@ Plate with a hole subjected to uniform tensile loading.
 
 import matplotlib.pyplot as plt
 
-from easyfea import terminal, viz, ElemType, models, simulations
-from easyfea.geoms import Point, Points, Domain, Circle
+from easyfea import terminal, models, simulations, viz, ElemType
+from easyfea.geoms import Circle, Domain, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()

@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas10
+elas10
 ======
 
 Wave propagation.
@@ -14,8 +14,8 @@ Wave propagation.
 
 import matplotlib.pyplot as plt
 
-from easyfea import paths, terminal, viz, models, Tic, ElemType, simulations
-from easyfea.geoms import Domain, Circle, Line
+from easyfea import paths, terminal, models, simulations, viz, Tic, ElemType
+from easyfea.geoms import Circle, Domain, Line
 
 if __name__ == "__main__":
     terminal.clear()

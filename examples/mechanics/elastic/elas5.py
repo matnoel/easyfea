@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas5
+elas5
 =====
 
 A cylindrical conduit exposed to uniform pressure.
@@ -13,8 +13,8 @@ A cylindrical conduit exposed to uniform pressure.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, ElemType, simulations
-from easyfea.geoms import Point, Line, Circle, CircleArc, Contour
+from easyfea import terminal, models, simulations, viz, ElemType
+from easyfea.geoms import Circle, CircleArc, Contour, Line, Point
 
 if __name__ == "__main__":
     terminal.clear()

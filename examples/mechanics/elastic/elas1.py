@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas1
+elas1
 =====
 
 A cantilever beam undergoing bending deformation.
@@ -13,7 +13,7 @@ A cantilever beam undergoing bending deformation.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -54,7 +54,11 @@ if __name__ == "__main__":
         mesh = domain.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
     else:
         mesh = domain.create_mesh_extrusion(
-            [], [0, 0, -h], [N], ElemType.HEXA27, is_organised=True
+            [],
+            [0, 0, -h],
+            [N],
+            ElemType.HEXA27,
+            is_organised=True,
         )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)

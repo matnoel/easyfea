@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas9
+elas9
 =====
 
 A cantilever beam undergoing dynamic bending deformation.
@@ -12,15 +12,7 @@ A cantilever beam undergoing dynamic bending deformation.
 
 import matplotlib.pyplot as plt
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    ElemType,
-    simulations,
-    io,
-)
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":

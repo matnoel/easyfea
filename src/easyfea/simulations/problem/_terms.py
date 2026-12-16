@@ -69,12 +69,12 @@ class _Contribution:
         return (-self.coef if self.slot == "R" else self.coef) * self.array
 
 
-def _get_fn_name(fn: Callable) -> str:
-    """`fn`'s name for an error message, its repr when it has none (a callable object)."""
-    return getattr(fn, "__name__", repr(fn))
+def _get_function_name(function: Callable) -> str:
+    """`function`'s name for an error message, its repr when it has none (a callable object)."""
+    return getattr(function, "__name__", repr(function))
 
 
-def _check_comparable(fn: Callable, name: str, value: Any) -> None:
+def _check_comparable(function: Callable, name: str, value: Any) -> None:
     """Refuses a ``constant=True`` argument other than an array, a scalar or a tuple of scalars."""
     if isinstance(value, np.ndarray):
         is_data = value.dtype != object
@@ -83,7 +83,7 @@ def _check_comparable(fn: Callable, name: str, value: Any) -> None:
         is_data = all(isinstance(item, _SCALARS) for item in items)
     if not is_data:
         raise TypeError(
-            f"{_get_fn_name(fn)}: argument {name!r} ({type(value).__name__}) cannot be "
+            f"{_get_function_name(function)}: argument {name!r} ({type(value).__name__}) cannot be "
             "constant=True: only arrays, scalars and tuples of scalars are compared. "
             "Pass the values the operator reads instead."
         )
@@ -112,7 +112,7 @@ class Term:
         Term("K", bilinear.linearized_elasticity, C=material.get_stiffness(simu.mesh.dim))
         Term("KR", self.__stress)                # R is an *internal* force: F -= R
 
-    ``fn`` is called as ``fn(group_elem, **kwargs)``, so any operator whose first positional argument is a ``_GroupElem`` can be named directly. Anything needing per-group work — a hyperelastic state, a contact projection — is a named method of the simulation with the same shape.
+    ``function`` is called as ``function(group_elem, **kwargs)``, so any operator whose first positional argument is a ``_GroupElem`` can be named directly. Anything needing per-group work — a hyperelastic state, a contact projection — is a named method of the simulation with the same shape.
 
     ``problem_types`` places each array in a block of a system over several problem types, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
 
@@ -126,7 +126,7 @@ class Term:
     def __init__(
         self,
         slots: str,
-        fn: _Operator,
+        function: _Operator,
         /,
         *,
         dim: int | None = None,
@@ -141,9 +141,9 @@ class Term:
         Parameters
         ----------
         slots : str
-            Where ``fn``'s returned arrays go, one letter of ``KCMFR`` per returned array — see :py:data:`_SLOTS`.
-        fn : Callable
-            The operator, called as ``fn(group_elem, **kwargs)``, so its first positional parameter must be a :py:class:`~easyfea.fem._GroupElem`.
+            Where ``function``'s returned arrays go, one letter of ``KCMFR`` per returned array — see :py:data:`_SLOTS`.
+        function : Callable
+            The operator, called as ``function(group_elem, **kwargs)``, so its first positional parameter must be a :py:class:`~easyfea.fem._GroupElem`.
         dim : int, optional
             Dimension of the element groups this term integrates over, `group_elem`'s or ``mesh.dim`` by default.
         tag : str, optional
@@ -151,43 +151,43 @@ class Term:
         group_elem : _GroupElem, optional
             Restricts the term to this element group of the simulation's mesh, so a mixed mesh can carry one model per group.
         is_constant : bool, optional
-            Declares the contribution independent of the solution, so it is built once and reused across Newton iterations and time steps while its arguments are unchanged. `fn` must then read nothing but its arguments, so it cannot be a bound method, and `kwargs` must be arrays, scalars or tuples of scalars. Defaults to False.
+            Declares the contribution independent of the solution, so it is built once and reused across Newton iterations and time steps while its arguments are unchanged. `function` must then read nothing but its arguments, so it cannot be a bound method, and `kwargs` must be arrays, scalars or tuples of scalars. Defaults to False.
         problem_types : tuple, optional
             Block of each returned array, one entry per slot: ``(rows, cols)`` for a matrix, ``rows`` for a vector, None for the integrated problem's diagonal. Defaults to the diagonal for every slot.
         **kwargs
-            Passed on to ``fn`` as given; ``elements`` is added when `tag` is set.
+            Passed on to ``function`` as given; ``elements`` is added when `tag` is set.
         """
 
         self.__set_slots(slots, problem_types)
 
-        form = fn if isinstance(fn, _FormOperator) else None
+        form = function if isinstance(function, _FormOperator) else None
 
         if form is not None:
             if problem_types is not None:
                 raise ValueError(
-                    f"{_get_fn_name(fn)}: a form names its blocks from its fields, so it "
+                    f"{_get_function_name(function)}: a form names its blocks from its fields, so it "
                     "takes no problem_types."
                 )
             for name in form.field_names:
                 value = kwargs.get(name, _MISSING)
                 if value is not _MISSING and not isinstance(value, Field):
                     raise TypeError(
-                        f"{_get_fn_name(fn)}: {name!r} is a positional parameter, so it "
+                        f"{_get_function_name(function)}: {name!r} is a positional parameter, so it "
                         f"names a field, not {type(value).__name__}."
                     )
         elif any(isinstance(value, Field) for value in kwargs.values()):
             raise TypeError(
-                f"{_get_fn_name(fn)}: a field can only be given to a form operator, made "
+                f"{_get_function_name(function)}: a field can only be given to a form operator, made "
                 "by bilinear.form or linear.form."
             )
 
         if (
             tag is not None
             and form is None
-            and "elements" not in inspect.signature(fn).parameters
+            and "elements" not in inspect.signature(function).parameters
         ):
             raise ValueError(
-                f"{_get_fn_name(fn)} takes no `elements` argument, so tag={tag!r} would be "
+                f"{_get_function_name(function)} takes no `elements` argument, so tag={tag!r} would be "
                 "silently ignored on the elements it selects."
             )
 
@@ -197,34 +197,34 @@ class Term:
             )
 
         if is_constant:
-            if inspect.ismethod(fn):
+            if inspect.ismethod(function):
                 raise TypeError(
-                    f"{fn.__name__} is a bound method: it can read state no argument carries, "
+                    f"{function.__name__} is a bound method: it can read state no argument carries, "
                     "so constant=True could not see it change. Pass what it reads as arguments "
                     "of a plain function, or drop constant=True."
                 )
             if (
-                isinstance(fn, functools.partial)
-                or "<locals>" in getattr(fn, "__qualname__", "")
-                or getattr(fn, "__name__", "") == "<lambda>"
+                isinstance(function, functools.partial)
+                or "<locals>" in getattr(function, "__qualname__", "")
+                or getattr(function, "__name__", "") == "<lambda>"
             ):
                 raise TypeError(
-                    f"{_get_fn_name(fn)} is a lambda, a nested function or a partial: a new object "
+                    f"{_get_function_name(function)} is a lambda, a nested function or a partial: a new object "
                     "at each get_list_term, it would key a new cache entry every assembly, and what "
                     "it captures no argument carries. Pass that as arguments of a module-level "
                     "function, or drop constant=True."
                 )
             try:
-                hash(fn)
+                hash(function)
             except TypeError:
                 raise TypeError(
-                    f"{_get_fn_name(fn)} is not hashable, so constant=True cannot key its cache "
+                    f"{_get_function_name(function)} is not hashable, so constant=True cannot key its cache "
                     "entry. Give its class a __hash__, or drop constant=True."
                 ) from None
             for n, v in kwargs.items():
-                _check_comparable(fn, n, v)
+                _check_comparable(function, n, v)
 
-        self.__fn = fn
+        self.__function = function
         self.__field_names = form.field_names if form is not None else None
         self.__kwargs: dict[str, Any] = kwargs
         self.__scale: float = 1.0
@@ -234,7 +234,7 @@ class Term:
         self.__is_constant = is_constant
         # set once: a Scaled copy, re-slotted or not, keeps it and so shares the cache entry
         self.__declaration = (
-            fn,
+            function,
             self.__slots,
             self.__dim,
             tag,
@@ -286,7 +286,7 @@ class Term:
             if all(b is None for b in self.__problem_types)
             else f", problem_types={self.__problem_types}"
         )
-        return f"Term({''.join(self.__slots)!r}, {_get_fn_name(self.__fn)}{tag}{group}{blocks})"
+        return f"Term({''.join(self.__slots)!r}, {_get_function_name(self.__function)}{tag}{group}{blocks})"
 
     @property
     def slots(self) -> tuple[str, ...]:
@@ -433,7 +433,7 @@ class Term:
             )
         if self.__tag is not None:
             kwargs = {**kwargs, "elements": group_elem.get_elements_tag(self.__tag)}
-        return self.__fn(*list_space_group_elem, **kwargs)
+        return self.__function(*list_space_group_elem, **kwargs)
 
     def __get_fields(
         self,

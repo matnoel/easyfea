@@ -19,13 +19,13 @@ from .._utils import MatrixType
 from ...utilities import _types
 
 
-def check_arity(fn: Callable, num_positional: int) -> tuple[str, ...]:
-    """The names of `fn`'s positional parameters, after checking there are exactly `num_positional`, that every other parameter is keyword-only and that there is no ``*args`` / ``**kwargs``."""
-    parameters = list(inspect.signature(fn).parameters.values())
+def check_arity(function: Callable, num_positional: int) -> tuple[str, ...]:
+    """The names of `function`'s positional parameters, after checking there are exactly `num_positional`, that every other parameter is keyword-only and that there is no ``*args`` / ``**kwargs``."""
+    parameters = list(inspect.signature(function).parameters.values())
     for parameter in parameters:
         if parameter.kind in (parameter.VAR_POSITIONAL, parameter.VAR_KEYWORD):
             raise TypeError(
-                f"{fn.__name__} takes {parameter.kind.description}: a form takes "
+                f"{function.__name__} takes {parameter.kind.description}: a form takes "
                 f"exactly {num_positional} positional parameter(s) and keyword-only "
                 "coefficients."
             )
@@ -38,7 +38,7 @@ def check_arity(fn: Callable, num_positional: int) -> tuple[str, ...]:
     if len(names) != num_positional:
         roles = "trial, then test" if num_positional == 2 else "test"
         raise TypeError(
-            f"{fn.__name__} takes {len(names)} positional parameter(s): a form takes "
+            f"{function.__name__} takes {len(names)} positional parameter(s): a form takes "
             f"exactly {num_positional} ({roles}), every other parameter keyword-only."
         )
     return names
@@ -50,7 +50,7 @@ def _get_named(module: str, name: str) -> "_FormOperator":
 
 
 class _FormOperator:
-    """A form function as an operator: ``fn(*groups, **kwargs)`` runs its dof-pair loop, a plain call runs the function.
+    """A form function as an operator: ``function(*groups, **kwargs)`` runs its dof-pair loop, a plain call runs the function.
 
     The kwargs named after its positional parameters are its fields, private per-group fields on the
     groups handed; every other kwarg is a coefficient passed through. ``elements`` restricts the
@@ -59,11 +59,11 @@ class _FormOperator:
 
     def __init__(
         self,
-        fn: Callable,
+        function: Callable,
         field_names: tuple[str, ...],
         matrix_type: MatrixType = MatrixType.MASS,
     ):
-        self.__fn = fn
+        self.__function = function
         self.__field_names = field_names
         self.__matrix_type = matrix_type
 
@@ -80,21 +80,23 @@ class _FormOperator:
     @property
     def __name__(self) -> str:
         """The form function's name, for error messages."""
-        return getattr(self.__fn, "__name__", repr(self.__fn))
+        return getattr(self.__function, "__name__", repr(self.__function))
 
     def __repr__(self) -> str:
-        return f"_FormOperator({getattr(self.__fn, '__name__', self.__fn)!r})"
+        return (
+            f"_FormOperator({getattr(self.__function, '__name__', self.__function)!r})"
+        )
 
     def __reduce_ex__(self, protocol):
         # a decorated form: its function's name holds the form, so pickle the form by that name
-        module, name = self.__fn.__module__, self.__fn.__qualname__
+        module, name = self.__function.__module__, self.__function.__qualname__
         if getattr(sys.modules.get(module), name, None) is self:
             return _get_named, (module, name)
         return super().__reduce_ex__(protocol)
 
     def __call__(self, *args, **kwargs):
         if not args or not all(isinstance(arg, _GroupElem) for arg in args):
-            return self.__fn(*args, **kwargs)
+            return self.__function(*args, **kwargs)
         elements = kwargs.pop("elements", None)
         fields, coefs = self.__get_fields(args, kwargs)
         if len(self.__field_names) == 2:
@@ -130,7 +132,7 @@ class _FormOperator:
                 matrix_type = MatrixType.MASS
             else:
                 raise TypeError(
-                    f"{getattr(self.__fn, '__name__', self.__fn)}: {name!r} must be a "
+                    f"{getattr(self.__function, '__name__', self.__function)}: {name!r} must be a "
                     f"field, not {type(field).__name__}."
                 )
             # fresh per-group functions: two fields never share their active dof state
@@ -178,7 +180,7 @@ class _FormOperator:
         for i in range(num_test):
             test._set_current_active_node(nodes[i])
             test._set_current_active_dof(i % dpn)
-            values_e_q = self.__fn(test, **coefs)
+            values_e_q = self.__function(test, **coefs)
             data[elements, i] = np.asarray(
                 (values_e_q[elements] * dX_e_q).integrate()
             ).reshape(-1)
@@ -217,7 +219,7 @@ class _FormOperator:
             for i in range(num_trial):
                 trial._set_current_active_node(nodes_trial[i])
                 trial._set_current_active_dof(i % dpn_trial)
-                values_e_q = self.__fn(trial, test, **coefs)
+                values_e_q = self.__function(trial, test, **coefs)
                 data[elements, j, i] = np.asarray(
                     (values_e_q[elements] * dX_e_q).integrate()
                 ).reshape(-1)

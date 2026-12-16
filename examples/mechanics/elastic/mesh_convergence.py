@@ -4,8 +4,8 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-MeshConvergence
-===============
+mesh_convergence
+================
 
 Verification of energy convergence for a bending beam for all available elements.
 """
@@ -13,19 +13,36 @@ Verification of energy convergence for a bending beam for all available elements
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import (
-    paths,
-    terminal,
-    viz,
-    models,
-    Tic,
-    ElemType,
-    simulations,
-    io,
-)
+from easyfea import paths, terminal, models, simulations, io, viz, Tic, ElemType
 from easyfea.geoms import Domain, Point
+from easyfea.fem import Kinematics, MatrixType
 
-from MeshOptim1 import zz1_error
+
+def zz1_error(simu: simulations.mechanics.Elastic) -> tuple[float, np.ndarray]:
+    """ZZ1 error, globally and per element: the strain energy of the raw stress against the node-smoothed one [F. Pled, Vers une stratégie robuste ... ingénierie mécanique, p. 20-21]."""
+    mesh, material = simu.mesh, simu.material
+    thickness = simu.thickness
+    list_kinematics = [
+        Kinematics(group_elem, simu.displacement, MatrixType.RIGI)
+        for group_elem in mesh.get_list_group_elem(simu.mesh.dim)
+    ]
+    list_Sigma = [material.compute_sigma(kinematics) for kinematics in list_kinematics]
+    # element stresses averaged at the nodes
+    sigma_n = mesh.get_node_values(
+        np.concatenate([np.mean(sigma, 1) for sigma in list_Sigma])
+    )
+    list_W_e, list_Ws_e = [], []
+    for kinematics, sigma in zip(list_kinematics, list_Sigma):
+        group_elem = kinematics.group_elem
+        wJ = thickness * group_elem.get_weighted_jacobian(MatrixType.RIGI)
+        epsilon = kinematics.compute_epsilon()
+        sigma_s = group_elem.interpolate_at_quadrature_points(sigma_n)
+        list_W_e.append((wJ * (0.5 * sigma @ epsilon)).integrate())
+        list_Ws_e.append((wJ * (0.5 * sigma_s @ epsilon)).integrate())
+    W_e, Ws_e = np.concatenate(list_W_e), np.concatenate(list_Ws_e)
+    W = W_e.sum()
+    return float(abs(W - Ws_e.sum()) / W), np.abs(Ws_e - W_e) / W
+
 
 if __name__ == "__main__":
     terminal.clear()

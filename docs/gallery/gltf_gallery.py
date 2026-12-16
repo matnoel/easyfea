@@ -230,7 +230,7 @@ list_item = [
         },
     ),
     Item(
-        "LinearizedElasticity/Elas4.py",
+        "mechanics/elastic/elas4.py",
         "Plate with a hole subjected to uniform tensile loading.",
         ["simu"],
         plot_simu,
@@ -241,7 +241,7 @@ list_item = [
         },
     ),
     Item(
-        "LinearizedElasticity/Elas7.py",
+        "mechanics/elastic/elas7.py",
         "Control lever for a molding machine used to blow plastic bottles.",
         ["simu"],
         plot_simu,
@@ -254,7 +254,7 @@ list_item = [
         },
     ),
     Item(
-        "LinearizedElasticity/Elas10.py",
+        "mechanics/elastic/elas10.py",
         "Wave propagation.",
         ["simu"],
         plot_simu,

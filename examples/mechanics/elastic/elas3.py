@@ -4,17 +4,17 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas2
+elas3
 =====
 
-Bending bracket component.
+Hydraulic dam subjected to water pressure and its own weight.
 """
 
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, viz, models, ElemType, simulations
-from easyfea.geoms import Point, Points
+from easyfea import terminal, models, simulations, viz, ElemType
+from easyfea.geoms import Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -24,52 +24,52 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # geom
-    dim = 3
-    L = 120  # mm
-    h = L * 0.3
+    dim = 2
+    h = 180  # m (thickness)
+    thickness = 2 * h
 
     # model
-    E = 210000  # MPa (Young's modulus)
-    v = 0.3  # Poisson's ratio
-    coef = 1
+    coef = 1e6
+    E = 15000 * coef  # Pa (Young's modulus)
+    v = 0.25  # Poisson's ratio
 
     # load
-    load = 800
+    g = 9.81  # m/s^2 (acceleration due to gravity)
+    ro = 2400  # kg/m^3 (density)
+    w = 1000  # kg/m^3 (density)
 
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
 
-    # Define points and crack geometry for the mesh
-    pt1 = Point(is_open=True, r=-10)
-    pt2 = Point(x=L)
-    pt3 = Point(x=L, y=h)
-    pt4 = Point(x=h, y=h, r=10)
-    pt5 = Point(x=h, y=L)
-    pt6 = Point(y=L)
-    pt7 = Point(x=h, y=h)
-
-    contour = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / 3)
+    contour = Points([(0, 0), (h, 0), (0, h)], h / 10)
 
     if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.TRI3)
+        mesh = contour.create_mesh_2d([], ElemType.QUAD8)
+        print(f"err area = {np.abs(mesh.area - h**2 / 2) / mesh.area:.3e}")
     elif dim == 3:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, -h], [4], elem_type=ElemType.TETRA10
+            [], [0, 0, -thickness], [3], ElemType.HEXA20
+        )
+        print(
+            f"error volume = {np.abs(mesh.volume - h**2 / 2 * thickness) / mesh.volume:.3e}"
         )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
-    nodes_x_l = mesh.get_nodes_where(lambda x, y, z: x == L)
+    nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
 
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
 
-    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
-    simu = simulations.mechanics.Elastic(mesh, material, thickness=h)
+    material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=True)
+    simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
 
-    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
-    simu.add_surface_load(nodes_x_l, [-800 / (h * h)], ["y"])
+    simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
+    simu.add_surface_load(
+        nodes_x0, [lambda x, y, z: w * g * (h - y)], ["x"], description="[w*g*(h-y)]"
+    )
+    simu.add_volume_load(mesh.nodes, [-ro * g], ["y"], description="[-ro*g]")
 
     sol = simu.solve()
     simu.save_iter()
@@ -79,7 +79,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     print(simu)
 
-    viz.matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
+    viz.matplotlib.plot_mesh(simu, h / 10 / np.abs(sol.max()))
     viz.matplotlib.plot_boundary_conditions(simu)
     viz.matplotlib.plot(
         simu,

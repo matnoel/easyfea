@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas8
+elas8
 =====
 
 A cantilever cylinder undergoing torsion, loaded either by a surface traction.
@@ -14,7 +14,7 @@ A cantilever cylinder undergoing torsion, loaded either by a surface traction.
 
 import numpy as np
 
-from easyfea import terminal, ElemType, models, simulations, viz
+from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Circle
 
 if __name__ == "__main__":

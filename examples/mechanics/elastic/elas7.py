@@ -4,7 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 """
-Elas7
+elas7
 =====
 
 Control lever for a molding machine used to blow plastic bottles.
@@ -20,16 +20,8 @@ This example comes from:
 
 import numpy as np
 
-from easyfea import (
-    terminal,
-    paths,
-    models,
-    ElemType,
-    simulations,
-    viz,
-    io,
-)
-from easyfea.geoms import Points, Point, Circle
+from easyfea import paths, terminal, models, simulations, io, viz, ElemType
+from easyfea.geoms import Circle, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
