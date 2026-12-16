@@ -11,34 +11,37 @@ import pytest
 from easyfea.solvers._constraints import Constraints, LagrangeConstraint, ResolType
 
 
-def _lagrange() -> LagrangeConstraint:
-    return LagrangeConstraint(np.array([0, 1]), np.array([1.0, -1.0]), 0.5)
-
-
-def test_res_type_prints_its_value():
+def test_ResolType():
     assert [str(r) for r in ResolType] == ["R1", "R2", "R3"]
 
 
-def test_constraints_resolution_defaults_to_r1_without_lagrange():
-    constraints = Constraints(np.array([0]), np.array([1.0]))
-    assert constraints.resolution == ResolType.R1
+def test_LagrangeConstraint():
+    lagrange = LagrangeConstraint(np.array([0, 1]), np.array([1.0, -1.0]), 0.5)
+
+    assert lagrange.dofs.tolist() == [0, 1]
+    assert lagrange.coefs.tolist() == [1.0, -1.0]
+    assert lagrange.value == 0.5
 
 
-def test_constraints_resolution_defaults_to_r2_with_lagrange():
-    constraints = Constraints(np.array([0]), np.array([1.0]), (_lagrange(),))
-    assert constraints.resolution == ResolType.R2
+def test_Constraints(subtests):
+    lagrange = LagrangeConstraint(np.array([0, 1]), np.array([1.0, -1.0]), 0.5)
 
+    with subtests.test("resolution defaults to R1 without lagrange"):
+        constraints = Constraints(np.array([0]), np.array([1.0]))
+        assert constraints.resolution == ResolType.R1
 
-def test_constraints_keep_an_explicit_resolution():
-    constraints = Constraints(np.array([0]), np.array([1.0]), (), ResolType.R3)
-    assert constraints.resolution == ResolType.R3
+    with subtests.test("resolution defaults to R2 with lagrange"):
+        constraints = Constraints(np.array([0]), np.array([1.0]), (lagrange,))
+        assert constraints.resolution == ResolType.R2
 
+    with subtests.test("keeps an explicit resolution"):
+        constraints = Constraints(np.array([0]), np.array([1.0]), (), ResolType.R3)
+        assert constraints.resolution == ResolType.R3
 
-def test_constraints_reject_lagrange_with_another_resolution():
-    with pytest.raises(NotImplementedError):
-        Constraints(np.array([0]), np.array([1.0]), (_lagrange(),), ResolType.R3)
+    with subtests.test("rejects lagrange with another resolution"):
+        with pytest.raises(NotImplementedError):
+            Constraints(np.array([0]), np.array([1.0]), (lagrange,), ResolType.R3)
 
-
-def test_constraints_need_one_value_per_known_dof():
-    with pytest.raises(AssertionError):
-        Constraints(np.array([0, 1]), np.array([1.0]))
+    with subtests.test("needs one value per known dof"):
+        with pytest.raises(AssertionError):
+            Constraints(np.array([0, 1]), np.array([1.0]))
