@@ -138,6 +138,13 @@ def test_Mesh_copy(grid, subtests):
 
 @pytest.mark.mpi(serial=True)
 def test_Mesh_merge(construct_mesh, subtests):
+    if mpi.SIZE > 1:
+        with subtests.test("refuses a partitioned mesh"):
+            partitioned = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
+
+            with pytest.raises(ValueError, match="partitioned"):
+                Mesh.merge([partitioned, partitioned])
+        return
     with subtests.test("adjacent 2D meshes: area, shared nodes merged"):
         for elem_type in ElemType.get_list_elem_type(2):
             left = construct_mesh(elem_type)
@@ -224,12 +231,6 @@ def test_Mesh_merge(construct_mesh, subtests):
             merged_group = merged.dict_group_elem[elem_type]
             assert merged_group.element_tags == group_elem.element_tags
             assert tagged_elements(merged_group) == tagged_elements(group_elem)
-    if mpi.SIZE > 1:
-        with subtests.test("refuses a partitioned mesh"):
-            partitioned = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
-
-            with pytest.raises(ValueError, match="partitioned"):
-                Mesh.merge([partitioned, partitioned])
 
 
 def test_Mesh_translate(boxes, subtests):
@@ -466,6 +467,54 @@ def test_Mesh__get_lists_group_elem(grid, mixed, subtests):
 def test_Mesh__with_function_space(
     construct_mesh, tets_under_prisms, elastic_on, tmp_path, subtests
 ):
+    if mpi.SIZE > 1:
+        with subtests.test("a piece takes a space without communicating"):
+            # a detached piece, held whole by its rank: only rank 0 acts, so any collective call would wait forever
+            mesh = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
+            piece = pickle.loads(pickle.dumps(mesh))
+            if mpi.RANK == 0:
+                assert piece.comm is None
+
+                piece._with_function_space(ELASTIC, 2)
+
+                assert piece.area > 0
+        with subtests.test("the space groups take their group partition"):
+            mesh = construct_mesh(
+                ElemType.TRI3, num_cells=3, is_organised=False
+            )._with_function_space(ELASTIC, 2)
+            space = mesh._get_function_space(ELASTIC)
+
+            for group_elem, space_group in zip(
+                mesh.get_list_group_elem(), space.get_list_group_elem()
+            ):
+                assert space_group.is_partitioned
+                assert space_group.rank == group_elem.rank
+                assert np.array_equal(
+                    owned_elements(space_group), owned_elements(group_elem)
+                )
+                owned = np.flatnonzero(space_group._node_owners == space_group.rank)
+                assert np.array_equal(owned, owned_nodes(space))
+        for order in (2, 3):
+            with subtests.test(f"order {order} has the serial ids over the ranks"):
+                mesh = _ranks.order_mesh(order)
+                space = mesh._get_function_space(ELASTIC)
+                held = held_nodes(space)
+                global_nodes = space.global_nodes
+
+                serial = _ranks.serial_run("space", str(order))["coord"]
+
+                assert (
+                    mpi.reduce_max(int(global_nodes.max()), mesh.comm) + 1
+                    == serial.shape[0]
+                )
+                np.testing.assert_allclose(
+                    space.coord[held], serial[global_nodes[held]], rtol=0, atol=1e-12
+                )
+                owned = np.concatenate(
+                    mpi.allgather(global_nodes[owned_nodes(space)], mesh.comm)
+                )
+                assert np.array_equal(np.sort(owned), np.arange(serial.shape[0]))
+        return
     with subtests.test("returns a new mesh and leaves the original"):
         mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
         simu = elastic_on(mesh)
@@ -637,53 +686,6 @@ def test_Mesh__with_function_space(
         assert (
             reloaded.displacement.size == simu._get_dict_results(0)["displacement"].size
         )
-    if mpi.SIZE > 1:
-        with subtests.test("a piece takes a space without communicating"):
-            # a detached piece, held whole by its rank: only rank 0 acts, so any collective call would wait forever
-            mesh = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
-            piece = pickle.loads(pickle.dumps(mesh))
-            if mpi.RANK == 0:
-                assert piece.comm is None
-
-                piece._with_function_space(ELASTIC, 2)
-
-                assert piece.area > 0
-        with subtests.test("the space groups take their group partition"):
-            mesh = construct_mesh(
-                ElemType.TRI3, num_cells=3, is_organised=False
-            )._with_function_space(ELASTIC, 2)
-            space = mesh._get_function_space(ELASTIC)
-
-            for group_elem, space_group in zip(
-                mesh.get_list_group_elem(), space.get_list_group_elem()
-            ):
-                assert space_group.is_partitioned
-                assert space_group.rank == group_elem.rank
-                assert np.array_equal(
-                    owned_elements(space_group), owned_elements(group_elem)
-                )
-                owned = np.flatnonzero(space_group._node_owners == space_group.rank)
-                assert np.array_equal(owned, owned_nodes(space))
-        for order in (2, 3):
-            with subtests.test(f"order {order} has the serial ids over the ranks"):
-                mesh = _ranks.order_mesh(order)
-                space = mesh._get_function_space(ELASTIC)
-                held = held_nodes(space)
-                global_nodes = space.global_nodes
-
-                serial = _ranks.serial_run("space", str(order))["coord"]
-
-                assert (
-                    mpi.reduce_max(int(global_nodes.max()), mesh.comm) + 1
-                    == serial.shape[0]
-                )
-                np.testing.assert_allclose(
-                    space.coord[held], serial[global_nodes[held]], rtol=0, atol=1e-12
-                )
-                owned = np.concatenate(
-                    mpi.allgather(global_nodes[owned_nodes(space)], mesh.comm)
-                )
-                assert np.array_equal(np.sort(owned), np.arange(serial.shape[0]))
 
 
 @pytest.mark.mpi(serial=True)
@@ -724,7 +726,17 @@ def test_Mesh_comm(grid, construct_mesh):
 
 
 @pytest.mark.mpi(serial=True)
-def test_Mesh__sum_on_owned_elements_e(grid, mixed, construct_mesh, subtests):
+def test_Mesh__sum_on_owned_elements_e(grid, construct_mesh, request, subtests):
+    if mpi.SIZE > 1:
+        with subtests.test("counts each element once over the ranks"):
+            mesh = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
+            group_elem = mesh.group_elem
+            total = mpi.reduce_sum(owned_elements(group_elem).size, mesh.comm)
+            ones = np.ones(group_elem.num_elements)
+
+            assert mesh._sum_on_owned_elements_e([ones]) == total
+        return
+    mixed = request.getfixturevalue("mixed")  # merged: serial only
     with subtests.test("sums each group, once"):
         values = [
             np.ones(group_elem.num_elements)
@@ -736,14 +748,6 @@ def test_Mesh__sum_on_owned_elements_e(grid, mixed, construct_mesh, subtests):
         values = [np.arange(grid.num_elements)]
 
         assert grid._sum_on_owned_elements_e(values, 2) == values[0].sum()
-    if mpi.SIZE > 1:
-        with subtests.test("counts each element once over the ranks"):
-            mesh = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
-            group_elem = mesh.group_elem
-            total = mpi.reduce_sum(owned_elements(group_elem).size, mesh.comm)
-            ones = np.ones(group_elem.num_elements)
-
-            assert mesh._sum_on_owned_elements_e([ones]) == total
 
 
 def test_Mesh_length(grid, subtests):
@@ -800,8 +804,21 @@ def test_Mesh_get_normals(grid, subtests):
 
 @pytest.mark.mpi(serial=True)
 def test_Mesh_get_nodes_where(
-    grid, mixed, square_p2, ring_p2, cylinder_p2, capsys, construct_mesh, subtests
+    grid, square_p2, ring_p2, cylinder_p2, capsys, construct_mesh, request, subtests
 ):
+    if mpi.SIZE > 1:
+        with subtests.test("under MPI, closes the nodes of this rank"):
+            mesh, _ = cylinder_p2
+            space = mesh._get_function_space(ELASTIC)
+            local = space.coord[held_nodes(space)]
+
+            nodes = mesh.get_nodes_where(on_radius(0.5), problem_type=ELASTIC)
+
+            # on the circle or its chords, whose sagitta is below this
+            expected = local[np.hypot(local[:, 0], local[:, 1]) > 0.5 - 0.02]
+            assert_all_ranks_hold(mesh, space, nodes, expected)
+        return
+    mixed = request.getfixturevalue("mixed")  # merged: serial only
     with subtests.test("selects by coordinates"):
         assert grid.get_nodes_where(lambda x, y, z: x == 0).size == 4
         nodes = mixed.get_nodes_where(lambda x, y, z: y == 0)
@@ -878,17 +895,6 @@ def test_Mesh_get_nodes_where(
             ELASTIC, 1
         ).get_nodes_where(is_left)
         assert not warned()
-    if mpi.SIZE > 1:
-        with subtests.test("under MPI, closes the nodes of this rank"):
-            mesh, _ = cylinder_p2
-            space = mesh._get_function_space(ELASTIC)
-            local = space.coord[held_nodes(space)]
-
-            nodes = mesh.get_nodes_where(on_radius(0.5), problem_type=ELASTIC)
-
-            # on the circle or its chords, whose sagitta is below this
-            expected = local[np.hypot(local[:, 0], local[:, 1]) > 0.5 - 0.1]
-            assert_all_ranks_hold(mesh, space, nodes, expected)
 
 
 def test_Mesh_get_nodes_point(grid):
@@ -978,6 +984,23 @@ def test_Mesh_get_elements_nodes(grid, mixed, capsys, subtests):
 
 
 def test_Mesh_get_nodes_tags(grid, ring_p2, construct_mesh, capsys, subtests):
+    if mpi.SIZE > 1:
+        with subtests.test("under MPI, holds the nodes of this rank"):
+            # a rank can hold a mid node through a cell without the tagged face it sits on
+            mesh = construct_mesh(ElemType.TETRA4, num_cells=2)._with_function_space(
+                ELASTIC, 2
+            )
+            space = mesh._get_function_space(ELASTIC)
+            local = space.coord[held_nodes(space)]
+            for tag in ("S0", "S1", "S2", "S3", "S4", "S5"):
+                nodes = mesh.get_nodes_tags(tag, problem_type=ELASTIC)
+                # the plane the tag lies in, from every rank's nodes it holds
+                held = nodes[np.isin(nodes, held_nodes(space))]
+                coord = np.concatenate(mpi.allgather(space.coord[held], mesh.comm))
+                axis = int(np.argmin(np.ptp(coord, axis=0)))
+                expected = local[local[:, axis] == coord[0, axis]]
+                assert_all_ranks_hold(mesh, space, nodes, expected)
+        return
     with subtests.test("unites the tagged nodes"):
         nodes = grid.get_nodes_tags("L0", ["L1"])
 
@@ -1013,22 +1036,6 @@ def test_Mesh_get_nodes_tags(grid, ring_p2, construct_mesh, capsys, subtests):
         assert "problem_type=" in capsys.readouterr().out
         mesh.get_nodes_tags("L0", problem_type=ELASTIC)
         assert "problem_type=" not in capsys.readouterr().out
-    if mpi.SIZE > 1:
-        with subtests.test("under MPI, holds the nodes of this rank"):
-            # a rank can hold a mid node through a cell without the tagged face it sits on
-            mesh = construct_mesh(ElemType.TETRA4, num_cells=2)._with_function_space(
-                ELASTIC, 2
-            )
-            space = mesh._get_function_space(ELASTIC)
-            local = space.coord[held_nodes(space)]
-            for tag in ("S0", "S1", "S2", "S3", "S4", "S5"):
-                nodes = mesh.get_nodes_tags(tag, problem_type=ELASTIC)
-                # the plane the tag lies in, from every rank's nodes it holds
-                held = nodes[np.isin(nodes, held_nodes(space))]
-                coord = np.concatenate(mpi.allgather(space.coord[held], mesh.comm))
-                axis = int(np.argmin(np.ptp(coord, axis=0)))
-                expected = local[local[:, axis] == coord[0, axis]]
-                assert_all_ranks_hold(mesh, space, nodes, expected)
 
 
 def test_Mesh_get_elements_tags(grid, capsys, subtests):
@@ -1229,6 +1236,21 @@ def test_Mesh__get_data(grid, tetra_p2, subtests):
 
 @pytest.mark.mpi(serial=True)
 def test_Mesh__from_data(grid, tetra_p2, construct_mesh, tmp_path, subtests):
+    if mpi.SIZE > 1:
+        with subtests.test("is detached, its partition kept"):
+            mesh = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
+
+            loaded = pickle.loads(pickle.dumps(mesh))
+            saved = load_mesh(mesh.save(str(tmp_path / str(mpi.RANK)), "mesh"))
+
+            for detached in (loaded, saved):
+                assert not detached.is_partitioned and detached.comm is None
+                assert np.array_equal(detached.global_nodes, mesh.global_nodes)
+                assert np.array_equal(
+                    owned_nodes(detached._get_function_space()),
+                    owned_nodes(mesh._get_function_space()),
+                )
+        return
     for name, mesh in [("a mesh", grid), ("a mesh with a space", tetra_p2)]:
         with subtests.test(f"rebuilds {name} from its data"):
             rebuilt = Mesh._from_data(mesh._get_data())
@@ -1244,20 +1266,6 @@ def test_Mesh__from_data(grid, tetra_p2, construct_mesh, tmp_path, subtests):
         copy = pickle.loads(pickle.dumps(grid))
 
         assert np.array_equal(copy.coord, grid.coord) and copy.observers == []
-    if mpi.SIZE > 1:
-        with subtests.test("is detached, its partition kept"):
-            mesh = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
-
-            loaded = pickle.loads(pickle.dumps(mesh))
-            saved = load_mesh(mesh.save(str(tmp_path / str(mpi.RANK)), "mesh"))
-
-            for detached in (loaded, saved):
-                assert not detached.is_partitioned and detached.comm is None
-                assert np.array_equal(detached.global_nodes, mesh.global_nodes)
-                assert np.array_equal(
-                    owned_nodes(detached._get_function_space()),
-                    owned_nodes(mesh._get_function_space()),
-                )
 
 
 def test_load_mesh(grid, tmp_path, subtests):
