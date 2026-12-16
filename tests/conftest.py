@@ -40,7 +40,8 @@ def pytest_collection_modifyitems(
         return
     skip = pytest.mark.skip(reason="needs pixi run test-mpi")
     for item in items:
-        if "mpi" in item.keywords:
+        marker = item.get_closest_marker("mpi")
+        if marker is not None and not marker.kwargs.get("serial"):
             item.add_marker(skip)
 
 

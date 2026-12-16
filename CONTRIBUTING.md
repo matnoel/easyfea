@@ -64,8 +64,10 @@ pixi run test-mpi            # the `@pytest.mark.mpi` tests, on 3 ranks (Linux, 
 pixi run lint                # the checks of the Lint job
 ```
 
-Plain `pytest` skips the MPI tests: `pixi run test-mpi` runs them. The environment
-brings PETSc prebuilt with MPI, except on Windows.
+Plain `pytest` skips the MPI tests: `pixi run test-mpi` runs them. A name that has both
+serial and parallel behaviours keeps one test, marked `@pytest.mark.mpi(serial=True)`:
+it also runs under plain `pytest`, and guards its parallel subtests with `mpi.SIZE > 1`.
+The environment brings PETSc prebuilt with MPI, except on Windows.
 
 # Writing tests
 
