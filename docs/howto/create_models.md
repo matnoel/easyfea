@@ -14,7 +14,7 @@ ______________________________________________________________________
 
 ## Linear elastic models
 
-All elastic models expose a `.C` property: the **stiffness tensor in Kelvin–Mandel
+All elastic models expose `.get_stiffness(dim)`: the **stiffness tensor in Kelvin–Mandel
 notation**, a symmetric positive-definite matrix that maps strains
 $\boldsymbol{\varepsilon}$ to stresses $\boldsymbol{\sigma}$:
 
@@ -98,7 +98,8 @@ C = models.mechanics.apply_pmat(P, C_material)
 mat = models.mechanics.elastic.Anisotropic(C, use_voigt_notation=False)
 ```
 
-`mat.set_c(C, use_voigt_notation)` changes it afterwards; `mat.C` is read-only.
+`mat.set_stiffness(C, use_voigt_notation)` changes it afterwards;
+`mat.get_stiffness(dim)` reads it back.
 
 ______________________________________________________________________
 
@@ -397,7 +398,7 @@ group. Both shapes plot as element values with `at_nodes=False`.
 
     E = np.full(mesh.num_elements, 1.0)
     E[mesh.get_elements_tags(["S1"])] = 50.0
-    material = models.mechanics.elastic.Isotropic(2, E, v=0.3)
+    material = models.mechanics.elastic.Isotropic(E, v=0.3)
 
     viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (ne,)")
 ```
@@ -414,7 +415,7 @@ for a stiffness.
 
     x_e_q = mesh.group_elem.get_quadrature_coordinates(MatrixType.RIGI)[..., 0]  # (ne, nq)
     E = 1.0 + 49.0 * x_e_q
-    material = models.mechanics.elastic.Isotropic(2, E, v=0.3)
+    material = models.mechanics.elastic.Isotropic(E, v=0.3)
 
     viz.matplotlib.plot(mesh, E, at_nodes=False, title="E (ne, nq)")
 ```
@@ -471,7 +472,7 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
                     "K",
                     operators.bilinear.linearized_elasticity,
                     group_elem=group_elem,
-                    C=material.C,
+                    C=material.get_stiffness(self.dim),
                     constant=True,
                 )
                 for group_elem, material in self._materials.items()

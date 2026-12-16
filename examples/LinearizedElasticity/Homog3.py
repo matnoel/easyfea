@@ -193,7 +193,7 @@ if __name__ == "__main__":
     if test_sym >= 1e-12 and test_sym <= 1e-3:
         C_hom = 1 / 2 * (C_hom.T + C_hom)
 
-    material.set_c(C_hom, False)
+    material.set_stiffness(C_hom, False)
     simulation(simu, "hom")
 
     # ax = viz.matplotlib.plot(simu, "uy")

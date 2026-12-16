@@ -177,7 +177,7 @@ mesh = contour.create_mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
 mesh_p2 = mesh._with_function_space(simulations.mechanics.Elastic.U, 2)
 
-material = models.mechanics.elastic.Isotropic(2, E=210000, v=0.3)
+material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
 simu = simulations.mechanics.Elastic(mesh_p2, material)
 ```
 

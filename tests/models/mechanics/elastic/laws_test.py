@@ -617,16 +617,16 @@ def test_transversely_isotropic_kt_is_the_plane_strain_bulk_of_the_transverse_pl
     assert np.isclose(ti.kt, iso.get_lambda() + iso.get_mu())
 
 
-def test_anisotropic_set_c_replaces_the_stiffness():
+def test_anisotropic_set_stiffness_replaces_the_stiffness():
     C = Isotropic().get_stiffness(3)
     aniso = Anisotropic(C, False)
     aniso.get_stiffness(3)
-    aniso.set_c(2 * C, False)
+    aniso.set_stiffness(2 * C, False)
 
     assert rel_error(aniso.get_stiffness(3), 2 * C) <= 1e-12
 
 
-def test_anisotropic_set_c_rejects_a_bad_matrix():
+def test_anisotropic_set_stiffness_rejects_a_bad_matrix():
     with pytest.raises(ValueError, match="C must be a"):
         Anisotropic(np.eye(4), False)
     with pytest.raises(ValueError, match="symmetric"):
@@ -825,8 +825,8 @@ def test_elastic_removed_keywords_raise(subtests):
             with subtests.test(law=name, keyword=keyword):
                 with pytest.raises(TypeError):
                     law(**{keyword: value})
-    with pytest.raises(TypeError):
-        Isotropic(2, 210e3, 0.3)  # dim as a leading positional argument
+    law = Isotropic(210e3, 0.3)  # no leading dim: E and v are the positionals
+    assert law.E == 210e3 and law.v == 0.3
 
 
 def test_elastic_a_swap_changes_the_2d_matrices():

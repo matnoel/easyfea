@@ -694,9 +694,9 @@ class Anisotropic(_Elastic):
             plane strain (εzz = 0) if True, plane stress (σzz = 0) otherwise, ignored in 3D, by default True; a (3, 3) C is 2D only, plane strain only
         """
         _Elastic.__init__(self, is_plane_strain)
-        self.set_c(C, use_voigt_notation)
+        self.set_stiffness(C, use_voigt_notation)
 
-    def set_c(self, C: _types.FloatArray, use_voigt_notation=True):
+    def set_stiffness(self, C: _types.FloatArray, use_voigt_notation=True):
         """Sets the stiffness C in the global frame, in Voigt or Kelvin–Mandel notation."""
         C = np.asarray(C, dtype=float)
         if C.shape[-2:] not in ((3, 3), (6, 6)) or C.ndim > 4:

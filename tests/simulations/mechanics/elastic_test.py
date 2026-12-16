@@ -174,7 +174,7 @@ CHANGES: dict[str, tuple[Callable, Callable]] = {
     ),
     "anisotropic C": (
         _anisotropic,
-        lambda m: m.set_c(_isotropic().get_stiffness(2), False),
+        lambda m: m.set_stiffness(_isotropic().get_stiffness(2), False),
     ),
 }
 
