@@ -35,6 +35,17 @@ def test_heat(heat, subtests):
         """Heat entering at x=0: the reaction of the held nodes."""
         return heat.compute_resultant(heat.get_nodes_dofs(nodes_x0, ["t"]))
 
+    with subtests.test("gives its heat, and its rate when parabolic, as node fields"):
+        assert heat.get_results_node_fields_element_fields() == (["heat"], [])
+
+        heat.set_solver_parabolic_algorithm(0.1)
+
+        assert heat.get_results_node_fields_element_fields() == (
+            ["heat", "heat_rate"],
+            [],
+        )
+        heat.set_solver_elliptic_algorithm()
+
     with subtests.test("takes the given heat model"):
         model = models.scalar.Heat(1.0, 1.0)
 

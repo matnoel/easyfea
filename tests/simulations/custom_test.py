@@ -268,6 +268,18 @@ def test_custom(custom, simu, stokes, construct_mesh, subtests):
 
             assert second.thickness == 1.0
 
+    with subtests.test(
+        "its displacement matrix is the first vector field, zero for scalars"
+    ):
+        scalar = poisson(construct_mesh(ElemType.TRI3, num_cells=2), Term("F", unit))
+        assert not scalar.get_results_displacement_matrix().any()
+
+        vector = custom(mesh, [Field(U, 1), Field(W, 2)], [])
+        vector._set_dofs_values(W, np.arange(2 * mesh.num_nodes, dtype=float))
+        matrix = vector.get_results_displacement_matrix()
+        assert matrix.shape == (mesh.num_nodes, 3)
+        assert matrix[:, :2].any() and not matrix[:, 2].any()
+
     with subtests.test("get_list_term is the given list"):
         terms = [Term("K", laplacian)]
         s = custom(mesh, [Field(U, 1)], terms)
