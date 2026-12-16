@@ -77,7 +77,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    simu = simulations.Beam(mesh, list_beam)
+    simu = simulations.mechanics.structural.Beam(mesh, list_beam)
 
     nodes_rigi = mesh.get_nodes_point(p5)
     nodes_rigi = np.append(nodes_rigi, mesh.get_nodes_point(p4))

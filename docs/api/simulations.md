@@ -25,7 +25,8 @@ With this module, you can construct:
   {py:class}`~easyfea.simulations.mechanics.Inelastic` (see
   {ref}`simulations-inelastic`).
 - Euler-Bernoulli and Timoshenko beam simulations with
-  {py:class}`~easyfea.simulations.Beam` (each beam's `formulation=`).
+  {py:class}`~easyfea.simulations.mechanics.structural.Beam` (each beam's
+  `formulation=`).
 - PhaseField damage simulations for quasi-static brittle fracture with
   {py:class}`~easyfea.simulations.PhaseField`.
 - Thermal simulations with {py:class}`~easyfea.simulations.Thermal`.
@@ -231,6 +232,8 @@ can serve as a good starting point.
 .. automodule:: easyfea.simulations
     :imported-members:
 .. automodule:: easyfea.simulations.mechanics
+    :imported-members:
+.. automodule:: easyfea.simulations.mechanics.structural
     :imported-members:
 ```
 

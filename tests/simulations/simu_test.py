@@ -151,7 +151,7 @@ def _phasefield(split: str = "HE") -> simulations.PhaseField:
 
 def _beam(
     dim: int, formulation=models.mechanics.structural.beam.formulations.EulerBernoulli
-) -> simulations.Beam:
+) -> simulations.mechanics.structural.Beam:
     line = Line((0, 0), (10, 0), 1)
     domain = Domain((-0.5, -0.5), (0.5, 0.5))
     section = domain.create_mesh_2d()
@@ -165,7 +165,7 @@ def _beam(
     )
     list_beam = [beam]
     mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG2)
-    simu = simulations.Beam(mesh, list_beam)
+    simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     nodes_clamped = mesh.get_nodes_point((0, 0))
     nodes_tip = mesh.get_nodes_point((10, 0))
     simu.add_dirichlet(
@@ -198,8 +198,12 @@ SIMULATIONS: dict[str, Callable[[], simulations._Simu]] = {
     "Beam 1D": lambda: _beam(1),
     "Beam 2D": lambda: _beam(2),
     "Beam 3D": lambda: _beam(3),
-    "Beam 2D Timoshenko": lambda: _beam(2, models.mechanics.structural.beam.formulations.Timoshenko),
-    "Beam 3D Timoshenko": lambda: _beam(3, models.mechanics.structural.beam.formulations.Timoshenko),
+    "Beam 2D Timoshenko": lambda: _beam(
+        2, models.mechanics.structural.beam.formulations.Timoshenko
+    ),
+    "Beam 3D Timoshenko": lambda: _beam(
+        3, models.mechanics.structural.beam.formulations.Timoshenko
+    ),
     "WeakForms": _weakforms,
 }
 if HAS_JAX:

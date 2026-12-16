@@ -11,10 +11,13 @@ import pytest
 from easyfea import ElemType, Mesh, Mesher, models, simulations
 from easyfea.fem import FeArray, MatrixType
 from easyfea.geoms import Domain, Line, Point
-from easyfea.models.mechanics.structural.beam.formulations import EulerBernoulli, Timoshenko
+from easyfea.models.mechanics.structural.beam.formulations import (
+    EulerBernoulli,
+    Timoshenko,
+)
 
 from tests._numerics import rel_error
-from . import _reference
+from ... import _reference
 
 # Floor is round-off in high-degree shape functions: SEG2 ~1e-13 ... SEG5 ~3e-9.
 TOL = 1e-7
@@ -44,7 +47,7 @@ def _beam(
     length: float,
     load_point: float | None = None,
     formulation=EulerBernoulli,
-) -> simulations.Beam:
+) -> simulations.mechanics.structural.Beam:
     """A straight beam along x in `length / 10` elements, with a node at `load_point`."""
     line = Line((0, 0), (length, 0), length / 10)
     beam = models.mechanics.structural.beam.Isotropic(
@@ -61,26 +64,28 @@ def _beam(
     mesh = Mesher().create_mesh_beams(
         list_beam, additional_points=additional_points, elem_type=elem_type
     )
-    return simulations.Beam(mesh, list_beam)
+    return simulations.mechanics.structural.Beam(mesh, list_beam)
 
 
-def _clamp(simu: simulations.Beam, x: float) -> None:
+def _clamp(simu: simulations.mechanics.structural.Beam, x: float) -> None:
     nodes_clamped = simu.mesh.get_nodes_point((x, 0))
     simu.add_dirichlet(
         nodes_clamped, [0] * simu.get_num_dofs_per_node(), simu.get_unknowns()
     )
 
 
-def _cantilever(simu: simulations.Beam, length: float) -> None:
+def _cantilever(simu: simulations.mechanics.structural.Beam, length: float) -> None:
     _clamp(simu, 0.0)
 
 
-def _fixed_fixed(simu: simulations.Beam, length: float) -> None:
+def _fixed_fixed(simu: simulations.mechanics.structural.Beam, length: float) -> None:
     _clamp(simu, 0.0)
     _clamp(simu, length)
 
 
-def _simply_supported(simu: simulations.Beam, length: float) -> None:
+def _simply_supported(
+    simu: simulations.mechanics.structural.Beam, length: float
+) -> None:
     """Pinned at x=0, roller at x=`length`; in 3D, torsion held at the pin."""
     nodes_pinned = simu.mesh.get_nodes_point((0, 0))
     nodes_roller = simu.mesh.get_nodes_point((length, 0))
@@ -96,7 +101,7 @@ class Case(NamedTuple):
     """A loaded beam: its closed form, supports, and the point load position (None: distributed)."""
 
     fields: _reference.BeamFields
-    supports: Callable[[simulations.Beam, float], None]
+    supports: Callable[[simulations.mechanics.structural.Beam, float], None]
     load_point: float | None
 
 
@@ -135,7 +140,7 @@ def _solve(
     beam_dim: int,
     length: float,
     formulation=EulerBernoulli,
-) -> simulations.Beam:
+) -> simulations.mechanics.structural.Beam:
     simu = _beam(
         elem_type,
         beam_dim,
@@ -302,7 +307,7 @@ def test_beam_slender_timoshenko_cantilever_on_a_tri6_section():
     kGA = _kGA(E, B * H, beam.ky)
     list_beam = [beam]
     mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
-    simu = simulations.Beam(mesh, list_beam)
+    simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     _clamp(simu, 0.0)
     nodes_tip = mesh.get_nodes_point((L_EB, 0))
     simu.add_neumann(nodes_tip, [F], ["y"])
@@ -335,7 +340,7 @@ def test_beam_axial_bar_under_tip_force_and_own_weight(subtests):
                 )
                 list_beam = [beam]
                 mesh = Mesher().create_mesh_beams(list_beam, elem_type=elem_type)
-                simu = simulations.Beam(mesh, list_beam)
+                simu = simulations.mechanics.structural.Beam(mesh, list_beam)
                 simu.rho = rho
                 _clamp(simu, 0.0)
                 nodes_line = mesh.get_nodes_line(line)
@@ -364,7 +369,7 @@ STRAIN_FORCE_STIFFNESS = [
 
 
 def test_beam__compute_epsilon_is_the_internal_force_over_the_stiffness(subtests):
-    solved: dict[int, simulations.Beam] = {}
+    solved: dict[int, simulations.mechanics.structural.Beam] = {}
     for beam_dim in (1, 2, 3):
         simu = _beam(ElemType.SEG3, beam_dim, L_EB)
         _cantilever(simu, L_EB)
@@ -407,7 +412,7 @@ def _weld_an_l_frame(elem_type: ElemType, formulation) -> None:
     for beam in list_beam:
         beam.ky = KAPPA
     mesh = Mesher().create_mesh_beams(list_beam, elem_type=elem_type)
-    simu = simulations.Beam(mesh, list_beam)
+    simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     nodes_clamped = mesh.get_nodes_point((0, 0))
     nodes_corner = mesh.get_nodes_point((length, 0))
     nodes_tip = mesh.get_nodes_point((length, length))
@@ -460,7 +465,7 @@ def test_beam_a_beam_change_flags_reassembly(subtests, assert_change_flags_reass
                     for line in lines
                 ]
                 mesh = Mesher().create_mesh_beams(list_beam)
-                simu = simulations.Beam(mesh, list_beam)
+                simu = simulations.mechanics.structural.Beam(mesh, list_beam)
 
                 assert_change_flags_reassembly(
                     simu, lambda: change(list_beam[which], rotated)
@@ -477,7 +482,7 @@ def test_beam_formulation_switch_regroups_the_beams(subtests):
 
             beam.formulation = Timoshenko
             K1, _, M1, _ = simu.assemble()
-            fresh = simulations.Beam(simu.mesh, simu.list_beam)
+            fresh = simulations.mechanics.structural.Beam(simu.mesh, simu.list_beam)
             fresh_k, _, fresh_m, _ = fresh.assemble()
 
             assert (K1 != K0).nnz > 0
@@ -496,7 +501,7 @@ def test_beam_accepts_a_beam_or_a_list_of_beams():
     mesh = Mesher().create_mesh_beams(list_beam)
 
     for given in (beam, list_beam):
-        simu = simulations.Beam(mesh, given)
+        simu = simulations.mechanics.structural.Beam(mesh, given)
 
         assert simu.list_beam == list_beam
 
@@ -511,10 +516,10 @@ def test_beam_rejects_a_non_isoparametric_space():
         v,
     )
     mesh = Mesher().create_mesh_beams([beam], ElemType.SEG2)
-    mesh_p2 = mesh._with_function_space(simulations.Beam.U, 2)
+    mesh_p2 = mesh._with_function_space(simulations.mechanics.structural.Beam.U, 2)
 
     with pytest.raises(ValueError, match="isoparametric"):
-        simulations.Beam(mesh_p2, beam)
+        simulations.mechanics.structural.Beam(mesh_p2, beam)
 
 
 LINE_LOADS = [
@@ -546,7 +551,9 @@ def test_beam_add_line_load_on_an_inclined_beam_sums_to_the_load_times_the_lengt
     angle = np.radians(30)
     line = Line((0, 0), (L_EB * np.cos(angle), L_EB * np.sin(angle)), L_EB / 10)
     for formulation in (EulerBernoulli, Timoshenko):
-        beam = models.mechanics.structural.beam.Isotropic(2, line, _section(), E, v, formulation=formulation)
+        beam = models.mechanics.structural.beam.Isotropic(
+            2, line, _section(), E, v, formulation=formulation
+        )
         list_beam = [beam]
         mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
         nodes_line = mesh.nodes
@@ -557,7 +564,7 @@ def test_beam_add_line_load_on_an_inclined_beam_sums_to_the_load_times_the_lengt
         }
         for name, load in loads.items():
             with subtests.test(formulation=formulation, load=name):
-                simu = simulations.Beam(mesh, list_beam)
+                simu = simulations.mechanics.structural.Beam(mesh, list_beam)
 
                 simu.add_line_load(nodes_line, [load], ["y"])
 
@@ -637,7 +644,7 @@ def test_beam_refuses_to_run_over_the_ranks():
 
 def _two_beams(
     beam_dim: int, formulations=(EulerBernoulli, EulerBernoulli)
-) -> tuple[simulations.Beam, np.ndarray]:
+) -> tuple[simulations.mechanics.structural.Beam, np.ndarray]:
     """Two collinear beams meeting at x = a = `A_JOINT`, clamped at x=0 and x=2a, and the joint's nodes."""
     a = A_JOINT
     lines = [Line((0, 0), (a, 0), a / 10), Line((a, 0), (2 * a, 0), a / 10)]
@@ -653,13 +660,15 @@ def _two_beams(
         for line, formulation in zip(lines, formulations)
     ]
     mesh = Mesher().create_mesh_beams(list_beam, elem_type=ElemType.SEG3)
-    simu = simulations.Beam(mesh, list_beam)
+    simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     _clamp(simu, 0.0)
     _clamp(simu, 2 * a)
     return simu, mesh.get_nodes_point((a, 0))
 
 
-def _load_the_joint(simu: simulations.Beam, nodes_joint: np.ndarray) -> None:
+def _load_the_joint(
+    simu: simulations.mechanics.structural.Beam, nodes_joint: np.ndarray
+) -> None:
     """Solves under F at the joint."""
     assert nodes_joint.size == 2
     simu.add_neumann(nodes_joint, [F], ["y"])
@@ -756,7 +765,9 @@ def test_beam__index_result_gives_the_column_of_a_result(subtests):
                 simu._get_index_result("Ty")
 
 
-def _tip_loaded_cantilever() -> tuple[simulations.Beam, np.ndarray]:
+def _tip_loaded_cantilever() -> tuple[
+    simulations.mechanics.structural.Beam, np.ndarray
+]:
     """SEG2 cantilever with a tip load, and its exact moment at the element centers."""
     simu = _beam(ElemType.SEG2, 2, L_EB)
     _cantilever(simu, L_EB)
@@ -767,7 +778,9 @@ def _tip_loaded_cantilever() -> tuple[simulations.Beam, np.ndarray]:
     return simu, _reference.cantilever_tip(L_EB, F, EI).Mz(x_e)
 
 
-def _element_means(simu: simulations.Beam, field, index: int) -> np.ndarray:
+def _element_means(
+    simu: simulations.mechanics.structural.Beam, field, index: int
+) -> np.ndarray:
     assert isinstance(field, FeArray)
     nq = simu.mesh.group_elem.get_quadrature(MatrixType.BEAM).num_quadrature_points
     assert field.shape[:2] == (simu.mesh.num_elements, nq)
@@ -800,4 +813,4 @@ def test_beam_is_serial_only(monkeypatch):
 
     monkeypatch.setattr("easyfea.utilities.mpi.SIZE", 2)
     with pytest.raises(NotImplementedError, match="serial-only"):
-        simulations.Beam(mesh, beam)
+        simulations.mechanics.structural.Beam(mesh, beam)

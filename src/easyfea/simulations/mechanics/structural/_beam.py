@@ -8,23 +8,23 @@ from typing import TYPE_CHECKING
 import numpy as np
 
 # utilities
-from ..utilities import terminal, Tic, _types
-from ..utilities import mpi
+from ....utilities import terminal, Tic, _types
+from ....utilities import mpi
 
 # fem
 if TYPE_CHECKING:
-    from ..fem import Mesh
-from ..fem import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
+    from ....fem import Mesh
+from ....fem import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
 
 # models
-from ..models.mechanics.structural.beam._beam import _BeamStructure, _Beam
-from ..models.mechanics.structural.beam import formulations
+from ....models.mechanics.structural.beam._beam import _BeamStructure, _Beam
+from ....models.mechanics.structural.beam import formulations
 
 # simu
-from ._simu import _Simu, SolverType, UnknownValues
-from ._state import ROLES
-from .problem._terms import Term
-from .problem._problem_type import ProblemType
+from ..._simu import _Simu, SolverType, UnknownValues
+from ..._state import ROLES
+from ...problem._terms import Term
+from ...problem._problem_type import ProblemType
 
 # rows of a beam's get_stiffness_matrix(), keyed by dim: strains, then internal forces
 _STRAINS = formulations.BeamFormulation.STRAINS

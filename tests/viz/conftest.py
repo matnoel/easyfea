@@ -53,7 +53,7 @@ def phasefield_simu(make_mesh_2d) -> simulations.PhaseField:
 
 
 @pytest.fixture
-def frame_simu() -> simulations.Beam:
+def frame_simu() -> simulations.mechanics.structural.Beam:
     """2D frame: clamped at the origin, hinged at (L, 0), a moment at (L, L)."""
     origin, corner, tip = (0, 0), (L, 0), (L, L)
     domain = Domain((-0.1, -0.1), (0.1, 0.1))
@@ -61,10 +61,11 @@ def frame_simu() -> simulations.Beam:
     line1 = Line(origin, corner, L / 4)
     line2 = Line(corner, tip, L / 4)
     list_beam = [
-        models.mechanics.structural.beam.Isotropic(2, line, section, 210e3, 0.3) for line in (line1, line2)
+        models.mechanics.structural.beam.Isotropic(2, line, section, 210e3, 0.3)
+        for line in (line1, line2)
     ]
     mesh = Mesher().create_mesh_beams(list_beam)
-    simu = simulations.Beam(mesh, list_beam)
+    simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     nodes_clamped = mesh.get_nodes_point(origin)
     nodes_corner = mesh.get_nodes_point(corner)
     nodes_tip = mesh.get_nodes_point(tip)

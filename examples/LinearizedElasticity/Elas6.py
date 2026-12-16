@@ -89,7 +89,7 @@ if __name__ == "__main__":
     list_beam = [beam]
     mesh_beam = Mesher().create_mesh_beams(list_beam, ElemType.SEG3)
 
-    simu_beam = simulations.Beam(mesh_beam, list_beam)
+    simu_beam = simulations.mechanics.structural.Beam(mesh_beam, list_beam)
 
     simu_beam.add_dirichlet(
         mesh_beam.get_nodes_where(lambda x, y, z: (x == -L / 2) | (x == L / 2)),

@@ -50,9 +50,8 @@ With this module, you can construct:
 
 (models-beam)=
 
-- Elastic beams with
-  {py:class}`~easyfea.models.mechanics.structural.beam.Isotropic`, each with its
-  formulation from
+- Elastic beams with {py:class}`~easyfea.models.mechanics.structural.beam.Isotropic`,
+  each with its formulation from
   {py:mod}`~easyfea.models.mechanics.structural.beam.formulations`, in
   {py:class}`models.mechanics.structural.beam <easyfea.models.mechanics.structural.beam>`.
 - Phase-field materials with {py:class}`~easyfea.models.PhaseField`.

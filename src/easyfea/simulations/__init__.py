@@ -15,6 +15,5 @@ from ._utils import save_pickle, load_pickle
 # ------------------------------------------------------------------------------
 from . import mechanics
 from ._phasefield import PhaseField
-from ._beam import Beam
 from ._thermal import Thermal
 from ._weakforms import WeakForms

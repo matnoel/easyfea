@@ -79,7 +79,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Create the beam simulation
-    simu = simulations.Beam(mesh, list_beam)
+    simu = simulations.mechanics.structural.Beam(mesh, list_beam)
     simu.rho = rho
     dof_n = simu.get_num_dofs_per_node()
 
