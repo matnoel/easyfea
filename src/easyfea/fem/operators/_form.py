@@ -13,6 +13,7 @@ from typing import Callable
 import numpy as np
 
 from .._field import _Field
+from .._function_space import _FunctionSpace
 from .._group_elem import _GroupElem
 from ...utilities import _types
 
@@ -64,6 +65,11 @@ class _FormOperator:
         """The names of the form's positional parameters, in order: its fields."""
         return self.__field_names
 
+    @property
+    def __name__(self) -> str:
+        """The form function's name, for error messages."""
+        return getattr(self.__fn, "__name__", repr(self.__fn))
+
     def __repr__(self) -> str:
         return f"_FormOperator({getattr(self.__fn, '__name__', self.__fn)!r})"
 
@@ -106,6 +112,18 @@ class _FormOperator:
                 )
             # fresh per-group functions: two fields never share their active dof state
             fields[name] = _Field(group, field.num_dofs_per_node, field.matrix_type)
+        # one quadrature rule for every field: the test's, on its own group, as an
+        # explicit order so a trial field on another space samples the same points
+        test = fields[self.__field_names[-1]]
+        rule = _FunctionSpace.get_rule(test.group_elem, test.matrix_type)
+        fields = {
+            name: _Field(
+                field.group_elem,
+                field.num_dofs_per_node,
+                rule,  # type: ignore [arg-type]
+            )
+            for name, field in fields.items()
+        }
         coefs = {k: v for k, v in kwargs.items() if k not in self.__field_names}
         return fields, coefs
 

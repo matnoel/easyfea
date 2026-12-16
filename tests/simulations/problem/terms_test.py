@@ -13,7 +13,7 @@ import pytest
 from scipy import sparse
 
 from easyfea import ElemType, Mesh, models, simulations
-from easyfea.fem import operators
+from easyfea.fem import Field, MatrixType, operators
 from easyfea.geoms import Circle, Domain
 from easyfea.simulations import integrate_terms, ProblemType, Term, UnknownValues
 
@@ -794,3 +794,140 @@ def test_term_group_elem_gives_each_group_its_own_model():
     K_tri = _k(MixedElastic(mesh, {tri: _material(1.0)}))
     K_quad = _k(MixedElastic(mesh, {quad: _material()}))
     np.testing.assert_allclose(K, K_quad + 2e5 * K_tri, rtol=1e-10, atol=1e-6)
+
+
+# ----------------------------------------------
+# Forms as terms
+# ----------------------------------------------
+
+
+@operators.bilinear.form
+def _laplacian(u, v):
+    grad = u.grad * v.grad
+    return grad.sum(axis=tuple(range(2, grad.ndim)))
+
+
+@operators.bilinear.form
+def _divergence(u, q):
+    return -(q * u.div)
+
+
+@operators.linear.form
+def _unit(v):
+    return 1.0 * v
+
+
+def test_form_term_reads_its_block_from_its_fields():
+    simu = incompressible_square()
+    U, P = simu.U, simu.P
+    term = Term("K", _divergence, u=simu.get_field(U), q=simu.get_field(P))
+
+    assert term._get_problem_type_blocks(U) == ((P, U),)
+
+    contributions = integrate_terms(simu, [term], U)
+    assert {contribution.block for contribution in contributions} == {(P, U)}
+
+
+def test_form_term_without_fields_sits_on_the_diagonal():
+    simu = make_simu()
+    T = simu.problem_type
+
+    term = Term("K", _laplacian)
+
+    assert term._get_problem_type_blocks(T) == ((T, T),)
+    assert len(integrate_terms(simu, [term], T)) == 1
+
+
+def test_form_term_of_a_linear_form_tests_its_field():
+    simu = make_simu()
+    T = simu.problem_type
+
+    contributions = integrate_terms(simu, [Term("F", _unit)], T)
+
+    assert [contribution.block for contribution in contributions] == [(T, T)]
+
+
+def test_form_term_rejects_problem_types():
+    U = simulations.scalar.Heat.problem_type
+
+    with pytest.raises(ValueError, match="problem_types"):
+        Term("K", _laplacian, problem_types=(U, U))
+
+
+def test_term_rejects_a_field_on_a_non_form_operator():
+    field = make_simu().get_field()
+
+    with pytest.raises(TypeError, match="form"):
+        Term("K", operators.bilinear.grad_u_grad_v, u=field)
+
+
+def test_form_term_rejects_a_positional_name_that_is_not_a_field():
+    with pytest.raises(TypeError, match="names a field"):
+        Term("K", _laplacian, u=1.0)
+
+
+@pytest.mark.parametrize("field", [Field("heat", 2), Field("heat", 1, order=2)])
+def test_form_term_rejects_a_field_that_disagrees_with_the_simulation(field):
+    simu = make_simu()
+    term = Term("K", _laplacian, u=field, v=field)
+
+    with pytest.raises(ValueError, match="does not match"):
+        integrate_terms(simu, [term])
+
+
+class _CountedForm:
+    """A form function counting its calls, so a constant term's reuse is visible."""
+
+    def __init__(self):
+        self.calls = 0
+
+    def __call__(self, u, v):
+        self.calls += 1
+        return u.dot(v)
+
+
+def test_constant_form_term_integrates_once_while_its_fields_are_unchanged():
+    simu = make_simu()
+    counted = _CountedForm()
+    term = Term(
+        "K",
+        operators.bilinear.form(counted),
+        u=simu.get_field(),
+        v=simu.get_field(),
+        constant=True,
+    )
+
+    integrate_terms(simu, [term])
+    calls = counted.calls
+    integrate_terms(simu, [term])
+
+    assert calls > 0
+    assert counted.calls == calls
+
+
+def test_form_term_added_in_an_elastic_subclass_equals_the_builtin_term():
+    mesh = bar_mesh("QUAD4")
+    material = models.mechanics.elastic.Isotropic(E=210000.0, v=0.3)
+
+    class ElasticWithForm(simulations.mechanics.Elastic):
+        def get_list_term(self, x, problem_type=None):
+            return super().get_list_term(x, problem_type) + [
+                Term("K", _laplacian, u=self.get_field(), v=self.get_field())
+            ]
+
+    simu = ElasticWithForm(mesh, material)
+    x = simu._get_committed_unknown_values()
+    form_term = simu.get_list_term(x)[-1]
+    builtin = Term(
+        "K",
+        operators.bilinear.grad_u_grad_v,
+        num_dofs_per_node=simu.get_num_dofs_per_node(),
+        matrix_type=MatrixType.MASS,
+    )
+
+    form_arrays = [c.array for c in integrate_terms(simu, [form_term])]
+    builtin_arrays = [c.array for c in integrate_terms(simu, [builtin])]
+
+    assert len(form_arrays) == len(builtin_arrays)
+    for form_array, builtin_array in zip(form_arrays, builtin_arrays):
+        np.testing.assert_allclose(form_array, builtin_array, atol=1e-12)

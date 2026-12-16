@@ -16,6 +16,8 @@ from typing import Any, Callable, Iterator, TYPE_CHECKING
 import numpy as np
 
 from ...utilities._cache import cached_computed_values
+from ...fem import Field, MatrixType, _Field
+from ...fem.operators._form import _FormOperator
 
 if TYPE_CHECKING:
     from typing import Concatenate
@@ -39,8 +41,11 @@ _SLOTS = "KCMFR"
 _MATRICES = "KCM"
 """Slots taking an ``(ne, n, n)`` matrix, in the ``K, C, M`` order callers unpack; ``F``/``R`` take an ``(ne, n)`` vector."""
 
-_SCALARS = (type(None), str, Number, np.generic, Enum)
+_SCALARS = (type(None), str, Number, np.generic, Enum, Field)
 """Types a ``constant=True`` argument may hold, alone or in a tuple: compared by value, never by address."""
+
+_MISSING = object()
+"""Marks a kwarg that was not given."""
 
 
 @dataclass(frozen=True, slots=True, eq=False)
@@ -155,7 +160,32 @@ class Term:
 
         self.__set_slots(slots, problem_types)
 
-        if tag is not None and "elements" not in inspect.signature(fn).parameters:
+        form = fn if isinstance(fn, _FormOperator) else None
+
+        if form is not None:
+            if problem_types is not None:
+                raise ValueError(
+                    f"{_get_fn_name(fn)}: a form names its blocks from its fields, so it "
+                    "takes no problem_types."
+                )
+            for name in form.field_names:
+                value = kwargs.get(name, _MISSING)
+                if value is not _MISSING and not isinstance(value, Field):
+                    raise TypeError(
+                        f"{_get_fn_name(fn)}: {name!r} is a positional parameter, so it "
+                        f"names a field, not {type(value).__name__}."
+                    )
+        elif any(isinstance(value, Field) for value in kwargs.values()):
+            raise TypeError(
+                f"{_get_fn_name(fn)}: a field can only be given to a form operator, made "
+                "by bilinear.form or linear.form."
+            )
+
+        if (
+            tag is not None
+            and form is None
+            and "elements" not in inspect.signature(fn).parameters
+        ):
             raise ValueError(
                 f"{_get_fn_name(fn)} takes no `elements` argument, so tag={tag!r} would be "
                 "silently ignored on the elements it selects."
@@ -195,6 +225,7 @@ class Term:
                 _check_comparable(fn, n, v)
 
         self.__fn = fn
+        self.__field_names = form.field_names if form is not None else None
         self.__kwargs: dict[str, Any] = kwargs
         self.__scale: float = 1.0
         self.__dim = group_elem.dim if dim is None and group_elem is not None else dim
@@ -290,15 +321,28 @@ class Term:
         simu: "_Simu",
         group_elem: "_GroupElem",
         list_space_group_elem: list["_GroupElem"],
+        problem_types: tuple["ProblemType", ...] = (),
+        problem_type: "ProblemType | None" = None,
     ) -> Any:
         """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `space_groups` tell apart the problem types a None block resolves to."""
         kwargs = self.__kwargs
-        key = (self.__declaration, group_elem, tuple(list_space_group_elem))
+        key = (
+            self.__declaration,
+            group_elem,
+            tuple(list_space_group_elem),
+            tuple(problem_types),
+        )
         cache = cached_computed_values(simu)
         saved, arrays = cache.get(key, (None, None))
         if saved is None or not all(_is_same(saved[n], v) for n, v in kwargs.items()):
             saved = copy.deepcopy(kwargs)
-            arrays = self._evaluate(group_elem, list_space_group_elem)
+            arrays = self._evaluate(
+                group_elem,
+                list_space_group_elem,
+                simu=simu,
+                problem_types=problem_types,
+                problem_type=problem_type,
+            )
             cache[key] = (saved, arrays)
         return arrays
 
@@ -334,22 +378,86 @@ class Term:
     def _get_problem_type_blocks(
         self, problem_type: "ProblemType"
     ) -> tuple[_Block, ...]:
-        """``(rows, cols)`` of each slot in `problem_type`'s contributions, a vector's cols being its rows."""
-        return tuple(
-            (problem_type, problem_type) if block is None else block
-            for block in self.__problem_types
-        )
+        """``(rows, cols)`` of each slot in `problem_type`'s contributions, a vector's cols being its rows.
+
+        A form reads them from its fields: rows from the test, columns from the
+        trial; a field it was not given is the integrated problem type's.
+        """
+        if self.__field_names is None:
+            return tuple(
+                (problem_type, problem_type) if block is None else block
+                for block in self.__problem_types
+            )
+        dict_field_problem_type = {
+            name: (
+                value.problem_type
+                if isinstance(value := self.__kwargs.get(name), Field)
+                else problem_type
+            )
+            for name in self.__field_names
+        }
+        test = dict_field_problem_type[self.__field_names[-1]]
+        if len(self.__field_names) == 1:
+            block: _Block = (test, test)
+        else:
+            trial = dict_field_problem_type[self.__field_names[0]]
+            block = (test, trial)
+        return tuple(block for _ in self.__slots)
 
     def _evaluate(
         self,
         group_elem: "_GroupElem",
         list_space_group_elem: list["_GroupElem"],
+        *,
+        simu: "_Simu | None" = None,
+        problem_types: tuple["ProblemType", ...] = (),
+        problem_type: "ProblemType | None" = None,
     ) -> Any:
-        """Calls the operator on `space_groups`, the group of each problem type on `group_elem`'s elements, with its kwargs and, when tagged, ``elements``."""
+        """Calls the operator on `space_groups`, the group of each problem type on `group_elem`'s elements, with its kwargs and, when tagged, ``elements``.
+
+        A form's field kwargs are resolved to private per-group fields on their
+        problem type's group, checked against the simulation, a missing one
+        defaulting to `simu.get_field(problem_type)`.
+        """
         kwargs = self.__kwargs
+        if self.__field_names is not None:
+            assert simu is not None, "a form needs its simulation to resolve its fields"
+            if problem_type is None:
+                problem_type = simu.problem_type
+            kwargs = self.__get_fields(
+                simu, kwargs, problem_types, list_space_group_elem, problem_type
+            )
         if self.__tag is not None:
             kwargs = {**kwargs, "elements": group_elem.get_elements_tag(self.__tag)}
         return self.__fn(*list_space_group_elem, **kwargs)
+
+    def __get_fields(
+        self,
+        simu: "_Simu",
+        kwargs: dict[str, Any],
+        problem_types: tuple["ProblemType", ...],
+        list_space_group_elem: list["_GroupElem"],
+        problem_type: "ProblemType",
+    ) -> dict[str, Any]:
+        """`kwargs` with each of the form's field names a private per-group field, resolved and checked."""
+        dict_group = dict(zip(problem_types, list_space_group_elem))
+        fields: dict[str, _Field] = {}
+        for name in self.__field_names or ():
+            field = kwargs.get(name)
+            if not isinstance(field, Field):
+                field = simu.get_field(problem_type)
+            expected = simu.get_field(field.problem_type)
+            if field != expected:
+                raise ValueError(
+                    f"{self!r}: field {field} does not match the simulation's {expected}: "
+                    "its num_dofs_per_node or order disagrees."
+                )
+            fields[name] = _Field(
+                dict_group[field.problem_type],
+                field.num_dofs_per_node,
+                MatrixType.MASS,
+            )
+        return {**kwargs, **fields}
 
 
 def integrate_terms(
@@ -383,9 +491,21 @@ def integrate_terms(
             simu, problem_types
         ):
             if term.constant:
-                arrays = term._get_cached(simu, group_elem, list_space_group_elem)
+                arrays = term._get_cached(
+                    simu,
+                    group_elem,
+                    list_space_group_elem,
+                    problem_types,
+                    problem_type,
+                )
             else:
-                arrays = term._evaluate(group_elem, list_space_group_elem)
+                arrays = term._evaluate(
+                    group_elem,
+                    list_space_group_elem,
+                    simu=simu,
+                    problem_types=problem_types,
+                    problem_type=problem_type,
+                )
             if not isinstance(arrays, tuple):
                 arrays = (arrays,)
             if len(arrays) != len(term.slots):
