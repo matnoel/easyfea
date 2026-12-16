@@ -151,8 +151,7 @@ test of its own: it is tested through the names that use it.
 5. **Plots only in `tests/viz/`.**
 
 6. **Fixtures, not helpers.** A `*_test.py` defines only `test_*` functions: no helper
-   function, no class. Meshes and simulations are fixtures in a `conftest.py`, and
-   `pixi run test-api` checks the layout:
+   function, no class. Meshes and simulations are fixtures in a `conftest.py`:
 
    - **Meshes** come from the session fixture
      `construct_mesh(*elem_types, num_cells=1, is_organised=True)`. The cells are unit

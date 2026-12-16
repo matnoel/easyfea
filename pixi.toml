@@ -40,7 +40,6 @@ easyfea = { path = ".", editable = true, extras = ["dev", "viz", "io", "lint", "
 [tasks]
 format = "ruff check --fix . && ruff format . && mdformat $(git ls-files '*.md')"
 lint = "ruff format --check . && ruff check . && lint-imports && mdformat --check $(git ls-files '*.md')"
-test-api = "pytest -m api -n0 -p no:cacheprovider"
 
 [target.unix.tasks]
 test-mpi = "mpirun -n 3 --oversubscribe pytest -m mpi -n0 -p no:cacheprovider $(grep -rlF 'mark.mpi' tests --include='*_test.py' | sort)"

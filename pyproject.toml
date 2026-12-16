@@ -89,7 +89,6 @@ testpaths = ["tests"]
 addopts = "-n auto"
 markers = [
     "mpi: runs under `pixi run test-mpi`, skipped otherwise; `mpi(serial=True)` also runs serially, its parallel behaviours guarded by `mpi.SIZE > 1`",
-    "api: checks the source tree (naming, test layout), run by `pixi run test-api` or `pytest tests/api`, not while iterating",
 ]
 filterwarnings = [
     "ignore::DeprecationWarning:vtkmodules.util.numpy_support",

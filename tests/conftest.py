@@ -25,16 +25,6 @@ pytest.register_assert_rewrite("tests._ranks")
 def pytest_collection_modifyitems(
     config: pytest.Config, items: list[pytest.Item]
 ) -> None:
-    """`api` checks run only when asked: `-m api`, or a path in `tests/api`."""
-    asked = config.option.markexpr or any(
-        "api" in Path(str(arg)).parts for arg in config.args
-    )
-    if not asked:
-        kept = [item for item in items if "api" not in item.keywords]
-        config.hook.pytest_deselected(
-            items=[item for item in items if item not in kept]
-        )
-        items[:] = kept
     """`mpi` tests run only under `mpirun` (`pixi run test-mpi`)."""
     if mpi.SIZE > 1:
         return
