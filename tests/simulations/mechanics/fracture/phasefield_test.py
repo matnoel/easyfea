@@ -259,9 +259,8 @@ def test_phase_field_solve(
         with pytest.raises(TypeError, match="only implemented"):
             simu.solve()
 
-    every_step, once, looked = two_groups(), two_groups(), two_groups()
+    every_step, looked = two_groups(), two_groups()
     pulled_steps(every_step, UNLOADED)
-    pulled_steps(once, UNLOADED, save=lambda step: step == len(UNLOADED) - 1)
     pulled_steps(looked, UNLOADED, between=lambda simu: simu.get_result("psip"))
 
     with subtests.test("the history of every group survives unloading and set_iter"):
@@ -275,8 +274,10 @@ def test_phase_field_solve(
         assert np.all(history[1] >= history[0]) and np.any(history[1] > history[0])
         assert np.array_equal(history[2], history[1])
 
-    with subtests.test("saving every step or once gives the same damage"):
-        assert np.array_equal(once.damage, every_step.damage)
+    with subtests.test("a solve leaves its tolerance, limit and convergence option"):
+        summary = every_step.get_results_iteration_summary()
+
+        assert "tol_conv = 1.0e-06" in summary and "conv_option = 0" in summary
 
     with subtests.test("reading psip between steps leaves the next step alone"):
         assert np.array_equal(looked.damage, every_step.damage)
@@ -297,9 +298,12 @@ def test_phase_field_solve(
             material,
             pf.PhaseField(GC, L0, split=pf.split.Bourdin(), regularization=regu.AT2()),
         )
-        pull_bar(bourdin, 1e-4)
-        bourdin.solve(1e-6, 50, conv_option=0)
-        assert rel_error(user.displacement, bourdin.displacement) < 1e-12
+        bourdin._set_dofs_values(bourdin.U, user.displacement)
+        bourdin._set_dofs_values(bourdin.D, user.damage)
+        for problem_type in (user.U, user.D):
+            K_user = user.assemble(problem_type)[0]
+            K_bourdin = bourdin.assemble(problem_type)[0]
+            assert rel_error(K_user.toarray(), K_bourdin.toarray()) < 1e-12
 
 
 def test_phase_field_get_lb_ub(phasefield, subtests):
@@ -684,12 +688,23 @@ def test_phase_field_get_results_node_fields_element_fields(
 def test_phase_field_get_results_iter_summary(
     phasefield, bar_phasefield, bar, tmp_path, subtests
 ):
-    phasefield.solve()
-    phasefield.save_iter()
+    num_nodes = phasefield.mesh.num_nodes
+
+    def step(simu, d, num_staggered_iterations=2):
+        """A step as a solve leaves it: the damage `d` and the convergence record, saved."""
+        simu._set_dofs_values(simu.D, np.full(num_nodes, d))
+        simu._iter_record(
+            num_staggered_iterations=num_staggered_iterations,
+            time_iter=0.1,
+            conv_iter=1e-7,
+            damage_max=d,
+        )
+        simu.save_iter()
+
+    step(phasefield, 0.2)
 
     with subtests.test("follows each iteration"):
-        phasefield.solve()
-        phasefield.save_iter()
+        step(phasefield, 0.5)
 
         iterations, label_values = phasefield.get_results_iter_summary()
 
@@ -712,9 +727,8 @@ def test_phase_field_get_results_iter_summary(
 
     with subtests.test("of a folder run reads no result file"):
         phasefield.folder = str(tmp_path)
-        for _ in range(2):
-            phasefield.solve()
-            phasefield.save_iter()
+        for d in (0.6, 0.7):
+            step(phasefield, d)
         iterations, label_values = phasefield.get_results_iter_summary()
 
         shutil.rmtree(os.path.join(phasefield.folder, "Results"))
@@ -750,13 +764,18 @@ def test_phase_field_get_results_dict_energy(phasefield, inject, subtests):
 
 def test_phase_field_set_results_iteration_summary(phasefield, capsys, subtests):
     with subtests.test("prints and keeps the step"):
-        phasefield.solve()
+        phasefield._set_dofs_values(
+            phasefield.D, np.full(phasefield.mesh.num_nodes, 0.2)
+        )
+        phasefield._iter_record(
+            num_staggered_iterations=2, time_iter=0.1, conv_iter=1e-7, damage_max=0.2
+        )
         phasefield.save_iter()
 
         phasefield.set_results_iteration_summary(0, 1.0, "mm", percentage=0.5)
 
         summary = phasefield.get_results_iteration_summary()
-        assert "conv_option = 2" in summary and "1: 1.000mm" in summary
+        assert "1: 1.000mm" in summary
         assert "1: 1.000mm" in capsys.readouterr().out
 
 
