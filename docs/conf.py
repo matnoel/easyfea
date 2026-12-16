@@ -311,7 +311,15 @@ html_theme_options = {
             "type": "fontawesome",
         },
     ],
-    "use_edit_page_button": True,
+    "use_edit_page_button": False,
+    "secondary_sidebar_items": {
+        "index": ["page-toc"],
+        "start/**": ["page-toc"],
+        "howto/**": ["page-toc"],
+        "api/**": ["page-toc"],
+        "gallery/**": ["page-toc"],
+        "examples/**": [],
+    },
     "show_nav_level": 3,
     "navigation_depth": 4,
 }
@@ -329,6 +337,7 @@ html_sidebars = {
 }
 
 html_title = "EasyFEA"
+html_show_sourcelink = False
 
 html_static_path = ["_static"]
 html_extra_path = [os.path.relpath(gltf_gallery.extra_dir, os.path.dirname(__file__))]
