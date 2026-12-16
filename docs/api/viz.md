@@ -1,6 +1,6 @@
 (viz)=
 
-# Viz
+# viz
 
 Once `simu.solve()` has run, {py:mod}`easyfea.viz` draws the results. It has two
 viewers, imported as `from easyfea import viz`:
@@ -14,7 +14,7 @@ viewers, imported as `from easyfea import viz`:
 - {ref}`easyfea-examples-meshes` examples
 ```
 
-## Viz API
+## viz API
 
 ```{eval-rst}
 .. automodule:: easyfea.viz.matplotlib

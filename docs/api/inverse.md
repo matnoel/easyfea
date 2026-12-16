@@ -1,6 +1,6 @@
 (inverse)=
 
-# Inverse
+# inverse
 
 The {py:mod}`easyfea.inverse` module identifies a field from measured data. It contains
 {py:mod}`easyfea.inverse.dic`, for digital image correlation (DIC): the measurement of a
@@ -25,7 +25,7 @@ With this module, you can:
 - {ref}`easyfea-examples-dic`
 ```
 
-## Inverse API
+## inverse API
 
 ```{eval-rst}
 .. automodule:: easyfea.inverse

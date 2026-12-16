@@ -1,6 +1,6 @@
 (geoms)=
 
-# Geoms
+# geoms
 
 The {py:mod}`easyfea.geoms` module provides essential tools for creating and managing
 {py:class}`~easyfea.geoms._geom._Geom` objects. These geometric objects are used to
@@ -31,7 +31,7 @@ Once the geometric objects are created, you can manipulate them using
 {py:meth}`~easyfea.geoms.rotate`, or {py:meth}`~easyfea.geoms.mirror` (see the
 {ref}`examples <manipulate-example-section>` for details).
 
-## Geoms API
+## geoms API
 
 ```{eval-rst}
 .. automodule:: easyfea.geoms

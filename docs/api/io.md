@@ -1,6 +1,6 @@
 (io)=
 
-# IO
+# io
 
 The {py:mod}`easyfea.io` module reads and writes meshes and simulations. It has one
 module per format family, read as `io.gmsh.load_mesh(...)`:
@@ -16,7 +16,7 @@ module per format family, read as `io.gmsh.load_mesh(...)`:
 - {ref}`howto-postprocess`
 ```
 
-## IO API
+## io API
 
 ```{eval-rst}
 .. automodule:: easyfea.io.gmsh

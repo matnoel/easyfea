@@ -1,6 +1,6 @@
 (models)=
 
-# Models
+# models
 
 The {py:mod}`easyfea.models` module provides essential tools for creating and managing
 models. These models are used to build {py:class}`~easyfea.simulations._Simu` instances
@@ -63,7 +63,7 @@ With this module, you can construct:
 - {ref}`howto-models`
 ```
 
-## Models API
+## models API
 
 ```{eval-rst}
 .. automodule:: easyfea.models

@@ -1,6 +1,6 @@
 (fem)=
 
-# FEM
+# fem
 
 The {py:mod}`easyfea.fem` module provides essential tools for creating and managing
 finite element meshes, which are crucial for numerical simulations using the
@@ -165,7 +165,7 @@ A form receives the private per-group field of each unknown. Annotate its parame
 with `Field`: your editor then completes the per-group API (`grad`, `div`, `dot`,
 `ddot`, `get_coords`, `interpolate`) the form actually runs on.
 
-## FEM API
+## fem API
 
 ```{eval-rst}
 .. automodule:: easyfea.fem

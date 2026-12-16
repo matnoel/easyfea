@@ -1,6 +1,6 @@
 (solvers)=
 
-# Solvers
+# solvers
 
 The {py:mod}`easyfea.solvers` module solves the linear system $\Arm \, \xrm = \brm$ a
 simulation assembles. It knows nothing about meshes: a
@@ -23,7 +23,7 @@ or to drive a nonlinear problem with {py:func}`~easyfea.solvers.Newton`.
 - {ref}`howto-mpi`
 ```
 
-## Solvers API
+## solvers API
 
 ```{eval-rst}
 .. automodule:: easyfea.solvers

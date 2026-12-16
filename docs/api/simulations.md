@@ -1,6 +1,6 @@
 (simulations)=
 
-# Simulations
+# simulations
 
 The {py:mod}`easyfea.simulations` module provides essential tools for creating and
 managing simulations. These simulations are built from a {py:class}`~easyfea.fem.Mesh`
@@ -274,7 +274,7 @@ simple, uses both, and can serve as a good starting point.
 - {ref}`howto-pipeline`
 ```
 
-## Simulations API
+## simulations API
 
 ```{eval-rst}
 .. automodule:: easyfea.simulations
@@ -289,7 +289,7 @@ simple, uses both, and can serve as a good starting point.
     :imported-members:
 ```
 
-## Time schemes API
+## time_schemes API
 
 ```{eval-rst}
 .. automodule:: easyfea.time_schemes
