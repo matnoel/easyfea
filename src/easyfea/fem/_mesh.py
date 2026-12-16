@@ -139,10 +139,10 @@ class Mesh(Observable):
             node_owners = next(iter(self.__dict_group_elem.values()))._node_owners
             owned_n = mpi.sum_owned(np.ones(num_nodes), node_owners, rank, self.comm)
             ne_text = "+".join(
-                f"{int(n_all)} ({rank}: {n_loc})"
+                f"{int(n_all)} ({n_loc} on rank {rank})"
                 for n_all, n_loc in zip(owned_e, list_ne)
             )
-            nn_text = f"{int(owned_n)} ({rank}: {num_nodes})"
+            nn_text = f"{int(owned_n)} ({num_nodes} on rank {rank})"
             text += f"\nnum_elements: {ne_text}"
             text += f"\nnum_nodes: {nn_text}"
         else:

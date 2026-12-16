@@ -1395,4 +1395,4 @@ def test_Mesh_str(construct_mesh, subtests):
             owned = int(np.count_nonzero(node_owners == mpi.RANK))
             total = mesh.comm.allreduce(owned)
             assert total > mesh.num_nodes or mpi.SIZE == 1
-            assert f"{total} ({mpi.RANK}: {mesh.num_nodes})" in text
+            assert f"{total} ({mesh.num_nodes} on rank {mpi.RANK})" in text
