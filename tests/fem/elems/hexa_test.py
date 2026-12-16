@@ -5,19 +5,19 @@
 
 from easyfea.fem import ElemType
 
-from ._reference import assert_spans, complete, tensor
+from tests._checks import assert_spans, complete, tensor
 
 
-def test_hexa8_spans_the_trilinears():
-    assert_spans(ElemType.HEXA8, tensor(3, 1))
+def test_hexa8(reference_element):
+    assert_spans(reference_element(ElemType.HEXA8), tensor(3, 1))
 
 
-def test_hexa20_spans_the_quadratic_serendipity_space():
-    """Quadratics plus the ten cubic and quartic terms that stay linear in at least two variables."""
+def test_hexa20(reference_element):
+    # quadratics plus the ten cubic and quartic terms that stay linear in at least two variables
     extra = [(2, 1, 0), (2, 0, 1), (1, 2, 0), (0, 2, 1), (1, 0, 2), (0, 1, 2)]
     extra += [(1, 1, 1), (2, 1, 1), (1, 2, 1), (1, 1, 2)]
-    assert_spans(ElemType.HEXA20, complete(3, 2) + extra)
+    assert_spans(reference_element(ElemType.HEXA20), complete(3, 2) + extra)
 
 
-def test_hexa27_spans_the_triquadratics():
-    assert_spans(ElemType.HEXA27, tensor(3, 2))
+def test_hexa27(reference_element):
+    assert_spans(reference_element(ElemType.HEXA27), tensor(3, 2))

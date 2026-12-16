@@ -5,17 +5,18 @@
 
 from easyfea.fem import ElemType
 
-from ._reference import assert_spans, complete, tensor
+from tests._checks import assert_spans, complete, tensor
 
 
-def test_quad4_spans_the_bilinears():
-    assert_spans(ElemType.QUAD4, tensor(2, 1))
+def test_quad4(reference_element):
+    assert_spans(reference_element(ElemType.QUAD4), tensor(2, 1))
 
 
-def test_quad8_spans_the_quadratic_serendipity_space():
-    """Quadratics plus ξ²η and ξη²."""
-    assert_spans(ElemType.QUAD8, complete(2, 2) + [(2, 1), (1, 2)])
+def test_quad8(reference_element):
+    # quadratics plus ξ²η and ξη²
+    space = complete(2, 2) + [(2, 1), (1, 2)]
+    assert_spans(reference_element(ElemType.QUAD8), space)
 
 
-def test_quad9_spans_the_biquadratics():
-    assert_spans(ElemType.QUAD9, tensor(2, 2))
+def test_quad9(reference_element):
+    assert_spans(reference_element(ElemType.QUAD9), tensor(2, 2))

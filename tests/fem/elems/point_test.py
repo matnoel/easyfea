@@ -3,17 +3,13 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-import numpy as np
-
-from easyfea.fem import ElemType, MatrixType, GroupElemFactory
+from easyfea.fem import MatrixType
 
 
-def test_point_has_no_shape_functions():
-    group_elem = GroupElemFactory.create(
-        ElemType.POINT, np.array([[0], [1]]), np.array([[0.0, 0, 0], [1, 0, 0]])
-    )
-
-    assert group_elem.dim == 0
-    assert group_elem._get_shape_functions() is None
-    assert group_elem.get_shape_functions(MatrixType.RIGI) is None
-    assert group_elem.get_reference_shape_derivatives(MatrixType.RIGI, 1) is None
+def test_point(point_group, subtests):
+    with subtests.test("is a point"):
+        assert point_group.dim == 0
+    with subtests.test("has no shape functions"):
+        assert point_group._get_shape_functions() is None
+        assert point_group.get_shape_functions(MatrixType.RIGI) is None
+        assert point_group.get_reference_shape_derivatives(MatrixType.RIGI, 1) is None

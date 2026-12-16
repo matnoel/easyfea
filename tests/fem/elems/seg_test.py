@@ -5,20 +5,20 @@
 
 from easyfea.fem import ElemType
 
-from ._reference import assert_spans, complete
+from tests._checks import assert_spans, complete
 
 
-def test_seg2_spans_the_linears():
-    assert_spans(ElemType.SEG2, complete(1, 1))
+def test_seg2(reference_element):
+    assert_spans(reference_element(ElemType.SEG2), complete(1, 1))
 
 
-def test_seg3_spans_the_quadratics():
-    assert_spans(ElemType.SEG3, complete(1, 2))
+def test_seg3(reference_element):
+    assert_spans(reference_element(ElemType.SEG3), complete(1, 2))
 
 
-def test_seg4_spans_the_cubics():
-    assert_spans(ElemType.SEG4, complete(1, 3))
+def test_seg4(reference_element):
+    assert_spans(reference_element(ElemType.SEG4), complete(1, 3))
 
 
-def test_seg5_spans_the_quartics():
-    assert_spans(ElemType.SEG5, complete(1, 4))
+def test_seg5(reference_element):
+    assert_spans(reference_element(ElemType.SEG5), complete(1, 4))

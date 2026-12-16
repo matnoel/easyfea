@@ -5,23 +5,22 @@
 
 from easyfea.fem import ElemType
 
-from ._reference import assert_spans, complete
+from tests._checks import assert_spans, complete
+
+# triangle polynomials of total degree ≤ 1 or 2 in (ξ, η) times degree ≤ 1 or 2 in ζ
+WEDGE_1 = [(a, b, c) for a, b in complete(2, 1) for c in range(2)]
+WEDGE_2 = [(a, b, c) for a, b in complete(2, 2) for c in range(3)]
 
 
-def _wedge(degree: int) -> list[tuple]:
-    """Triangle polynomials of total degree ≤ `degree` in (ξ, η) times degree ≤ `degree` in ζ."""
-    return [(a, b, c) for a, b in complete(2, degree) for c in range(degree + 1)]
+def test_prism6(reference_element):
+    assert_spans(reference_element(ElemType.PRISM6), WEDGE_1)
 
 
-def test_prism6_spans_the_linear_wedge_space():
-    assert_spans(ElemType.PRISM6, _wedge(1))
-
-
-def test_prism15_spans_the_quadratic_serendipity_wedge_space():
-    """Quadratics plus ξ²ζ, ξηζ, η²ζ, ξζ² and ηζ²."""
+def test_prism15(reference_element):
+    # quadratics plus ξ²ζ, ξηζ, η²ζ, ξζ² and ηζ²
     extra = [(2, 0, 1), (1, 1, 1), (0, 2, 1), (1, 0, 2), (0, 1, 2)]
-    assert_spans(ElemType.PRISM15, complete(3, 2) + extra)
+    assert_spans(reference_element(ElemType.PRISM15), complete(3, 2) + extra)
 
 
-def test_prism18_spans_the_quadratic_wedge_space():
-    assert_spans(ElemType.PRISM18, _wedge(2))
+def test_prism18(reference_element):
+    assert_spans(reference_element(ElemType.PRISM18), WEDGE_2)

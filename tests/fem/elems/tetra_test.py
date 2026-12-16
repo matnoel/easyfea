@@ -5,12 +5,12 @@
 
 from easyfea.fem import ElemType
 
-from ._reference import assert_spans, complete
+from tests._checks import assert_spans, complete
 
 
-def test_tetra4_spans_the_linears():
-    assert_spans(ElemType.TETRA4, complete(3, 1))
+def test_tetra4(reference_element):
+    assert_spans(reference_element(ElemType.TETRA4), complete(3, 1))
 
 
-def test_tetra10_spans_the_quadratics():
-    assert_spans(ElemType.TETRA10, complete(3, 2))
+def test_tetra10(reference_element):
+    assert_spans(reference_element(ElemType.TETRA10), complete(3, 2))
