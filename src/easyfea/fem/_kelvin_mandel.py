@@ -142,10 +142,10 @@ def compute_trace_signs(vector_e_q: FeArray) -> tuple[FeArray, FeArray]:
     if not isinstance(trace, FeArray):
         trace = FeArray.asfearray(trace)
 
-    Rp_e_q = (1 + np.sign(trace)) / 2
-    Rm_e_q = (1 + np.sign(-trace)) / 2
+    rp = (1 + np.sign(trace)) / 2
+    rm = (1 + np.sign(-trace)) / 2
 
-    return FeArray.asfearray(Rp_e_q), FeArray.asfearray(Rm_e_q)
+    return FeArray.asfearray(rp), FeArray.asfearray(rm)
 
 
 def compute_eigen_values_vectors_projectors(

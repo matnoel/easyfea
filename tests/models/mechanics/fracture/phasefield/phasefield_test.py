@@ -113,7 +113,7 @@ def test_phase_field_get_regularizations_are_at1_and_at2():
 
 def test_phase_field_get_splits_lists_every_split():
     assert PhaseField.get_splits() == list(PhaseField.SplitType)
-    assert len(PhaseField.get_splits()) == 14
+    assert len(PhaseField.get_splits()) == 10
 
 
 def test_phase_field_get_solvers_lists_every_solver():

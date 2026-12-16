@@ -10,20 +10,12 @@ from typing import TYPE_CHECKING
 # utilities
 import numpy as np
 
-from .....utilities import Tic
 
 # fem
 if TYPE_CHECKING:
     from .....fem import Kinematics
-from .....fem import FeArray, norm
-from .....fem._kelvin_mandel import (
-    IDX,
-    INDEX,
-    compute_ixi,
-    compute_trace_signs,
-    compute_spectral_projectors,
-    expand_vector,
-)
+from .....fem import FeArray
+from .....fem._kelvin_mandel import IDX, INDEX, expand_vector
 from .....utilities import _params, _types
 from .....utilities._observers import Event, Observable, _IObserver
 
@@ -31,6 +23,8 @@ from .....utilities._observers import Event, Observable, _IObserver
 from ...._utils import (
     _IModel,
 )
+
+from . import split as splits
 
 # ----------------------------------------------
 # Elasticity
@@ -74,14 +68,10 @@ class PhaseField(_IModel, _IObserver):
 
         # spectral decomposition in strain
         ANISOT_STRAIN = "ANISOT_STRAIN"
-        ANISOT_STRAIN_PM = "ANISOT_STRAIN_PM"
-        ANISOT_STRAIN_MP = "ANISOT_STRAIN_MP"
         ANISOT_STRAIN_NO_CROSS = "ANISOT_STRAIN_NO_CROSS"
 
         # spectral decomposition in stress
         ANISOT_STRESS = "ANISOT_STRESS"
-        ANISOT_STRESS_PM = "ANISOT_STRESS_PM"
-        ANISOT_STRESS_MP = "ANISOT_STRESS_MP"
         ANISOT_STRESS_NO_CROSS = "ANISOT_STRESS_NO_CROSS"
 
         def __str__(self) -> str:
@@ -93,6 +83,23 @@ class PhaseField(_IModel, _IObserver):
         return list(PhaseField.SplitType)
 
     __SPLITS_ISOT = [SplitType.AMOR, SplitType.MIEHE, SplitType.STRESS]
+
+    _SPLITS = {
+        SplitType.BOURDIN: splits.Bourdin,
+        SplitType.AMOR: splits.Amor,
+        SplitType.MIEHE: splits.Miehe,
+        SplitType.STRESS: splits.MieheStress,
+        SplitType.HE: splits.He,
+        SplitType.ZHANG: splits.Zhang,
+        SplitType.ANISOT_STRAIN: splits.SpectralStrain,
+        SplitType.ANISOT_STRAIN_NO_CROSS: lambda: splits.SpectralStrain(False),
+        SplitType.ANISOT_STRESS: splits.SpectralStress,
+        SplitType.ANISOT_STRESS_NO_CROSS: lambda: splits.SpectralStress(False),
+    }
+
+    def _get_split(self) -> splits._Split:
+        """The split class of this model's ``SplitType``."""
+        return self._SPLITS[self.split]()
 
     class SolverType(str, Enum):
         """Solver used to manage crack irreversibility."""
@@ -197,13 +204,6 @@ class PhaseField(_IModel, _IObserver):
         else:
             self._raise_unhandled(event)
 
-    def __get_lambda_bulk(self, material: Isotropic, dim: int):
-        """(λ, bulk) in ``dim``: the 3D coefficients in 3D, the reduced stiffness' ones in 2D (λ₂ = C[0, 1], bulk₂ = λ₂ + μ), whatever the 2D hypothesis."""
-        if dim == 3:
-            return material.get_lambda(), material.get_bulk()
-        lamb = material.get_stiffness(2)[..., 0, 1]
-        return lamb, lamb + material.get_mu()
-
     def __str__(self) -> str:
         return f"{self.__material}\n\n{super().__str__()}"
 
@@ -304,21 +304,18 @@ class PhaseField(_IModel, _IObserver):
             raise TypeError("regu error")
         return c_w
 
+    def _get_split_response(self, kinematics: "Kinematics") -> splits.SplitResponse:
+        """The split response at the kinematics: on a 2D mesh the private in-plane path keeps the 9.0.0 numbers, otherwise the stiffness the staggered scheme freezes."""
+        split_ = self._get_split()
+        e_e_q = kinematics.compute_epsilon()
+        if kinematics.dim == 2 and isinstance(split_, splits._InPlaneSplit):
+            return split_._compute_in_plane(self.material, e_e_q)
+        return split_.compute_frozen(self.material, e_e_q)
+
     def compute_psi(self, kinematics: "Kinematics") -> tuple[FeArray, FeArray]:
         """Undegraded elastic energy densities ``(ψ⁺, ψ⁻)`` with ``ψ± = 1/2 σ± : ε``, shape (ne, nq)."""
-
-        epsilon_e_q = kinematics.compute_epsilon()
-
-        sigmap_e_q, sigmam_e_q = self._split_sigma(kinematics)
-
-        tic = Tic()
-
-        psip_e_q = 0.5 * epsilon_e_q @ sigmap_e_q
-        psim_e_q = 0.5 * epsilon_e_q @ sigmam_e_q
-
-        tic.tac("Matrix", "psip_e_q and psim_e_q", False)
-
-        return psip_e_q, psim_e_q
+        response = self._get_split_response(kinematics)
+        return response.psip, response.psim
 
     def compute_sigma(
         self, kinematics: "Kinematics", d: _types.FloatArray
@@ -421,361 +418,13 @@ class PhaseField(_IModel, _IObserver):
     def _split_sigma(
         self, kinematics: "Kinematics"
     ) -> tuple[FeArray.FeArrayALike, FeArray.FeArrayALike]:
-        """Undegraded stresses ``(σ⁺, σ⁻) = (cP : ε, cM : ε)``, shape (ne, nq, 3 or 6)."""
-
-        epsilon_e_q = kinematics.compute_epsilon()
-
-        cP_e_q, cM_e_q = self._split_c(kinematics)
-
-        tic = Tic()
-
-        sigmap_e_q = cP_e_q @ epsilon_e_q
-        sigmam_e_q = cM_e_q @ epsilon_e_q
-
-        tic.tac("Matrix", "SigmaP_e_q and SigmaM_e_q", False)
-
-        return sigmap_e_q, sigmam_e_q
+        """Undegraded stresses ``(σ⁺, σ⁻)``, shape (ne, nq, 3 or 6)."""
+        response = self._get_split_response(kinematics)
+        return response.sp, response.sm
 
     def _split_c(
         self, kinematics: "Kinematics", verif=False
     ) -> tuple[FeArray.FeArrayALike, FeArray.FeArrayALike]:
         """Undegraded split stiffnesses ``(cP, cM)``, shape (ne, nq, 3 or 6, 3 or 6)."""
-
-        S = self.SplitType
-
-        def strain():
-            return self.__split_strain(kinematics, verif=verif)
-
-        def stress():
-            return self.__split_stress(kinematics, verif=verif)
-
-        splits = {
-            S.BOURDIN: lambda: self.__split_bourdin(kinematics),
-            S.AMOR: lambda: self.__split_amor(kinematics),
-            S.HE: lambda: self.__split_he(kinematics, verif=verif),
-            S.MIEHE: strain,
-            S.ANISOT_STRAIN: strain,
-            S.ANISOT_STRAIN_PM: strain,
-            S.ANISOT_STRAIN_MP: strain,
-            S.ANISOT_STRAIN_NO_CROSS: strain,
-            S.STRESS: stress,
-            S.ZHANG: stress,
-            S.ANISOT_STRESS: stress,
-            S.ANISOT_STRESS_PM: stress,
-            S.ANISOT_STRESS_MP: stress,
-            S.ANISOT_STRESS_NO_CROSS: stress,
-        }
-        return splits[self.split]()
-
-    def __split_bourdin(self, kinematics: "Kinematics"):
-        """[Bourdin 2000] DOI : 10.1016/S0022-5096(99)00028-9"""
-
-        tic = Tic()
-
-        dim = kinematics.dim
-        num_strains = 3 if dim == 2 else 6
-        C_e_q = FeArray.broadcast(
-            self.__material.get_stiffness(dim),
-            *kinematics._get_dims()[:2],
-            tensor_shape=(num_strains, num_strains),
-        )
-
-        cP_e_q = C_e_q
-        cM_e_q = np.zeros_like(cP_e_q)
-
-        tic.tac("Split", "cP_e_q and cM_e_q", False)
-
-        return cP_e_q, cM_e_q
-
-    def __split_amor(self, kinematics: "Kinematics"):
-        """[Amor 2009] DOI : 10.1016/j.jmps.2009.04.011"""
-
-        material = self.__material
-        assert isinstance(material, Isotropic), (
-            "Implemented only for ElasIsot material."
-        )
-
-        epsilon_e_q = kinematics.compute_epsilon()
-
-        tic = Tic()
-
-        rp_e_q, rm_e_q = compute_trace_signs(epsilon_e_q)
-
-        dim = kinematics.dim
-
-        IxI = compute_ixi(dim)
-
-        mu = material.get_mu()
-        _, bulk = self.__get_lambda_bulk(material, dim)
-
-        if material.is_heterogeneous:
-            ne, nq = epsilon_e_q.shape[:2]
-            mu = FeArray.broadcast_coef(mu, ne, nq)
-            bulk = FeArray.broadcast_coef(bulk, ne, nq)
-
-        cP_e_q = bulk * (rp_e_q * IxI) + 2 * mu * (np.eye(IxI.shape[0]) - 1 / dim * IxI)
-        cM_e_q = bulk * (rm_e_q * IxI)
-
-        tic.tac("Split", "cP_e_q and cM_e_q", False)
-
-        return cP_e_q, cM_e_q
-
-    def __split_strain(
-        self, kinematics: "Kinematics", verif=False
-    ) -> tuple[FeArray.FeArrayALike, FeArray.FeArrayALike]:
-        """Computes the stifness matrices for strain based splits."""
-
-        material = self.__material
-        dim = kinematics.dim
-
-        epsilon_e_q = kinematics.compute_epsilon()
-        projP_e_q, projM_e_q = compute_spectral_projectors(epsilon_e_q, verif)
-
-        tic = Tic()
-
-        if self.split == self.SplitType.MIEHE:
-            # [Miehe 2010] DOI : 10.1016/j.cma.2010.04.011
-
-            assert isinstance(material, Isotropic), (
-                "Implemented only for ElasIsot material"
-            )
-
-            # Compute rp and rm
-            rp_e_q, rm_e_q = compute_trace_signs(epsilon_e_q)
-
-            IxI = compute_ixi(dim)
-
-            # Compute stifness matrices
-            mu = material.get_mu()
-            lamb, _ = self.__get_lambda_bulk(material, dim)
-
-            if material.is_heterogeneous:
-                ne, nq = epsilon_e_q.shape[:2]
-                mu = FeArray.broadcast_coef(mu, ne, nq)
-                lamb = FeArray.broadcast_coef(lamb, ne, nq)
-
-            cP_e_q = lamb * (rp_e_q * IxI) + 2 * mu * projP_e_q
-            cM_e_q = lamb * (rm_e_q * IxI) + 2 * mu * projM_e_q
-
-        else:
-            ne, nq, num_strains = epsilon_e_q.shape
-            C_e_q = FeArray.broadcast(
-                material.get_stiffness(dim),
-                ne,
-                nq,
-                tensor_shape=(num_strains, num_strains),
-            )
-
-            projPTC = projP_e_q.T @ C_e_q
-            projMTc = projM_e_q.T @ C_e_q
-
-            Cpp = projPTC @ projP_e_q
-            Cpm = projPTC @ projM_e_q
-            Cmm = projMTc @ projM_e_q
-            Cmp = projMTc @ projP_e_q
-
-            if self.split == self.SplitType.ANISOT_STRAIN:
-                cP_e_q = Cpp + Cpm + Cmp
-                cM_e_q = Cmm
-
-            elif self.split == self.SplitType.ANISOT_STRAIN_PM:
-                cP_e_q = Cpp + Cpm
-                cM_e_q = Cmm + Cmp
-
-            elif self.split == self.SplitType.ANISOT_STRAIN_MP:
-                cP_e_q = Cpp + Cmp
-                cM_e_q = Cmm + Cpm
-
-            elif self.split == self.SplitType.ANISOT_STRAIN_NO_CROSS:
-                cP_e_q = Cpp
-                cM_e_q = Cmm + Cpm + Cmp
-
-        tic.tac("Split", "cP_e_q and cM_e_q", False)
-
-        return cP_e_q, cM_e_q  # type: ignore
-
-    def __split_stress(self, kinematics: "Kinematics", verif=False):
-        """Computes the stifness matrices for stress based splits."""
-
-        # Recover stresses
-        material = self.__material
-
-        epsilon_e_q = kinematics.compute_epsilon()
-        ne, nq, num_strains = epsilon_e_q.shape
-        dim = kinematics.dim
-
-        C_e_q = FeArray.broadcast(
-            material.get_stiffness(dim),
-            ne,
-            nq,
-            tensor_shape=(num_strains, num_strains),
-        )
-
-        sigma_e_q = C_e_q @ epsilon_e_q
-
-        # Compute projectors such that SigmaP = Pp : Sigma and SigmaM = Pm : Sigma
-        projP_e_q, projM_e_q = compute_spectral_projectors(sigma_e_q, verif)
-
-        tic = Tic()
-
-        if self.split == self.SplitType.STRESS:
-            assert isinstance(material, Isotropic)
-
-            E = material.E
-            v = material.v
-            mu = material.get_mu()
-
-            if material.is_heterogeneous:
-                E = FeArray.broadcast_coef(E, ne, nq)
-                v = FeArray.broadcast_coef(v, ne, nq)
-                mu = FeArray.broadcast_coef(mu, ne, nq)
-
-            # Compute rp and rm
-            rp_e_q, rm_e_q = compute_trace_signs(sigma_e_q)
-
-            IxI = compute_ixi(dim)
-
-            if dim == 2:
-                if not material.is_plane_strain:
-                    sP_e_q = ((1 + v) / E * projP_e_q) - (v / E * rp_e_q * IxI)
-                    sM_e_q = ((1 + v) / E * projM_e_q) - (v / E * rm_e_q * IxI)
-                else:
-                    sP_e_q = ((1 + v) / E * projP_e_q) - (
-                        v * (1 + v) / E * rp_e_q * IxI
-                    )
-                    sM_e_q = ((1 + v) / E * projM_e_q) - (
-                        v * (1 + v) / E * rm_e_q * IxI
-                    )
-
-            elif dim == 3:
-                sP_e_q = (1 / (2 * mu) * projP_e_q) - (v / E * rp_e_q * IxI)
-                sM_e_q = (1 / (2 * mu) * projM_e_q) - (v / E * rm_e_q * IxI)
-            else:
-                raise TypeError("dim error")
-
-            cP_e_q = C_e_q.T @ sP_e_q @ C_e_q
-            cM_e_q = C_e_q.T @ sM_e_q @ C_e_q
-
-        else:
-            Cp_e_q = projP_e_q @ C_e_q
-            Cm_e_q = projM_e_q @ C_e_q
-
-            if self.split == self.SplitType.ZHANG:
-                # [Zhang 2020] DOI : 10.1016/j.cma.2019.112643
-                cP_e_q = Cp_e_q
-                cM_e_q = Cm_e_q
-
-            else:
-                # Compute Cp and Cm
-                S = material.get_compliance(dim)
-
-                S_e_q = FeArray.broadcast(
-                    S, ne, nq, tensor_shape=(num_strains, num_strains)
-                )
-
-                ps = Cp_e_q.T @ S_e_q
-                ms = Cm_e_q.T @ S_e_q
-
-                Cpp = ps @ Cp_e_q
-                Cpm = ps @ Cm_e_q
-                Cmm = ms @ Cm_e_q
-                Cmp = ms @ Cp_e_q
-
-                if self.split == self.SplitType.ANISOT_STRESS:
-                    cP_e_q = Cpp + Cpm + Cmp
-                    cM_e_q = Cmm
-
-                elif self.split == self.SplitType.ANISOT_STRESS_PM:
-                    cP_e_q = Cpp + Cpm
-                    cM_e_q = Cmm + Cmp
-
-                elif self.split == self.SplitType.ANISOT_STRESS_MP:
-                    cP_e_q = Cpp + Cmp
-                    cM_e_q = Cmm + Cpm
-
-                elif self.split == self.SplitType.ANISOT_STRESS_NO_CROSS:
-                    cP_e_q = Cpp
-                    cM_e_q = Cmm + Cpm + Cmp
-
-                else:
-                    raise Exception("Unknown split.")
-
-        tic.tac("Split", "cP_e_q and cM_e_q", False)
-
-        return cP_e_q, cM_e_q  # type: ignore
-
-    def __split_he(self, kinematics: "Kinematics", verif=False):
-        """[He Shao 2019] DOI : 10.1115/1.4042217"""
-
-        material = self.__material
-
-        epsilon_e_q = kinematics.compute_epsilon()
-
-        tic = Tic()
-        dim = kinematics.dim
-        sqrtC, inv_sqrtC = material.get_sqrt_stiffness_compliance(dim)
-        # inv(sqrtC) = sqrtS
-        tic.tac("Split", "sqrt C and S", False)
-
-        ne, nq, num_strains = epsilon_e_q.shape
-        C = FeArray.broadcast(
-            material.get_stiffness(dim),
-            ne,
-            nq,
-            tensor_shape=(num_strains, num_strains),
-        )
-        sqrtC = FeArray.broadcast(
-            sqrtC, ne, nq, tensor_shape=(num_strains, num_strains)
-        )
-        inv_sqrtC = FeArray.broadcast(
-            inv_sqrtC, ne, nq, tensor_shape=(num_strains, num_strains)
-        )
-
-        if verif:
-            # check that C^1/2 * C^1/2 = C
-            diff_C = sqrtC @ sqrtC - C
-            test_C = norm(diff_C, axis=(-2, -1)) / norm(C, axis=(-2, -1))
-            assert np.max(test_C) < 1e-12
-
-        # compute new "strain" field
-        epsilont_e_q = sqrtC @ epsilon_e_q
-
-        # Compute projectors
-        projPt_e_q, projMt_e_q = compute_spectral_projectors(epsilont_e_q, verif)
-
-        tic = Tic()
-
-        projP_e_q = inv_sqrtC @ projPt_e_q @ sqrtC
-        projM_e_q = inv_sqrtC @ projMt_e_q @ sqrtC
-
-        tic.tac("Split", "proj Tild to proj", False)
-
-        cP_e_q = C @ projP_e_q
-        cM_e_q = C @ projM_e_q
-
-        tic.tac("Split", "cP_e_q and cM_e_q", False)
-
-        if verif:
-            vector_e_q = epsilon_e_q.copy()
-
-            vectorP = projP_e_q @ vector_e_q
-            vectorM = projM_e_q @ vector_e_q
-
-            # Check orthogonality E+:C:E-
-            mat = C.copy()
-            ortho_vP_vM = np.abs(vectorP @ mat @ vectorM)
-            ortho_vM_vP = np.abs(vectorM @ mat @ vectorP)
-            ortho_v_v = np.abs(vector_e_q @ mat @ vector_e_q)
-            if np.min(ortho_v_v) > 0:
-                verif_ortho_eps_pm = np.max(ortho_vP_vM / ortho_v_v)
-                assert verif_ortho_eps_pm < 1e-12
-                verif_ortho_eps_mp = np.max(ortho_vM_vP / ortho_v_v)
-                assert verif_ortho_eps_mp < 1e-12
-            # Et+:Et- = 0 already checked in spectral decomposition
-
-            # Check that vector_e_q = vectorP_e_q + vectorM_e_q
-            diff_vect = vector_e_q - (vectorP + vectorM)
-            error = f"max(diff_vect) = {np.max(diff_vect):.3f}"
-            assert np.all(np.isclose(vector_e_q, vectorP + vectorM, 1e-12)), error
-
-        return cP_e_q, cM_e_q
+        response = self._get_split_response(kinematics)
+        return response.cp, response.cm

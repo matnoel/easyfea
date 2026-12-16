@@ -5,4 +5,5 @@
 
 """Phase-field model of brittle fracture."""
 
+from . import split
 from ._phasefield import PhaseField
