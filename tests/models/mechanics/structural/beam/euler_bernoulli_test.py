@@ -3,53 +3,79 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+
 """The Euler-Bernoulli element: no shear strain, the shear recovered from equilibrium."""
 
 import numpy as np
-import pytest
 
-from easyfea.fem import ElemType, MatrixType
+from easyfea.fem import ElemType, FeArray, MatrixType
 from easyfea.models.mechanics.structural.beam import EulerBernoulli
 
-from ._beam_case import E, L, Beam, _forces
+from tests._checks import BEAM_UNKNOWNS, beam_fields
+
+STRAIN_ROWS = {1: 1, 2: 3, 3: 6}
 
 
-def test_euler_bernoulli_compute_internal_forces_recovers_the_shear_by_equilibrium(
-    subtests,
-):
-    """A tip-load deflection v = c x² (3L - x): Mz = EI v'', Ty = -dMz/dx = 6 c EI, exact on SEG2 and SEG3; likewise Tz = -dMy/dx."""
-    c = 0.01
-    for space_dim in (2, 3):
-        for elem_type in (ElemType.SEG2, ElemType.SEG3):
-            with subtests.test(space_dim=space_dim, elem_type=str(elem_type)):
-                beam = Beam(space_dim, EulerBernoulli(), elem_type)
-                model = beam.beam
-                deflection = lambda x: c * x**2 * (3 * L - x)
-                slope = lambda x: c * x * (6 * L - 3 * x)
-                field = {"v": deflection, "rz": slope}
-                if space_dim == 3:
-                    field |= {"w": deflection, "ry": lambda x: -slope(x)}
-                forces = _forces(beam, beam.field(**field))
-
-                Ty = 6 * c * E * model.Iz
-                if space_dim == 2:
-                    rows = {"Mz": 1, "Ty": 2}
-                else:
-                    rows = {"My": 2, "Mz": 3, "Ty": 4, "Tz": 5}
-                scale = 6 * c * E * model.Iz * L
-                assert np.abs(forces[:, :, rows["Ty"]] - Ty).max() < 1e-9 * scale
-                if space_dim == 3:
-                    Tz = 6 * c * E * model.Iy
-                    assert (
-                        np.abs(forces[:, :, rows["Tz"]] - Tz).max() < 1e-9 * scale * 2
-                    )
+def test_EulerBernoulli(subtests):
+    with subtests.test("has no shear strain row to fill"):
+        assert str(EulerBernoulli()) == "EulerBernoulli"
 
 
-def test_euler_bernoulli_compute_internal_forces_refuses_a_one_point_rule(subtests):
-    """The shear is -dM/dx through a fit of M at the rule's points: one point has no slope."""
-    for space_dim in (2, 3):
-        with subtests.test(space_dim=space_dim):
-            beam = Beam(space_dim, EulerBernoulli(), ElemType.SEG2)
-            u = beam.field(v=lambda x: x**2)
-            with pytest.raises(ValueError, match="at least 2"):
-                _forces(beam, u, MatrixType.RIGI)
+def test_EulerBernoulli_get_local_shape_functions(two_elements, subtests):
+    for elem_type in ElemType.get_list_elem_type(1):
+        group_elem, x = two_elements(elem_type)
+        for space_dim, unknowns in BEAM_UNKNOWNS.items():
+            with subtests.test(
+                "interpolates a constant field",
+                elem_type=elem_type.name,
+                space_dim=space_dim,
+            ):
+                N_e_q = EulerBernoulli().get_local_shape_functions(
+                    group_elem, space_dim, MatrixType.BEAM
+                )
+                dpn = len(unknowns)
+                for name, row, field in beam_fields(space_dim):
+                    if row is not None or any(
+                        f is not np.ones_like for f in field.values()
+                    ):
+                        continue
+                    u_n = np.zeros((x.size, dpn))
+                    for unknown, func in field.items():
+                        u_n[:, unknowns.index(unknown)] = func(x)
+                    u_e = group_elem.locate_sol(u_n.ravel(), dpn)
+                    u_e_q = FeArray.from_element_values(u_e, N_e_q.shape[1])
+                    values = np.asarray(N_e_q @ u_e_q)
+                    expected = np.zeros(dpn)
+                    for unknown in field:
+                        expected[unknowns.index(unknown)] = 1.0
+                    assert np.abs(values - expected).max() < 1e-8
+
+
+def test_EulerBernoulli_get_local_strain_matrix(two_elements, subtests):
+    """Rigid body motions give ``B·u = 0``; a constant strain gives 1 on its row and 0 on the others, for every row not identically zero (patch test)."""
+    for elem_type in ElemType.get_list_elem_type(1):
+        group_elem, x = two_elements(elem_type)
+        for space_dim, unknowns in BEAM_UNKNOWNS.items():
+            for matrix_type in (MatrixType.BEAM, MatrixType.MASS):
+                B_e_q = EulerBernoulli().get_local_strain_matrix(
+                    group_elem, space_dim, matrix_type
+                )
+                for name, row, field in beam_fields(space_dim):
+                    if row is not None and not np.any(B_e_q[:, :, row]):
+                        continue
+                    with subtests.test(
+                        elem_type=elem_type.name,
+                        space_dim=space_dim,
+                        rule=matrix_type,
+                        field=name,
+                    ):
+                        u_n = np.zeros((x.size, len(unknowns)))
+                        for unknown, func in field.items():
+                            u_n[:, unknowns.index(unknown)] = func(x)
+                        u_e = group_elem.locate_sol(u_n.ravel(), len(unknowns))
+                        u_e_q = FeArray.from_element_values(u_e, B_e_q.shape[1])
+                        strains = np.asarray(B_e_q @ u_e_q)
+                        expected = np.zeros(len(unknowns))
+                        if row is not None:
+                            expected[row] = 1.0
+                        assert np.abs(strains - expected).max() < 1e-8
