@@ -7,20 +7,24 @@ import numpy as np
 
 from easyfea import time_schemes
 
-from tests._numerics import rel_error
-from .._reference import BETA, DT, GAMMA
+from tests._checks import rel_error
 
 hyperbolic = time_schemes.hyperbolic
 
+DT = 0.1
+BETA, GAMMA = 0.25, 0.5
+"""of the default Newmark"""
 
-def test_time_schemes_newmark_evaluate_tnp1_applies_the_corrector():
-    u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
 
-    u, speed, accel = hyperbolic.Newmark(DT).evaluate_tnp1(u_tnp1, u_tn, v_tn, a_tn)
+def test_newmark(subtests):
+    with subtests.test("evaluates n+1 with the corrector"):
+        u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
 
-    predictor = u_tn + DT * v_tn + DT**2 / 2 * (1 - 2 * BETA) * a_tn
-    expected_a = (u_tnp1 - predictor) / (BETA * DT**2)
-    assert u is u_tnp1
-    assert rel_error(accel, expected_a) < 1e-12
-    expected_v = v_tn + DT * ((1 - GAMMA) * a_tn + GAMMA * expected_a)
-    assert rel_error(speed, expected_v) < 1e-12
+        u, speed, accel = hyperbolic.Newmark(DT).evaluate_tnp1(u_tnp1, u_tn, v_tn, a_tn)
+
+        predictor = u_tn + DT * v_tn + DT**2 / 2 * (1 - 2 * BETA) * a_tn
+        expected_a = (u_tnp1 - predictor) / (BETA * DT**2)
+        assert u is u_tnp1
+        assert rel_error(accel, expected_a) < 1e-12
+        expected_v = v_tn + DT * ((1 - GAMMA) * a_tn + GAMMA * expected_a)
+        assert rel_error(speed, expected_v) < 1e-12

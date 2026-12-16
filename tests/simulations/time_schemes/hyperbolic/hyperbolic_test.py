@@ -12,15 +12,14 @@ from easyfea import time_schemes
 hyperbolic = time_schemes.hyperbolic
 
 
-def test_hyperbolic_integrates_the_three_roles():
-    assert hyperbolic._Hyperbolic.roles == ("u", "v", "a")
+def test_hyperbolic(subtests):
+    with subtests.test("integrates the three roles"):
+        assert hyperbolic._Hyperbolic.roles == ("u", "v", "a")
 
+    with subtests.test("keeps dt"):
+        assert hyperbolic.EulerImplicit(0.25).dt == 0.25
 
-def test_hyperbolic_keeps_dt():
-    assert hyperbolic.EulerImplicit(0.25).dt == 0.25
-
-
-@pytest.mark.parametrize("dt", [0.0, -1.0])
-def test_hyperbolic_rejects_a_dt_that_is_not_strictly_positive(dt):
-    with pytest.raises(Exception):
-        hyperbolic.EulerImplicit(dt)
+    for dt in (0.0, -1.0):
+        with subtests.test("rejects a dt that is not strictly positive", dt=dt):
+            with pytest.raises(Exception):
+                hyperbolic.EulerImplicit(dt)

@@ -7,19 +7,21 @@ import numpy as np
 
 from easyfea import time_schemes
 
-from tests._numerics import rel_error
-from .._reference import DT
+from tests._checks import rel_error
 
 hyperbolic = time_schemes.hyperbolic
 
+DT = 0.1
 
-def test_time_schemes_midpoint_evaluate_t_averages():
-    u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
 
-    u_t, v_t, a_t = hyperbolic.Midpoint(DT).evaluate_t(u_tnp1, u_tn, v_tn, a_tn)
+def test_midpoint(subtests):
+    with subtests.test("evaluates t by averaging n and n+1"):
+        u_tn, v_tn, a_tn, u_tnp1 = np.random.default_rng(0).standard_normal((4, 6))
 
-    v_tnp1 = 2 / DT * (u_tnp1 - u_tn) - v_tn
-    a_tnp1 = 2 / DT * (v_tnp1 - v_tn) - a_tn
-    assert rel_error(u_t, (u_tn + u_tnp1) / 2) < 1e-14
-    assert rel_error(v_t, (v_tn + v_tnp1) / 2) < 1e-14
-    assert rel_error(a_t, (a_tn + a_tnp1) / 2) < 1e-14
+        u_t, v_t, a_t = hyperbolic.Midpoint(DT).evaluate_t(u_tnp1, u_tn, v_tn, a_tn)
+
+        v_tnp1 = 2 / DT * (u_tnp1 - u_tn) - v_tn
+        a_tnp1 = 2 / DT * (v_tnp1 - v_tn) - a_tn
+        assert rel_error(u_t, (u_tn + u_tnp1) / 2) < 1e-14
+        assert rel_error(v_t, (v_tn + v_tnp1) / 2) < 1e-14
+        assert rel_error(a_t, (a_tn + a_tnp1) / 2) < 1e-14
