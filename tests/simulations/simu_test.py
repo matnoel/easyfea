@@ -2475,6 +2475,17 @@ def test__simu_add_surface_load(elastic_of, box_simu, monkeypatch, subtests):
                 < 1e-12
             )
 
+    with subtests.test("on a given problem type is on the default one"):
+        given, default = (elastic_of(ElemType.QUAD4, num_cells=2) for _ in range(2))
+        nodes = given.mesh.get_nodes_where(is_right)
+
+        given.add_surface_load(nodes, [3.0], ["y"], problem_type=given.problem_type)
+        default.add_surface_load(nodes, [3.0], ["y"])
+
+        F = default.get_bc_vector_neumann()
+        assert np.abs(F).max() > 0
+        assert rel_error(given.get_bc_vector_neumann(), F) < 1e-14
+
     with subtests.test("integrates on the space of the field, P2 on TETRA4 is TETRA10"):
         for name, value in (("constant", 2.0), ("function", lambda x, y, z: y * z)):
             F, F_iso = box_simu.p2_pair(
