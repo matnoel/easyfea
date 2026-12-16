@@ -12,7 +12,8 @@ A L shape part undergoing bending deformation.
 
 # sphinx_gallery_thumbnail_number = -1
 
-from easyfea import formulations, terminal, models, ElemType, simulations, viz
+from easyfea import terminal, models, ElemType, simulations, viz
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Point, Points
 
 if __name__ == "__main__":
@@ -61,7 +62,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     elas = models.mechanics.elastic.Isotropic(
-        E=210000, v=0.25, formulation=formulations.mechanics.PlaneStress()
+        E=210000, v=0.25, formulation=PlaneStress()
     )
     material = models.mechanics.hyperelastic.SaintVenantKirchhoff(
         dim,

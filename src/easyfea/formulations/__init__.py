@@ -2,7 +2,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""What a mesh leaves out of the 3D body, held by the models."""
+"""What a reduced mesh leaves out of the 3D body."""
 
 from . import mechanics
 from ._formulation import _Formulation

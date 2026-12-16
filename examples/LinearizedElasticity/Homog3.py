@@ -15,7 +15,8 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import formulations, terminal, viz, models, geoms, ElemType, simulations
+from easyfea import terminal, viz, models, geoms, ElemType, simulations
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.fem import FeArray, MatrixType
 
 from Homog1 import compute_ukl, plot_paired_nodes
@@ -114,7 +115,7 @@ if __name__ == "__main__":
 
     # elastic behavior of the beam
     material_inclsuion = models.mechanics.elastic.Isotropic(
-        E=E, v=v, formulation=formulations.mechanics.PlaneStress(thickness=b)
+        E=E, v=v, formulation=PlaneStress(thickness=b)
     )
     CMandel = material_inclsuion.get_stiffness(2)
 

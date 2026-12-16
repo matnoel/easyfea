@@ -18,7 +18,8 @@ tangent, and the material decides what that means.
 
 import numpy as np
 
-from easyfea import formulations, paths, ElemType, models, simulations, viz
+from easyfea import paths, ElemType, models, simulations, viz
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Point, Points
 
 # ----------------------------------------------
@@ -59,7 +60,7 @@ nodes_xl = mesh.get_nodes_where(lambda x, y, z: x == L / 2)
 # ----------------------------------------------
 material = models.mechanics.inelastic.Plasticity(
     models.mechanics.elastic.Isotropic(
-        E=E, v=v, formulation=formulations.mechanics.PlaneStress(thickness=thickness)
+        E=E, v=v, formulation=PlaneStress(thickness=thickness)
     ),
     models.mechanics.inelastic.yield_surfaces.VonMises(sigma_y),
     models.mechanics.inelastic.isotropic_hardening.Voce(120.0, 40.0),

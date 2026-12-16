@@ -16,7 +16,8 @@ An educational implementation of topology optimization inspired by `Week 10- Top
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import formulations, terminal, viz, paths, ElemType, models, simulations
+from easyfea import terminal, viz, paths, ElemType, models, simulations
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.fem import FeArray, Field, BiLinearForm, sym_grad, trace
 from easyfea.geoms import Domain
 
@@ -91,9 +92,7 @@ if __name__ == "__main__":
     # Formulations
     # ----------------------------------------------
 
-    elastic = models.mechanics.elastic.Isotropic(
-        E=1, v=0.3, formulation=formulations.mechanics.PlaneStress()
-    )
+    elastic = models.mechanics.elastic.Isotropic(E=1, v=0.3, formulation=PlaneStress())
     mu = elastic.get_mu()
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
 

@@ -13,7 +13,6 @@ A cantilever beam undergoing dynamic bending deformation.
 import matplotlib.pyplot as plt
 
 from easyfea import (
-    formulations,
     paths,
     terminal,
     viz,
@@ -22,6 +21,7 @@ from easyfea import (
     simulations,
     io,
 )
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -81,9 +81,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
 
-    material = models.mechanics.elastic.Isotropic(
-        formulation=formulations.mechanics.PlaneStress(thickness=b)
-    )
+    material = models.mechanics.elastic.Isotropic(formulation=PlaneStress(thickness=b))
     simu = simulations.mechanics.Elastic(mesh, material)
     simu.rho = 8100 * 1e-9
 

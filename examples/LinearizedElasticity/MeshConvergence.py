@@ -14,7 +14,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import (
-    formulations,
     paths,
     terminal,
     viz,
@@ -24,6 +23,7 @@ from easyfea import (
     simulations,
     io,
 )
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain, Point
 
 from MeshOptim1 import zz1_error
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     E = 210000  # MPa (Young's modulus)
     v = 0.25  # Poisson's ratio
     material = models.mechanics.elastic.Isotropic(
-        E=E, v=v, formulation=formulations.mechanics.PlaneStress(thickness=b)
+        E=E, v=v, formulation=PlaneStress(thickness=b)
     )
 
     # load

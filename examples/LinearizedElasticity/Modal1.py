@@ -16,7 +16,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from scipy.sparse import linalg
 
-from easyfea import formulations, terminal, viz, models, ElemType, simulations
+from easyfea import terminal, viz, models, ElemType, simulations
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Domain
 
 if __name__ == "__main__":
@@ -53,7 +54,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(
-        formulation=formulations.mechanics.PlaneStress(thickness=thickness)
+        formulation=PlaneStress(thickness=thickness)
     )
 
     simu = simulations.mechanics.Elastic(mesh, material)

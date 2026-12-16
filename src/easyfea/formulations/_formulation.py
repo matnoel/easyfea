@@ -8,7 +8,7 @@ from ..utilities import Event, Observable, _params
 
 
 class _Formulation(Observable, _params.Updatable, ABC):
-    """A formulation: the hypotheses a model adds to the 3D body. Mutable: a change notifies the models that hold it."""
+    """A formulation: what a reduced mesh leaves out of the 3D body: the assumption replacing the missing dimension and, for a planar body, its thickness. Mutable: a change notifies the models that hold it."""
 
     def request_update(self, value=True) -> None:
         super().request_update(value)

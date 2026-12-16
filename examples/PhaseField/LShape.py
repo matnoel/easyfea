@@ -14,7 +14,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import (
-    formulations,
     paths,
     terminal,
     viz,
@@ -23,6 +22,7 @@ from easyfea import (
     simulations,
     io,
 )
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.geoms import Point, Points, Domain, Circle
 from easyfea.models.mechanics.fracture import phasefield as pf
 
@@ -136,7 +136,7 @@ if __name__ == "__main__":
     # Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(
-        E, v, formulation=formulations.mechanics.PlaneStress(thickness=ep)
+        E, v, formulation=PlaneStress(thickness=ep)
     )
     pfm = pf.PhaseField(material, split, regu, Gc, l0)
 

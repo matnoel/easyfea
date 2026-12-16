@@ -15,7 +15,8 @@ Note that this simulation is also performed in `examples/Dynamic/Dynamic1.py`.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import formulations, paths, terminal, ElemType, models, simulations, viz
+from easyfea import paths, terminal, ElemType, models, simulations, viz
+from easyfea.formulations.mechanics import PlaneStress
 from easyfea.fem import Field, BiLinearForm, FeArray, sym_grad, trace
 from easyfea.geoms import Domain
 
@@ -38,7 +39,7 @@ if __name__ == "__main__":
 
     # model
     elastic = models.mechanics.elastic.Isotropic(
-        210000, 0.3, formulation=formulations.mechanics.PlaneStress(thickness=h)
+        210000, 0.3, formulation=PlaneStress(thickness=h)
     )
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
     mu = elastic.get_mu()

@@ -17,7 +17,7 @@ from ....geoms import as_coords
 from ..._utils import _IModel, _format_parameter, create_heterogeneous_array
 from ....fem import _kelvin_mandel
 from .. import _pmat
-from ....formulations.mechanics import PlaneStrain, PlaneStress
+from ....formulations.mechanics import PlaneStrain, PlaneStress, _Plane
 from ....utilities import _params, _types
 from ....utilities._observers import Event, Observable, _IObserver
 from ....fem._fearray import tensor_prod, FeArray
@@ -38,9 +38,7 @@ class _Elastic(_IModel, _IObserver, ABC):
             formulation = PlaneStrain()
         self.formulation = formulation
 
-    formulation: PlaneStrain | PlaneStress = _params.ObservedParameter(
-        (PlaneStrain, PlaneStress)
-    )
+    formulation: _Plane = _params.ObservedParameter(_Plane)
     """what a 2D mesh leaves out of the 3D body, ignored in 3D"""
 
     @property
@@ -78,9 +76,49 @@ class _Elastic(_IModel, _IObserver, ABC):
         return _pmat.apply_pmat(P, np.asarray(self._get_material_c(), dtype=float))
 
     @cached_property
-    def __matrices(self) -> dict:
-        """The matrices already computed, by (name, dim)."""
-        return {}
+    def __c2(self) -> _types.FloatArray:
+        """2D stiffness: the formulation's reduction of the 3D one, the (3, 3) C itself if 2D only."""
+        C3 = self.__c3
+        if C3 is None:
+            if isinstance(self.formulation, PlaneStress):
+                raise ValueError(
+                    "A (3, 3) C is 2D only, with no plane stress: give a (6, 6) C."
+                )
+            return np.asarray(self._get_material_c(), dtype=float)
+        return np.asarray(self.formulation.reduce_stiffness(C3), dtype=float)
+
+    @cached_property
+    def __s2(self) -> _types.FloatArray:
+        """2D compliance."""
+        C3 = self.__c3
+        if C3 is None:
+            return np.linalg.inv(self.__c2)
+        S3 = np.linalg.inv(C3)
+        return np.asarray(self.formulation.reduce_compliance(S3), dtype=float)
+
+    @cached_property
+    def __s3(self) -> _types.FloatArray:
+        """3D compliance."""
+        return np.linalg.inv(self.get_stiffness(3))
+
+    @staticmethod
+    def __compute_sqrt_pair(C: _types.FloatArray):
+        # C is symmetric positive definite: eigh gives the principal square root, over every leading axis at once
+        lam, Q = np.linalg.eigh(C)
+        assert lam.min() > 0, "C must be positive definite"
+        sqrt_lam = np.sqrt(lam)[..., np.newaxis, :]
+        Qt = np.swapaxes(Q, -2, -1)
+        return (Q * sqrt_lam) @ Qt, (Q / sqrt_lam) @ Qt
+
+    @cached_property
+    def __sqrt2(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+        """(sqrt C, sqrt S) in 2D."""
+        return self.__compute_sqrt_pair(self.get_stiffness(2))
+
+    @cached_property
+    def __sqrt3(self) -> tuple[_types.FloatArray, _types.FloatArray]:
+        """(sqrt C, sqrt S) in 3D."""
+        return self.__compute_sqrt_pair(self.get_stiffness(3))
 
     def __check_dim(self, dim: int) -> None:
         if dim not in (2, 3):
@@ -89,41 +127,19 @@ class _Elastic(_IModel, _IObserver, ABC):
     def get_stiffness(self, dim: int) -> _types.FloatArray:
         """Stiffness in Kelvin–Mandel notation, global frame: ``σ = C : ε``. The 3D matrix for ``dim == 3``, the formulation's reduction for ``dim == 2``."""
         self.__check_dim(dim)
-        key = ("C", dim)
-        if key not in self.__matrices:
+        if dim == 3:
             C3 = self.__c3
             if C3 is None:
-                if dim == 3:
-                    raise ValueError(
-                        "A (3, 3) C is 2D only: it has no 3D stiffness, give a (6, 6) C."
-                    )
-                if isinstance(self.formulation, PlaneStress):
-                    raise ValueError(
-                        "A (3, 3) C is 2D only, with no plane stress: give a (6, 6) C."
-                    )
-                C = np.asarray(self._get_material_c(), dtype=float)
-            elif dim == 3:
-                C = C3
-            else:
-                C = np.asarray(self.formulation.reduce_stiffness(C3), dtype=float)
-            self.__matrices[key] = C
-        return self.__matrices[key].copy()
+                raise ValueError(
+                    "A (3, 3) C is 2D only: it has no 3D stiffness, give a (6, 6) C."
+                )
+            return C3.copy()
+        return self.__c2.copy()
 
     def get_compliance(self, dim: int) -> _types.FloatArray:
         """Compliance in Kelvin–Mandel notation, global frame: ``ε = S : σ``. The 3D matrix for ``dim == 3``, the formulation's reduction for ``dim == 2``."""
         self.__check_dim(dim)
-        key = ("S", dim)
-        if key not in self.__matrices:
-            C3 = self.__c3
-            if C3 is None:
-                S = np.linalg.inv(self.get_stiffness(dim))
-            elif dim == 3:
-                S = np.linalg.inv(C3)
-            else:
-                S3 = np.linalg.inv(C3)
-                S = np.asarray(self.formulation.reduce_compliance(S3), dtype=float)
-            self.__matrices[key] = S
-        return self.__matrices[key].copy()
+        return (self.__s2 if dim == 2 else self.__s3).copy()
 
     @property
     def is_heterogeneous(self) -> bool:
@@ -190,15 +206,8 @@ class _Elastic(_IModel, _IObserver, ABC):
         self, dim: int
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
         """Returns the matrix square root of C and S in ``dim``, for a C of any shape (..., d, d)."""
-        key = ("sqrt", dim)
-        if key not in self.__matrices:
-            # C is symmetric positive definite: eigh gives the principal square root, over every leading axis at once
-            lam, Q = np.linalg.eigh(self.get_stiffness(dim))
-            assert lam.min() > 0, "C must be positive definite"
-            sqrt_lam = np.sqrt(lam)[..., np.newaxis, :]
-            Qt = np.swapaxes(Q, -2, -1)
-            self.__matrices[key] = ((Q * sqrt_lam) @ Qt, (Q / sqrt_lam) @ Qt)
-        sqrtC, sqrtS = self.__matrices[key]
+        self.__check_dim(dim)
+        sqrtC, sqrtS = self.__sqrt2 if dim == 2 else self.__sqrt3
         return sqrtC.copy(), sqrtS.copy()
 
     def _get_axes(self) -> tuple[_types.FloatArray, _types.FloatArray]:

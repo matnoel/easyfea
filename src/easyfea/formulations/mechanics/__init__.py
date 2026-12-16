@@ -4,5 +4,4 @@
 
 """Formulations of continuum mechanics."""
 
-from ._plane_strain import PlaneStrain
-from ._plane_stress import PlaneStress
+from ._plane import PlaneStrain, PlaneStress, _Plane
