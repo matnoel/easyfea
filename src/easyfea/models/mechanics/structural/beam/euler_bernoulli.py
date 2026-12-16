@@ -109,7 +109,9 @@ def _get_hermite_shape_functions(
     group_elem, derivative: int, matrix_type: MatrixType = MatrixType.BEAM
 ) -> FeArray:
     """Hermite functions differentiated ``derivative`` times in x (ne, nq, 1, 2·npe), ψ scaled by ``Lₑ`` so ``dψᵢ/dx`` is 1 at node i."""
-    H_q = _get_hermite_shape_functions_ref(group_elem.elem_type, matrix_type, derivative)
+    H_q = _get_hermite_shape_functions_ref(
+        group_elem.elem_type, matrix_type, derivative
+    )
     scale_e = np.ones(
         (group_elem.num_elements, 1, 2 * group_elem.num_nodes_per_element)
     )
@@ -156,9 +158,7 @@ def _get_euler_bernoulli_strain_matrix(
     dofs = _get_dofs(space_dim, group_elem.num_nodes_per_element)
     dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)[:, :, 0]
     ne, nq = dN_e_q.shape[:2]
-    B_e_q = np.zeros(
-        (ne, nq, len(_BeamFormulation.STRAINS[space_dim]), dofs.size)
-    )
+    B_e_q = np.zeros((ne, nq, len(_BeamFormulation.STRAINS[space_dim]), dofs.size))
     for unknown, row in _LAGRANGE[space_dim]:
         B_e_q[:, :, row, dofs[:, unknown]] = dN_e_q
     if space_dim > 1:

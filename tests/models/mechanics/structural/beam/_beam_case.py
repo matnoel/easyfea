@@ -152,9 +152,7 @@ def _integrate_bt_db(group_elem, B_e_q, D: np.ndarray, matrix_type) -> np.ndarra
     return (wj_e_q * (B_e_q.T @ D_e_q @ B_e_q)).integrate()
 
 
-def _get_selective_reduced_k_e(
-    group_elem, D: np.ndarray, space_dim: int
-) -> np.ndarray:
+def _get_selective_reduced_k_e(group_elem, D: np.ndarray, space_dim: int) -> np.ndarray:
     """Local Timoshenko K with the strains taken straight from N and dN: bending rows at ``MatrixType.BEAM``, shear rows at ``MatrixType.BEAM_SHEAR``."""
     strains = _TIMOSHENKO_STRAINS[space_dim]
     dof_n = len(strains)

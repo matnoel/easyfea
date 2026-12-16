@@ -114,9 +114,7 @@ class _BeamFormulation(Observable, ABC):
     ) -> np.ndarray:
         """``∫ Bᵀ D B`` on global dofs (ne, n, n), 0 outside `elements`; `D_e` (dpn, dpn) or per element, `frame_e` (ne, 3, 3)."""
         space_dim = _DIMS[np.shape(D_e)[-1]]
-        B_e_q = self.get_local_strain_matrix(
-            group_elem, space_dim, MatrixType.BEAM
-        )
+        B_e_q = self.get_local_strain_matrix(group_elem, space_dim, MatrixType.BEAM)
         return _integrate(
             group_elem,
             B_e_q,
@@ -137,9 +135,7 @@ class _BeamFormulation(Observable, ABC):
     ) -> np.ndarray:
         """``∫ ρ Nᵀ M N`` on global dofs (ne, n, n), 0 outside `elements`; `M_e` in the local frame."""
         space_dim = _DIMS[np.shape(M_e)[-1]]
-        N_e_q = self.get_local_shape_functions(
-            group_elem, space_dim, MatrixType.BEAM
-        )
+        N_e_q = self.get_local_shape_functions(group_elem, space_dim, MatrixType.BEAM)
         return _integrate(
             group_elem,
             N_e_q,

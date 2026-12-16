@@ -136,8 +136,9 @@ def test_compute_internal_forces_of_a_stretch_is_e_a_eps(subtests):
 
 
 def test_beam_formulation_cannot_be_instantiated():
+    # object.__new__ is what _BeamFormulation() would call: the abstract check raises there
     with pytest.raises(TypeError, match="abstract"):
-        _BeamFormulation()
+        object.__new__(_BeamFormulation)
 
 
 class _Delegating(_BeamFormulation):

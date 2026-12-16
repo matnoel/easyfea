@@ -403,7 +403,9 @@ def test_a_structure_groups_its_elements_by_formulation_class():
 
     assert sorted(type(f).__name__ for f in groups) == ["EulerBernoulli", "Timoshenko"]
     all_elements = np.concatenate(list(groups.values()))
-    assert np.array_equal(np.sort(all_elements), np.arange(mesh.group_elem.num_elements))
+    assert np.array_equal(
+        np.sort(all_elements), np.arange(mesh.group_elem.num_elements)
+    )
 
 
 def test_beam_structure_get_element_stiffness_matrices_gives_each_element_its_beam_d(

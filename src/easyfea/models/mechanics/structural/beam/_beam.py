@@ -295,7 +295,13 @@ class Isotropic(_Beam):
         if space_dim == 1:
             return np.diag([E * A])
         elif space_dim == 2:
-            return np.diag([E * A, E * self.Iz, self.ky * mu * A])
+            return np.diag(
+                [
+                    E * A,
+                    E * self.Iz,
+                    self.ky * mu * A,
+                ]
+            )
         return np.diag(
             [
                 E * A,
@@ -489,12 +495,12 @@ class _BeamStructure(_IModel):
 
         if space_dim == 1:
             # [Sxx]
-            sigma_e_q = np.zeros((ne, nq, 1))
+            sigma_e_q = FeArray.zeros(ne, nq, 1)
             sigma_e_q[:, :, 0] = N_e_q / S_e_q  # Sxx = N/S
         elif space_dim == 2:
             # [Sxx, Syy, Sxy]
             # [Sxx, 0, 0] for euler bernouilli
-            sigma_e_q = np.zeros((ne, nq, 3))
+            sigma_e_q = FeArray.zeros(ne, nq, 3)
 
             Mz_e_q = internal_forces_e_q[:, :, 1]
             sigma_e_q[:, :, 0] = N_e_q / S_e_q - (
@@ -505,7 +511,7 @@ class _BeamStructure(_IModel):
             sigma_e_q[:, :, 2] = 0
         elif space_dim == 3:
             # [Sxx, Syy, Szz, Syz, Sxz, Sxy]
-            sigma_e_q = np.zeros((ne, nq, 6))
+            sigma_e_q = FeArray.zeros(ne, nq, 6)
 
             Mx_e_q = internal_forces_e_q[:, :, 1]
             My_e_q = internal_forces_e_q[:, :, 2]
