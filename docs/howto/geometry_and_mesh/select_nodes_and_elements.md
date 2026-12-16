@@ -28,7 +28,7 @@ and return the union.
 | {py:meth}`~easyfea.fem.Mesh.get_elements_nodes` | the elements built on a set of nodes |
 
 ```{seealso}
-A function space that adds nodes needs `problem_type=`: {ref}`howto-add-boundary-conditions-check-selection`.
+A function space that adds nodes needs `problem_type=`: {ref}`howto-select-nodes-and-elements-check-selection`.
 ```
 
 ## Minimal example
@@ -116,6 +116,50 @@ For per-region material parameters, use the elements of a tag: {ref}`howto-set-h
 
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0, title="exclusively=False")
     viz.matplotlib.plot_elements(mesh, np.unique(mesh.connect[elems_touch]), ax=ax)
+```
+
+(howto-select-nodes-and-elements-check-selection)=
+
+## Check a selection on a function space
+
+On a mesh whose function space adds nodes (P2 on TRI3), a selector without
+`problem_type=` returns the geometry's nodes only; the nodes the space adds stay out of
+the selection. Pass the problem type of the simulation, here
+{py:attr}`~easyfea.simulations.mechanics.Elastic.U`, to select them too. See
+{ref}`howto-use-function-spaces`.
+
+To check what a selection picked, apply it as a condition and draw it with
+{py:func}`~easyfea.viz.matplotlib.plot_boundary_conditions`, or
+{py:func}`~easyfea.viz.pyvista.plot_boundary_conditions` for an interactive 3D view: it
+draws every selected node, those a space adds included. On a strip one element thick,
+selecting the top and the bottom in one call also takes the mid-edge nodes of the end
+sides, whose two vertices are selected. One call per face does not:
+
+```{eval-rst}
+.. jupyter-execute::
+
+    from easyfea import models, simulations
+
+    U = simulations.mechanics.Elastic.U
+    domain = Domain((0, 0), (3, 1), mesh_size=1.0)
+    mesh_p2 = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
+    material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
+
+    simu = simulations.mechanics.Elastic(mesh_p2, material)
+    nodes = mesh_p2.get_nodes_where(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
+    simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
+    viz.matplotlib.plot_boundary_conditions(simu, title="one call", plot_legend=False)
+
+    simu = simulations.mechanics.Elastic(mesh_p2, material)
+    nodes_bottom = mesh_p2.get_nodes_where(lambda x, y, z: y == 0, problem_type=U)
+    nodes_top = mesh_p2.get_nodes_where(lambda x, y, z: y == 1, problem_type=U)
+    simu.add_dirichlet(nodes_bottom, [0, 0], ["x", "y"])
+    simu.add_dirichlet(nodes_top, [0, 0], ["x", "y"])
+    viz.matplotlib.plot_boundary_conditions(simu, title="two calls", plot_legend=False)
+```
+
+```{seealso}
+Apply the selection as a condition: {ref}`howto-add-boundary-conditions`.
 ```
 
 ## Pitfalls

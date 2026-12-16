@@ -118,7 +118,7 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
 
 This rule only looks at vertices, so one call spanning two faces can take an edge
 between them: selecting the top and bottom of a strip one element thick also takes its
-end sides' mid-edge nodes ({ref}`see the figure <howto-add-boundary-conditions-check-selection>`). To avoid
+end sides' mid-edge nodes ({ref}`see the figure <howto-select-nodes-and-elements-check-selection>`). To avoid
 this, select one face per call, or by tag: here
 `mesh.get_nodes_tags("L2", problem_type=U)` takes exactly the nodes of the outer arc.
 {py:func}`~easyfea.viz.matplotlib.plot_tags` shows that name:

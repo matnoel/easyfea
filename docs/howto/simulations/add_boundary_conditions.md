@@ -208,40 +208,8 @@ constraint, whichever nodes the selection holds.
 
 ______________________________________________________________________
 
-(howto-add-boundary-conditions-check-selection)=
-
-## Visualize applied conditions
-
-{py:func}`~easyfea.viz.matplotlib.plot_boundary_conditions`, or
-{py:func}`~easyfea.viz.pyvista.plot_boundary_conditions` for an interactive 3D view,
-draw every selected node, those a space adds included, so they show a node picked by
-mistake. Only a condition on every node is drawn once, at the center. On a strip one
-element thick with P2 on TRI3, selecting the top and the bottom in one call also takes
-the mid-edge nodes of the end sides, whose two vertices are selected (see
-{ref}`howto-use-function-spaces`). One call per face does not:
-
-```{eval-rst}
-.. jupyter-execute::
-
-    from easyfea import viz, ElemType, models, simulations
-    from easyfea.geoms import Domain
-
-    U = simulations.mechanics.Elastic.U
-    domain = Domain((0, 0), (3, 1), mesh_size=1.0)
-    mesh = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
-    material = models.mechanics.elastic.Isotropic(2)
-
-    simu = simulations.mechanics.Elastic(mesh, material)
-    nodes = mesh.get_nodes_where(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
-    simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
-    viz.matplotlib.plot_boundary_conditions(simu, title="one call", plot_legend=False)
-
-    simu = simulations.mechanics.Elastic(mesh, material)
-    nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == 0, problem_type=U)
-    nodes_top = mesh.get_nodes_where(lambda x, y, z: y == 1, problem_type=U)
-    simu.add_dirichlet(nodes_bottom, [0, 0], ["x", "y"])
-    simu.add_dirichlet(nodes_top, [0, 0], ["x", "y"])
-    viz.matplotlib.plot_boundary_conditions(simu, title="two calls", plot_legend=False)
+```{seealso}
+To check that a selection picked the right nodes, function-space nodes included: {ref}`howto-select-nodes-and-elements-check-selection`.
 ```
 
 ______________________________________________________________________
