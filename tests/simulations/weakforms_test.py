@@ -44,7 +44,7 @@ def test_weak_forms_poisson1_is_thermal_under_a_unit_source(unit_square):
 
     simu = _poisson(mesh, unit)
 
-    thermal = simulations.Thermal(mesh, models.Thermal(k=1.0))
+    thermal = simulations.scalar.Thermal(mesh, models.scalar.Thermal(k=1.0))
     thermal.solver = SolverType.SCIPY
     nodes_edges = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     thermal.add_dirichlet(nodes_edges, [0], ["t"])
@@ -187,7 +187,7 @@ def test_weak_forms_rejects_a_model_that_is_not_weak_forms(unit_square):
     mesh = unit_square(1 / 2, ElemType.TRI3)
 
     with pytest.raises(AssertionError, match="weak"):
-        simulations.WeakForms(mesh, models.Thermal(1.0))
+        simulations.WeakForms(mesh, models.scalar.Thermal(1.0))
 
 
 def test_weak_forms_u_is_the_nodal_solution():

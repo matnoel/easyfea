@@ -6,20 +6,20 @@
 from typing import TYPE_CHECKING
 
 # utilities
-from ..utilities import _types
+from ...utilities import _types
 
 # fem
 if TYPE_CHECKING:
-    from ..fem import Mesh
-from ..fem import operators
+    from ...fem import Mesh
+from ...fem import operators
 
 # models
-from .. import models
+from ... import models
 
 # simu
-from ._simu import _Simu, UnknownValues
-from .problem._terms import Term
-from .problem._problem_type import ProblemType
+from .._simu import _Simu, UnknownValues
+from ..problem._terms import Term
+from ..problem._problem_type import ProblemType
 
 
 class Thermal(_Simu):
@@ -55,7 +55,11 @@ class Thermal(_Simu):
     dict_dof_fields = {T: ("thermal", "thermal_rate")}
 
     def __init__(
-        self, mesh: "Mesh", model: models.Thermal, folder: str = "", verbosity=False
+        self,
+        mesh: "Mesh",
+        model: models.scalar.Thermal,
+        folder: str = "",
+        verbosity=False,
     ):
         """Creates a thermal simulation.
 
@@ -71,7 +75,7 @@ class Thermal(_Simu):
             If True, the simulation can write in the terminal. Defaults to False.
         """
 
-        assert isinstance(model, models.Thermal), "model must be a thermal model"
+        assert isinstance(model, models.scalar.Thermal), "model must be a thermal model"
         super().__init__(mesh, model, folder, verbosity)
 
     def get_unknowns(self, problem_type=None) -> list[str]:
@@ -92,7 +96,7 @@ class Thermal(_Simu):
         return nodes_field, elements_field
 
     @property
-    def thermal_model(self) -> models.Thermal:
+    def thermal_model(self) -> models.scalar.Thermal:
         """Thermal simulation model."""
         return self.model  # type: ignore [return-value]
 

@@ -75,7 +75,7 @@ def test_elastic_stiffness_stores_half_e_eps2_v_in_a_pulled_bar(make_mesh_2d):
 
 def test_elastic_rejects_a_model_that_is_not_elastic(make_mesh_2d):
     with pytest.raises(AssertionError, match="elastic model"):
-        simulations.mechanics.Elastic(make_mesh_2d(), models.Thermal(1.0))
+        simulations.mechanics.Elastic(make_mesh_2d(), models.scalar.Thermal(1.0))
 
 
 def test_elastic_displacement_of_the_pulled_bar_gives_its_exact_stress(make_mesh_2d):

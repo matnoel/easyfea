@@ -6,8 +6,8 @@
 # utilities
 import numpy as np
 
-from ._utils import _IModel
-from ..utilities import _params
+from .._utils import _IModel
+from ...utilities import _params
 
 # ----------------------------------------------
 # Thermal

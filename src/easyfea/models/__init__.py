@@ -6,8 +6,8 @@
 """Module implementing constitutive laws used in simulations."""
 
 from . import mechanics
+from . import scalar
 from ._phasefield import PhaseField
-from ._thermal import Thermal
 from ._weakforms import WeakForms
 
 from ._utils import _IModel, create_heterogeneous_array

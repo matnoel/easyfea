@@ -126,8 +126,8 @@ def _heat(simu: simulations._Simu, unknowns: list[str]) -> None:
     simu.add_dirichlet(nodes_hot, [1], unknowns)
 
 
-def _thermal(transient: bool = False) -> simulations.Thermal:
-    simu = simulations.Thermal(_bar(), models.Thermal(1, 1))
+def _thermal(transient: bool = False) -> simulations.scalar.Thermal:
+    simu = simulations.scalar.Thermal(_bar(), models.scalar.Thermal(1, 1))
     simu.solver = SolverType.SCIPY
     if transient:
         simu.set_solver_parabolic_algorithm(0.1)
@@ -1141,7 +1141,7 @@ def test_simu_time_scheme_follows_the_solver_setters():
 
 def test_simu_in_dim_is_the_space_the_unknowns_live_in():
     assert _thermal().in_dim == 2
-    assert simulations.Thermal(_box(), models.Thermal(1)).in_dim == 3
+    assert simulations.scalar.Thermal(_box(), models.scalar.Thermal(1)).in_dim == 3
     assert _beam(1).in_dim == 2 and _beam(3).in_dim == 3
 
 
@@ -1206,7 +1206,9 @@ def test_simu_thickness_scales_only_plane_problems():
     plate = simulations.mechanics.Elastic(
         _bar(), models.mechanics.elastic.Isotropic(2, thickness=3.0)
     )
-    thermal = simulations.Thermal(_bar(), models.Thermal(1, thickness=3.0))
+    thermal = simulations.scalar.Thermal(
+        _bar(), models.scalar.Thermal(1, thickness=3.0)
+    )
     mesh = _bar()
     weak_forms = models.WeakForms(
         Field(mesh.group_elem, 1), laplacian_form(), thickness=3.0
@@ -1228,7 +1230,7 @@ def test_simu__solver_assemble_system_subtracts_an_internal_force_assembly_leave
 ):
     domain = Domain((0, 0), (1, 1))
     mesh = domain.create_mesh_2d()
-    simu = simulations.Thermal(mesh, models.Thermal(1, 1))
+    simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(1, 1))
 
     def ones(group_elem):
         K_e = np.zeros(
@@ -1372,7 +1374,7 @@ from easyfea.geoms import Domain
 rank = MPI.COMM_WORLD.Get_rank()
 domain = Domain((0, 0), (4, 1), 1)
 mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
-simu = simulations.Thermal(mesh, models.Thermal(1, 1))
+simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(1, 1))
 simu.solver = SolverType.PETSC
 nodesCold = mesh.get_nodes_where(lambda x, y, z: x == 0)
 nodesHot = mesh.get_nodes_where(lambda x, y, z: x == 4)
@@ -1425,8 +1427,8 @@ def test_simu_solver_set_elliptic_algorithm_solves_k_u_f():
     assert rel_error(simu.thermal, expected) < 1e-12
 
 
-def _insulated_heating(alpha: float) -> simulations.Thermal:
-    simu = simulations.Thermal(_bar(), models.Thermal(1.0, 3.0))
+def _insulated_heating(alpha: float) -> simulations.scalar.Thermal:
+    simu = simulations.scalar.Thermal(_bar(), models.scalar.Thermal(1.0, 3.0))
     simu.rho = 2.0
     simu.solver = SolverType.SCIPY
     simu.set_solver_parabolic_algorithm(0.1, alpha)
@@ -2166,7 +2168,7 @@ def test_simu__bc_add_lagrange_takes_coefs_as_a_row():
 def test_simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
     pytest.importorskip("petsc4py")
 
-    def hot_corner(simu: simulations.Thermal) -> None:
+    def hot_corner(simu: simulations.scalar.Thermal) -> None:
         mesh = simu.mesh
         nodes_cold = mesh.get_nodes_where(lambda x, y, z: x == 0)
         nodes_hot = mesh.get_nodes_where(lambda x, y, z: (x == L) & (y == 0))
@@ -2176,7 +2178,7 @@ def test_simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
     simu = _thermal()
     simu.solver = SolverType.PETSC
     simu.solve()
-    fresh = simulations.Thermal(_bar(), models.Thermal(1, 1))
+    fresh = simulations.scalar.Thermal(_bar(), models.scalar.Thermal(1, 1))
     fresh.solver = SolverType.PETSC
     hot_corner(fresh)
     fresh.solve()
@@ -2191,9 +2193,9 @@ def test_simu_solve_with_petsc_follows_a_changed_set_of_known_dofs():
 def test_simu_solve_with_petsc_follows_a_changed_stiffness():
     pytest.importorskip("petsc4py")
 
-    def heated(k: float) -> simulations.Thermal:
+    def heated(k: float) -> simulations.scalar.Thermal:
         mesh = _bar()
-        simu = simulations.Thermal(mesh, models.Thermal(k, 1))
+        simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(k, 1))
         simu.solver = SolverType.PETSC
         simu._set_solver_petsc4py_options("preonly", "lu", "petsc")
         nodes_cold = mesh.get_nodes_where(lambda x, y, z: x == 0)
@@ -2727,7 +2729,7 @@ def test_simu_add_dirichlet_skips_the_nodes_another_field_s_space_adds():
     nodes = mesh.get_nodes_tags("L0", problem_type=ELASTIC)
     assert nodes.size > nodes_geometry.size
 
-    simu = simulations.Thermal(mesh, models.Thermal(k=1.0, c=0.0))
+    simu = simulations.scalar.Thermal(mesh, models.scalar.Thermal(k=1.0, c=0.0))
     simu.add_dirichlet(nodes, [1.0], ["t"])
 
     held = simu.list_bc_dirichlet[0].nodes

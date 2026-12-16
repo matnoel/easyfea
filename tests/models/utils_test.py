@@ -5,7 +5,8 @@
 
 import numpy as np
 
-from easyfea.models import create_heterogeneous_array, Thermal
+from easyfea.models import create_heterogeneous_array
+from easyfea.models.scalar import Thermal
 from easyfea.models.mechanics.elastic import Isotropic
 
 

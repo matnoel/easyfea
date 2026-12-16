@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from easyfea.models import Thermal
+from easyfea.models.scalar import Thermal
 
 
 def test_thermal_holds_k_c_and_thickness():
