@@ -26,12 +26,6 @@ def _arc_contour() -> Contour:
     return Contour([bottom, arc, back])
 
 
-def _two_lines() -> Contour:
-    there = Line((0, 0), (1, 0))
-    back = Line((1, 0), (0, 0))
-    return Contour([there, back])
-
-
 def _square(r: float = 0.0, corner: int = 2) -> Points:
     corners: list = [(0, 0), (2, 0), (2, 2), (0, 2)]
     x, y = corners[corner]
@@ -51,19 +45,6 @@ def geoms() -> dict[str, Callable[[], _Geom]]:
         "Contour": _arc_contour,
         "rounded Points": rounded_corners,
         "rounded Contour": lambda: rounded_corners().get_contour(),
-    }
-
-
-@pytest.fixture
-def one_per_class() -> dict[str, Callable[[], _Geom]]:
-    """A minimal fresh geometry of each class, by name."""
-    return {
-        "Domain": lambda: Domain((0, 0), (1, 1)),
-        "Circle": lambda: Circle((0, 0), 1),
-        "CircleArc": lambda: CircleArc((1, 0), (0, 1), center=(0, 0)),
-        "Contour": _two_lines,
-        "Line": lambda: Line((0, 0), (1, 0)),
-        "Points": lambda: Points([(0, 0), (1, 0)]),
     }
 
 
