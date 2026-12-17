@@ -18,9 +18,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from easyfea import ElemType, SolverType, models, simulations, time_schemes
+from easyfea import ElemType, SolverType, models, simulations
 from easyfea.fem import Field, LagrangeCondition, MatrixType, load_mesh
-from easyfea.simulations import ProblemType, integrate_terms
+from easyfea.simulations import ProblemType, integrate_terms, time_schemes
 from easyfea.solvers import Newton
 from easyfea.utilities import Event, mpi
 

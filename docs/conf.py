@@ -407,7 +407,7 @@ mathjax3_config = {
 
 
 def _resolve_module(name: str):
-    """The module `easyfea.a.b` names, also when it is an alias (`easyfea.time_schemes`)."""
+    """The module `easyfea.a.b` names, also when it is an alias (`easyfea.simulations.time_schemes`)."""
     obj = easyfea
     for part in name.split(".")[1:]:
         obj = getattr(obj, part)

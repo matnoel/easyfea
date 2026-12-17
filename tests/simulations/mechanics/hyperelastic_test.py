@@ -6,9 +6,9 @@
 import numpy as np
 import pytest
 
-from easyfea import ElemType, models, simulations, time_schemes
+from easyfea import ElemType, models, simulations
 from easyfea.fem import FeArray, Kinematics, MatrixType, operators
-from easyfea.simulations import integrate_terms
+from easyfea.simulations import integrate_terms, time_schemes
 from easyfea.simulations._utils import _concatenate
 from easyfea.utilities import mpi
 

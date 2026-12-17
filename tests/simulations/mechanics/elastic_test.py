@@ -6,7 +6,8 @@
 import numpy as np
 import pytest
 
-from easyfea import ElemType, models, simulations, time_schemes
+from easyfea import ElemType, models, simulations
+from easyfea.simulations import time_schemes
 from easyfea.utilities import mpi
 
 from tests import _ranks

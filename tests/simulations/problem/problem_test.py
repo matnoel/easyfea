@@ -8,7 +8,8 @@
 import numpy as np
 import pytest
 
-from easyfea import simulations, time_schemes
+from easyfea import simulations
+from easyfea.simulations import time_schemes
 from easyfea.simulations.time_schemes import hyperbolic
 from easyfea.fem import LagrangeCondition
 from easyfea.simulations.problem._assembly import Assembly

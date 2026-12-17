@@ -60,7 +60,7 @@ def test_unknown_viewer_raises_attribute_error():
 
 def test_the_root_exports_subpackages_and_core_types(subtests):
     names = (
-        "geoms io models simulations solvers time_schemes viz "
+        "geoms io models simulations solvers viz "
         "terminal paths mpi Tic Mesh Mesher ElemType MatrixType SolverType"
     ).split()
     for name in names:
@@ -72,3 +72,11 @@ def test_the_root_no_longer_exports_the_viewer_aliases(subtests):
     for name in ("Matplotlib", "PyVista"):
         with subtests.test(name=name):
             assert not hasattr(easyfea, name)
+
+
+def test_time_schemes_lives_in_simulations_only():
+    from easyfea.simulations import time_schemes
+
+    assert time_schemes.Elliptic is not None
+    with pytest.raises(AttributeError):
+        easyfea.time_schemes  # noqa: B018

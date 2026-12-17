@@ -1421,7 +1421,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         HHT-α (Hilber-Hughes-Taylor, numerical damping with α=1/6, β and γ derived from α):
 
-        >>> from easyfea import time_schemes
+        >>> from easyfea.simulations import time_schemes
         >>> simu.set_solver_hyperbolic_algorithm(0.001, time_schemes.hyperbolic.HHT, alpha=1 / 6)
 
         Midpoint rule (second-order, unconditionally stable):
@@ -1439,7 +1439,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _get_trial_fields_at_t(
         self, problem_type: ProblemType | None = None, x: UnknownValues | None = None
     ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
-        r"""The simulation's wrapper around :meth:`time_scheme.evaluate_t <easyfea.time_schemes._TimeScheme.evaluate_t>`: :math:`(\mathrm{u}_t, \vrm_t, \arm_t)` of `problem_type`.
+        r"""The simulation's wrapper around :meth:`time_scheme.evaluate_t <easyfea.simulations.time_schemes._TimeScheme.evaluate_t>`: :math:`(\mathrm{u}_t, \vrm_t, \arm_t)` of `problem_type`.
 
         Of the trial solution `x` (default the committed one), evaluated at the time scheme's own evaluation point, as node values (the layout `Kinematics` reads); None for a role the scheme does not integrate."""
 

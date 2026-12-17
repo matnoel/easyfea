@@ -5,7 +5,7 @@
 
 import pytest
 
-from easyfea import time_schemes
+from easyfea.simulations import time_schemes
 
 
 @pytest.fixture

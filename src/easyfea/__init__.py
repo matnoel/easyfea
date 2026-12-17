@@ -7,5 +7,4 @@ from .utilities import terminal, paths, Tic, mpi
 from .fem import Mesher, ElemType, Mesh, MatrixType
 from .solvers import SolverType
 from . import geoms, inverse, io, models, simulations, solvers, viz
-from .simulations import time_schemes
 from .__about__ import __version__

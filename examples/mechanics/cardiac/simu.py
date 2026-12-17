@@ -14,9 +14,9 @@ Ventricle simulations and Holzapfel-Ogden material for the cardiac benchmark.
 
 from functools import partial
 
-from easyfea import terminal, models, simulations, time_schemes, MatrixType
+from easyfea import terminal, models, simulations, MatrixType
 from easyfea.fem import FeArray, Mesh, normalize, operators
-from easyfea.simulations import ProblemType, Term, UnknownValues
+from easyfea.simulations import ProblemType, Term, UnknownValues, time_schemes
 from easyfea.utilities import _params, mpi
 
 from mesh import _get_rule

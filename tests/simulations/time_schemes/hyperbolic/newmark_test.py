@@ -6,7 +6,7 @@
 import numpy as np
 import pytest
 
-from easyfea import time_schemes
+from easyfea.simulations import time_schemes
 
 from tests._checks import rel_error
 

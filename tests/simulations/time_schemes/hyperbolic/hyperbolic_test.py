@@ -7,7 +7,7 @@
 
 import pytest
 
-from easyfea import time_schemes
+from easyfea.simulations import time_schemes
 
 hyperbolic = time_schemes.hyperbolic
 
