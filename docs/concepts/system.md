@@ -67,7 +67,7 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 
 ## Several problems
 
-A simulation can hold several problems, each with its own field, and EasyFEA solves them in a staggered or a monolithic scheme. Staggered, {py:meth}`~easyfea.simulations._Simu.solve` builds and solves one system per problem, one after the other: {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` solves the displacement, then the damage, and repeats until they agree. Monolithic, coupled fields form one system: {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` solves the displacement and the pressure together.
+A simulation can hold several problems, each with its own field, and EasyFEA solves them in a staggered or a monolithic scheme. Staggered, {py:meth}`~easyfea.simulations._Simu.solve` builds and solves one system per problem, one after the other: {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` solves the damage, then the displacement, and repeats until they agree. Monolithic, coupled fields form one system: {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` solves the displacement and the pressure together.
 
 (howto-pipeline-nonlinear-operators)=
 (howto-pipeline-newton)=
