@@ -51,6 +51,7 @@ These guides address specific tasks that arise when working with EasyFEA.
     :caption: Results
 
     results/get_results
+    results/save_iterations
     results/plot_results
     results/animate_results
     results/export_results

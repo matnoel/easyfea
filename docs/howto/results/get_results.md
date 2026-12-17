@@ -46,5 +46,6 @@ uy0 = simu.get_result("uy", iter=0)                # saved iteration 0, simu lef
 ```
 
 ```{seealso}
+- {ref}`howto-save-iterations` to save the iterations `iter=` reads
 - [Plot results](plot_results.md)
 ```

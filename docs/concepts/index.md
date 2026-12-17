@@ -17,7 +17,7 @@ nonlinear physics also takes a
 load steps lives in your script, not inside EasyFEA, so you decide what changes between
 steps: at each step you can update the
 {ref}`boundary conditions <howto-add-boundary-conditions>`, the model properties or the
-mesh, then solve and save the iteration with {py:meth}`~easyfea.simulations._Simu.save_iter`. Once the
+mesh, then solve and {ref}`save <howto-save-iterations>` the iteration. Once the
 loop ends, the saved iterations are your results. You {ref}`plot <howto-plot-results>`
 them, {ref}`export <howto-export-results>` them to ParaView, gmsh, Vizir, USD or glTF,
 {ref}`read <howto-get-results>` any step again, or {ref}`save <howto-save-and-reload-simu>` the whole

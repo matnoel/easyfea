@@ -27,7 +27,7 @@ ______________________________________________________________________
 
 ## Several steps or loads
 
-The loop lives in your script, and you track the time yourself. At each step, call {py:meth}`~easyfea.simulations._Simu.reset_bc` and set the conditions of the step, then {py:meth}`~easyfea.simulations._Simu.solve` and {py:meth}`~easyfea.simulations._Simu.save_iter`. {py:meth}`~easyfea.simulations._Simu.set_iter` goes back to a saved iteration.
+The loop lives in your script, and you track the time yourself. At each step, call {py:meth}`~easyfea.simulations._Simu.reset_bc` and set the conditions of the step, then {py:meth}`~easyfea.simulations._Simu.solve` and {py:meth}`~easyfea.simulations._Simu.save_iter`. {py:meth}`~easyfea.simulations._Simu.set_iter` goes back to a saved iteration, see {ref}`howto-save-iterations`.
 
 Worked examples of the gallery:
 
