@@ -1950,6 +1950,41 @@ def test__Simu__assemble_solver_system(simu, stokes, monkeypatch, elastic_of, su
         assert not F.any()
         assert np.array_equal(b_force, -load)
 
+    with subtests.test("takes a nonlinear term's tangents in K and M"):
+        run = elastic_of(ElemType.TRI3)
+        n_dofs = 2 * run.mesh.num_nodes
+
+        def cubic(group_elem, u, a):
+            """R_e = u_e³ + a_e³, a diagonal internal force, with its tangents in K and M."""
+            connect = group_elem.connect
+            u_e = u.reshape(-1, 2)[connect].reshape(connect.shape[0], -1)
+            a_e = a.reshape(-1, 2)[connect].reshape(connect.shape[0], -1)
+            K_e = np.einsum("ei,ij->eij", 3 * u_e**2, np.eye(u_e.shape[1]))
+            M_e = np.einsum("ei,ij->eij", 3 * a_e**2, np.eye(a_e.shape[1]))
+            return K_e, u_e**3 + a_e**3, M_e
+
+        def get_list_term(x, problem_type=None):
+            u_t, _, a_t = run._get_trial_fields_at_t(problem_type, x)
+            return [simulations.Term("KRM", cubic, u=u_t, a=a_t)]
+
+        monkeypatch.setattr(run, "get_list_term", get_list_term)
+        run._set_solver_time_scheme(hyperbolic.Newmark(0.1))
+        run.set_solver_nonlinear_strategy(Newton())
+        rng = np.random.default_rng(0)
+        run._set_dofs_values(run.problem_type, *rng.standard_normal((3, n_dofs)))
+        x = rng.standard_normal(n_dofs)
+
+        def b_at(x):
+            return run._assemble_solver_system(x={run.problem_type: x})[1]
+
+        A = run._assemble_solver_system(x={run.problem_type: x})[0].toarray()
+        h = 1e-6
+        J = np.column_stack(
+            [-(b_at(x + h * e) - b_at(x - h * e)) / (2 * h) for e in np.eye(n_dofs)]
+        )
+
+        assert rel_error(A, J) < 1e-6
+
     with subtests.test("reads a block term on its column field"):
         stokes.set_solver_nonlinear_strategy(Newton())
         mesh = stokes.mesh
