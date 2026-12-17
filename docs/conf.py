@@ -279,6 +279,19 @@ sphinx_gallery_conf = {
     "parallel": True,
 }
 
+# -- jupyter-execute ---------------------------------------------------------
+
+from traitlets.config import Config  # noqa: E402
+
+# jupyter-sphinx's defaults, plus CurveZMQ keys for each kernel: its traffic is
+# encrypted, so ipykernel no longer warns about plain-text TCP.
+jupyter_execute_kwargs = dict(
+    timeout=-1,
+    allow_errors=True,
+    store_widget_state=True,
+    config=Config(KernelManager={"transport_encryption": "required"}),
+)
+
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 # https://fontawesome.com/search
