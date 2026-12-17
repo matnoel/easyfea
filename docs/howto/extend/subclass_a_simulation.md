@@ -181,6 +181,8 @@ Newton iterations and time steps, until one of its arguments changes. So a const
 must get everything it reads through its arguments — a plain operator such as
 {py:func}`~easyfea.fem.operators.bilinear.uv` with `coef=self.rho`, never a bound method, which `Term` refuses.
 
+A linear problem calls {py:meth}`~easyfea.simulations._Simu.get_list_term` once and keeps what it built until {py:meth}`~easyfea.simulations._Simu.request_update`. A mesh, a model or a `_params` descriptor (use with caution, see {ref}`howto-extend-a-simulation`) calls it when it changes; a plain attribute does not, so call {py:meth}`~easyfea.simulations._Simu.request_update` yourself after changing one.
+
 To inspect what it built, filter its flat list of contributions, one per term, element
 group and slot, unsummed:
 
