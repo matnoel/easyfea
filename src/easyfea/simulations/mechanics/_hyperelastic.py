@@ -124,7 +124,12 @@ class Hyperelastic(_Simu):
         super().__init__(mesh, folder, verbosity, thickness)
 
         self.set_solver_nonlinear_strategy(
-            Newton(abs_tol=abs_tol, rel_tol=rel_tol, inc_tol=inc_tol, max_iter=max_iter)
+            Newton(
+                abs_tol=abs_tol,
+                rel_tol=rel_tol,
+                inc_tol=inc_tol,
+                max_iter=max_iter,
+            )
         )
 
         self.matrix_type = MatrixType.RIGI
