@@ -51,7 +51,7 @@ plotter.camera_position = [center + (0, -6, 7), center, (0, 0, 1)]
 plotter.camera.azimuth = 20
 plotter.enable_parallel_projection()
 plotter.hide_axes()
-plotter.window_size = [1600, 520]
+plotter.window_size = [1600, 420]
 plotter.reset_camera()
-plotter.camera.zoom(2.3)
+plotter.camera.zoom(3.0)
 plotter.show(jupyter_backend="static")
