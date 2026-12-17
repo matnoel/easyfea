@@ -6,7 +6,7 @@ Every EasyFEA script follows the same path. It starts from a mesh,
 {ref}`built <howto-create-mesh>` from a geometry or
 {ref}`imported <howto-import-mesh>` from a file. You then
 {ref}`choose a physics <howto-create-a-simulation>`: a built-in simulation such as
-`Elastic`, `Heat` or `PhaseField`, created from the mesh and a model that holds the
+{py:class}`~easyfea.simulations.mechanics.Elastic`, {py:class}`~easyfea.simulations.scalar.Heat` or {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`, created from the mesh and a model that holds the
 material properties. You can also create your own, as a
 {ref}`Custom simulation <howto-create-a-custom-simulation>` or by
 {ref}`subclassing <howto-subclass-a-simulation>` one. A simulation is static until you
