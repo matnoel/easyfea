@@ -3,7 +3,7 @@
 # Problem types and fields
 
 A simulation says what it solves: its unknowns, the names of their values, and their
-components at a node. Here is what a 2D elastic simulation declares, as a sketch without
+components at a node. Here is what an elastic simulation declares, as a sketch without
 its terms:
 
 ```python
@@ -16,7 +16,7 @@ class MyElastic(_Simu):
     dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
     def get_unknowns(self, problem_type=None):
-        return ["x", "y"]
+        return ["x", "y", "z"][: self.mesh.dim]
 ```
 
 - `U` is the unknown, a {py:class}`~easyfea.simulations.problem.ProblemType`.
