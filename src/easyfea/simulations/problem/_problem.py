@@ -242,11 +242,13 @@ class Problem(_Problem):
     # ----------------------------------------------
 
     def get_constraints(self, x: _types.FloatArray | None = None) -> Constraints:
-        """The known dofs at the Dirichlet values, orphan and pinned ones at x (default 0), every one at x when the scheme solves for a; the Lagrange constraints."""
+        """The known dofs at the Dirichlet values, orphan and pinned ones at x (default 0), every one at x when the scheme solves for a, which refuses a Dirichlet value the step does not reach; the Lagrange constraints."""
         simu = self.simu
         known_dofs = np.flatnonzero(~self.get_unknown_mask())
         target = np.zeros(self.dof_layout.num_dofs) if x is None else x.copy()
-        if simu.time_scheme.unknown != "a":
+        if simu.time_scheme.unknown == "a":
+            self.__check_dirichlet_reached(target)
+        else:
             dofs = self.dof_layout.concatenate_dofs(simu.get_bc_dofs_dirichlet)
             dofs = np.asarray(dofs, dtype=int)
             target[dofs] = 0.0
@@ -266,6 +268,24 @@ class Problem(_Problem):
         return Constraints(
             known_dofs, target[known_dofs], list_lagrange_constraints, simu._resolution
         )
+
+    def __check_dirichlet_reached(self, x: _types.FloatArray) -> None:
+        """Raises if a Dirichlet value is not the u the scheme reaches at x: solving for a, the step cannot move a known dof. Collective on `mesh.comm`."""
+        simu = self.simu
+        dofs = np.asarray(
+            self.dof_layout.concatenate_dofs(simu.get_bc_dofs_dirichlet), dtype=int
+        )
+        values = self.dof_layout.concatenate(simu.get_bc_values_dirichlet)
+        state = (
+            simu._state.get_dofs_values(role, self.problem_types) for role in ROLES
+        )
+        reached = simu.time_scheme.evaluate_tnp1(x, *state)[0][dofs]
+        gap = np.abs(reached - values).max(initial=0.0)
+        scale = max(np.abs(values).max(initial=0.0), np.abs(reached).max(initial=0.0))
+        if mpi.reduce_max(float(gap > 1e-10 * scale), simu.mesh.comm):
+            raise ValueError(
+                f"{type(simu.time_scheme).__name__} solves for the acceleration: the step cannot move a Dirichlet dof, so its value must be the u the step reaches from the previous one."
+            )
 
     def __get_free_mask(self) -> _types.BoolArray:
         """Whether each dof is free: not Dirichlet, not orphan."""

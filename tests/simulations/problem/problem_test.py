@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from easyfea import simulations, time_schemes
+from easyfea.simulations.time_schemes import hyperbolic
 from easyfea.fem import LagrangeCondition
 from easyfea.simulations.problem._assembly import Assembly
 from easyfea.solvers._backends import get_backend
@@ -273,6 +274,26 @@ def test_Problem_get_unknown_mask(elastic, phasefield, pinned_pressure, subtests
         pressure = problem.dof_layout.slices[P]
 
         assert problem.get_unknown_mask()[pressure].all()
+
+
+def test_Problem_get_constraints_solving_for_a(elastic, subtests):
+    elastic.rho = 1.0
+    elastic.set_solver_hyperbolic_algorithm(0.1, hyperbolic.EulerExplicit)
+    problem = elastic._Simu__get_problem()
+
+    with subtests.test("holds the known dofs at rest"):
+        assert not np.any(problem.get_constraints().known_values)
+
+    with subtests.test(
+        "refuses a Dirichlet value the step does not reach, solve included"
+    ):
+        nodes = elastic.mesh.get_nodes_where(lambda x, y, z: x == 2)
+        elastic.add_dirichlet(nodes, [0.1], ["x"])
+
+        with pytest.raises(ValueError, match="cannot move a Dirichlet dof"):
+            problem.get_constraints()
+        with pytest.raises(ValueError, match="cannot move a Dirichlet dof"):
+            elastic.solve()
 
 
 def test_Problem_get_constraints(elastic, pinned_pressure, subtests):
