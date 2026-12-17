@@ -26,7 +26,7 @@ def test_Line__init_ninstance():
     assert Line((0, 0), (1, 0)).name == "Line2"
 
 
-def test_Line_pt1(subtests):
+def test_Line_p1(subtests):
     with subtests.test("is the given first point"):
         p1 = Point(1, 2)
         line = Line(p1, (3, 4))
@@ -36,7 +36,7 @@ def test_Line_pt1(subtests):
         assert p1.check((2, 2))
 
 
-def test_Line_pt2():
+def test_Line_p2():
     p2 = Point(3, 4)
     line = Line((1, 2), p2)
 

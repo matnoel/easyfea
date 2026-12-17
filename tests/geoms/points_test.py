@@ -30,11 +30,11 @@ def test_Points__init_ninstance(square):
     assert square().name == "Points2"
 
 
-def test_Points_pt1(square):
+def test_Points_p1(square):
     assert square().p1.check((0, 0))
 
 
-def test_Points_pt2(square):
+def test_Points_p2(square):
     assert square().p2.check((0, 2))
 
 

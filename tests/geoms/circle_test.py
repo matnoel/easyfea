@@ -40,7 +40,7 @@ def test_Circle_center(subtests):
         assert circle.center.check((2, 2, 3))
 
 
-def test_Circle_pt1(subtests):
+def test_Circle_p1(subtests):
     with subtests.test("is at r along the local x axis"):
         assert Circle((1, 2, 3), 2).p1.check((2, 2, 3))
 
@@ -51,7 +51,7 @@ def test_Circle_pt1(subtests):
         assert circle.p1.check((1.5, 2, 3))
 
 
-def test_Circle_pt2(subtests):
+def test_Circle_p2(subtests):
     with subtests.test("is at r along the local y axis"):
         assert Circle((1, 2, 3), 2).p2.check((1, 3, 3))
 
@@ -62,11 +62,11 @@ def test_Circle_pt2(subtests):
         assert circle.p2.check((1, 2, 2.5))
 
 
-def test_Circle_pt3():
+def test_Circle_p3():
     assert Circle((1, 2, 3), 2).p3.check((0, 2, 3))
 
 
-def test_Circle_pt4():
+def test_Circle_p4():
     assert Circle((1, 2, 3), 2).p4.check((1, 1, 3))
 
 
@@ -153,7 +153,7 @@ def test_CircleArc__init_ninstance():
     assert CircleArc((1, 0), (0, 1), center=(0, 0)).name == "CircleArc2"
 
 
-def test_CircleArc_pt1():
+def test_CircleArc_p1():
     assert CircleArc((1, 0), (0, 1), center=(0, 0)).p1.check((1, 0))
 
 
@@ -161,7 +161,7 @@ def test_CircleArc_center():
     assert CircleArc((2, 1), (1, 2), center=(1, 1)).center.check((1, 1))
 
 
-def test_CircleArc_pt3(subtests):
+def test_CircleArc_p3(subtests):
     for p1, p2, P, expected in [
         ((1, 0), (-1, 0), (0, 1), (0, 1)),
         ((1, 0), (-1, 0), (0, -1), (0, -1)),
@@ -187,7 +187,7 @@ def test_CircleArc_pt3(subtests):
         assert arc.p3.check((0, -1))
 
 
-def test_CircleArc_pt2():
+def test_CircleArc_p2():
     assert CircleArc((1, 0), (0, 1), center=(0, 0)).p2.check((0, 1))
 
 
