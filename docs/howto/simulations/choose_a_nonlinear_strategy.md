@@ -14,13 +14,13 @@ ______________________________________________________________________
 
 A strategy is given to {py:meth}`~easyfea.simulations._Simu.set_solver_nonlinear_strategy`. EasyFEA ships one:
 
-- {py:class}`~easyfea.solvers.Newton`: Newton-Raphson. Each iteration reassembles the tangent and residual and solves for a correction.
+- {py:class}`~easyfea.solvers.Newton`: Newton-Raphson. Each iteration rebuilds the effective matrix $\Arm(\xrm)$ and the effective load $\brm(\xrm)$ at the guess and solves for a correction $\Delta \xrm$.
 
 Its options are keyword arguments:
 
-- `abs_tol` (default `1e-6`): tolerance on the residual norm.
+- `abs_tol` (default `1e-6`): tolerance on the norm of $\brm(\xrm)$.
 - `rel_tol` (default `1e-10`): tolerance on that norm over the first iteration's.
-- `inc_tol` (default `1e-11`): tolerance on the norm of the correction.
+- `inc_tol` (default `1e-11`): tolerance on the norm of $\Delta \xrm$.
 - `max_iter` (default `20`): iterations before giving up.
 - `verbosity` (default `True`): print the relative norm at each iteration.
 
@@ -57,22 +57,22 @@ ______________________________________________________________________
 
 ## Read the convergence
 
-Each iteration solves for the correction $\Delta \urm$ and adds it ($\urm \leftarrow \urm + \Delta \urm$), as {ref}`howto-pipeline-nonlinear-operators` describes:
+Each iteration solves for the correction $\Delta \xrm$ and adds it to the guess ($\xrm \leftarrow \xrm + \Delta \xrm$), as {ref}`howto-pipeline-nonlinear-operators` describes:
 
-$$\Arm(\urm) \, \Delta \urm = - \Rrm(\urm)$$
+$$\Arm(\xrm) \, \Delta \xrm = \brm(\xrm)$$
 
-Three quantities are measured, named as in {ref}`howto-pipeline-newton`:
+Three quantities are measured:
 
-- `norm`: the 2-norm of the reduced right-hand side, over the free dofs only (at a prescribed dof the residual is the reaction, which never vanishes).
+- `norm`: the 2-norm of $\brm(\xrm)$ over the free dofs only (at a prescribed dof, $\brm(\xrm)$ holds the reaction, which never vanishes).
 - `rel_norm`: `norm` over the first iteration's `norm`. The printed `relative norm` is this one, so it is $1$ at iteration 1.
-- `norm_delta_u`: the 2-norm of the full correction $\Delta \urm$, prescribed dofs included, not normalised.
+- $\lVert \Delta \xrm \rVert$: the 2-norm of the whole correction, prescribed dofs included, not normalised.
 
-Prescribed values are imposed as increments, so the first `norm` carries the whole boundary jump; the pipeline page explains why. Iteration stops as soon as one criterion holds:
+The first correction also brings the prescribed dofs to their values, so the first `norm` carries the whole jump of the boundary values. Iteration stops as soon as one criterion holds:
 
 $$
 \texttt{norm} < \texttt{abs\_tol}, \qquad
 \texttt{rel\_norm} < \texttt{rel\_tol}, \qquad
-\texttt{norm\_delta\_u} < \texttt{inc\_tol}.
+\lVert \Delta \xrm \rVert < \texttt{inc\_tol}.
 $$
 
 `abs_tol` is in the units of your forces, so on a large or stiff model `rel_tol` may do the work.
@@ -93,7 +93,7 @@ Running out of `max_iter` raises {py:class}`~easyfea.solvers.NotConvergedError`;
 - **Bounds and Newton do not mix.** A phase-field simulation with `Irreversibility.BOUND_CONSTRAIN` cannot use a nonlinear strategy: {py:meth}`~easyfea.simulations._Simu.solve` raises `NotImplementedError`. Use `HISTORY` or `HISTORY_DAMAGE`.
 - **{py:class}`~easyfea.solvers.NotConvergedError` is an `AssertionError`.** An `except AssertionError` around a solve catches it, and anything else asserting.
 - **The simulation's `verbosity` does not silence Newton.** Pass `Newton(verbosity=False)`.
-- **A strategy needs a displacement time scheme.** One that solves for the velocity or acceleration raises an `AssertionError`.
+- **A strategy needs a time scheme that solves for $\urm$.** One whose unknown $\xrm$ is the velocity or the acceleration raises an `AssertionError`.
 ```
 
 ```{seealso}
