@@ -51,7 +51,7 @@ $$
 
 $\Arm$ is the **effective matrix** and $\brm$ the **effective load**. One solve gives the step.
 
-$\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
+$\Arm$ is built once and kept between steps. It is rebuilt when what it depends on changes: a new `dt`, a new mesh, or a model or parameter of the simulation, which tell the simulation themselves. Call {py:meth}`~easyfea.simulations._Simu.request_update` yourself only after changing something EasyFEA does not watch, such as a plain attribute of your own subclass.
 
 ```{seealso}
 {ref}`howto-choose-a-time-scheme`.
