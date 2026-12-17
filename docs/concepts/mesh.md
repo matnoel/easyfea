@@ -6,9 +6,8 @@ A {py:class}`~easyfea.fem.Mesh` is the domain cut into elements, and nothing mor
 knows no physics. Below, one PRISM18 mesh is drawn as the groups it is made of.
 
 ```{eval-rst}
-.. pyvista-plot:: concepts/scripts/mesh_groups.py
-   :include-source: false
-   :force_static:
+.. jupyter-execute:: scripts/mesh_groups.py
+   :hide-code:
 ```
 
 ````{dropdown} Source of the figure

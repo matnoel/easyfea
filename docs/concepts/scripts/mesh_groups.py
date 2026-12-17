@@ -18,15 +18,13 @@ mesh = domain.create_mesh_extrusion(
 
 angle = np.radians(20)
 step = 1.35 * L * np.array([np.cos(angle), np.sin(angle), 0])
-# the docs build splits a script at each `.plot(` call: call it through a name
-draw = viz.pyvista.plot
 list_group_elem = sorted(mesh.dict_group_elem.values(), key=lambda group: -group.dim)
 plotter = None
 for i, group in enumerate(list_group_elem):
     color = viz.pyvista.tab10_colors[i]
     copy = mesh.copy()
     copy.translate(*(step * i))
-    plotter = draw(
+    plotter = viz.pyvista.plot(
         copy.dict_group_elem[group.elem_type],
         color=color,
         plot_mesh=True,
@@ -53,4 +51,4 @@ plotter.camera_position = [center + (0, -6, 7), center, (0, 0, 1)]
 plotter.camera.azimuth = 20
 plotter.enable_parallel_projection()
 plotter.reset_camera()
-plotter.show()
+plotter.show(jupyter_backend="static")
