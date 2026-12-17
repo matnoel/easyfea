@@ -31,7 +31,7 @@ The element arrays of every term are summed, node by node, into the global $\Krm
 Writing a new physics means writing this list.
 
 ```{seealso}
-- {ref}`howto-subclass-a-simulation` and {ref}`howto-extend-a-simulation`
+{ref}`howto-subclass-a-simulation` and {ref}`howto-extend-a-simulation`.
 ```
 
 ## The time scheme makes one system per step
