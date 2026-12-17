@@ -3,7 +3,13 @@
 
 # How a simulation builds its system
 
-A physics in EasyFEA only lists its terms. At each step, every simulation turns them into a linear system the same way, with an effective matrix $\Arm$ and an effective load $\brm$, and {py:meth}`~easyfea.simulations._Simu.solve` solves it.
+A physics in EasyFEA only lists its terms. At each step, every simulation turns them into a linear system the same way, and {py:meth}`~easyfea.simulations._Simu.solve` solves it:
+
+$$
+\Arm \, \xrm = \brm
+$$
+
+with $\xrm$ the unknown of the step, $\Arm$ the effective matrix and $\brm$ the effective load. This page explains where they come from.
 
 ## One equation for every physics
 
