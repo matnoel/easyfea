@@ -75,4 +75,4 @@ ______________________________________________________________________
 ______________________________________________________________________
 
 Next: {ref}`howto-run-with-mpi` to run on several processes, {ref}`howto-create-heat-model`
-for a scalar problem, and the {ref}`concepts-solvers` page.
+for a scalar problem, and {ref}`what a solver is <concepts-solvers>`.

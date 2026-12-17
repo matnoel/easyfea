@@ -5,7 +5,7 @@
 A **model** encapsulates the material parameters and physics of a simulation ({py:class}`~easyfea.simulations._Simu`) and is accessible in the {py:mod}`easyfea.models` namespace.
 
 ```{seealso}
-- {ref}`concepts-models`
+- {ref}`What a model is <concepts-models>`
 ```
 
 All elastic models expose `.get_stiffness(dim)`: the **stiffness tensor in Kelvin–Mandel
