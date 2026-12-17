@@ -2,54 +2,57 @@
 
 # Problem types and fields
 
-A simulation says what it solves: its unknowns, how their values are named, and their
-components at a node. Everything else about an unknown hangs on that declaration.
+A simulation says what it solves: its unknowns, the names of their values, and their
+components at a node. Here is what a 2D elastic simulation declares, as a sketch without
+its terms:
 
-## A simulation declares its problem types
+```python
+from easyfea.simulations import ProblemType, _Simu
 
-Each unknown is a {py:class}`~easyfea.simulations.problem.ProblemType`, a name such as
-`"displacement"`. A simulation lists them in
-{py:attr}`~easyfea.simulations.mechanics.Elastic.problem_types`; the first one is the default,
-{py:attr}`~easyfea.simulations.mechanics.Elastic.problem_type`, so with a single unknown you never
-name it. With several, methods such as
-{py:meth}`~easyfea.simulations._Simu.add_dirichlet` take `problem_type=` to say which
-one they apply to.
 
-## Each problem type names its values
+class MyElastic(_Simu):
+    U = ProblemType("displacement")
+    problem_types = (U,)
+    dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
-{py:attr}`~easyfea.simulations.mechanics.Elastic.dict_dofs_values_names` gives each problem type the
-names of its values, by role: the value, then its rate, then its acceleration, as far as
-the simulation has them. Only the roles the time scheme integrates are kept: a static
-simulation keeps the value alone. These names are the results you read later, along with
-one result per component (`ux`, `vy`) and the norm (`displacement_norm`).
+    def get_unknowns(self, problem_type=None):
+        return ["x", "y"]
+```
 
-## Each problem type lists its components
+- `U` is the unknown, a {py:class}`~easyfea.simulations.problem.ProblemType`.
+- `problem_types` lists the unknowns. The first one is the default, so with a single
+  unknown you never name it. With several, methods such as
+  {py:meth}`~easyfea.simulations._Simu.add_dirichlet` take `problem_type=` to say which
+  one they apply to.
+- `dict_dofs_values_names` names the values of each unknown: the value, its rate, its
+  acceleration. A static simulation only keeps the first. These are the results you read
+  later, along with one result per component (`ux`, `vy`) and the norm
+  (`displacement_norm`).
+- {py:meth}`~easyfea.simulations._Simu.get_unknowns` returns the components at a node.
+  They are the components you name in a boundary condition, and their count is the
+  number of dofs per node.
 
-{py:meth}`~easyfea.simulations._Simu.get_unknowns` returns the components of a problem
-type at a node: `["x", "y"]` for a displacement in 2D, `["t"]` for a temperature. They
-are the components you name in a boundary condition, and their count is the number of
-dofs per node.
-
-A problem type, its components and the order of its interpolation make its field,
-returned by {py:meth}`~easyfea.simulations._Simu.get_field`.
+An unknown, its components and the order of its interpolation make its field, returned
+by {py:meth}`~easyfea.simulations._Simu.get_field`.
 
 ## The built-in simulations
 
-| Simulation                   | Problem types              | Value names                         | Components                |
-| ---------------------------- | -------------------------- | ----------------------------------- | ------------------------- |
-| `Elastic`                    | `displacement`             | `displacement`, `velocity`, `accel` | `x`, `y` (, `z`)          |
-| `Beam`                       | `displacement`             | `displacement`, `velocity`, `accel` | set by the beam structure |
-| `Heat`                       | `heat`                     | `heat`, `heat_rate`                 | `t`                       |
-| `PhaseField`                 | `displacement`, `damage`   | `displacement`; `damage`            | `x`, `y` (, `z`); `d`     |
-| `IncompressibleHyperelastic` | `displacement`, `pressure` | `displacement`; `pressure`          | `x`, `y` (, `z`); `p`     |
+| Simulation                                                            | Problem types              | Value names                         | Components                |
+| --------------------------------------------------------------------- | -------------------------- | ----------------------------------- | ------------------------- |
+| {py:class}`~easyfea.simulations.mechanics.Elastic`                    | `displacement`             | `displacement`, `velocity`, `accel` | `x`, `y` (, `z`)          |
+| {py:class}`~easyfea.simulations.mechanics.structural.Beam`            | `displacement`             | `displacement`, `velocity`, `accel` | set by the beam structure |
+| {py:class}`~easyfea.simulations.scalar.Heat`                          | `heat`                     | `heat`, `heat_rate`                 | `t`                       |
+| {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`        | `displacement`, `damage`   | `displacement`; `damage`            | `x`, `y` (, `z`); `d`     |
+| {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` | `displacement`, `pressure` | `displacement`; `pressure`          | `x`, `y` (, `z`); `p`     |
 
 ## Several unknowns: together or in turn
 
 When a simulation has several problem types, {py:meth}`~easyfea.simulations._Simu.solve`
-solves them in turn by default, each as its own system: `PhaseField` solves the
-displacement, then the damage. Problem types whose equations couple are solved together,
-in one system: `IncompressibleHyperelastic` solves the displacement and the pressure at
-once.
+solves them in turn by default, each as its own system:
+{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` solves the displacement,
+then the damage. Problem types whose equations couple are solved together, in one
+system: {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` solves the
+displacement and the pressure at once.
 
 ```{seealso}
 - {ref}`howto-add-boundary-conditions`
