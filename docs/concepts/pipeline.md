@@ -16,13 +16,7 @@ $$
 with $\urm$ the displacement or the unknown values, $\vrm = \dot{\urm}$ their rate, $\arm = \ddot{\urm}$ their acceleration, $\Frm$ the external load and $\Rrm$ the internal force of the nonlinear terms. An internal force opposes the load, so it is subtracted from it. A static problem only has $\Krm$, a diffusion problem adds $\Crm$, a dynamic one adds $\Mrm$.
 
 (howto-pipeline-operators)=
-## Terms fill the equation
-
-A simulation lists its terms in {py:meth}`~easyfea.simulations._Simu.get_list_term`. A term is one integral of the weak form, computed on every element by an operator. {ref}`fem-operators` explains how an operator integrates a form into element matrices and vectors; this page explains where they go. A term's letters, `K`, `C`, `M`, `F` or `R`, say which part of the equation its local element arrays go to.
-
-The local element arrays of every term are summed, node by node, into the global $\Krm$, $\Crm$, $\Mrm$, $\Frm$ and $\Rrm$. For instance, {py:class}`~easyfea.simulations.mechanics.Elastic` lists a stiffness term in `K` and a mass term in `M`; with Rayleigh damping, it adds the same two integrals, scaled, in `C`. A nonlinear operator returns a tangent and an internal force together, so its term is declared `"KR"`. The loads you add, such as {py:meth}`~easyfea.simulations._Simu.add_surface_load`, go into $\Frm$.
-
-Writing a new physics means writing this list.
+A simulation lists the terms that fill this equation in {py:meth}`~easyfea.simulations._Simu.get_list_term`, and {ref}`fem-operators` explains how their local element arrays are computed.
 
 ```{seealso}
 {ref}`howto-subclass-a-simulation` and {ref}`howto-extend-a-simulation`.
