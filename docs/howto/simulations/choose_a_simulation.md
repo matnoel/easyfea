@@ -1,12 +1,12 @@
-(howto-create-a-simulation)=
+(howto-choose-a-simulation)=
 
-# Create a simulation
+# Choose a simulation
 
-Build a {py:class}`~easyfea.simulations._Simu` from a mesh and a model, solve it for one or several steps, and keep the results.
+Pick the {py:class}`~easyfea.simulations._Simu` class for your physics, build it from a mesh and a model, and run it for one or several steps.
 
 ______________________________________________________________________
 
-(howto-create-a-simulation-classes)=
+(howto-choose-a-simulation-classes)=
 
 ## Simulation classes
 
@@ -23,7 +23,7 @@ Each class takes a mesh and its model, see {ref}`howto-choose-a-model`. It also 
 
 ______________________________________________________________________
 
-(howto-create-a-simulation-loop)=
+(howto-choose-a-simulation-loop)=
 
 ## Several steps or loads
 

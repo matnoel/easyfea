@@ -38,7 +38,7 @@ These guides address specific tasks that arise when working with EasyFEA.
     :maxdepth: 1
     :caption: Simulations
 
-    simulations/create_a_simulation
+    simulations/choose_a_simulation
     simulations/add_boundary_conditions
     simulations/choose_a_solver
     simulations/choose_a_time_scheme

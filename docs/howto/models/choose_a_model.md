@@ -95,6 +95,6 @@ Any parameter can vary in space, with one value per element or per quadrature po
 ```
 
 ```{seealso}
-- {ref}`howto-create-a-simulation` to build the simulation from a mesh and a model
+- {ref}`howto-choose-a-simulation` to build the simulation from a mesh and a model
 - {ref}`howto-add-boundary-conditions` to load and fix it
 ```
