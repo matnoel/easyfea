@@ -58,12 +58,12 @@ class Points(_Geom):
 
     # the points are exposed as views on `points`, so they cannot desync from it
     @property
-    def pt1(self) -> Point:
+    def p1(self) -> Point:
         """First point"""
         return self.points[0]
 
     @property
-    def pt2(self) -> Point:
+    def p2(self) -> Point:
         """Last point"""
         return self.points[-1]
 

@@ -42,32 +42,32 @@ def test_Circle_center(subtests):
 
 def test_Circle_pt1(subtests):
     with subtests.test("is at r along the local x axis"):
-        assert Circle((1, 2, 3), 2).pt1.check((2, 2, 3))
+        assert Circle((1, 2, 3), 2).p1.check((2, 2, 3))
 
     with subtests.test("follows a rotation"):
         circle = Circle((1, 2, 3), 1)
         circle.rotate(-90, (1, 2, 3), (1, 0, 0))
 
-        assert circle.pt1.check((1.5, 2, 3))
+        assert circle.p1.check((1.5, 2, 3))
 
 
 def test_Circle_pt2(subtests):
     with subtests.test("is at r along the local y axis"):
-        assert Circle((1, 2, 3), 2).pt2.check((1, 3, 3))
+        assert Circle((1, 2, 3), 2).p2.check((1, 3, 3))
 
     with subtests.test("follows a rotation"):
         circle = Circle((1, 2, 3), 1)
         circle.rotate(-90, (1, 2, 3), (1, 0, 0))
 
-        assert circle.pt2.check((1, 2, 2.5))
+        assert circle.p2.check((1, 2, 2.5))
 
 
 def test_Circle_pt3():
-    assert Circle((1, 2, 3), 2).pt3.check((0, 2, 3))
+    assert Circle((1, 2, 3), 2).p3.check((0, 2, 3))
 
 
 def test_Circle_pt4():
-    assert Circle((1, 2, 3), 2).pt4.check((1, 1, 3))
+    assert Circle((1, 2, 3), 2).p4.check((1, 1, 3))
 
 
 def test_Circle_diam(subtests):
@@ -141,10 +141,10 @@ def test_CircleArc(subtests):
         with pytest.raises(Exception, match="must give P, center or R"):
             CircleArc((1, 0), (0, 1))
 
-    for pt2, center in [((1, 0), (0, 0)), ((0, 1), (1, 0)), ((0, 2), (0, 0))]:
-        with subtests.test("rejects a degenerate arc", pt2=pt2, center=center):
+    for p2, center in [((1, 0), (0, 0)), ((0, 1), (1, 0)), ((0, 2), (0, 0))]:
+        with subtests.test("rejects a degenerate arc", p2=p2, center=center):
             with pytest.raises(AssertionError):
-                CircleArc((1, 0), pt2, center=center)
+                CircleArc((1, 0), p2, center=center)
 
 
 def test_CircleArc__init_ninstance():
@@ -154,7 +154,7 @@ def test_CircleArc__init_ninstance():
 
 
 def test_CircleArc_pt1():
-    assert CircleArc((1, 0), (0, 1), center=(0, 0)).pt1.check((1, 0))
+    assert CircleArc((1, 0), (0, 1), center=(0, 0)).p1.check((1, 0))
 
 
 def test_CircleArc_center():
@@ -162,7 +162,7 @@ def test_CircleArc_center():
 
 
 def test_CircleArc_pt3(subtests):
-    for pt1, pt2, P, expected in [
+    for p1, p2, P, expected in [
         ((1, 0), (-1, 0), (0, 1), (0, 1)),
         ((1, 0), (-1, 0), (0, -1), (0, -1)),
         ((1, 0), (0, 1), (S, S), (S, S)),
@@ -172,45 +172,43 @@ def test_CircleArc_pt3(subtests):
         ((1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, 1)),
         ((0, 0, 1), (0, 0, -1), (1, 0, 0), (1, 0, 0)),
     ]:
-        with subtests.test("goes through p", pt3=expected):
-            assert CircleArc(pt1, pt2, P=P).pt3.check(expected)
+        with subtests.test("goes through p", p3=expected):
+            assert CircleArc(p1, p2, P=P).p3.check(expected)
 
     for coef, expected in [(1, (S, S)), (-1, (-S, -S))]:
         with subtests.test("is on the bisector", coef=coef):
             arc = CircleArc((1, 0), (0, 1), center=(0, 0), coef=coef)
 
-            assert arc.pt3.check(expected)
+            assert arc.p3.check(expected)
 
     with subtests.test("of a half arc is on the circle"):
         arc = CircleArc((1, 0), (-1, 0), center=(0, 0))
 
-        assert arc.pt3.check((0, -1))
+        assert arc.p3.check((0, -1))
 
 
 def test_CircleArc_pt2():
-    assert CircleArc((1, 0), (0, 1), center=(0, 0)).pt2.check((0, 1))
+    assert CircleArc((1, 0), (0, 1), center=(0, 0)).p2.check((0, 1))
 
 
 def test_CircleArc_n(subtests):
-    for pt1, pt2, expected in [
+    for p1, p2, expected in [
         ((1, 0), (0, 1), (0, 0, 1)),
         ((0, 1), (1, 0), (0, 0, -1)),
     ]:
-        with subtests.test("follows the drawing direction", pt2=pt2):
-            assert np.allclose(CircleArc(pt1, pt2, center=(0, 0)).n, expected)
+        with subtests.test("follows the drawing direction", p2=p2):
+            assert np.allclose(CircleArc(p1, p2, center=(0, 0)).n, expected)
 
-    with subtests.test("of a half arc goes through pt3"):
+    with subtests.test("of a half arc goes through p3"):
         arc = CircleArc((3, 1), (-3, 1), center=(0, 1))
 
         assert np.allclose(arc.n, (0, 0, -1))
 
 
 def test_CircleArc_angle(subtests):
-    for pt2, expected in [((0, 1), np.pi / 2), ((-1, 0), np.pi), ((S, S), np.pi / 4)]:
-        with subtests.test("spans the two ends", pt2=pt2):
-            assert CircleArc((1, 0), pt2, center=(0, 0)).angle == pytest.approx(
-                expected
-            )
+    for p2, expected in [((0, 1), np.pi / 2), ((-1, 0), np.pi), ((S, S), np.pi / 4)]:
+        with subtests.test("spans the two ends", p2=p2):
+            assert CircleArc((1, 0), p2, center=(0, 0)).angle == pytest.approx(expected)
 
 
 def test_CircleArc_r():

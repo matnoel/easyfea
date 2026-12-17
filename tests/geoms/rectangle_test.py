@@ -21,7 +21,7 @@ def test_Rectangle(subtests):
         assert [type(geom) for geom in rectangle.geoms] == [Line] * 4
         assert np.array_equal(rectangle.coord, pad([(0, 0), (L, 0), (L, H), (0, H)]))
         for line, following in zip(rectangle.geoms, np.roll(rectangle.geoms, -1)):
-            assert line.pt2 is following.pt1
+            assert line.p2 is following.p1
         assert not rectangle.is_open
         assert rectangle.is_filled
         assert rectangle.mesh_size == 0.5

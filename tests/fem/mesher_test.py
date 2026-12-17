@@ -148,7 +148,7 @@ def test_Mesher__create_lines(reset_gmsh, generate_mesh, subtests):
             edge = make()
             mesher = Mesher()
 
-            lines = mesher._create_lines(edge, edge.pt1, edge.pt2)
+            lines = mesher._create_lines(edge, edge.p1, edge.p2)
 
             assert len(lines) == num_lines
             assert rel_error(gmsh_mass(1, lines), length) < 1e-9
@@ -763,7 +763,7 @@ def test_Mesher__set_mesh_order(reset_gmsh, subtests):
             dim = 1 if elem_type in ElemType.get_list_elem_type(1) else 2
             if dim == 1:
                 line = Line((0, 0), (1, 0), 1 / 2)
-                mesher._create_lines(line, line.pt1, line.pt2)
+                mesher._create_lines(line, line.p1, line.p2)
             else:
                 mesher._create_surfaces(Rectangle((0, 0), (1, 1), 1 / 2))
                 mesher._organize_all_surfaces(elem_type, False, 1 / 2)

@@ -60,7 +60,7 @@ if __name__ == "__main__":
     arcs = circle.get_contour().geoms
     radials = [
         Line(pt, corner)
-        for pt, corner in zip([p for arc in arcs for p in (arc.pt1, arc.pt3)], corners)
+        for pt, corner in zip([p for arc in arcs for p in (arc.p1, arc.p3)], corners)
     ]
     for radial in radials:
         radial.mesh_size = radial.length / N  # N divisions, whatever the length

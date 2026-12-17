@@ -1445,14 +1445,14 @@ def _create_pv_geom(geom) -> pv.DataSet | list[pv.DataSet]:
 
 @_create_pv_geom.register
 def _(line: geoms.Line):
-    return pv.Line(line.pt1.coord, line.pt2.coord)  # type: ignore [arg-type]
+    return pv.Line(line.p1.coord, line.p2.coord)  # type: ignore [arg-type]
 
 
 @_create_pv_geom.register
 def _(circle_arc: geoms.CircleArc):
     return pv.CircularArc(
-        pointa=circle_arc.pt1.coord,  # type: ignore [arg-type]
-        pointb=circle_arc.pt2.coord,  # type: ignore [arg-type]
+        pointa=circle_arc.p1.coord,  # type: ignore [arg-type]
+        pointb=circle_arc.p2.coord,  # type: ignore [arg-type]
         center=circle_arc.center.coord,  # type: ignore [arg-type]
         negative=circle_arc.coef == -1,
     )
@@ -1466,13 +1466,13 @@ def _(geom: geoms.Point):
 @_create_pv_geom.register
 def _(geom: geoms.Circle):
     arc1 = pv.CircularArc(
-        pointa=geom.pt1.coord,  # type: ignore [arg-type]
-        pointb=geom.pt3.coord,  # type: ignore [arg-type]
+        pointa=geom.p1.coord,  # type: ignore [arg-type]
+        pointb=geom.p3.coord,  # type: ignore [arg-type]
         center=geom.center.coord,  # type: ignore [arg-type]
     )
     arc2 = pv.CircularArc(
-        pointa=geom.pt1.coord,  # type: ignore [arg-type]
-        pointb=geom.pt3.coord,  # type: ignore [arg-type]
+        pointa=geom.p1.coord,  # type: ignore [arg-type]
+        pointb=geom.p3.coord,  # type: ignore [arg-type]
         center=geom.center.coord,  # type: ignore [arg-type]
         negative=True,
     )

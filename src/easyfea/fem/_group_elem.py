@@ -1202,7 +1202,7 @@ class _GroupElem:
         rot_axis = np.cross(np.asarray(circle.n), direction)
         if np.linalg.norm(rot_axis) <= 1e-12:
             # n == direction
-            i = (circle.pt1 - circle.center).coord
+            i = (circle.p1 - circle.center).coord
             J = compute_jacobian_matrix(i, direction)
         else:
             # n != direction

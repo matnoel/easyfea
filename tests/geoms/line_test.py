@@ -32,7 +32,7 @@ def test_Line_pt1(subtests):
         line = Line(p1, (3, 4))
         line.translate(1)
 
-        assert line.pt1 is p1
+        assert line.p1 is p1
         assert p1.check((2, 2))
 
 
@@ -40,17 +40,17 @@ def test_Line_pt2():
     p2 = Point(3, 4)
     line = Line((1, 2), p2)
 
-    assert line.pt2 is p2
+    assert line.p2 is p2
 
 
 def test_Line_unit_vector(subtests):
-    with subtests.test("points from pt1 to pt2"):
+    with subtests.test("points from p1 to p2"):
         line = Line((1, 1), (4, 5))
         assert np.allclose(line.unit_vector, (0.6, 0.8, 0))
 
     with subtests.test("follows a rotation"):
         line = Line((1, 1), (4, 5))
-        line.rotate(90, line.pt1.coord)
+        line.rotate(90, line.p1.coord)
         assert np.allclose(line.unit_vector, (-0.8, 0.6, 0))
 
 

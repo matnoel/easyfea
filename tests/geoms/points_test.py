@@ -31,11 +31,11 @@ def test_Points__init_ninstance(square):
 
 
 def test_Points_pt1(square):
-    assert square().pt1.check((0, 0))
+    assert square().p1.check((0, 0))
 
 
 def test_Points_pt2(square):
-    assert square().pt2.check((0, 2))
+    assert square().p2.check((0, 2))
 
 
 def test_Points_get_contour(subtests, square):
@@ -66,7 +66,7 @@ def test_Points_get_contour(subtests, square):
         contour.translate(10)
 
         assert contour.name == points.name + "_contour"
-        assert points.pt1.check((0, 0))
+        assert points.p1.check((0, 0))
 
 
 def test_Points_encloses(square):

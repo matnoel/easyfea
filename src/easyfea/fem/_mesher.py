@@ -246,14 +246,14 @@ class Mesher:
         if isinstance(p2, Point):
             p2 = factory.addPoint(*p2.coord)
 
-        p3 = factory.addPoint(*circle_arc.pt3.coord, meshSize=circle_arc.mesh_size)
+        p3 = factory.addPoint(*circle_arc.p3.coord, meshSize=circle_arc.mesh_size)
 
         if factory == gmsh.model.occ:
             lines = [factory.addCircleArc(p1, p3, p2, center=False)]
             factory.remove([(0, p3)])
             return lines
 
-        # geo arcs take the shorter way round, so the arc is split at its midpoint pt3;
+        # geo arcs take the shorter way round, so the arc is split at its midpoint p3;
         # the center they reference cannot be removed and stays a lone node
         p_c = factory.addPoint(*circle_arc.center.coord, meshSize=circle_arc.mesh_size)
         return [factory.addCircleArc(p1, p_c, p3), factory.addCircleArc(p3, p_c, p2)]
@@ -300,18 +300,18 @@ class Mesher:
 
         for i, geom in enumerate(contour.geoms):
             if i == 0:
-                p1 = factory.addPoint(*geom.pt1.coord, meshSize=geom.mesh_size)
+                p1 = factory.addPoint(*geom.p1.coord, meshSize=geom.mesh_size)
                 first_point = p1  # type: ignore
-                if geom.pt1.is_open:
+                if geom.p1.is_open:
                     open_points.append(p1)
-                p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.mesh_size)
-                if geom.pt2.is_open:
+                p2 = factory.addPoint(*geom.p2.coord, meshSize=geom.mesh_size)
+                if geom.p2.is_open:
                     open_points.append(p2)
                 points.extend([p1, p2])
             elif i > 0 and i + 1 < n_geom:
                 p1 = p2  # type: ignore
-                p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.mesh_size)
-                if geom.pt2.is_open:
+                p2 = factory.addPoint(*geom.p2.coord, meshSize=geom.mesh_size)
+                if geom.p2.is_open:
                     open_points.append(p2)
                 points.append(p2)
             else:
@@ -339,10 +339,10 @@ class Mesher:
 
         # Circle points
         p0 = factory.addPoint(*center.coord, meshSize=circle.mesh_size)  # center
-        p1 = factory.addPoint(*circle.pt1.coord, meshSize=circle.mesh_size)
-        p2 = factory.addPoint(*circle.pt2.coord, meshSize=circle.mesh_size)
-        p3 = factory.addPoint(*circle.pt3.coord, meshSize=circle.mesh_size)
-        p4 = factory.addPoint(*circle.pt4.coord, meshSize=circle.mesh_size)
+        p1 = factory.addPoint(*circle.p1.coord, meshSize=circle.mesh_size)
+        p2 = factory.addPoint(*circle.p2.coord, meshSize=circle.mesh_size)
+        p3 = factory.addPoint(*circle.p3.coord, meshSize=circle.mesh_size)
+        p4 = factory.addPoint(*circle.p4.coord, meshSize=circle.mesh_size)
         points = [p1, p2, p3, p4]
 
         # Circle arcs
@@ -689,7 +689,7 @@ class Mesher:
 
         for line in lines:
             old_entities = factory.getEntities(dim)  # type: ignore
-            geom_line = self._create_lines(line, line.pt1, line.pt2)[0]
+            geom_line = self._create_lines(line, line.p1, line.p2)[0]
             factory.fragment(old_entities, [(1, geom_line)], False, True)
 
     def _add_additional_points(
@@ -1250,9 +1250,9 @@ class Mesher:
         factory = self._factory
 
         # Create points
-        pt1 = crack.pt1
+        pt1 = crack.p1
         p1 = factory.addPoint(pt1.x, pt1.y, pt1.z, crack.mesh_size)
-        pt2 = crack.pt2
+        pt2 = crack.p2
         p2 = factory.addPoint(pt2.x, pt2.y, pt2.z, crack.mesh_size)
         points = [p1, p2]
 
@@ -1304,9 +1304,9 @@ class Mesher:
 
         # create points
         p_c = factory.addPoint(*crack.center.coord, meshSize=crack.mesh_size)
-        p1 = factory.addPoint(*crack.pt1.coord, meshSize=crack.mesh_size)
-        p2 = factory.addPoint(*crack.pt2.coord, meshSize=crack.mesh_size)
-        p3 = factory.addPoint(*crack.pt3.coord, meshSize=crack.mesh_size)
+        p1 = factory.addPoint(*crack.p1.coord, meshSize=crack.mesh_size)
+        p2 = factory.addPoint(*crack.p2.coord, meshSize=crack.mesh_size)
+        p3 = factory.addPoint(*crack.p3.coord, meshSize=crack.mesh_size)
         points = [p1, p2, p3]
 
         # create lines
@@ -1321,11 +1321,11 @@ class Mesher:
         if crack.is_open:
             cracks_1d = lines
             open_points = []
-            if crack.pt1.is_open:
+            if crack.p1.is_open:
                 open_points.append(p1)
-            if crack.pt2.is_open:
+            if crack.p2.is_open:
                 open_points.append(p2)
-            if crack.pt3.is_open:
+            if crack.p3.is_open:
                 open_points.append(p3)
 
         factory.remove([(0, p_c)], False)
@@ -1494,8 +1494,8 @@ class Mesher:
         factory = self._factory
 
         for geom in geoms:
-            p1 = factory.addPoint(*geom.pt1.coord, meshSize=geom.mesh_size)
-            p2 = factory.addPoint(*geom.pt2.coord, meshSize=geom.mesh_size)
+            p1 = factory.addPoint(*geom.p1.coord, meshSize=geom.mesh_size)
+            p2 = factory.addPoint(*geom.p2.coord, meshSize=geom.mesh_size)
             self._create_lines(geom, p1, p2)
 
         mesh_sizes = [geom.mesh_size for geom in geoms if geom.mesh_size > 0]

@@ -28,9 +28,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     line1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=open_crack)
-    line2 = Line(line1.pt2, line1.pt2 + [0, 0.25, L])
-    line3 = Line(line2.pt2, line1.pt1 + [0, 0.25, L], is_open=open_crack)
-    line4 = Line(line3.pt2, line1.pt1)
+    line2 = Line(line1.p2, line1.p2 + [0, 0.25, L])
+    line3 = Line(line2.p2, line1.p1 + [0, 0.25, L], is_open=open_crack)
+    line4 = Line(line3.p2, line1.p1)
     crack1 = Points(
         [
             Point(L / 2, L / 5, L),

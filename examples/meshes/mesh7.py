@@ -53,8 +53,8 @@ if __name__ == "__main__":
 
     mesh = contour.create_mesh_revolution(
         inclusions,
-        axis.pt1,
-        axis.pt2 - axis.pt1,
+        axis.p1,
+        axis.p2 - axis.p1,
         angle,
         layers,
         ElemType.PRISM6,

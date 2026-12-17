@@ -116,8 +116,8 @@ def contour_loop() -> Callable[..., Contour]:
 
     def make(is_filled=False) -> Contour:
         bottom = Line((0, 0), (5, 0), mesh_size=1)
-        arc = CircleArc(bottom.pt2, (-5, 0), P=(0, 5), mesh_size=2)
-        back = Line(arc.pt2, bottom.pt1, mesh_size=3)
+        arc = CircleArc(bottom.p2, (-5, 0), P=(0, 5), mesh_size=2)
+        back = Line(arc.p2, bottom.p1, mesh_size=3)
         return Contour([bottom, arc, back], is_filled=is_filled)
 
     return make
