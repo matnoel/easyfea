@@ -39,8 +39,8 @@ by {py:meth}`~easyfea.simulations._Simu.get_field`.
 
 When a simulation has several problem types, {py:meth}`~easyfea.simulations._Simu.solve`
 solves them in turn by default, each as its own system:
-{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` solves the damage,
-then the displacement. Problem types whose equations couple are solved together, in one
+{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` solves the damage, then
+the displacement. Problem types whose equations couple are solved together, in one
 system: {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` solves the
 displacement and the pressure at once.
 

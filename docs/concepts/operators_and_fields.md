@@ -2,7 +2,8 @@
 
 # Operators, fields and forms
 
-How a simulation turns a mesh into element matrices: the operators that integrate a form, the fields they act on, and the forms you can write.
+How a simulation turns a mesh into element matrices: the operators that integrate a
+form, the fields they act on, and the forms you can write.
 
 ## Operators
 
@@ -38,8 +39,8 @@ functions.
 ### {py:mod}`~easyfea.fem.operators.nonlinear` — tangent + residual
 
 Each of these returns a tangent together with an **internal** force, which the assembly
-subtracts — so a `Term` declares them `"KR"`, or `"KRC"`
-when a damping matrix comes too. The derivation of each is in its docstring, below.
+subtracts — so a `Term` declares them `"KR"`, or `"KRC"` when a damping matrix comes
+too. The derivation of each is in its docstring, below.
 
 - {py:func}`~easyfea.fem.operators.nonlinear.second_piola_kirchhoff_stress_tensor` —
   $\int \Brm^\top \boldsymbol{\Sigma} \, \dO$ with its consistent tangent (material +

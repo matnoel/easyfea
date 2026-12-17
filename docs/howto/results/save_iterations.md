@@ -2,13 +2,16 @@
 
 # Save iterations and go back to one
 
-Save the state of a simulation at each step, read a saved step again, or set the simulation back to it.
+Save the state of a simulation at each step, read a saved step again, or set the
+simulation back to it.
 
 ______________________________________________________________________
 
 ## Save an iteration
 
-{py:meth}`~easyfea.simulations._Simu.solve` computes a step, and {py:meth}`~easyfea.simulations._Simu.save_iter` saves it as a new iteration. Pass a dict to save scalars along with it, such as the load or the time:
+{py:meth}`~easyfea.simulations._Simu.solve` computes a step, and
+{py:meth}`~easyfea.simulations._Simu.save_iter` saves it as a new iteration. Pass a dict
+to save scalars along with it, such as the load or the time:
 
 ```python
 for F in [-100, -200, -300]:
@@ -21,13 +24,18 @@ for F in [-100, -200, -300]:
 print(simu.num_iterations)  # 3
 ```
 
-{py:attr}`~easyfea.simulations._Simu.num_iterations` counts the saved iterations. An iteration holds the simulation's own values: its fields, internal variables and external variables. Results such as stresses are computed again when you ask for them.
+{py:attr}`~easyfea.simulations._Simu.num_iterations` counts the saved iterations. An
+iteration holds the simulation's own values: its fields, internal variables and external
+variables. Results such as stresses are computed again when you ask for them.
 
-The iterations are kept in memory. Set {py:attr}`~easyfea.simulations._Simu.folder` to write them to disk instead: each one goes to `Results/results{N}.pickle`, with the mesh it was solved on in `Meshes/`.
+The iterations are kept in memory. Set {py:attr}`~easyfea.simulations._Simu.folder` to
+write them to disk instead: each one goes to `Results/results{N}.pickle`, with the mesh
+it was solved on in `Meshes/`.
 
 ## Read a saved iteration
 
-`iter=` in {py:meth}`~easyfea.simulations._Simu.get_result` reads a saved iteration and leaves the simulation where it is:
+`iter=` in {py:meth}`~easyfea.simulations._Simu.get_result` reads a saved iteration and
+leaves the simulation where it is:
 
 ```python
 uy0 = simu.get_result("uy", iter=0)  # the first saved iteration
@@ -36,14 +44,17 @@ uy = simu.get_result("uy")  # still the last solved step
 
 ## Go back to an iteration
 
-{py:meth}`~easyfea.simulations._Simu.set_iter` sets the simulation back to a saved iteration, the last one by default. It returns the iteration's entries, including the scalars you saved:
+{py:meth}`~easyfea.simulations._Simu.set_iter` sets the simulation back to a saved
+iteration, the last one by default. It returns the iteration's entries, including the
+scalars you saved:
 
 ```python
 entries = simu.set_iter(0)
 print(entries["F"])  # -100
 ```
 
-The simulation then holds that iteration's values and its mesh. Every result reads from it, which is what {ref}`howto-animate-results` uses to draw one frame per iteration.
+The simulation then holds that iteration's values and its mesh. Every result reads from
+it, which is what {ref}`howto-animate-results` uses to draw one frame per iteration.
 
 ______________________________________________________________________
 

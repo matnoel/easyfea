@@ -66,8 +66,8 @@ and set up the {py:class}`~easyfea.simulations.mechanics.Elastic` simulation:
     simu = simulations.mechanics.Elastic(mesh, mat, thickness=h)
 ```
 
-EasyFEA has no units: give every value in one consistent system. Here lengths are in
-mm, forces in N and stresses in MPa.
+EasyFEA has no units: give every value in one consistent system. Here lengths are in mm,
+forces in N and stresses in MPa.
 
 ______________________________________________________________________
 
@@ -102,15 +102,15 @@ ______________________________________________________________________
 
 ## Next steps
 
-| I want to …                              | How-to                           |
-| ---------------------------------------- | -------------------------------- |
-| Describe a geometry                      | {ref}`howto-create-geom`                |
-| Create a mesh from scratch               | {ref}`howto-create-mesh`                |
-| Choose a material model                  | {ref}`howto-create-elastic-model`              |
+| I want to …                              | How-to                               |
+| ---------------------------------------- | ------------------------------------ |
+| Describe a geometry                      | {ref}`howto-create-geom`             |
+| Create a mesh from scratch               | {ref}`howto-create-mesh`             |
+| Choose a material model                  | {ref}`howto-create-elastic-model`    |
 | Apply loads and constraints              | {ref}`howto-add-boundary-conditions` |
-| Import an external mesh file             | {ref}`howto-import-mesh`         |
-| Visualize and export results             | {ref}`howto-get-results`         |
-| Understand what happens inside `solve()` | {ref}`howto-pipeline`            |
+| Import an external mesh file             | {ref}`howto-import-mesh`             |
+| Visualize and export results             | {ref}`howto-get-results`             |
+| Understand what happens inside `solve()` | {ref}`howto-pipeline`                |
 
 For the full list of available simulations and API details, see the
 {doc}`examples </examples/index>` and {doc}`API reference </api/easyfea>`.

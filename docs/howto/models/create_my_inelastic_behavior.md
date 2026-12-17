@@ -68,8 +68,9 @@ This one matches {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` with
   {py:class}`~easyfea.models.mechanics.inelastic.MaterialPoint`, no mesh and no solver:
   `MaterialPoint(LinearHardening(Isotropic(3, E=210e3, v=0.3), 250.0, 1e3)).run(strain={"xx": path})`,
   with a 3D elastic model.
-- **Parameters** are plain attributes: after changing one, call {py:meth}`~easyfea.models.mechanics.inelastic._Behavior.request_update` to
-  rebuild the kernel; modifying the elastic model does it for you.
+- **Parameters** are plain attributes: after changing one, call
+  {py:meth}`~easyfea.models.mechanics.inelastic._Behavior.request_update` to rebuild the
+  kernel; modifying the elastic model does it for you.
 - **External variables**, such as a temperature, are declared like the internal ones, as
   the fields of a `NamedTuple` `Externals`, and read as keywords by `update` and
   `stress`. They have no defaults: a reference value, such as the temperature at which
@@ -88,8 +89,8 @@ This one matches {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` with
 
 - *Globally*, a Newton on the displacement, as any nonlinear simulation: the tangent
   comes from the consistent tangent of your behavior, the residual from its stress.
-- *Locally*, at every quadrature point, your `update` integrates the internal state
-  from the last converged step.
+- *Locally*, at every quadrature point, your `update` integrates the internal state from
+  the last converged step.
 
 A converged {py:meth}`~easyfea.simulations._Simu.solve` is a step: it commits the
 internal and external variables, which the next step integrates from and the results

@@ -30,7 +30,7 @@ available in the {py:mod}`easyfea.geoms` namespace:
 | {py:class}`~easyfea.geoms.CircleArc` | Circular arc (from radius, center, or on-circle point)          |
 | {py:class}`~easyfea.geoms.Points`    | Closed polygon / spline from a list of points                   |
 | {py:class}`~easyfea.geoms.Contour`   | Closed loop assembled from `Line`, `CircleArc`, and/or `Points` |
-| {py:class}`~easyfea.geoms.Rectangle` | Rectangle: a `Contour` of 4 lines, from two corners or its axes  |
+| {py:class}`~easyfea.geoms.Rectangle` | Rectangle: a `Contour` of 4 lines, from two corners or its axes |
 
 `mesh_size` on any geometry object sets the local target element size.
 

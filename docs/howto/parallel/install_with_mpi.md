@@ -57,7 +57,8 @@ python -m pip install --no-build-isolation petsc4py
 
 - `PETSC_CONFIGURE_OPTIONS` selects the external packages: here MUMPS and SuperLU_DIST,
   the two direct solvers that run in parallel. Without them only `cg` + `gamg` and
-  PETSc's built-in LU are available. See {ref}`Tune the linear solver <howto-run-with-mpi-tune-solver>`.
+  PETSc's built-in LU are available. See
+  {ref}`Tune the linear solver <howto-run-with-mpi-tune-solver>`.
 - `petsc` and `petsc4py` are installed by two separate commands, and
   `--no-build-isolation` lets the second import the first to locate PETSc.
 - `cython` is capped: `petsc4py` 3.25.4 does not compile with Cython >= 3.3.

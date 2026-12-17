@@ -18,6 +18,7 @@ simu.save(folder_save)
 simu = simulations.load_simu(folder_save)
 ```
 
-Iteration results are stored in `Results/results{N}.pickle` files when {py:attr}`~easyfea.simulations._Simu.folder` is
-set, each with the mesh it was solved on in `Meshes/`. Only primary unknowns are stored
-(e.g. displacement, damage); derived quantities are recomputed on demand.
+Iteration results are stored in `Results/results{N}.pickle` files when
+{py:attr}`~easyfea.simulations._Simu.folder` is set, each with the mesh it was solved on
+in `Meshes/`. Only primary unknowns are stored (e.g. displacement, damage); derived
+quantities are recomputed on demand.

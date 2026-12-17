@@ -2,16 +2,18 @@
 
 # Choose a solver
 
-Choose the linear solver of a {py:class}`~easyfea.simulations._Simu` when the default is too slow, runs out of memory, or fails on your problem.
+Choose the linear solver of a {py:class}`~easyfea.simulations._Simu` when the default is
+too slow, runs out of memory, or fails on your problem.
 
-The default solver is picked when the simulation is created, so most scripts need no change.
+The default solver is picked when the simulation is created, so most scripts need no
+change.
 
 ______________________________________________________________________
 
 ## Read and set the solver
 
-{py:attr}`~easyfea.simulations._Simu.solver` returns the {py:class}`~easyfea.solvers.SolverType` in use, and setting it
-replaces the solver:
+{py:attr}`~easyfea.simulations._Simu.solver` returns the
+{py:class}`~easyfea.solvers.SolverType` in use, and setting it replaces the solver:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -45,19 +47,21 @@ ______________________________________________________________________
 
 The members of {py:class}`~easyfea.solvers.SolverType`:
 
-- `PYPARDISO`: use when `pypardiso` is installed and you want the fastest serial direct solve.
+- `PYPARDISO`: use when `pypardiso` is installed and you want the fastest serial direct
+  solve.
 - `SCIPY`: use when nothing else is installed; always available, serial, direct.
-- `PETSC`: use for MPI, for iterative solves on large meshes, or to pick the factorization package.
+- `PETSC`: use for MPI, for iterative solves on large meshes, or to pick the
+  factorization package.
 - `CG`: use for a symmetric positive definite matrix, with scipy only.
 - `GMRES`, `LGMRES`, `BICG`: use for a non-symmetric matrix, with scipy only.
 - `LSQ_LINEAR`: bounded least squares, used internally by the phase-field
   `BOUND_CONSTRAIN` irreversibility; you do not set it yourself.
 
-PETSc takes a `(ksp_type, pc_type, solver_type)` triple. Its default is `cg` + `gamg` for
-a scalar problem (heat) and, for a vector or coupled one, the first available direct LU
-among `mumps`, `superlu` (serial) or `superlu_dist` (MPI), then PETSc's own LU (serial)
-or `cg` + `gamg` (MPI). The public route is to set `simu.solver` and keep the default triple; to override it, see
-the protected method above.
+PETSc takes a `(ksp_type, pc_type, solver_type)` triple. Its default is `cg` + `gamg`
+for a scalar problem (heat) and, for a vector or coupled one, the first available direct
+LU among `mumps`, `superlu` (serial) or `superlu_dist` (MPI), then PETSc's own LU
+(serial) or `cg` + `gamg` (MPI). The public route is to set `simu.solver` and keep the
+default triple; to override it, see the protected method above.
 
 ______________________________________________________________________
 

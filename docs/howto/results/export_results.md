@@ -44,8 +44,8 @@ ______________________________________________________________________
 
 {py:func}`~easyfea.io.gltf.save_simu` exports results as a
 [glTF](https://www.khronos.org/gltf/) file for use in web-based 3D viewers. This is the
-format used to generate the interactive {doc}`../../gallery/index` — each model displayed
-there was exported with this function.
+format used to generate the interactive {doc}`../../gallery/index` — each model
+displayed there was exported with this function.
 
 ```python
 from easyfea import io

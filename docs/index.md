@@ -28,8 +28,9 @@ For each simulation, users create a {py:class}`~easyfea.fem._mesh.Mesh` and a
 {py:class}`~easyfea.models._IModel`. Once the simulation has been set up, defining the
 boundary conditions, solving the problem and visualizing the results is straightforward.
 
-The simplest and quickest introduction is available in the {doc}`beginners_guide/hello_world` and
-as the {doc}`hello_world example <examples/hello_world>`.
+The simplest and quickest introduction is available in the
+{doc}`beginners_guide/hello_world` and as the
+{doc}`hello_world example <examples/hello_world>`.
 
 ## ⚖️ License
 

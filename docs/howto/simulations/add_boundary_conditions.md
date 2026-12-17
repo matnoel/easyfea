@@ -35,7 +35,7 @@ ______________________________________________________________________
 | Method                                                  | Physical meaning                | Integration             |
 | ------------------------------------------------------- | ------------------------------- | ----------------------- |
 | {py:meth}`~easyfea.simulations._Simu.add_dirichlet`     | Prescribed DOF value            | —                       |
-| {py:meth}`~easyfea.simulations._Simu.add_point_load`       | Concentrated nodal force / flux | Point                   |
+| {py:meth}`~easyfea.simulations._Simu.add_point_load`    | Concentrated nodal force / flux | Point                   |
 | {py:meth}`~easyfea.simulations._Simu.add_line_load`     | Force per unit length           | Along a line            |
 | {py:meth}`~easyfea.simulations._Simu.add_surface_load`  | Force per unit area             | Over a surface          |
 | {py:meth}`~easyfea.simulations._Simu.add_volume_load`   | Body force per unit volume      | Over a volume           |
@@ -163,8 +163,8 @@ center of the mesh:
 Applies a **normal** pressure of given magnitude on a boundary surface. Its sign follows
 the orientation of the boundary, not the material: a positive magnitude pushes into the
 material on some boundaries and pulls on others, and it can differ between 2D and 3D.
-Check the direction with
-{py:func}`~easyfea.viz.matplotlib.plot_boundary_conditions`, and flip the sign if needed.
+Check the direction with {py:func}`~easyfea.viz.matplotlib.plot_boundary_conditions`,
+and flip the sign if needed.
 
 On a hole in the plate, where a negative magnitude pushes into the material:
 

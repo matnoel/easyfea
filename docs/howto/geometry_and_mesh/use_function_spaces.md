@@ -72,10 +72,11 @@ Two things to know about a selection made with `problem_type=`:
 
 With P2 on TRI3 an edge stays straight, so its mid-edge node lies on the chord, not on
 the circle, and a test on the radius misses it. So when a space adds nodes,
-{py:meth}`~easyfea.fem.Mesh.get_nodes_where`, {py:meth}`~easyfea.fem.Mesh.get_nodes_circle` and
-{py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` with `problem_type=` also
-take every node of a boundary edge or face whose vertices are all selected. On a
-partitioned mesh these calls are then collective under MPI: make them on every rank.
+{py:meth}`~easyfea.fem.Mesh.get_nodes_where`,
+{py:meth}`~easyfea.fem.Mesh.get_nodes_circle` and
+{py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` with `problem_type=` also take every
+node of a boundary edge or face whose vertices are all selected. On a partitioned mesh
+these calls are then collective under MPI: make them on every rank.
 
 The figure selects the outer radius of a thick cylinder, mid-edge nodes included:
 
@@ -119,7 +120,8 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
 
 This rule only looks at vertices, so one call spanning two faces can take an edge
 between them: selecting the top and bottom of a strip one element thick also takes its
-end sides' mid-edge nodes ({ref}`see the figure <howto-select-nodes-and-elements-check-selection>`). To avoid
+end sides' mid-edge nodes
+({ref}`see the figure <howto-select-nodes-and-elements-check-selection>`). To avoid
 this, select one face per call, or by tag: here
 `mesh.get_nodes_tags("L2", problem_type=U)` takes exactly the nodes of the outer arc.
 {py:func}`~easyfea.viz.matplotlib.plot_tags` shows that name:

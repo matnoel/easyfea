@@ -13,19 +13,19 @@ per-region material parameters.
 ## Selectors
 
 All selectors belong to {py:class}`~easyfea.fem.Mesh` and return an integer array of
-node (or element) indices. Those that take a geometry accept several objects at once
-and return the union.
+node (or element) indices. Those that take a geometry accept several objects at once and
+return the union.
 
-| Selector | Selects |
-| -------- | ------- |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_point` | the nodes at a point: exact match first, then within `1e-6` times the largest extent of the mesh |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_line` | the nodes on a segment, within `1e-12` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_rectangle` | the nodes inside or on a rectangle, in its plane, within `1e-12` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_circle` | the nodes on the edge of a circle, or in the whole disc with `only_on_edge=False` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` | the nodes of a circle extruded along `direction`; unlike the circle, it defaults to `only_on_edge=False` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_where` | the nodes where a condition on the coordinates holds |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_tags` / {py:meth}`~easyfea.fem.Mesh.get_elements_tags` | the nodes or elements of one or several tags |
-| {py:meth}`~easyfea.fem.Mesh.get_elements_nodes` | the elements built on a set of nodes |
+| Selector                                                                                     | Selects                                                                                                  |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_point`                                                 | the nodes at a point: exact match first, then within `1e-6` times the largest extent of the mesh         |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_line`                                                  | the nodes on a segment, within `1e-12`                                                                   |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_rectangle`                                             | the nodes inside or on a rectangle, in its plane, within `1e-12`                                         |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_circle`                                                | the nodes on the edge of a circle, or in the whole disc with `only_on_edge=False`                        |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder`                                              | the nodes of a circle extruded along `direction`; unlike the circle, it defaults to `only_on_edge=False` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_where`                                                 | the nodes where a condition on the coordinates holds                                                     |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_tags` / {py:meth}`~easyfea.fem.Mesh.get_elements_tags` | the nodes or elements of one or several tags                                                             |
+| {py:meth}`~easyfea.fem.Mesh.get_elements_nodes`                                              | the elements built on a set of nodes                                                                     |
 
 ```{seealso}
 A function space that adds nodes needs `problem_type=`: {ref}`howto-select-nodes-and-elements-check-selection`.
@@ -65,9 +65,9 @@ A function space that adds nodes needs `problem_type=`: {ref}`howto-select-nodes
 
 ## Nodes by condition
 
-{py:meth}`~easyfea.fem.Mesh.get_nodes_where` calls `func(x, y, z)` with the coordinate arrays of the nodes and
-needs a boolean array back. Combine tests with `&` and `|`, not `and` and `or`. In a
-2D mesh `z` is zero.
+{py:meth}`~easyfea.fem.Mesh.get_nodes_where` calls `func(x, y, z)` with the coordinate
+arrays of the nodes and needs a boolean array back. Combine tests with `&` and `|`, not
+`and` and `or`. In a 2D mesh `z` is zero.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -76,15 +76,15 @@ needs a boolean array back. Combine tests with `&` and `|`, not `and` and `or`. 
     nodes_where.size
 ```
 
-The comparison is exact: there is no tolerance. Prefer `<=`/`>=` or a range to `==`
-on a computed value.
+The comparison is exact: there is no tolerance. Prefer `<=`/`>=` or a range to `==` on a
+computed value.
 
 ## Nodes and elements by tag
 
-`get_nodes_tags("L0", "L1")` and `get_elements_tags("S0")` take any number of tag
-names (or lists of them) and return the union, without duplicates. Tags come from the
-mesher or from {py:meth}`~easyfea.fem.Mesh.set_tag`; see {ref}`howto-tag-mesh`. The
-elements are those of the mesh's highest dimension.
+`get_nodes_tags("L0", "L1")` and `get_elements_tags("S0")` take any number of tag names
+(or lists of them) and return the union, without duplicates. Tags come from the mesher
+or from {py:meth}`~easyfea.fem.Mesh.set_tag`; see {ref}`howto-tag-mesh`. The elements
+are those of the mesh's highest dimension.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -102,8 +102,8 @@ For per-region material parameters, use the elements of a tag: {ref}`howto-set-h
 
 - `exclusively=True`: only those whose nodes all belong to `nodes`;
 - `exclusively=False`: every element that uses at least one of `nodes`;
-- `neighbor_layer=n`: repeats the search `n` times, each time from all the nodes of
-  the elements found, so it grows the region by `n - 1` layers of elements.
+- `neighbor_layer=n`: repeats the search `n` times, each time from all the nodes of the
+  elements found, so it grows the region by `n - 1` layers of elements.
 
 ```{eval-rst}
 .. jupyter-execute::

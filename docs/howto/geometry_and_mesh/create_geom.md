@@ -45,8 +45,8 @@ its plane (same z: edges along x and y):
     viz.matplotlib.plot_geoms(rectangle)
 ```
 
-{py:meth}`~easyfea.geoms.Rectangle.from_axes` places one at any angle, from a corner, its
-two sides and their orthogonal directions:
+{py:meth}`~easyfea.geoms.Rectangle.from_axes` places one at any angle, from a corner,
+its two sides and their orthogonal directions:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -143,8 +143,8 @@ ______________________________________________________________________
 
 ### Add fillets at corners
 
-Assign a fillet radius `r` on individual {py:class}`~easyfea.geoms.Point` objects. Positive `r` rounds the corner
-outward; negative `r` rounds it inward:
+Assign a fillet radius `r` on individual {py:class}`~easyfea.geoms.Point` objects.
+Positive `r` rounds the corner outward; negative `r` rounds it inward:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -168,8 +168,8 @@ outward; negative `r` rounds it inward:
 
 ### Composite contour (`Contour`)
 
-Assemble a closed loop from any mix of {py:class}`~easyfea.geoms.Line`, {py:class}`~easyfea.geoms.CircleArc`, and
-{py:class}`~easyfea.geoms.Points`:
+Assemble a closed loop from any mix of {py:class}`~easyfea.geoms.Line`,
+{py:class}`~easyfea.geoms.CircleArc`, and {py:class}`~easyfea.geoms.Points`:
 
 ```{eval-rst}
 .. jupyter-execute::

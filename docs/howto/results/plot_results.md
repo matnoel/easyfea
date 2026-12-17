@@ -20,8 +20,9 @@ viz.matplotlib.plot(simu, "uy")
 viz.matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 ```
 
-{py:mod}`~easyfea.viz.matplotlib` and {py:mod}`~easyfea.viz.pyvista` share their function names and options, so a call
-switches viewer by changing the module. The shared options:
+{py:mod}`~easyfea.viz.matplotlib` and {py:mod}`~easyfea.viz.pyvista` share their
+function names and options, so a call switches viewer by changing the module. The shared
+options:
 
 | Group      | Options                                                                                         |
 | ---------- | ----------------------------------------------------------------------------------------------- |

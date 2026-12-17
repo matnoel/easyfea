@@ -2,7 +2,9 @@
 
 # Create a linear elastic model
 
-A **model** encapsulates the material parameters and physics of a simulation ({py:class}`~easyfea.simulations._Simu`) and is accessible in the {py:mod}`easyfea.models` namespace.
+A **model** encapsulates the material parameters and physics of a simulation
+({py:class}`~easyfea.simulations._Simu`) and is accessible in the
+{py:mod}`easyfea.models` namespace.
 
 ```{seealso}
 - {ref}`howto-choose-a-model`

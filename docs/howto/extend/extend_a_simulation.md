@@ -2,13 +2,13 @@
 
 # Extend an existing simulation
 
-Add terms to a built-in simulation by subclassing it, instead of writing a new one from scratch.
+Add terms to a built-in simulation by subclassing it, instead of writing a new one from
+scratch.
 
 When a built-in simulation already covers most of your physics, subclass it and add
-`Term` objects to
-{py:meth}`~easyfea.simulations._Simu.get_list_term`. The list is rebuilt at every
-assembly, so a value that changes between steps is a parameter of the subclass, read
-there. As in the cardiac examples'
+`Term` objects to {py:meth}`~easyfea.simulations._Simu.get_list_term`. The list is
+rebuilt at every assembly, so a value that changes between steps is a parameter of the
+subclass, read there. As in the cardiac examples'
 [simu.py](https://github.com/matnoel/EasyFEA/blob/main/examples/mechanics/cardiac/simu.py),
 a {py:class}`~easyfea.simulations.mechanics.Hyperelastic` plus a surface spring and a
 follower pressure:
@@ -61,8 +61,8 @@ Ready-made operators live in {py:mod}`easyfea.fem.operators` (`Bilinear`, `Linea
 `NonLinear`): {ref}`fem-operators`.
 ```
 
-The contact example extends
-{py:class}`~easyfea.simulations.mechanics.Elastic` the same way:
+The contact example extends {py:class}`~easyfea.simulations.mechanics.Elastic` the same
+way:
 
 ```python
 from easyfea.solvers import Newton
