@@ -341,7 +341,9 @@ class Problem(_Problem):
                 self.dof_layout.concatenate_dofs(bc_dofs)
                 for bc_dofs in (simu.get_bc_dofs_neumann, simu.get_bc_dofs_dirichlet)
             ]
-            orphans = np.intersect1d(orphans, simu.get_dofs(self.field_names))
+            orphans = np.intersect1d(
+                orphans, np.flatnonzero(self.dof_layout.get_owned_mask())
+            )
             touched = np.isin(orphans, np.concatenate(conditions)).sum()
         touched = mpi.reduce_sum(int(touched), simu.mesh.comm)
         if touched > 0:

@@ -61,6 +61,15 @@ FREE_FALLS = {
 NEWTON_KEYS = {"num_newton_iterations", "time_iter", "list_residual_norms"}
 
 
+def _set_stokes_values(stokes) -> np.ndarray:
+    """Sets random [u | p] values on `stokes`, returned end to end."""
+    num_u = 2 * stokes.mesh.num_nodes
+    num_p = stokes._get_function_space(P).num_nodes
+    values = np.random.default_rng(1).random(num_u + num_p)
+    stokes._set_dofs_values((U, P), values)
+    return values
+
+
 def test__Simu(
     simu,
     stokes,
@@ -392,7 +401,7 @@ def test__Simu_assemble(simu, stokes, subtests):
             stokes.assemble(P)
 
 
-def test__Simu_compute_energy(simu, subtests):
+def test__Simu_compute_energy(simu, stokes, subtests):
     with subtests.test("of the stiffness is the strain energy"):
         # half E·eps² over the bar, for its exact displacement
         u = bar_displacement(simu.mesh.coord, L, UD, v, 2).ravel()
@@ -402,8 +411,17 @@ def test__Simu_compute_energy(simu, subtests):
         assert rel_error(energy, E * (UD / L) ** 2 / 2 * L * H) < 1e-12
         assert energy == simu.compute_energy("K", u, dofs=simu.get_dofs())
 
+    with subtests.test("of a coupled field is its block's"):
+        num_u = 2 * stokes.mesh.num_nodes
+        u = np.random.default_rng(0).random(num_u)
+        K_uu = stokes.assemble((U, P))[0][:num_u, :num_u]
 
-def test__Simu_compute_reaction(simu, hyperelastic, subtests):
+        energy = stokes.compute_energy("K", u, U)
+
+        assert rel_error(energy, 0.5 * u @ K_uu @ u) < 1e-12
+
+
+def test__Simu_compute_reaction(simu, hyperelastic, stokes, subtests):
     mesh = simu.mesh
     u = bar_displacement(mesh.coord, L, UD, v, 2).ravel()
     simu._set_dofs_values(simu.field, u)
@@ -438,8 +456,18 @@ def test__Simu_compute_reaction(simu, hyperelastic, subtests):
         with pytest.raises(NotImplementedError):
             hyperelastic.compute_reaction()
 
+    with subtests.test("of a coupled field is its part of the problem's"):
+        num_u = 2 * stokes.mesh.num_nodes
+        values = _set_stokes_values(stokes)
+        reaction = stokes.assemble((U, P))[0] @ values
 
-def test__Simu_compute_resultant(simu, subtests):
+        np.testing.assert_allclose(stokes.compute_reaction(field=U), reaction[:num_u])
+        np.testing.assert_allclose(
+            stokes.compute_reaction(np.arange(3), P), reaction[num_u : num_u + 3]
+        )
+
+
+def test__Simu_compute_resultant(simu, stokes, subtests):
     with subtests.test("is the sum of compute_reaction"):
         u = bar_displacement(simu.mesh.coord, L, UD, v, 2).ravel()
         simu._set_dofs_values(simu.field, u)
@@ -447,6 +475,16 @@ def test__Simu_compute_resultant(simu, subtests):
         dofs = simu.get_nodes_dofs(nodes, ["x"])
 
         assert simu.compute_resultant(dofs) == np.sum(simu.compute_reaction(dofs))
+
+    with subtests.test("of a coupled field sums its part"):
+        values = _set_stokes_values(stokes)
+        reaction = stokes.assemble((U, P))[0] @ values
+        # a few x dofs: over all of them the sum is zero
+        dofs = np.arange(0, 10, 2)
+
+        resultant = stokes.compute_resultant(dofs, U)
+
+        assert rel_error(resultant, reaction[dofs].sum()) < 1e-12
 
 
 def test__Simu_get_list_term(simu, elastic_of, subtests):

@@ -372,23 +372,29 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self,
         slot: str,
         x: _types.FloatArray,
-        field: Field | str | tuple[str, ...] | None = None,
+        field: Field | str | None = None,
         dofs: _types.IntArray | None = None,
     ) -> float:
-        """Energy `1/2 xᵀ X x`, X the `slot` summed from the contributions (`"K"` strain, `"M"` kinetic), over the owned `dofs`; collective on `mesh.comm`."""
+        """The field's part of the energy `1/2 xᵀ X x`, X its block of `slot` (`"K"` strain, `"M"` kinetic), over its owned `dofs`; collective on `mesh.comm`."""
         field_name = self._as_field_name(field)
         if slot not in ("K", "C", "M"):
             raise ValueError(f"slot must be 'K', 'C' or 'M', not {slot!r}.")
         problem = self.__get_problem(field_name)
+        part = problem.dof_layout.slices[field_name]
         if dofs is None:
-            dofs = self.get_dofs(problem.field_names)
-        fields = tuple(x if s == slot else None for s in _MATRICES)
-        product = problem.get_product(fields)
+            dofs = self.get_dofs(field_name)
+        # the other fields of the problem at zero: X x is the field's block times x
+        x_problem = np.zeros(problem.dof_layout.num_dofs)
+        x_problem[part] = x
+        fields = tuple(x_problem if s == slot else None for s in _MATRICES)
+        product = problem.get_product(fields)[part]
         energy = 0.5 * x[dofs] @ product[dofs]
         return mpi.reduce_sum(energy, self.mesh.comm)
 
-    def __get_reaction(self, problem: Problem, slots: str | None) -> _types.FloatArray:
-        """Internal force of the slots (default the scheme's), complete on owned rows only."""
+    def __get_reaction(
+        self, problem: Problem, field_name: str, slots: str | None
+    ) -> tuple[_types.FloatArray, _types.BoolArray]:
+        """The field's part of the internal force over the slots (default the scheme's), and its owned mask."""
         if problem.is_nonlinear:
             raise NotImplementedError
         if slots is None:
@@ -400,7 +406,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             else None
             for role, slot in zip(ROLES, _MATRICES)
         )
-        return problem.get_product(fields)
+        reaction = problem.get_product(fields)
+        is_owned = problem.dof_layout.get_owned_mask()
+        reaction[~is_owned] = 0.0
+        # a ghost row from its owner
+        problem.system._scatter_forward(reaction, self.mesh.comm)
+        part = problem.dof_layout.slices[field_name]
+        return reaction[part], is_owned[part]
 
     def compute_reaction(
         self,
@@ -408,15 +420,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         field: Field | str | None = None,
         slots: str | None = None,
     ) -> np.ndarray:
-        """Internal force `K u + C v + M a` at `dofs` over the scheme's slots or the given `slots` (e.g. `"K"`), `F` not subtracted; under MPI the rank's rows."""
+        """The field's part of the internal force `K u + C v + M a` at `dofs`, over the scheme's slots or the given `slots` (e.g. `"K"`), `F` not subtracted; under MPI the rank's rows."""
         field_name = self._as_field_name(field)
         problem = self.__get_problem(field_name)
-        reaction = self.__get_reaction(problem, slots)
+        reaction, _ = self.__get_reaction(problem, field_name, slots)
         if dofs is None:
-            dofs = np.arange(reaction.size)
-        reaction[~problem.dof_layout.get_owned_mask()] = 0.0
-        # a ghost row from its owner
-        problem.system._scatter_forward(reaction, self.mesh.comm)
+            return reaction
         return reaction[dofs]
 
     def compute_resultant(
@@ -428,8 +437,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Sum of :meth:`compute_reaction` over `dofs`, each dof once over the ranks; collective on `mesh.comm`."""
         field_name = self._as_field_name(field)
         problem = self.__get_problem(field_name)
-        reaction = self.__get_reaction(problem, slots)
-        is_owned = problem.dof_layout.get_owned_mask()
+        reaction, is_owned = self.__get_reaction(problem, field_name, slots)
         dofs = np.asarray(dofs, dtype=int)
         resultant = float(np.sum(reaction[dofs[is_owned[dofs]]]))
         return mpi.reduce_sum(resultant, self.mesh.comm)
@@ -1936,18 +1944,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 return "preonly", "lu", package
         return ("preonly", "lu", "petsc") if serial else ("cg", "gamg", "petsc")
 
-    def get_dofs(
-        self, field: Field | str | tuple[str, ...] | None = None
-    ) -> _types.IntArray:
-        """Returns (owned) dofs associated with the problem type, or with a monolithic problem's fields end to end."""
-
+    def get_dofs(self, field: Field | str | None = None) -> _types.IntArray:
+        """The field's owned dofs."""
         field_name = self._as_field_name(field)
-
-        field_names = _as_field_names(field_name)
-        dof_layout = DofLayout(self, field_names)
-        owners, rank = dof_layout.get_owners()
-        size = dof_layout.num_dofs
-        return np.arange(size)[mpi._get_owned(owners, rank)]
+        return np.flatnonzero(DofLayout(self, (field_name,)).get_owned_mask())
 
     # ----------------------------------------------
     # Boundary conditions
@@ -1995,7 +1995,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def get_bc_vector_dirichlet(
         self, field: Field | str | None = None
     ) -> _types.FloatArray:
-        """Returns a vector filled with Dirichlet boundary conditions values."""
+        """The field's part of the Dirichlet values, as a vector."""
         field_name = self._as_field_name(field)
         dofs = self.get_bc_dofs_dirichlet(field_name)
         dofs_values = self.get_bc_values_dirichlet(field_name)
@@ -2009,7 +2009,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def get_bc_vector_neumann(
         self, field: Field | str | None = None
     ) -> _types.FloatArray:
-        """Returns a vector filled with Neuman boundary conditions values."""
+        """The field's part of the Neumann values, as a vector."""
         field_name = self._as_field_name(field)
         dofs = self.get_bc_dofs_neumann(field_name)
         dofs_values = self.get_bc_values_neumann(field_name)
@@ -2023,40 +2023,38 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def get_bc_dofs_dirichlet(
         self, field: Field | str | None = None
     ) -> _types.IntArray:
-        """Returns dofs related to Dirichlet conditions."""
+        """The field's Dirichlet dofs."""
         field_name = self._as_field_name(field)
         return BoundaryCondition.get_dofs(field_name, self.__list_bc_dirichlet)
 
     def get_bc_values_dirichlet(
         self, field: Field | str | None = None
     ) -> _types.FloatArray:
-        """Returns dofs values related to Dirichlet conditions."""
+        """The field's Dirichlet values."""
         field_name = self._as_field_name(field)
         return BoundaryCondition.get_values(field_name, self.__list_bc_dirichlet)
 
     def get_bc_dofs_neumann(self, field: Field | str | None = None) -> _types.IntArray:
-        """Returns dofs related to Neumann conditions."""
+        """The field's Neumann dofs."""
         field_name = self._as_field_name(field)
         return BoundaryCondition.get_dofs(field_name, self.__list_bc_neumann)
 
     def get_bc_values_neumann(
         self, field: Field | str | None = None
     ) -> _types.FloatArray:
-        """Returns dofs values related to Neumann conditions."""
+        """The field's Neumann values."""
         field_name = self._as_field_name(field)
         return BoundaryCondition.get_values(field_name, self.__list_bc_neumann)
 
     def get_known_and_unknown_dofs(
-        self, field: Field | str | tuple[str, ...]
+        self, field: Field | str | None = None
     ) -> tuple[_types.IntArray, _types.IntArray]:
-        """Returns known and unknown dofs; of a monolithic problem, the fields end to end, a field left free up to a constant pinned at its first DOF; of a field inside one, its slice. Collective on `mesh.comm`."""
+        """The field's part of the known and unknown dofs; a field free up to a constant is pinned at its first dof. Collective on `mesh.comm`."""
         field_name = self._as_field_name(field)
         tic = Tic()
 
         problem = self.__get_problem(field_name)
-        is_unknown = problem.get_unknown_mask()
-        if field_name in problem.field_names and len(problem.field_names) > 1:
-            is_unknown = is_unknown[problem.dof_layout.slices[field_name]]
+        is_unknown = problem.get_unknown_mask()[problem.dof_layout.slices[field_name]]
         dofs_known = np.flatnonzero(~is_unknown)
         dofs_unknown = np.flatnonzero(is_unknown)
 
