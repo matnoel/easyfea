@@ -44,7 +44,13 @@ $$
 \Arm = \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
 $$
 
-where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are the numbers set by the scheme (times the identity). One solve gives the step.
+where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are the numbers set by the scheme (times the identity). The effective load is the equation's imbalance with $\xrm = 0$, and EasyFEA computes it that way:
+
+$$
+\brm = \Frm_t - (\Krm \, \urm_t(0) + \Crm \, \vrm_t(0) + \Mrm \, \arm_t(0))
+$$
+
+where $\urm_t(0)$, $\vrm_t(0)$ and $\arm_t(0)$ are the parts known from the previous step. One solve gives the step.
 
 $\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
 
