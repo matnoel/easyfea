@@ -1956,9 +1956,7 @@ def test__Simu__assemble_solver_system(simu, stokes, monkeypatch, elastic_of, su
 
         def cubic(group_elem, u, a):
             """R_e = u_e³ + a_e³, a diagonal internal force, with its tangents in K and M."""
-            connect = group_elem.connect
-            u_e = u.reshape(-1, 2)[connect].reshape(connect.shape[0], -1)
-            a_e = a.reshape(-1, 2)[connect].reshape(connect.shape[0], -1)
+            u_e, a_e = group_elem.locate_sol(u, 2), group_elem.locate_sol(a, 2)
             K_e = np.einsum("ei,ij->eij", 3 * u_e**2, np.eye(u_e.shape[1]))
             M_e = np.einsum("ei,ij->eij", 3 * a_e**2, np.eye(a_e.shape[1]))
             return K_e, u_e**3 + a_e**3, M_e
