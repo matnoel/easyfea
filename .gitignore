@@ -2,6 +2,7 @@
 .vscode/
 .DS_Store
 results/
+!docs/howto/results/
 *.egg-info/
 build/
 dist/
