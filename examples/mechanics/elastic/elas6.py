@@ -70,12 +70,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh1 = section.create_mesh_extrusion(
-        [],
-        [L / 2, 0, 0],
-        [50],
-        elem_type,
-    )
+    mesh1 = section.create_mesh_extrusion([], [L / 2, 0, 0], [50], elem_type)
     mesh2 = mesh1.copy()
     mesh2.translate(-L / 2)
     mesh = mesh1.merge([mesh1, mesh2])

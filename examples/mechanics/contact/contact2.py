@@ -44,11 +44,7 @@ if __name__ == "__main__":
         mesh_size,
     )
     if dim == 2:
-        mesh = body.create_mesh_2d(
-            [],
-            ElemType.QUAD4,
-            is_organised=True,
-        )
+        mesh = body.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
         nz = max(1, round(thickness / mesh_size))
         mesh = body.create_mesh_extrusion(

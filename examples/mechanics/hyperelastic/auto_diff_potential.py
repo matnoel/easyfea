@@ -121,12 +121,7 @@ if __name__ == "__main__":
     # A kinematics to evaluate them on
     # ----------------------------------------------
     domain = Rectangle(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5)
-    mesh = domain.create_mesh_extrusion(
-        [],
-        [0, 0, 1],
-        [2],
-        ElemType.HEXA8,
-    )
+    mesh = domain.create_mesh_extrusion([], [0, 0, 1], [2], ElemType.HEXA8)
     u = np.random.default_rng(0).normal(0.0, 0.02, mesh.num_nodes * 3)
     kinematics = Kinematics(mesh.group_elem, u, MatrixType.RIGI)
 

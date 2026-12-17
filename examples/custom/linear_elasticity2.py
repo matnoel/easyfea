@@ -60,11 +60,7 @@ if __name__ == "__main__":
     contour = Rectangle((0, 0), (L, h), h / 3)
 
     if dim == 2:
-        mesh = contour.create_mesh_2d(
-            [],
-            ElemType.QUAD4,
-            is_organised=True,
-        )
+        mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
         mesh = contour.create_mesh_extrusion(
             [],

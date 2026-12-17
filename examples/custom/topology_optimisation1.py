@@ -57,11 +57,7 @@ if __name__ == "__main__":
     assert H / mesh_size % 2 == 0
 
     if dim == 2:
-        mesh = contour.create_mesh_2d(
-            [],
-            ElemType.QUAD4,
-            is_organised=True,
-        )
+        mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:
         mesh = contour.create_mesh_extrusion(
             [],
