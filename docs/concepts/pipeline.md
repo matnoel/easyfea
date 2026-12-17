@@ -37,15 +37,31 @@ Writing a new physics means writing this list.
 
 ## The time scheme makes one system per step
 
-The time scheme turns the equation into one system $\Arm \, \xrm = \brm$ per step. $\Arm$ combines $\Krm$, $\Crm$ and $\Mrm$. $\brm$ is $\Frm - \Rrm$ minus what is already known from the previous step.
+The equation has three sets of values, $\urm$, $\vrm$ and $\arm$, but a step solves for one: $\xrm$, the displacement $\urm$ for most schemes, the acceleration $\arm$ for the explicit one. The time scheme writes the three in terms of $\xrm$ and of what is known from the previous step:
 
-| Problem   | Scheme                                                       | $\Arm$                                                                          |
-| --------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------- |
-| static    | {py:class}`~easyfea.simulations.time_schemes.Elliptic`       | $\Krm$                                                                          |
-| diffusion | {py:class}`~easyfea.simulations.time_schemes.Parabolic`      | $\Krm + \frac{1}{\alpha \dt} \Crm$                                              |
-| dynamics  | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.Newmark` | $\Krm + \frac{\gamma}{\beta \dt} \Crm + \frac{1}{\beta \dt^2} \Mrm$         |
+$$
+\urm = c_K \, \xrm + \urm^\star, \qquad
+\vrm = c_C \, \xrm + \vrm^\star, \qquad
+\arm = c_M \, \xrm + \arm^\star
+$$
 
-Once $\xrm$ is solved, the scheme updates $\urm$, $\vrm$ and $\arm$ from it. Other schemes are in the how-to.
+Put into the equation, what multiplies $\xrm$ stays on the left and everything known moves to the right:
+
+$$
+\underbrace{(c_K \, \Krm + c_C \, \Crm + c_M \, \Mrm)}_{\Arm} \, \xrm
+= \underbrace{\Frm - \Rrm - (\Krm \, \urm^\star + \Crm \, \vrm^\star + \Mrm \, \arm^\star)}_{\brm}
+$$
+
+So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives. For Newmark, $\arm = (\xrm - \tilde{\urm}) / (\beta \dt^2)$ with $\tilde{\urm}$ known, so $c_M = 1 / (\beta \dt^2)$:
+
+| Problem            | Scheme                                                                  | $\xrm$     | $\Arm$                                                              |
+| ------------------ | ----------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------- |
+| static             | {py:class}`~easyfea.simulations.time_schemes.Elliptic`                  | $\urm$     | $\Krm$                                                              |
+| diffusion          | {py:class}`~easyfea.simulations.time_schemes.Parabolic`                 | $\urm$     | $\Krm + \frac{1}{\alpha \dt} \Crm$                                  |
+| dynamics           | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.Newmark`        | $\urm$     | $\Krm + \frac{\gamma}{\beta \dt} \Crm + \frac{1}{\beta \dt^2} \Mrm$ |
+| explicit dynamics  | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.EulerExplicit`  | $\arm$     | $\Mrm$                                                              |
+
+A static problem has no $\vrm$ or $\arm$: $c_C = c_M = 0$ and $\Arm = \Krm$. Once $\xrm$ is solved, the scheme updates $\urm$, $\vrm$ and $\arm$ from it. Other schemes are in the how-to.
 
 ```{seealso}
 {ref}`howto-choose-a-time-scheme`.
@@ -63,20 +79,20 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 (howto-pipeline-newton)=
 ## Linear and nonlinear
 
-A linear problem's terms do not depend on the solution, so they and $\Arm$ are kept between solves, and each solve only builds $\brm$. They are rebuilt when the scheme's coefficients change or after `request_update`.
+**Linear.** $\Krm$, $\Crm$ and $\Mrm$ do not depend on the solution, so $\Arm$ only changes with the scheme's three numbers. It is built once and kept between steps, and each step only builds $\brm$, from the new load and the previous step. $\Arm$ is rebuilt when the numbers change, for instance with a new `dt`, or after `request_update`.
 
-A nonlinear problem's terms depend on the solution, so the equation cannot be solved in one go. Newton starts from the last step and improves a guess. At each iteration it:
+**Nonlinear.** The terms depend on the solution, so $\Arm$ and $\brm$ do too, and one solve is not enough. Newton starts from the last step and improves a guess of $\xrm$. At each iteration it:
 
 1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
-2. Assembles $\Arm$ from $\Krm$, $\Crm$ and $\Mrm$ with the time scheme, as for a linear problem. $\Krm$ now holds the tangent.
-3. Assembles $\brm$, what the guess leaves out of balance in the equation:
+2. Builds $\Arm = c_K \, \Krm + c_C \, \Crm + c_M \, \Mrm$ with the same three numbers as above, but with $\Krm$, $\Crm$ and $\Mrm$ taken at the guess, $\Krm$ holding the tangent. $\Arm$ is rebuilt at every iteration.
+3. Builds $\brm$ with the same formula, at the guess: $\urm$, $\vrm$ and $\arm$ are those of the guess, so $\brm$ is what the guess leaves out of balance in the equation,
 
    $$
    \brm = \Frm - \Rrm - (\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm)
    $$
 
    where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm$.
-4. Solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$ to the guess. The time scheme updates $\urm$, $\vrm$ and $\arm$ from it.
+4. Solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$ to the guess.
 
 It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. The tangent is what makes the correction right: near the guess, $\Rrm(\urm + \Delta \urm) \approx \Rrm(\urm) + \Krm \, \Delta \urm$, so step 4 solves the equation linearized at the guess.
 
