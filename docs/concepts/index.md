@@ -45,7 +45,7 @@ See them in action in {doc}`/beginners_guide/hello_world`, then follow the {doc}
 
 ```{seealso}
 - {ref}`simulations-inelastic`
-- {doc}`incompressible_hyperelastic`
+- {ref}`simulations-incompressible`
 ```
 
 (concepts-simulations)=
@@ -96,7 +96,6 @@ problem_types_and_fields
 operators_and_fields
 pipeline
 saved_iterations
-incompressible_hyperelastic
 ```
 
 The mesh and integration machinery also serves beyond forward solves, in the {doc}`DIC </examples/inverse/dic/index>` and {doc}`machine learning </examples/machine_learning/index>` examples.

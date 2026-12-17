@@ -50,3 +50,62 @@ mat = models.mechanics.hyperelastic.HolzapfelOgden(
     T2=np.array([0, 1, 0]),   # fiber direction 2
 )
 ```
+
+(simulations-incompressible)=
+
+## Make the material incompressible
+
+{py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` enforces $J = 1$
+exactly: one Newton solves the displacement $\ub$ and the pressure $p$ together, as one
+system `[u | p]`.
+
+$$
+\Sb = \dpartial{W}{\eb} - p \, J \, \Cb^{-1}, \qquad
+\int_{\Omega_0} q \, (1 - J) \, \dO = 0 \quad \forall \, q
+$$
+
+$p$ is a Lagrange multiplier, positive in compression. It is computed, never prescribed.
+The pressure space comes from the displacement's elements, on their vertices:
+
+| $\ub$ | {py:attr}`~easyfea.fem.ElemType.TRI6` | {py:attr}`~easyfea.fem.ElemType.QUAD9` | {py:attr}`~easyfea.fem.ElemType.TETRA10` | {py:attr}`~easyfea.fem.ElemType.HEXA27` | {py:attr}`~easyfea.fem.ElemType.PRISM18` |
+| ----- | ------------------------------------- | -------------------------------------- | ---------------------------------------- | --------------------------------------- | ---------------------------------------- |
+| $p$   | {py:attr}`~easyfea.fem.ElemType.TRI3` | {py:attr}`~easyfea.fem.ElemType.QUAD4` | {py:attr}`~easyfea.fem.ElemType.TETRA4`  | {py:attr}`~easyfea.fem.ElemType.HEXA8`  | {py:attr}`~easyfea.fem.ElemType.PRISM6`  |
+
+On a linear mesh, raise the displacement's order first:
+
+```python
+from easyfea import ElemType, models, simulations
+from easyfea.geoms import Domain
+
+U = simulations.mechanics.IncompressibleHyperelastic.U
+
+contour = Domain((0, 0), (1, 1), 0.1)
+mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+mesh_q2 = mesh._with_function_space(U, 2)
+
+# K is a shear coefficient here: the pressure enforces J = 1
+material = models.mechanics.hyperelastic.NeoHookean(K=0.5)
+simu = simulations.mechanics.IncompressibleHyperelastic(mesh_q2, material)
+
+nodes_left = mesh_q2.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
+nodes_right = mesh_q2.get_nodes_where(lambda x, y, z: x == 1, problem_type=U)
+simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
+simu.add_surface_load(nodes_right, [0.01], ["y"])
+_ = simu.solve()
+```
+
+`Mesh._with_function_space` is an advanced method: use with caution.
+
+```{warning}
+- A law with a non-zero bulk term is refused, because it locks against the pressure:
+  set its bulk modulus `K` to 0. A viscosity or an active stress is refused too.
+- The system is a saddle point, so iterative solvers raise: use a direct one.
+- {py:meth}`~easyfea.simulations._Simu.add_dirichlet` on the pressure raises.
+- The simulation works on a copy of the given mesh, `simu.mesh`: moving the given mesh
+  does not reach it.
+```
+
+```{seealso}
+- {ref}`easyfea-examples-hyperelasticity`
+- {ref}`howto-use-function-spaces`
+```
