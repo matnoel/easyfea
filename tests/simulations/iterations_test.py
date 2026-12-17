@@ -118,16 +118,6 @@ def test_iterations_get_local(
         with pytest.raises(ValueError, match="3 rank"):
             _iterations.get_local(entries, 0, "", None, SIZES)
 
-    with subtests.test("reads an older run's tuple entry"):
-        entries = []
-        append_iteration(entries, str(tmp_path / "old"), 3.0, a=1)
-        old = [({"a": 1}, entries[0].folder, entries[0].file)]
-
-        got = _iterations.get_local(old, 0, "", None, SIZES)
-
-        assert np.all(got.dict_dofs_values["u"][U] == 3.0)
-        assert _iterations.get_scalars(old, 0, None) == {"a": 1}
-
     if mpi.SIZE > 1:
         folder = request.getfixturevalue("folder")
         simu = _ranks.RUNS["plastic"](folder)

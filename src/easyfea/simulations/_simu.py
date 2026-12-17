@@ -1356,20 +1356,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         state.pop(CACH_NAME, None)
         return state
 
-    def __setstate__(self, state: dict) -> None:
-        # files saved before the settings were keyed by tuples key them by a single field alone
-        for name in (
-            "_Simu__dict_solver",
-            "_Simu__dict_strategy",
-            "_Simu__dict_solver_petsc4py_options",
-        ):
-            if name in state:
-                state[name] = {
-                    _as_field_names(field_name): value
-                    for field_name, value in state[name].items()
-                }
-        self.__dict__.update(state)
-
     def _set_solver_time_scheme(self, time_scheme: _TimeScheme) -> None:
         """Sets the time scheme of the next solves, any `_TimeScheme`."""
         if not isinstance(time_scheme, _TimeScheme):

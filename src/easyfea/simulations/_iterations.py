@@ -133,7 +133,7 @@ def get_memory_indices(entries: list[Entry]) -> list[int]:
     """The indices of the iterations kept in memory over the ranks."""
     return [
         index
-        for index, entry in enumerate(map(__get_entry, entries))
+        for index, entry in enumerate(entries)
         if isinstance(entry.file, _SimuState) and entry.ranks is not None
     ]
 
@@ -231,15 +231,7 @@ def __get_entry_at(entries: list[Entry], index: int) -> Entry:
     if index < 0:
         index += num_iterations
     assert 0 <= index < num_iterations, f"`iter` must be in [0, {num_iterations})"
-    return __get_entry(entries[index])
-
-
-def __get_entry(entry: "Entry | tuple") -> Entry:
-    """`entry`, or an older run's ``(scalars, folder, file)``."""
-    if isinstance(entry, Entry):
-        return entry
-    scalars, folder, file = entry
-    return Entry(folder, file, None, scalars)
+    return entries[index]
 
 
 def __get_results_path(folder: str, file: str, mkdir: bool = False) -> str:
