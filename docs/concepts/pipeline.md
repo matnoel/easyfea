@@ -13,7 +13,7 @@ $$
 \Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm - \Rrm
 $$
 
-with $\urm$ the displacement or the unknown values, $\vrm$ their rate, $\arm$ their acceleration, $\Frm$ the external load and $\Rrm$ the internal force of the nonlinear terms. An internal force opposes the load, so it is subtracted from it. A static problem only has $\Krm$, a diffusion problem adds $\Crm$, a dynamic one adds $\Mrm$.
+with $\urm$ the displacement or the unknown values, $\vrm = \dot{\urm}$ their rate, $\arm = \ddot{\urm}$ their acceleration, $\Frm$ the external load and $\Rrm$ the internal force of the nonlinear terms. An internal force opposes the load, so it is subtracted from it. A static problem only has $\Krm$, a diffusion problem adds $\Crm$, a dynamic one adds $\Mrm$.
 
 (howto-pipeline-operators)=
 ## Terms fill the equation
