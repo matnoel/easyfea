@@ -1721,7 +1721,7 @@ def test__Simu__get_trial_fields_at_t(simu, inject, subtests):
 
 
 def test__Simu_set_solver_nonlinear_strategy(
-    simu, hyperelastic, recording_newton, subtests
+    simu, hyperelastic, stokes, phasefield, recording_newton, subtests
 ):
     with subtests.test("solves a linear problem"):
         linear = simu.solve().copy()
@@ -1749,6 +1749,26 @@ def test__Simu_set_solver_nonlinear_strategy(
         hyperelastic.set_solver_nonlinear_strategy(None)
         with pytest.raises(ValueError, match="needs a nonlinear strategy"):
             hyperelastic.solve()
+
+    with subtests.test("takes one whole problem"):
+        stokes.set_solver_nonlinear_strategy(Newton(), U, P)
+
+        assert stokes._get_solver_nonlinear_strategy((U, P)) is not None
+        with pytest.raises(ValueError, match="U is solved with P: pass U, P"):
+            stokes.set_solver_nonlinear_strategy(Newton(), U)
+        with pytest.raises(TypeError, match=r"set_solver_nonlinear_strategy\(U, P\)"):
+            stokes.set_solver_nonlinear_strategy(Newton(), (U, P))
+        stokes.set_solver_nonlinear_strategy(None)
+        assert not stokes.is_nonlinear
+
+    with subtests.test("of one problem leaves the others"):
+        newton = Newton()
+        phasefield.set_solver_nonlinear_strategy(newton, phasefield.D)
+
+        assert phasefield._get_solver_nonlinear_strategy(phasefield.D) is newton
+        assert phasefield._get_solver_nonlinear_strategy(phasefield.U) is None
+        with pytest.raises(ValueError, match="two problems"):
+            phasefield.set_solver_nonlinear_strategy(newton, phasefield.U, phasefield.D)
 
 
 def test__Simu_is_nonlinear(simu, hyperelastic, subtests):

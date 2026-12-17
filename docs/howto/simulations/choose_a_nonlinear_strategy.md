@@ -41,6 +41,14 @@ The three tolerances must lie in `]0, 1[`. The nonlinear simulations take the to
 and `max_iter` in their constructor and build the {py:class}`~easyfea.solvers.Newton`
 for you; any other simulation is given one.
 
+With no field, the strategy applies to every problem of the simulation. To set it on one
+problem only, pass that problem's fields, all of them: a phase-field simulation solves
+`U` and `D` one after the other, so
+`simu.set_solver_nonlinear_strategy(Newton(), simu.D)` leaves `U` linear; an
+{py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` solves `U` and `P`
+as one system, so it takes `(Newton(), simu.U, simu.P)`, and `(Newton(), simu.U)`
+raises.
+
 ______________________________________________________________________
 
 (howto-choose-a-nonlinear-strategy-minimal-example)=

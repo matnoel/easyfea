@@ -1245,6 +1245,28 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         return list_contribution
 
+    def __as_field_names_of_one_problem(
+        self, fields: tuple[Field | str, ...], method: str
+    ) -> tuple[str, ...]:
+        """The names of `fields`, given one by one to `method`, each once, all solved in one problem."""
+        for field in fields:
+            if isinstance(field, tuple):
+                names = ", ".join(map(str, field))
+                raise TypeError(
+                    f"{method} takes the fields one by one: write {method}({names})."
+                )
+        field_names = tuple(self._as_field_name(field) for field in fields)
+        if len(set(field_names)) < len(field_names):
+            raise ValueError(f"A field is given twice in {field_names}.")
+        if field_names:
+            problem = self.__get_monolithic_field_names(field_names[0])
+            others = [name for name in field_names if name not in problem]
+            if others:
+                raise ValueError(
+                    f"{', '.join(others)} and {', '.join(problem)} are solved in two problems: pass them one problem at a time."
+                )
+        return field_names
+
     def assemble(
         self, *fields: Field | str
     ) -> tuple[
@@ -1253,21 +1275,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         r"""K, C, M (csr, one pattern) and F (1-D, the terms' load) of :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, no Lagrange rows; built on each call, never read by a solve.
 
         No field: the default problem. Fields of one problem: their block, e.g. ``assemble(U)`` gives K_uu, C_uu, M_uu, F_u with p present; a block of the coupled system, not a system of its own."""
-        for field in fields:
-            if isinstance(field, tuple):
-                names = ", ".join(map(str, field))
-                raise TypeError(
-                    f"assemble takes the fields one by one: write assemble({names})."
-                )
-        field_names = tuple(self._as_field_name(field) for field in fields)
-        if len(set(field_names)) < len(field_names):
-            raise ValueError(f"A field is given twice in {field_names}.")
+        field_names = self.__as_field_names_of_one_problem(fields, "assemble")
         problem = self.__get_problem(field_names[0] if field_names else None)
-        others = [name for name in field_names if name not in problem.field_names]
-        if others:
-            raise ValueError(
-                f"{', '.join(others)} and {', '.join(problem.field_names)} are solved in two problems: assemble them one by one."
-            )
 
         assembly = problem.assembly
         list_contribution = problem.get_contributions()
@@ -1493,19 +1502,25 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def set_solver_nonlinear_strategy(
         self,
         strategy: NonlinearStrategy | None,
-        field: Field | str | tuple[str, ...] | None = None,
+        *fields: Field | str,
     ) -> None:
-        """Solves the monolithic problem holding `field` (default every one) with `strategy`, e.g. :class:`solvers.Newton`; `None` = linear again."""
-        field_name = None if field is None else self._as_field_name(field)
+        """Solves the problem of `fields` (default every problem) with `strategy`, e.g. :class:`solvers.Newton`; `None` = linear again. The fields are exactly one problem: on `IncompressibleHyperelastic`, pass U, P."""
+        field_names = self.__as_field_names_of_one_problem(
+            fields, "set_solver_nonlinear_strategy"
+        )
         if strategy is not None:
             if not callable(strategy):
                 raise TypeError(f"{strategy!r} is not a nonlinear strategy.")
             self.__check_solves_for_u(self.time_scheme)
-        list_field_names = (
-            self._get_monolithic_problems()
-            if field_name is None
-            else [self.__get_monolithic_field_names(field_name)]
-        )
+        list_field_names = self._get_monolithic_problems()
+        if field_names:
+            problem = self.__get_monolithic_field_names(field_names[0])
+            missing = [name for name in problem if name not in field_names]
+            if missing:
+                raise ValueError(
+                    f"{', '.join(field_names)} is solved with {', '.join(missing)}: pass {', '.join(problem)}."
+                )
+            list_field_names = [problem]
         dict_strategy = {
             k: v for k, v in self.__dict_strategy.items() if k not in list_field_names
         }
@@ -1702,7 +1717,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         nonlinear = problem.is_nonlinear
         if nonlinear and np.size(lb) + np.size(ub) > 0:
             raise NotImplementedError(
-                "The solver's bounds hold the solution, a nonlinear strategy solves for its increment: solve this problem linearly, set_solver_nonlinear_strategy(None, field_name)."
+                f"The solver's bounds hold the solution, a nonlinear strategy solves for its increment: solve this problem linearly, set_solver_nonlinear_strategy(None, {', '.join(field_names)})."
             )
         return get_backend(
             solver_type,

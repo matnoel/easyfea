@@ -204,6 +204,15 @@ def test_IncompressibleHyperelastic__get_monolithic_problems(
 
         assert simu._get_monolithic_problems() == [(U, PRESSURE)]
 
+    with subtests.test("takes its nonlinear strategy for u and p together"):
+        simu = make_incompressible(construct_mesh(ElemType.QUAD9, num_cells=2))
+        strategy = simu._get_solver_nonlinear_strategy()
+
+        with pytest.raises(ValueError, match="U is solved with P: pass U, P"):
+            simu.set_solver_nonlinear_strategy(strategy, simu.U)
+        simu.set_solver_nonlinear_strategy(strategy, simu.U, simu.P)
+        assert simu._get_solver_nonlinear_strategy() is strategy
+
 
 def test_IncompressibleHyperelastic_get_field_components(
     make_incompressible, construct_mesh, subtests
