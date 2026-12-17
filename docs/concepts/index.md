@@ -30,6 +30,5 @@ script also {ref}`runs in parallel <howto-run-with-mpi>` with `mpirun`.
 mesh
 problem_types_and_fields
 pipeline
-saved_iterations
 operators_and_fields
 ```
