@@ -10,7 +10,6 @@ the shape of the domain before its discretization using the meshing methods
 
 ```{seealso}
 - {ref}`howto-create-mesh`
-- {ref}`What a geometry is <concepts-geoms>`
 ```
 
 ______________________________________________________________________
