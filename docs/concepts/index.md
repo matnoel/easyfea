@@ -44,7 +44,7 @@ See them in action in {doc}`/beginners_guide/hello_world`, then follow the {doc}
 {py:mod}`easyfea.models`: An optional class holding a material law and its parameters (Young's modulus, conductivity, …). A built-in simulation reads its coefficients from it; a {py:class}`~easyfea.simulations.Custom` simulation needs none.
 
 ```{seealso}
-- {doc}`inelastic_derivation`
+- {ref}`simulations-inelastic`
 - {doc}`incompressible_hyperelastic`
 ```
 
@@ -96,7 +96,6 @@ problem_types_and_fields
 operators_and_fields
 pipeline
 saved_iterations
-inelastic_derivation
 incompressible_hyperelastic
 ```
 

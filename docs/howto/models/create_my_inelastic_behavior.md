@@ -80,7 +80,28 @@ This one matches {py:class}`~easyfea.models.mechanics.inelastic.Plasticity` with
   override
   {py:meth}`~easyfea.models.mechanics.inelastic._Behavior.create_virgin_internals`.
 
+(simulations-inelastic)=
+
+## Understand how the simulation drives your behavior
+
+{py:class}`~easyfea.simulations.mechanics.Inelastic` solves two nested problems:
+
+- *Globally*, a Newton on the displacement, as any nonlinear simulation: the tangent
+  comes from the consistent tangent of your behavior, the residual from its stress.
+- *Locally*, at every quadrature point, your `update` integrates the internal state
+  from the last converged step.
+
+A converged {py:meth}`~easyfea.simulations._Simu.solve` is a step: it commits the
+internal and external variables, which the next step integrates from and the results
+read. {py:meth}`~easyfea.simulations._Simu.save_iter` only records them, so it can be
+skipped on some steps, and {py:meth}`~easyfea.simulations._Simu.set_iter` restarts from
+a saved one. The kernel is compiled on the first step, which takes about a second.
+
+The displacement can use another order than the mesh (see
+{ref}`howto-use-function-spaces`): the internal variables then live at the quadrature
+points of the displacement's elements.
+
 ```{seealso}
-- {ref}`simulations-inelastic` — how the simulation drives a behavior
 - {ref}`easyfea-examples-inelasticity`
+- {py:mod}`easyfea.models.mechanics.inelastic`, the shipped behaviors
 ```
