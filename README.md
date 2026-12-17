@@ -67,7 +67,7 @@ The simplest and quickest introduction is shown below and is available in the
 import matplotlib.pyplot as plt
 
 from easyfea import models, simulations, viz, ElemType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
 # ----------------------------------------------
 # Mesh
@@ -75,7 +75,7 @@ from easyfea.geoms import Domain
 L = 120  # mm
 h = 13
 
-domain = Domain((0, 0), (L, h), h / 3)
+domain = Rectangle((0, 0), (L, h), h / 3)
 mesh = domain.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
 
 # ----------------------------------------------
