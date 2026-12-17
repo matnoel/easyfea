@@ -12,20 +12,21 @@ for a space frame) and its formulation, the beam element:
 structure can differ:
 
 ```python
-from easyfea import Mesher, models, simulations
+from easyfea import Mesher, simulations
 from easyfea.geoms import Domain, Line
+from easyfea.models.mechanics import structural
 
 contour = Domain((0, 0), (13, 13))
 section = contour.create_mesh_2d()
 line = Line((0, 0), (120, 0), 12)
 
-beam = models.mechanics.structural.beam.Isotropic(
+beam = structural.beam.Isotropic(
     line,
     section,
     E=210e3,
     v=0.3,
     space_dim=2,
-    formulation=models.mechanics.structural.beam.Timoshenko(),
+    formulation=structural.beam.Timoshenko(),
 )
 
 list_beam = [beam]

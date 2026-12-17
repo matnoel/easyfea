@@ -10,18 +10,18 @@ driven by {py:class}`~easyfea.simulations.mechanics.Inelastic`, and relies on
 takes an elastic model, whose `is_plane_strain` it keeps:
 
 ```python
-from easyfea import models
+from easyfea.models.mechanics import elastic, inelastic
 
 # plasticity: any surface from Yield, any hardening from IsotropicHardening
-mat = models.mechanics.inelastic.Plasticity(
-    models.mechanics.elastic.Isotropic(E=210e3, v=0.3, is_plane_strain=False),
-    models.mechanics.inelastic.yield_surface.VonMises(sigma_y=250.0),
-    models.mechanics.inelastic.isotropic_hardening.Voce(Q=100.0, b=10.0),
+mat = inelastic.Plasticity(
+    elastic.Isotropic(E=210e3, v=0.3, is_plane_strain=False),
+    inelastic.yield_surface.VonMises(sigma_y=250.0),
+    inelastic.isotropic_hardening.Voce(Q=100.0, b=10.0),
 )
 
 # viscoelasticity: one g and one tau per Maxwell branch
-mat = models.mechanics.inelastic.Maxwell(
-    models.mechanics.elastic.Isotropic(E=210e3, v=0.3),
+mat = inelastic.Maxwell(
+    elastic.Isotropic(E=210e3, v=0.3),
     g=[0.3, 0.2],
     tau=[1.0, 10.0],
 )
