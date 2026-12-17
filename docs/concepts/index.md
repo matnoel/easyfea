@@ -30,6 +30,6 @@ script also {ref}`runs in parallel <howto-run-with-mpi>` with `mpirun`.
 
 mesh
 problem_types_and_fields
-pipeline
+system
 operators_and_fields
 ```

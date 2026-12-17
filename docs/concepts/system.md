@@ -47,7 +47,7 @@ $$
 
 where each derivative is a number set by the scheme (times the identity), and $\Krm(\xrm)$, $\Crm(\xrm)$ and $\Mrm(\xrm)$ add to the linear terms the tangents of $\Rrm_t$: $\partial \Rrm_t / \partial \urm_t$ in $\Krm(\xrm)$, $\partial \Rrm_t / \partial \vrm_t$ in $\Crm(\xrm)$.
 
-In a linear problem, there is no $\Rrm_t$ and $\Arm$ does not depend on $\xrm$, so $\brm$ is affine: $\brm(\xrm) = \brm(0) - \Arm \, \xrm$. One solve from $\xrm = 0$ gives the answer, $\Arm \, \xrm = \brm(0)$. A nonlinear problem repeats the solve, as described below.
+In a linear problem, there is no $\Rrm_t$ and $\Arm$ does not depend on $\xrm$, so $\brm$ is affine: $\brm(\xrm) = \brm(0) - \Arm \, \xrm$. One solve from $\xrm = 0$ gives the answer, $\Arm \, \xrm = \brm(0)$. $\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
 
 ```{seealso}
 {ref}`howto-choose-a-time-scheme`.
@@ -63,11 +63,9 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 
 (howto-pipeline-nonlinear-operators)=
 (howto-pipeline-newton)=
-## Linear and nonlinear
+## Nonlinear problems: Newton
 
-**Linear.** $\Krm$, $\Crm$ and $\Mrm$ do not depend on the solution, so $\Arm$ only changes with the scheme's three numbers. It is built once and kept between steps, and each step only builds $\brm(0)$, from the new load and the previous step. $\Arm$ is rebuilt when the numbers change, for instance with a new `dt`, or after `request_update`.
-
-**Nonlinear.** The terms depend on the solution, so $\Arm$ and $\brm$ do too, and one solve is not enough. Newton starts from the last step and improves a guess of $\xrm$. At each iteration it:
+A nonlinear problem's terms depend on $\xrm$, so one solve is not enough. Newton starts from the last step and improves a guess of $\xrm$. At each iteration it:
 
 1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
 2. Builds $\Arm(\xrm)$ and $\brm(\xrm)$ at the guess, as above. $\Arm(\xrm)$ changes with the guess, so it is rebuilt at every iteration.
@@ -78,7 +76,3 @@ It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satis
 ```{seealso}
 {ref}`howto-choose-a-nonlinear-strategy`.
 ```
-
-## What `solve()` does
-
-{py:meth}`~easyfea.simulations._Simu.solve` solves one step. It takes the problem types solved together in one system, builds or reuses their terms, assembles $\Arm$ and $\brm$, applies the Dirichlet conditions and solves, once or until Newton converges. It then updates the values with the time scheme and commits the step. The time loop is not inside `solve()`: you call `simu.solve()` at each step, then {py:meth}`~easyfea.simulations._Simu.save_iter`.
