@@ -11,6 +11,7 @@ from ._contour import Contour
 from ._geom import _Geom
 from ._line import Line
 from ._points import Points
+from ._rectangle import Rectangle
 
 from ._utils import (
     Point,
@@ -38,3 +39,4 @@ def _init_geoms_n_instance():
     Contour._init_ninstance()
     Line._init_ninstance()
     Points._init_ninstance()
+    Rectangle._init_ninstance()

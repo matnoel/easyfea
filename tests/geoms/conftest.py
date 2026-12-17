@@ -9,7 +9,17 @@ from typing import Callable, NamedTuple
 import numpy as np
 import pytest
 
-from easyfea.geoms import Circle, CircleArc, Contour, Domain, Line, Point, Points, _Geom
+from easyfea.geoms import (
+    Circle,
+    CircleArc,
+    Contour,
+    Domain,
+    Line,
+    Point,
+    Points,
+    Rectangle,
+    _Geom,
+)
 
 from tests.geoms._checks import rounded_corners
 
@@ -40,6 +50,9 @@ def geoms() -> dict[str, Callable[[], _Geom]]:
         "Line": lambda: Line((0, 0), (5, 1)),
         "Points": _sine,
         "Domain": lambda: Domain((0, 0), (1, 1, 1)),
+        "Rectangle": lambda: Rectangle.from_axes(
+            (1, 0, 0), 2, 1, (1, 1, 1), (1, -1, 0)
+        ),
         "Circle": lambda: Circle((0, 0), 5, n=(1, 1, 1)),
         "CircleArc": lambda: CircleArc((3, 1, 3), (-3, 1, 3), center=(0, 1)),
         "Contour": _arc_contour,
@@ -74,6 +87,12 @@ def regions() -> dict[str, Region]:
         ),
         "Domain": Region(
             lambda: Domain((0, 0), (2, 2)),
+            [(1, 0), (0, 1), (2, 2)],
+            [(1, 1)],
+            [(3, 1), (1, -1), (1, 1, 1)],
+        ),
+        "Rectangle": Region(
+            lambda: Rectangle((0, 0), (2, 2)),
             [(1, 0), (0, 1), (2, 2)],
             [(1, 1)],
             [(3, 1), (1, -1), (1, 1, 1)],

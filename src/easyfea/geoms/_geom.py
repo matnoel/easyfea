@@ -17,12 +17,21 @@ from typing import Iterable, TYPE_CHECKING, TypeAlias
 from ..utilities import _types, _params
 
 if TYPE_CHECKING:
-    from ..geoms import Point, Line, Circle, CircleArc, Points, Contour, Domain
+    from ..geoms import (
+        Point,
+        Line,
+        Circle,
+        CircleArc,
+        Points,
+        Contour,
+        Domain,
+        Rectangle,
+    )
 
     GeomCompatible: TypeAlias = "_Geom | Domain | Circle | Points | Contour"
     ContourCompatible: TypeAlias = Line | CircleArc | Points
     CrackCompatible: TypeAlias = Line | Points | Contour | CircleArc
-    RefineCompatible: TypeAlias = Domain | Circle | str
+    RefineCompatible: TypeAlias = Rectangle | Domain | Circle | str
 
 
 class _Geom(ABC):

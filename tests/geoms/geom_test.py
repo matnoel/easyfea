@@ -7,7 +7,7 @@ import pytest
 import numpy as np
 
 from easyfea import ElemType
-from easyfea.geoms import _Geom, Domain, Line, Point, Points
+from easyfea.geoms import _Geom, Domain, Line, Point, Points, Rectangle, rotate
 
 from tests._checks import rel_error
 from tests.geoms._checks import (
@@ -105,6 +105,14 @@ def test__Geom_encloses(subtests, regions):
             assert np.all(geom.encloses(pad(on_curve + inside)))
             assert not np.any(geom.encloses(pad(outside)))
 
+    with subtests.test("in a rotated rectangle's own axes"):
+        probes = pad([(1, 0.5), (0, 0), (L, H), (3, 0.5), (1, -0.1), (1, 0.5, 1)])
+        rectangle = Rectangle((0, 0), (L, H))
+        rectangle.rotate(30, center=(1, 2, 0))
+
+        is_in = rectangle.encloses(rotate(probes, 30, (1, 2, 0)))
+        assert list(is_in) == [True, True, True, False, False, False]
+
     with subtests.test("through the thickness of a domain"):
         domain = Domain((0, 0, 0), (2, 2, 2))
 
@@ -164,6 +172,14 @@ def test__Geom_rotate(subtests, geoms):
         assert domain.pt2.check((S * (L - H), S * (L + H)))
         assert shoelace(domain.get_contour().coord) == pytest.approx((L**2 - H**2) / 2)
 
+    with subtests.test("keeps the area of a rectangle"):
+        """Unlike Domain, Rectangle stores its four corners, so it rotates exactly."""
+        rectangle = Rectangle((0, 0), (L, H))
+        rectangle.rotate(45)
+
+        assert shoelace(rectangle.coord) == pytest.approx(L * H)
+        assert rectangle.a == pytest.approx(L)
+
     with subtests.test("keeps the area of points"):
         """Unlike Domain, Points stores every corner, so it rotates exactly."""
         corners = Points([(0, 0), (L, 0), (L, H), (0, H)])
@@ -185,6 +201,13 @@ SYMMETRIES = {
 
 def test__Geom_mirror(subtests, geoms):
     assert_transforms(subtests, geoms, SYMMETRIES, _Geom.mirror)
+
+    with subtests.test("through an oblique plane keeps the area of a rectangle"):
+        rectangle = Rectangle((0, 0), (L, H))
+        rectangle.mirror(n=(1, 1, 0))
+
+        assert np.allclose(rectangle.p3.coord, (-H, -L, 0))
+        assert shoelace(rectangle.coord) == pytest.approx(L * H)
 
 
 def test__Geom_create_mesh_1d(subtests):

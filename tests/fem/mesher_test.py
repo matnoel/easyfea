@@ -10,13 +10,23 @@ import numpy as np
 import pytest
 
 from easyfea.fem import ElemType, Mesher
-from easyfea.geoms import Circle, CircleArc, Contour, Domain, Line, Point, Points
+from easyfea.geoms import (
+    Circle,
+    CircleArc,
+    Contour,
+    Domain,
+    Line,
+    Point,
+    Points,
+    Rectangle,
+)
 
 from tests._checks import rel_error
 from tests.fem._checks import gmsh_mass, nodes_at, partition_of
 
 LOOPS = {
     "Domain": (lambda: Domain((0, 0), (2, 1)), 2.0),
+    "Rectangle": (lambda: Rectangle.from_axes((0, 0), 2, 1, (1, 1), (-1, 1)), 2.0),
     "Circle": (lambda: Circle((0, 0), 2), np.pi),
     "Points": (lambda: Points([(0, 0), (1, 0), (0, 1)]), 0.5),
     "Contour": (lambda: Points([(0, 0), (1, 0), (0, 1)]).get_contour(), 0.5),
@@ -58,6 +68,7 @@ CRACKS_2D = {
 
 REFINES = {
     "Domain": lambda folder: Domain((0, 0), (0.5, 0.5), 0.05),
+    "Rectangle": lambda folder: Rectangle((0, 0), (0.5, 0.5), 0.05),
     "Circle": lambda folder: Circle((0, 0), 1, 0.05),
     "pos": lambda folder: Mesher().create_pos_file(
         np.array([[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0]], dtype=float),
@@ -633,6 +644,14 @@ def test_Mesher_create_mesh_2d(reset_gmsh, subtests):
             area = sum(group_elem.area for group_elem in group_elems)
             assert rel_error(area, 2 - 1 / 16 - 1 / 4) < 1e-9
             assert nodes_at(mesh, (0.75, 0.75, 0)).size == 1
+    with subtests.test("meshes a rotated rectangle as any contour"):
+        reset_gmsh()
+        rectangle = Rectangle.from_axes((0, 0), 2, 1, (1, 1), (-1, 1), 0.5)
+
+        mesh = Mesher().create_mesh_2d(rectangle, [], ElemType.QUAD4, is_organised=True)
+
+        assert rel_error(mesh.area, 2) < 1e-9
+        assert mesh.num_elements == 8
     with subtests.test("rejects a volume element"):
         with pytest.raises(Exception, match="Must be in"):
             Mesher().create_mesh_2d(Domain((0, 0), (1, 1)), elem_type=ElemType.TETRA4)
@@ -733,6 +752,11 @@ def test_Mesher__refine_mesh(tmp_path, reset_gmsh, refined_ne, capsys, subtests)
     with subtests.test("rejects an unknown type"):
         with pytest.raises(TypeError, match="refine_geoms"):
             refined_ne([1.0])
+    with subtests.test("rejects a rotated rectangle"):
+        reset_gmsh()
+        rotated = Rectangle.from_axes((0, 0), 0.5, 0.5, (1, 1), (-1, 1), 0.05)
+        with pytest.raises(ValueError, match="rotated"):
+            refined_ne([rotated])
 
 
 def test_Mesher__set_mesh_order(reset_gmsh, subtests):

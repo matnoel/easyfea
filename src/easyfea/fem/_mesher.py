@@ -36,6 +36,7 @@ from ..geoms import (
     Circle,
     Domain,
     Contour,
+    Rectangle,
     as_coords,
     normalize,
 )  # type: ignore
@@ -54,7 +55,7 @@ if TYPE_CHECKING:
 GeomCompatible: TypeAlias = _Geom | Circle | Domain | Points | Contour
 ContourCompatible: TypeAlias = Line | CircleArc | Points
 CrackCompatible: TypeAlias = Line | Points | Contour | CircleArc
-RefineCompatible: TypeAlias = Domain | Circle | str
+RefineCompatible: TypeAlias = Rectangle | Domain | Circle | str
 
 
 class MeshError(Exception):
@@ -1192,7 +1193,7 @@ class Mesher:
             mesh size, by default 0.0
         elem_type : ElemType, optional
             element type, by default "TRI3" or "TETRA4" depending on dim.
-        refine_geoms : list[Domain|Circle|str]
+        refine_geoms : list[Rectangle|Domain|Circle|str]
             geometric objects to refine the mesh
         path : str, optional
             path used to save the meshfile, by default "" does not save the mesh
@@ -2000,7 +2001,7 @@ class Mesher:
 
         Parameters
         ----------
-        refine_geoms : list[Domain|Circle|str]
+        refine_geoms : list[Rectangle|Domain|Circle|str]
             Geometric objects to refine de background mesh
         mesh_size : float
             size of elements outside the domain
@@ -2025,8 +2026,15 @@ class Mesher:
         fields = list(gmsh.model.mesh.field.list())
 
         for geom in refine_geoms:
-            if isinstance(geom, Domain):
-                coord = np.array([point.coord for point in geom.points])
+            if isinstance(geom, (Rectangle, Domain)):
+                if isinstance(geom, Rectangle) and not all(
+                    np.count_nonzero(np.abs(axis) > 1e-12) == 1
+                    for axis in (geom.axis_a, geom.axis_b)
+                ):
+                    raise ValueError(
+                        f"{geom.name} is rotated: gmsh's Box field, which refines inside a rectangle, is axis-aligned."
+                    )
+                coord = geom.coord
 
                 field = gmsh.model.mesh.field.add("Box")
                 gmsh.model.mesh.field.setNumber(field, "VIn", geom.mesh_size)
@@ -2072,7 +2080,7 @@ class Mesher:
 
             else:
                 raise TypeError(
-                    "refine_geoms must be of type Domain, Circle, str(.pos file)"
+                    "refine_geoms must be of type Rectangle, Domain, Circle, str(.pos file)"
                 )
 
             fields.append(field)  # type: ignore
