@@ -18,10 +18,12 @@ A strategy is given to {py:meth}`~easyfea.simulations._Simu.set_solver_nonlinear
 
 Its options are keyword arguments:
 
-- `abs_tol` (default `1e-6`): tolerance on the norm of $\brm(\xrm)$.
-- `rel_tol` (default `1e-10`): tolerance on that norm over the first iteration's.
-- `inc_tol` (default `1e-11`): tolerance on the norm of $\Delta \xrm$.
-- `max_iter` (default `20`): iterations before giving up.
+- `abs_tol` (default `1e-50`, effectively off): tolerance on the norm of $\brm(\xrm)$.
+- `rel_tol` (default `1e-8`): tolerance on that norm over the first iteration's.
+- `inc_tol` (default `1e-8`): tolerance on the norm of $\Delta \xrm$ over the norm of $\xrm$.
+- `max_iter` (default `50`): iterations before giving up.
+
+The defaults are those of PETSc's nonlinear solver (SNES): with `abs_tol` off, every criterion is a ratio, so a default {py:class}`~easyfea.solvers.Newton` stops at the same accuracy whatever the units.
 - `verbosity` (default `True`): print the relative norm at each iteration.
 
 The three tolerances must lie in `]0, 1[`. The nonlinear simulations take the tolerances and `max_iter` in their constructor and build the {py:class}`~easyfea.solvers.Newton` for you; any other simulation is given one.
@@ -65,17 +67,17 @@ Three quantities are measured:
 
 - `norm`: the 2-norm of $\brm(\xrm)$ over the free dofs only (at a prescribed dof, $\brm(\xrm)$ holds the reaction, which never vanishes).
 - `rel_norm`: `norm` over the first iteration's `norm`. The printed `relative norm` is this one, so it is $1$ at iteration 1.
-- $\lVert \Delta \xrm \rVert$: the 2-norm of the whole correction, prescribed dofs included, not normalised.
+- $\lVert \Delta \xrm \rVert$: the 2-norm of the whole correction, prescribed dofs included, compared to the 2-norm of $\xrm$ after the update.
 
 The first correction also brings the prescribed dofs to their values, so the first `norm` carries the whole jump of the boundary values. Iteration stops as soon as one criterion holds:
 
 $$
 \texttt{norm} < \texttt{abs\_tol}, \qquad
 \texttt{rel\_norm} < \texttt{rel\_tol}, \qquad
-\lVert \Delta \xrm \rVert < \texttt{inc\_tol}.
+\lVert \Delta \xrm \rVert < \texttt{inc\_tol} \, \lVert \xrm \rVert.
 $$
 
-`abs_tol` is in the units of your forces, so on a large or stiff model `rel_tol` may do the work.
+`abs_tol` is in the units of your forces: set it only to stop on a residual you know is small enough in those units.
 
 With the exact tangent the convergence is quadratic: from the second iteration on, the printed relative norms of the example above fall as $7 \times 10^{-3} \to 1 \times 10^{-4} \to 3 \times 10^{-8} \to 2 \times 10^{-15}$.
 
@@ -87,7 +89,7 @@ Running out of `max_iter` raises {py:class}`~easyfea.solvers.NotConvergedError`;
 
 - **Load in smaller steps**, solving between increments so each starts from the last converged solution.
 - **Raise `max_iter`** only if the norms keep decreasing.
-- **Loosen `abs_tol`** if the residual is already small in your units.
+- **Set `abs_tol`** if the residual is already small in your units but `rel_tol` is out of reach (a first norm close to zero).
 
 ```{warning}
 - **Bounds and Newton do not mix.** A phase-field simulation with `Irreversibility.BOUND_CONSTRAIN` cannot use a nonlinear strategy: {py:meth}`~easyfea.simulations._Simu.solve` raises `NotImplementedError`. Use `HISTORY` or `HISTORY_DAMAGE`.

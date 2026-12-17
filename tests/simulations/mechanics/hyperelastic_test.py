@@ -30,7 +30,7 @@ HYPERELASTIC = simulations.mechanics.Hyperelastic.problem_type
 
 
 @pytest.mark.mpi(serial=True)
-def test_Hyperelastic(make_hyperelastic, construct_mesh, subtests):
+def test_Hyperelastic(make_hyperelastic, construct_mesh, solve_step, subtests):
     if mpi.SIZE > 1:
         with subtests.test("solves over the ranks like the serial run"):
             _ranks.check_solve("newton")
@@ -43,6 +43,21 @@ def test_Hyperelastic(make_hyperelastic, construct_mesh, subtests):
         simu = make_hyperelastic(construct_mesh(ElemType.QUAD4), material)
 
         assert simu.material is material
+
+    with subtests.test(
+        "its default Newton stops at the same accuracy whatever the units"
+    ):
+        NeoHookean = models.mechanics.hyperelastic.NeoHookean
+        soft = make_hyperelastic(
+            construct_mesh(ElemType.HEXA8, num_cells=(4, 1, 1)), NeoHookean(1e-7)
+        )
+        unit = make_hyperelastic(
+            construct_mesh(ElemType.HEXA8, num_cells=(4, 1, 1)), NeoHookean(1.0)
+        )
+        solve_step(soft, strain=0.25, clamped=True)
+        solve_step(unit, strain=0.25, clamped=True)
+
+        assert rel_error(soft.displacement, unit.displacement) < 1e-10
 
 
 def test_Hyperelastic_get_unknowns(make_hyperelastic, construct_mesh, subtests):

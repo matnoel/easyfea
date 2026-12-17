@@ -23,6 +23,13 @@ def test_Newton(subtests):
         with pytest.raises(AssertionError, match=r"\]0, 1\["):
             Newton(abs_tol=2.0)
 
+    with subtests.test("defaults to PETSc SNES's tolerances"):
+        newton = Newton()
+        assert newton.abs_tol == 1e-50
+        assert newton.rel_tol == 1e-8
+        assert newton.inc_tol == 1e-8
+        assert newton.max_iter == 50
+
     with subtests.test("keeps its parameters"):
         newton = Newton(
             abs_tol=1e-8, rel_tol=1e-9, inc_tol=1e-10, max_iter=5, verbosity=False

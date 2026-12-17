@@ -25,7 +25,7 @@ class NonlinearStrategy(Protocol):
 
 
 class Newton:
-    """Newton-Raphson, `x += dx` until b's norm, its ratio to the first or the owned `|dx|` is under its tolerance."""
+    """Newton-Raphson, `x += dx` until b's norm, its ratio to the first or `|dx|` over `|x|` is under its tolerance; the defaults are PETSc SNES's, so a default `Newton()` stops at the same accuracy whatever the units."""
 
     abs_tol = _params.IntervalooScalarParameter(0, 1)
     """tolerance on b's norm"""
@@ -34,17 +34,17 @@ class Newton:
     """tolerance on b's norm over the first"""
 
     inc_tol = _params.IntervalooScalarParameter(0, 1)
-    """tolerance on the owned `|dx|`"""
+    """tolerance on the owned `|dx|` over the owned `|x|`, x after the update"""
 
     max_iter = _params.IntAboveParameter(1)
     """iterations before `NotConvergedError`"""
 
     def __init__(
         self,
-        abs_tol: float = 1.0e-6,
-        rel_tol: float = 1.0e-10,
-        inc_tol: float = 1.0e-11,
-        max_iter: int = 20,
+        abs_tol: float = 1.0e-50,
+        rel_tol: float = 1.0e-8,
+        inc_tol: float = 1.0e-8,
+        max_iter: int = 50,
         verbosity: bool = True,
     ) -> None:
         self.abs_tol = abs_tol
@@ -79,7 +79,7 @@ class Newton:
             if (
                 rhs_norm < self.abs_tol
                 or rel_norm < self.rel_tol
-                or system.norm(dx, comm) < self.inc_tol
+                or system.norm(dx, comm) < self.inc_tol * system.norm(x, comm)
             ):
                 return x, norms
         raise NotConvergedError(f"Newton did not converge in {len(norms)} iterations.")

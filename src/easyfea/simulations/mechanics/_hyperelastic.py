@@ -85,10 +85,10 @@ class Hyperelastic(_Simu):
         mesh: "Mesh",
         model: "_Hyperelastic",
         folder: str = "",
-        abs_tol: float = 1e-6,
-        rel_tol: float = 1e-10,
-        inc_tol: float = 1e-11,
-        max_iter: int = 20,
+        abs_tol: float = 1e-50,
+        rel_tol: float = 1e-8,
+        inc_tol: float = 1e-8,
+        max_iter: int = 50,
         verbosity: bool = False,
         *,
         thickness: float = 1.0,
@@ -104,13 +104,13 @@ class Hyperelastic(_Simu):
         folder : str, optional
             save folder, by default "".
         abs_tol : float, optional
-            absolute tolerance, by default 1e-6
+            tolerance on the residual norm, by default 1e-50 (off)
         rel_tol : float, optional
-            relative tolerance, by default 1e-10
+            tolerance on the residual norm over the first, by default 1e-8
         inc_tol : float, optional
-            incremental tolerance, by default 1e-11
+            tolerance on the correction's norm over the solution's, by default 1e-8
         max_iter : int, optional
-            maximum iteration, by default 20
+            maximum iteration, by default 50
         verbosity : bool, optional
             If True, iterative solvers can be used. Defaults to True.
         thickness : float, optional
