@@ -1520,13 +1520,14 @@ def test__Simu_solver(simu, subtests):
 
             assert rel_error(simu.displacement, expected) < tol
 
+    nodes_x0 = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
+    nodes_xl = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
+
     with subtests.test("petsc follows a changed set of known dofs"):
         pytest.importorskip("petsc4py")
         simu.solver = SolverType.PETSC
         simu.solve()
         fresh_u = simu.displacement.copy()
-        nodes_x0 = simu.mesh.get_nodes_where(lambda x, y, z: x == 0)
-        nodes_xl = simu.mesh.get_nodes_where(lambda x, y, z: x == L)
 
         simu.reset_bc()
         simu.add_dirichlet(nodes_x0, [0, 0], ["x", "y"])
@@ -1538,6 +1539,8 @@ def test__Simu_solver(simu, subtests):
         assert rel_error(simu.displacement[0::2][nodes_xl], 2 * UD) < 1e-4
 
     with subtests.test("petsc follows a changed stiffness"):
+        pytest.importorskip("petsc4py")
+        simu.solver = SolverType.PETSC
         simu.reset_bc()
         simu.add_dirichlet(nodes_x0, [0, 0], ["x", "y"])
         simu.add_surface_load(nodes_xl, [1.0], ["x"])
