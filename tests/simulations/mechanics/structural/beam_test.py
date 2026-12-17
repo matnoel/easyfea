@@ -703,15 +703,15 @@ def test_Beam_get_results_displacement_matrix(beam_of, inject, subtests):
             assert np.all(matrix[:, columns:] == 0)
 
 
-def test_Beam_get_results_node_fields_element_fields(beam_of, subtests):
+def test_Beam_get_results_at_nodes_and_elements(beam_of, subtests):
     for beam_dim in (1, 2, 3):
         simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG2)
         for details in (False, True):
             with subtests.test(
                 "are available results", beam_dim=beam_dim, details=details
             ):
-                nodes_field, elements_field = (
-                    simu.get_results_node_fields_element_fields(details)
+                nodes_field, elements_field = simu.get_results_at_nodes_and_elements(
+                    details
                 )
 
                 assert set(nodes_field + elements_field) <= set(

@@ -331,7 +331,7 @@ class Hyperelastic(_Simu):
 
         return displacement_matrix
 
-    def get_results_node_fields_element_fields(self, details=False):
+    def get_results_at_nodes_and_elements(self, details=False):
         nodes_field = ["displacement"]
         if details:
             elements_field = ["green_lagrange", "piola_kirchhoff"]

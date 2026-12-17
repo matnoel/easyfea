@@ -572,7 +572,7 @@ def test_PhaseField_get_results_available(
             assert np.isfinite(result_e(simu, "Sxx")).all()
             with pytest.raises(ValueError, match="is not a result"):
                 simu.get_result(missing[0])
-            element_fields = simu.get_results_node_fields_element_fields(True)[1]
+            element_fields = simu.get_results_at_nodes_and_elements(True)[1]
             assert set(missing).isdisjoint(element_fields)
 
 
@@ -668,15 +668,15 @@ def test_PhaseField_get_results_displacement_matrix(
             assert np.all(matrix[:, dim:] == 0)
 
 
-def test_PhaseField_get_results_node_fields_element_fields(
+def test_PhaseField_get_results_at_nodes_and_elements(
     bar_phasefield, construct_mesh, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
         simu = bar_phasefield(construct_mesh(elem_type))
         for details in (False, True):
             with subtests.test("are available results", dim=dim, details=details):
-                nodes_field, elements_field = (
-                    simu.get_results_node_fields_element_fields(details)
+                nodes_field, elements_field = simu.get_results_at_nodes_and_elements(
+                    details
                 )
 
                 assert set(nodes_field + elements_field) <= set(

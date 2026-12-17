@@ -40,7 +40,7 @@ class MySimulation(_Simu):
 
     # --- post-processing ---
 
-    def get_results_node_fields_element_fields(self, details=False):
+    def get_results_at_nodes_and_elements(self, details=False):
         ...
 
     # --- optional: the dof-field results of `dict_dofs_values_names` by default, extend them ---

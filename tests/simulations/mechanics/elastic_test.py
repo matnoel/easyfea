@@ -363,15 +363,15 @@ def test_Elastic_get_results_iteration_summary(pulled_bar, construct_mesh, subte
         assert "Uz max" in summary
 
 
-def test_Elastic_get_results_node_fields_element_fields(
+def test_Elastic_get_results_at_nodes_and_elements(
     make_elastic, construct_mesh, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
         simu = make_elastic(construct_mesh(elem_type))
         for details in (False, True):
             with subtests.test("are available results", dim=dim, details=details):
-                nodes_field, elements_field = (
-                    simu.get_results_node_fields_element_fields(details)
+                nodes_field, elements_field = simu.get_results_at_nodes_and_elements(
+                    details
                 )
 
                 assert set(nodes_field + elements_field) <= set(
@@ -380,12 +380,12 @@ def test_Elastic_get_results_node_fields_element_fields(
 
     with subtests.test("add the velocity and the acceleration when dynamic"):
         simu = make_elastic(construct_mesh(ElemType.QUAD4))
-        static = simu.get_results_node_fields_element_fields(details=True)
+        static = simu.get_results_at_nodes_and_elements(details=True)
 
         simu.set_solver_hyperbolic_algorithm(0.1, time_schemes.hyperbolic.Midpoint)
 
         assert static == (["displacement"], ["Svm", "stress", "strain"])
-        assert simu.get_results_node_fields_element_fields()[0] == [
+        assert simu.get_results_at_nodes_and_elements()[0] == [
             "displacement",
             "velocity",
             "accel",
@@ -527,7 +527,7 @@ def test_Elastic__get_result(
         with pytest.raises(ValueError, match="'Svm' is not a result"):
             simu.get_result("Svm")
         assert np.allclose(result_e(simu, "Sxx"), C[0] @ mandel(GRAD))
-        assert simu.get_results_node_fields_element_fields(True)[1] == ["strain"]
+        assert simu.get_results_at_nodes_and_elements(True)[1] == ["strain"]
         assert "Svm" not in summary and "Evm max" in summary
 
 

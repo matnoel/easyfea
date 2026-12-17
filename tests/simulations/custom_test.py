@@ -245,19 +245,17 @@ def test_Custom__get_monolithic_problems(custom, construct_mesh, subtests):
         assert simu._Simu__get_problem().problem_types == (U, P)
 
 
-def test_Custom_get_results_node_fields_element_fields(
-    custom, construct_mesh, subtests
-):
+def test_Custom_get_results_at_nodes_and_elements(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
     simu = custom(mesh, [Field(U, 2), Field(W, 1)], [])
 
     with subtests.test("give every field's displacement, no element field"):
-        assert simu.get_results_node_fields_element_fields() == (["u", "w"], [])
+        assert simu.get_results_at_nodes_and_elements() == (["u", "w"], [])
 
     with subtests.test("add the rates the time scheme integrates"):
         simu.set_solver_parabolic_algorithm(0.1)
 
-        assert simu.get_results_node_fields_element_fields()[0] == [
+        assert simu.get_results_at_nodes_and_elements()[0] == [
             "u",
             "du_dt",
             "w",
@@ -266,7 +264,7 @@ def test_Custom_get_results_node_fields_element_fields(
 
         simu.set_solver_hyperbolic_algorithm(0.1)
 
-        assert simu.get_results_node_fields_element_fields()[0] == [
+        assert simu.get_results_at_nodes_and_elements()[0] == [
             "u",
             "du_dt",
             "d2u_dt2",
@@ -276,8 +274,8 @@ def test_Custom_get_results_node_fields_element_fields(
         ]
 
     with subtests.test("are the same with details"):
-        assert simu.get_results_node_fields_element_fields(details=True) == (
-            simu.get_results_node_fields_element_fields()
+        assert simu.get_results_at_nodes_and_elements(details=True) == (
+            simu.get_results_at_nodes_and_elements()
         )
 
 

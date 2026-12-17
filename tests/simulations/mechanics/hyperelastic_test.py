@@ -444,15 +444,15 @@ def test_Hyperelastic_get_results_displacement_matrix(
             assert np.all(matrix[:, dim:] == 0)
 
 
-def test_Hyperelastic_get_results_node_fields_element_fields(
+def test_Hyperelastic_get_results_at_nodes_and_elements(
     make_hyperelastic, construct_mesh, subtests
 ):
     for dim, elem_type in ((2, ElemType.QUAD4), (3, ElemType.HEXA8)):
         simu = make_hyperelastic(construct_mesh(elem_type))
         for details in (False, True):
             with subtests.test("are available results", dim=dim, details=details):
-                nodes_field, elements_field = (
-                    simu.get_results_node_fields_element_fields(details)
+                nodes_field, elements_field = simu.get_results_at_nodes_and_elements(
+                    details
                 )
 
                 assert set(nodes_field + elements_field) <= set(
@@ -464,5 +464,5 @@ def test_Hyperelastic_get_results_node_fields_element_fields(
 
         simu.set_solver_hyperbolic_algorithm(0.1)
 
-        nodes_field, _ = simu.get_results_node_fields_element_fields()
+        nodes_field, _ = simu.get_results_at_nodes_and_elements()
         assert {"velocity", "accel"} <= set(nodes_field)

@@ -339,7 +339,7 @@ class IncompressibleHyperelastic(_Simu):
         matrix[:, : self.mesh.dim] = values
         return matrix
 
-    def get_results_node_fields_element_fields(
+    def get_results_at_nodes_and_elements(
         self, details: bool = False
     ) -> tuple[list[str], list[str]]:
         elements_field = ["green_lagrange"] if details else []

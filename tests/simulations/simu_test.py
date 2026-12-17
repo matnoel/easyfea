@@ -108,6 +108,10 @@ def test__Simu(
         ("get_terms", "get_list_term"),
         ("dict_dof_fields", "dict_dofs_values_names"),
         ("get_unknowns", "get_field_components"),
+        (
+            "get_results_node_fields_element_fields",
+            "get_results_at_nodes_and_elements",
+        ),
     ):
         with subtests.test("a subclass defining an old name raises", name=name):
             with pytest.raises(TypeError, match=f"{name}.*{new_name}"):
@@ -1106,13 +1110,13 @@ def test__Simu_get_results_displacement_matrix(stokes, poisson, subtests):
         )
 
 
-def test__Simu_get_results_node_fields_element_fields(stokes, poisson, subtests):
+def test__Simu_get_results_at_nodes_and_elements(stokes, poisson, subtests):
     for name, s_ in (("Stokes", stokes), ("a user simulation", poisson)):
         for details in (False, True):
             with subtests.test(
                 "are available results", simulation=name, details=details
             ):
-                nodes_field, elements_field = s_.get_results_node_fields_element_fields(
+                nodes_field, elements_field = s_.get_results_at_nodes_and_elements(
                     details
                 )
 

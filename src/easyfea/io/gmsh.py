@@ -209,7 +209,7 @@ def save_simu(
         gmsh.option.setColor(f"Mesh.{elements}", *color_elems)
 
     # get nodes and elements field to plot
-    nodes_field, elements_field = simu.get_results_node_fields_element_fields(details)
+    nodes_field, elements_field = simu.get_results_at_nodes_and_elements(details)
     [
         results.append(result)  # type: ignore [func-returns-value]
         for result in (nodes_field + elements_field)

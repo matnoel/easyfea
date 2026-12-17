@@ -689,7 +689,7 @@ def test_Inelastic_get_results_displacement_matrix(
             assert np.all(matrix[:, dim:] == 0)
 
 
-def test_Inelastic_get_results_node_fields_element_fields(
+def test_Inelastic_get_results_at_nodes_and_elements(
     plastic,
     make_inelastic,
     thermo_behavior,
@@ -703,8 +703,8 @@ def test_Inelastic_get_results_node_fields_element_fields(
         simu = make_inelastic(plate, behavior)
         for details in (False, True):
             with subtests.test("are available results", behavior=name, details=details):
-                nodes_field, elements_field = (
-                    simu.get_results_node_fields_element_fields(details)
+                nodes_field, elements_field = simu.get_results_at_nodes_and_elements(
+                    details
                 )
 
                 assert set(nodes_field + elements_field) <= set(

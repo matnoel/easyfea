@@ -160,7 +160,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     Results:
     --------
 
-        - def get_results_node_fields_element_fields(self, details=False) -> tuple[list[str], list[str]]:
+        - def get_results_at_nodes_and_elements(self, details=False) -> tuple[list[str], list[str]]:
 
         The results displayed in paraview.
 
@@ -209,6 +209,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             ("get_terms", "get_list_term"),
             ("dict_dof_fields", "dict_dofs_values_names"),
             ("get_unknowns", "get_field_components"),
+            (
+                "get_results_node_fields_element_fields",
+                "get_results_at_nodes_and_elements",
+            ),
         ):
             if old in cls.__dict__:
                 raise TypeError(
@@ -714,10 +718,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return np.zeros((nn, 3))
 
     @abstractmethod
-    def get_results_node_fields_element_fields(
+    def get_results_at_nodes_and_elements(
         self, details=False
     ) -> tuple[list[str], list[str]]:
-        """Returns lists of nodesFields and elementsFields displayed in paraview."""
+        """The results exported at nodes and at elements (paraview, gmsh): two lists of result names."""
 
     # ----------------------------------------------
     # core functions

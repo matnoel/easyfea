@@ -109,13 +109,13 @@ def test_Heat_get_field_components(heat, subtests):
         )
 
 
-def test_Heat_get_results_node_fields_element_fields(heat, subtests):
+def test_Heat_get_results_at_nodes_and_elements(heat, subtests):
     with subtests.test("give the heat, and its rate when parabolic"):
-        assert heat.get_results_node_fields_element_fields() == (["heat"], [])
+        assert heat.get_results_at_nodes_and_elements() == (["heat"], [])
 
         heat.set_solver_parabolic_algorithm(0.1)
 
-        assert heat.get_results_node_fields_element_fields() == (
+        assert heat.get_results_at_nodes_and_elements() == (
             ["heat", "heat_rate"],
             [],
         )

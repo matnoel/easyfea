@@ -96,7 +96,7 @@ class Elastic(_Simu):
         # init
         self.set_rayleigh_damping_coefs()
 
-    def get_results_node_fields_element_fields(
+    def get_results_at_nodes_and_elements(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = ["displacement"]

@@ -90,7 +90,7 @@ def save_simu(
         mpi.barrier(mpi.COMM)  # ensure folder exists before all ranks proceed
 
     default_node_fields, default_element_fields = (
-        simu.get_results_node_fields_element_fields(details)
+        simu.get_results_at_nodes_and_elements(details)
     )
     saved_node_fields = list(dict.fromkeys([*default_node_fields, *results]))
     saved_element_fields = list(

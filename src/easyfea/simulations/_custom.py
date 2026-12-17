@@ -160,7 +160,7 @@ class Custom(_Simu):
                             f"that of {other}."
                         )
 
-    def get_results_node_fields_element_fields(
+    def get_results_at_nodes_and_elements(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = [

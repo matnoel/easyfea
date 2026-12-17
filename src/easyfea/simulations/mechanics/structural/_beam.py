@@ -124,7 +124,7 @@ class Beam(_Simu):
         # turn beams into observable objects
         [beam._add_observer(self) for beam in list_beam]  # type: ignore [func-returns-value]
 
-    def get_results_node_fields_element_fields(
+    def get_results_at_nodes_and_elements(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = ["displacement_matrix"]

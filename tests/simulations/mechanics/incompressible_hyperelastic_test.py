@@ -661,13 +661,13 @@ def test_IncompressibleHyperelastic_get_results_displacement_matrix(
             )
 
 
-def test_IncompressibleHyperelastic_get_results_node_fields_element_fields(
+def test_IncompressibleHyperelastic_get_results_at_nodes_and_elements(
     at_exact_stretch, subtests
 ):
     simu = at_exact_stretch("QUAD9")
     for details in (False, True):
         with subtests.test("are available results, with the pressure", details=details):
-            nodes_field, elements_field = simu.get_results_node_fields_element_fields(
+            nodes_field, elements_field = simu.get_results_at_nodes_and_elements(
                 details
             )
 

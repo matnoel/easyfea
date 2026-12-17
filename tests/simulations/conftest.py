@@ -269,7 +269,7 @@ class _ThermoElastic(_Simu):
             )
         ]
 
-    def get_results_node_fields_element_fields(self, details=False):
+    def get_results_at_nodes_and_elements(self, details=False):
         return ["heat"], []
 
 
@@ -286,7 +286,7 @@ class _Poisson(_Simu):
     def get_list_term(self, x, problem_type=None):
         return [Term("K", operators.bilinear.grad_u_grad_v, coef=1.0, is_constant=True)]
 
-    def get_results_node_fields_element_fields(self, details=False):
+    def get_results_at_nodes_and_elements(self, details=False):
         return ["u"], []
 
 

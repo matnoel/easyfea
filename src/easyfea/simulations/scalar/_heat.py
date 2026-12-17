@@ -88,7 +88,7 @@ class Heat(_Simu):
     def get_field_components(self, problem_type=None) -> list[str]:
         return ["t"]
 
-    def get_results_node_fields_element_fields(
+    def get_results_at_nodes_and_elements(
         self, details=False
     ) -> tuple[list[str], list[str]]:
         nodes_field = [
