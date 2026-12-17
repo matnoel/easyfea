@@ -15,13 +15,12 @@ viz.matplotlib.create_movie_simu(simu, "uy", folder=folder_save, filename="anima
 
 For custom frame content, use {py:func}`~easyfea.viz.matplotlib.create_movie_func` with
 a user-defined function. The function receives the matplotlib figure and the frame index
-`i`. Pass the figure with `fig=`, and redraw its axes at each frame:
+`i`; redraw its axes at each frame:
 
 ```python
 import numpy as np
 
 iterations = np.arange(0, simu.num_iterations, max(1, simu.num_iterations // 20))
-ax = viz.matplotlib.init_axes()
 
 def func(fig, i):
     simu.set_iter(iterations[i])
@@ -30,9 +29,7 @@ def func(fig, i):
     ax.clear()
     viz.matplotlib.plot(simu, "uy", ax=ax)
 
-viz.matplotlib.create_movie_func(
-    func, iterations.size, folder_save, "animation.gif", fig=ax.figure
-)
+viz.matplotlib.create_movie_func(func, iterations.size, folder_save, "animation.gif")
 ```
 
 ## Create an animation (PyVista)

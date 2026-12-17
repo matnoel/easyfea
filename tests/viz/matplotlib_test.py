@@ -774,7 +774,8 @@ def test_create_movie_func(tmp_path):
 
     def func(fig, i):
         calls.append(i)
-        fig.gca().plot([0, i])
+        assert len(fig.axes) == 1
+        fig.axes[0].plot([0, i])
 
     viz.matplotlib.create_movie_func(func, 3, str(tmp_path), "f.gif", fps=5, show=False)
 

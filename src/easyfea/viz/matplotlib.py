@@ -1934,7 +1934,7 @@ def create_movie_func(
     fps : int, optional
         frames per second, by default 10 for a gif, 24 for a movie
     fig : Figure, optional
-        Figure used to make the video, by default None (a new one)
+        Figure used to make the video, by default None (a new one with one 2D axes, from init_axes)
     dpi: int, optional
         Dots per Inch, by default 200
     show: bool, optional
@@ -1942,7 +1942,7 @@ def create_movie_func(
     """
 
     if fig is None:
-        fig = plt.figure()
+        fig = init_axes().figure
 
     # Name of the video in the folder where the folder is communicated
     filename = paths.join(folder, filename, mkdir=True)
