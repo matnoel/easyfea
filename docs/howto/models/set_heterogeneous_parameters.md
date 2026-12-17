@@ -55,7 +55,7 @@ One way to do it, among others: build one model per group, then override {py:met
 to restrict one `Term` to each group with `group_elem=`
 (see {ref}`howto-extend-a-simulation`). Three points:
 
-- the per-group dispatch happens in `get_list_term`, nowhere else;
+- the per-group dispatch happens in {py:meth}`~easyfea.simulations._Simu.get_list_term`, nowhere else;
 - the simulation still needs one model at construction: give it any of them, here the
   first;
 - the `thickness` is the simulation's, so every group is scaled by the same one.
@@ -118,6 +118,6 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
     viz.matplotlib.plot(simu, "uy")
 ```
 
-Overriding `get_list_term` replaces the built-in terms: add back the ones you need
+Overriding {py:meth}`~easyfea.simulations._Simu.get_list_term` replaces the built-in terms: add back the ones you need
 (mass, Rayleigh damping, ...), one per group. `simu.material` is the first group's
 model, so post-processing that reads it is only right on that group.
