@@ -37,22 +37,22 @@ Writing a new physics means writing this list.
 
 ## The time scheme makes one system per step
 
-The equation has three sets of values, $\urm$, $\vrm$ and $\arm$, but a step solves for one: $\xrm$, the displacement $\urm$ for most schemes, the acceleration $\arm$ for the explicit one. The time scheme writes the three in terms of $\xrm$ and of what is known from the previous step:
+The equation has three sets of values, $\urm$, $\vrm$ and $\arm$, but a step solves for one: $\xrm$, the displacement $\urm$ for most schemes, the acceleration $\arm$ for the explicit one. The time scheme writes each of the three as a number times $\xrm$, plus a part known from the previous step:
 
 $$
-\urm = c_K \, \xrm + \urm^\star, \qquad
-\vrm = c_C \, \xrm + \vrm^\star, \qquad
-\arm = c_M \, \xrm + \arm^\star
+\urm = c_K \, \xrm + \urm_{\text{known}}, \qquad
+\vrm = c_C \, \xrm + \vrm_{\text{known}}, \qquad
+\arm = c_M \, \xrm + \arm_{\text{known}}
 $$
 
 Put into the equation, what multiplies $\xrm$ stays on the left and everything known moves to the right:
 
 $$
 \underbrace{(c_K \, \Krm + c_C \, \Crm + c_M \, \Mrm)}_{\Arm} \, \xrm
-= \underbrace{\Frm - \Rrm - (\Krm \, \urm^\star + \Crm \, \vrm^\star + \Mrm \, \arm^\star)}_{\brm}
+= \underbrace{\Frm - \Rrm - (\Krm \, \urm_{\text{known}} + \Crm \, \vrm_{\text{known}} + \Mrm \, \arm_{\text{known}})}_{\brm}
 $$
 
-So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives. For Newmark, $\arm = (\xrm - \tilde{\urm}) / (\beta \dt^2)$ with $\tilde{\urm}$ known, so $c_M = 1 / (\beta \dt^2)$:
+So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives. For Newmark, $\arm = (\xrm - \tilde{\urm}) / (\beta \dt^2)$, where $\tilde{\urm}$ is predicted from the previous step's $\urm$, $\vrm$ and $\arm$. So $c_M = 1 / (\beta \dt^2)$ and $\arm_{\text{known}} = -\tilde{\urm} / (\beta \dt^2)$:
 
 | Problem            | Scheme                                                                  | $\xrm$     | $\Arm$                                                              |
 | ------------------ | ----------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------- |
@@ -94,7 +94,7 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
    where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm$.
 4. Solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$ to the guess.
 
-It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. The tangent is what makes the correction right: near the guess, $\Rrm(\urm + \Delta \urm) \approx \Rrm(\urm) + \Krm \, \Delta \urm$, so step 4 solves the equation linearized at the guess.
+It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. $\Arm$ is what makes the correction right: it is how $\brm$ changes with the guess, so near the guess $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm \, \Delta \xrm$, and the $\Delta \xrm$ of step 4 brings this to zero. The tangent in $\Krm$ is the part of $\Arm$ that comes from $\Rrm$.
 
 ```{seealso}
 {ref}`howto-choose-a-nonlinear-strategy`.
