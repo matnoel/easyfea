@@ -36,21 +36,20 @@ $$
 \Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t = \Frm_t
 $$
 
-The scheme gives $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$, the values at $t$, from $\xrm$ and the previous step: each is a number times $\xrm$, plus a part known from the previous step. $\Frm_t$ is the load at $t$. Put them into the equation: the parts with $\xrm$ give $\Arm \, \xrm$, with $\Arm$ the **effective matrix**, the rest, the load and the previous step's values, gives the **effective load** $\brm$:
+$\Frm_t$ is the load at $t$. The scheme writes each value at $t$ as a number times $\xrm$, plus a part known from the previous step:
 
 $$
-\Arm \, \xrm = \brm,
-\qquad
-\Arm = \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
+\urm_t(\xrm) = \dpartial{\urm_t}{\xrm} \, \xrm + \urm_t(0)
 $$
 
-where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are the numbers set by the scheme (times the identity). The effective load is the equation's imbalance with $\xrm = 0$, and EasyFEA computes it that way:
+and the same for $\vrm_t$ and $\arm_t$. Put them into the equation, keep the terms in $\xrm$ on the left and move the rest to the right:
 
 $$
-\brm = \Frm_t - (\Krm \, \urm_t(0) + \Crm \, \vrm_t(0) + \Mrm \, \arm_t(0))
+\underbrace{\left( \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm \right)}_{\Arm} \, \xrm
+= \underbrace{\Frm_t - \left( \Krm \, \urm_t(0) + \Crm \, \vrm_t(0) + \Mrm \, \arm_t(0) \right)}_{\brm}
 $$
 
-where $\urm_t(0)$, $\vrm_t(0)$ and $\arm_t(0)$ are the parts known from the previous step. One solve gives the step.
+$\Arm$ is the **effective matrix** and $\brm$ the **effective load**. One solve gives the step.
 
 $\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
 
