@@ -46,23 +46,23 @@ $$
 The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$ from $\xrm$ and the previous step's $\urm_{t^n}$, $\vrm_{t^n}$ and $\arm_{t^n}$. For HHT, $\urm_t = (1 - \alpha) \, \urm_{t^{n+1}} + \alpha \, \urm_{t^n}$. Every scheme is linear in $\xrm$, so each value is a number times $\xrm$ plus its value at $\xrm = 0$, what the previous step alone gives:
 
 $$
-\urm_t = c_K \, \xrm + \urm_t(0), \qquad
-\vrm_t = c_C \, \xrm + \vrm_t(0), \qquad
-\arm_t = c_M \, \xrm + \arm_t(0)
+\urm_t = \lambda_u \, \xrm + \urm_t(0), \qquad
+\vrm_t = \lambda_v \, \xrm + \vrm_t(0), \qquad
+\arm_t = \lambda_a \, \xrm + \arm_t(0)
 $$
 
 The three numbers are how the values change with $\xrm$:
 
 $$
-c_K = \dpartial{\urm_t}{\xrm}, \qquad
-c_C = \dpartial{\vrm_t}{\xrm}, \qquad
-c_M = \dpartial{\arm_t}{\xrm}
+\lambda_u = \dpartial{\urm_t}{\xrm}, \qquad
+\lambda_v = \dpartial{\vrm_t}{\xrm}, \qquad
+\lambda_a = \dpartial{\arm_t}{\xrm}
 $$
 
 EasyFEA reads them off by evaluating $\urm_t$, $\vrm_t$ and $\arm_t$ at $\xrm = 1$, with the previous step at rest. Put into the equation, what multiplies $\xrm$ stays on the left and the rest moves to the right:
 
 $$
-\underbrace{(c_K \, \Krm + c_C \, \Crm + c_M \, \Mrm)}_{\Arm} \, \xrm
+\underbrace{(\lambda_u \, \Krm + \lambda_v \, \Crm + \lambda_a \, \Mrm)}_{\Arm} \, \xrm
 = \underbrace{\Frm_t - \Rrm - (\Krm \, \urm_t(0) + \Crm \, \vrm_t(0) + \Mrm \, \arm_t(0))}_{\brm}
 $$
 
@@ -89,7 +89,7 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 **Nonlinear.** The terms depend on the solution, so $\Arm$ and $\brm$ do too, and one solve is not enough. Newton starts from the last step and improves a guess of $\xrm$. At each iteration it:
 
 1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
-2. Builds $\Arm = c_K \, \Krm + c_C \, \Crm + c_M \, \Mrm$ with the same three numbers as above, but with $\Krm$, $\Crm$ and $\Mrm$ taken at the guess, $\Krm$ holding the tangent. $\Arm$ is rebuilt at every iteration.
+2. Builds $\Arm = \lambda_u \, \Krm + \lambda_v \, \Crm + \lambda_a \, \Mrm$ with the same three numbers as above, but with $\Krm$, $\Crm$ and $\Mrm$ taken at the guess, $\Krm$ holding the tangent. $\Arm$ is rebuilt at every iteration.
 3. Builds $\brm$ with the same formula, at the guess: $\urm_t$, $\vrm_t$ and $\arm_t$ are those of the guess, so $\brm$ is what the guess leaves out of balance in the equation,
 
    $$
