@@ -31,7 +31,6 @@ The element arrays of every term are summed, node by node, into the global $\Krm
 Writing a new physics means writing this list.
 
 ```{seealso}
-- {ref}`fem-operators`: the operators, the fields they act on and the forms you can write
 - {ref}`howto-subclass-a-simulation` and {ref}`howto-extend-a-simulation`
 ```
 
