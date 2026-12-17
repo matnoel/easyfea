@@ -3,7 +3,7 @@
 
 # How a simulation builds its system
 
-A physics in EasyFEA only lists its terms. Every simulation turns them into one linear system $\Arm \, \Delta \xrm = \brm(\xrm)$ the same way, with $\Arm$ the effective matrix and $\brm$ the effective load, and {py:meth}`~easyfea.simulations._Simu.solve` solves it.
+A physics in EasyFEA only lists its terms. Every simulation turns them into one linear system $\Arm(\xrm) \, \Delta \xrm = \brm(\xrm)$ the same way, with $\Arm$ the effective matrix and $\brm$ the effective load, and {py:meth}`~easyfea.simulations._Simu.solve` solves it.
 
 ## One equation for every physics
 
@@ -24,20 +24,30 @@ A simulation lists the terms that fill this equation in {py:meth}`~easyfea.simul
 
 ## The time scheme makes one system per step
 
-Each step solves for one unknown $\xrm$, chosen by the time scheme: $\urm$ for most schemes, $\arm$ for the explicit one. It also chooses the evaluation time $t$, the time in the step at which the equation is written. The time scheme gives $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$, the values at the evaluation time, from $\xrm$ and the previous step, so the equation depends on $\xrm$ alone. $\Frm_t$ and $\Rrm_t$ are the load and the internal force at that time. What the equation leaves out of balance is the **effective load**:
+Each step solves for one unknown $\xrm$, chosen by the time scheme: the new $\urm$ for most schemes, the new $\arm$ for the explicit one. The scheme also chooses the evaluation time $t$ of the step, at which the equation is written:
 
 $$
-\brm(\xrm) = \Frm_t - \Rrm_t - (\Krm \, \urm_t(\xrm) + \Crm \, \vrm_t(\xrm) + \Mrm \, \arm_t(\xrm))
+\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t = \Frm_t - \Rrm_t
 $$
 
-where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm_t$. A step looks for the $\xrm$ that makes $\brm(\xrm) = 0$. The **effective matrix** is how $\brm$ changes with $\xrm$. Every scheme is linear in $\xrm$, so the chain rule gives it with three numbers set by the scheme:
+The scheme gives $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$, the values at $t$, from $\xrm$ and the previous step's $\urm$, $\vrm$ and $\arm$. Each is affine in $\xrm$: a number times $\xrm$, plus a part known from the previous step. $\Frm_t$ is the load at $t$, and $\Rrm_t(\xrm)$ the internal force at $\urm_t(\xrm)$ and $\vrm_t(\xrm)$.
+
+The **effective load** is what $\xrm$ leaves out of balance, the right side minus the left:
 
 $$
-\Arm = -\dpartial{\brm}{\xrm}
-= \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
+\brm(\xrm) = \Frm_t - \Rrm_t(\xrm) - (\Krm \, \urm_t(\xrm) + \Crm \, \vrm_t(\xrm) + \Mrm \, \arm_t(\xrm))
 $$
 
-In a linear problem, $\brm$ is linear in $\xrm$, so one solve from $\xrm = 0$ gives the answer: $\Arm \, \xrm = \brm(0)$. A nonlinear problem repeats the solve, as described below.
+Here $\Krm$, $\Crm$ and $\Mrm$ only hold the linear terms, those that do not depend on $\xrm$: a nonlinear term's force is entirely in $\Rrm_t$. A step looks for the $\xrm$ that makes $\brm(\xrm) = 0$. The **effective matrix** is how $\brm$ changes with $\xrm$. By the chain rule,
+
+$$
+\Arm(\xrm) = -\dpartial{\brm}{\xrm}
+= \dpartial{\urm_t}{\xrm} \, \Krm(\xrm) + \dpartial{\vrm_t}{\xrm} \, \Crm(\xrm) + \dpartial{\arm_t}{\xrm} \, \Mrm(\xrm)
+$$
+
+where each derivative is a number set by the scheme (times the identity), and $\Krm(\xrm)$, $\Crm(\xrm)$ and $\Mrm(\xrm)$ add to the linear terms the tangents of $\Rrm_t$: $\partial \Rrm_t / \partial \urm_t$ in $\Krm(\xrm)$, $\partial \Rrm_t / \partial \vrm_t$ in $\Crm(\xrm)$.
+
+In a linear problem, there is no $\Rrm_t$ and $\Arm$ does not depend on $\xrm$, so $\brm$ is affine: $\brm(\xrm) = \brm(0) - \Arm \, \xrm$. One solve from $\xrm = 0$ gives the answer, $\Arm \, \xrm = \brm(0)$. A nonlinear problem repeats the solve, as described below.
 
 ```{seealso}
 {ref}`howto-choose-a-time-scheme`.
@@ -60,10 +70,10 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 **Nonlinear.** The terms depend on the solution, so $\Arm$ and $\brm$ do too, and one solve is not enough. Newton starts from the last step and improves a guess of $\xrm$. At each iteration it:
 
 1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
-2. Builds $\Arm$ and $\brm$ at the guess, as above. $\Krm$ holds the tangent, so $\Arm$ is rebuilt at every iteration.
-3. Solves $\Arm \, \Delta \xrm = \brm(\xrm)$ and adds $\Delta \xrm$ to the guess.
+2. Builds $\Arm(\xrm)$ and $\brm(\xrm)$ at the guess, as above. $\Arm(\xrm)$ changes with the guess, so it is rebuilt at every iteration.
+3. Solves $\Arm(\xrm) \, \Delta \xrm = \brm(\xrm)$ and adds $\Delta \xrm$ to the guess.
 
-It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. $\Arm$ is what makes the correction right: near the guess, $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm \, \Delta \xrm$, and the $\Delta \xrm$ of step 3 brings this to zero. The tangent in $\Krm$ is the part of $\Arm$ that comes from $\Rrm$.
+It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. $\Arm(\xrm)$ is what makes the correction right: near the guess, $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm(\xrm) \, \Delta \xrm$, and the $\Delta \xrm$ of step 3 brings this to zero.
 
 ```{seealso}
 {ref}`howto-choose-a-nonlinear-strategy`.
