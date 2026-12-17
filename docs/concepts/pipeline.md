@@ -37,15 +37,21 @@ Writing a new physics means writing this list.
 
 ## The time scheme makes one system per step
 
-The equation has three sets of values, $\urm$, $\vrm$ and $\arm$, but a step solves for one: $\xrm$, the displacement $\urm$ for most schemes, the acceleration $\arm$ for the explicit one. The time scheme writes each of the three as a number times $\xrm$, plus a part known from the previous step:
+A step solves for one set of values $\xrm$: $\urm^{n+1}$ for most schemes, $\arm^n$ for the explicit one. The equation is written at one time $t$ of the step: the end $t_{n+1}$ for most schemes, the start $t_n$ for the explicit one, and in between for HHT. At that time it reads
 
 $$
-\urm = c_K \, \xrm + \urm_{\text{known}}, \qquad
-\vrm = c_C \, \xrm + \vrm_{\text{known}}, \qquad
-\arm = c_M \, \xrm + \arm_{\text{known}}
+\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t = \Frm_t - \Rrm
 $$
 
-Here $\urm$, $\vrm$ and $\arm$ are taken at the time $t$ the equation is written at: the end of the step $t_{n+1}$ for most schemes, its start $t_n$ for the explicit one, and in between for HHT, where $\urm_t = (1 - \alpha) \, \urm^{n+1} + \alpha \, \urm^n$. The three numbers are how these values change with $\xrm$:
+The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$ from $\xrm$ and the previous step's $\urm^n$, $\vrm^n$ and $\arm^n$. For HHT, $\urm_t = (1 - \alpha) \, \urm^{n+1} + \alpha \, \urm^n$. Every scheme is linear in $\xrm$, so each value is a number times $\xrm$ plus its value at $\xrm = 0$, what the previous step alone gives:
+
+$$
+\urm_t = c_K \, \xrm + \urm_t(0), \qquad
+\vrm_t = c_C \, \xrm + \vrm_t(0), \qquad
+\arm_t = c_M \, \xrm + \arm_t(0)
+$$
+
+The three numbers are how the values change with $\xrm$:
 
 $$
 c_K = \dpartial{\urm_t}{\xrm}, \qquad
@@ -53,16 +59,18 @@ c_C = \dpartial{\vrm_t}{\xrm}, \qquad
 c_M = \dpartial{\arm_t}{\xrm}
 $$
 
-The scheme is linear in $\xrm$, so EasyFEA reads them off by evaluating $\urm_t$, $\vrm_t$ and $\arm_t$ at $\xrm = 1$, with the previous step at rest.
-
-Put into the equation, what multiplies $\xrm$ stays on the left and everything known moves to the right:
+EasyFEA reads them off by evaluating $\urm_t$, $\vrm_t$ and $\arm_t$ at $\xrm = 1$, with the previous step at rest. Put into the equation, what multiplies $\xrm$ stays on the left and the rest moves to the right:
 
 $$
 \underbrace{(c_K \, \Krm + c_C \, \Crm + c_M \, \Mrm)}_{\Arm} \, \xrm
-= \underbrace{\Frm - \Rrm - (\Krm \, \urm_{\text{known}} + \Crm \, \vrm_{\text{known}} + \Mrm \, \arm_{\text{known}})}_{\brm}
+= \underbrace{\Frm_t - \Rrm - (\Krm \, \urm_t(0) + \Crm \, \vrm_t(0) + \Mrm \, \arm_t(0))}_{\brm}
 $$
 
-So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives. For Newmark, $\xrm = \urm^{n+1}$ and $\arm^{n+1} = (\xrm - \tilde{\urm}) / (\beta \dt^2)$, where $\tilde{\urm}$ is predicted from the previous step's $\urm$, $\vrm$ and $\arm$. So $c_K = 1$, $c_M = 1 / (\beta \dt^2)$ with $\arm_{\text{known}} = -\tilde{\urm} / (\beta \dt^2)$, and likewise $c_C = \gamma / (\beta \dt)$. For HHT, $c_K = 1 - \alpha$. For the explicit scheme, $\xrm = \arm^n$ while $\urm^n$ and $\vrm^n$ are known: $c_K = c_C = 0$ and $c_M = 1$.
+So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives. $\urm_t(0)$ is not $\urm^n$ in general:
+
+- Newmark: $\urm_t = \xrm$, so $c_K = 1$ and $\urm_t(0) = 0$. Its acceleration is $\arm_t = (\xrm - \tilde{\urm}) / (\beta \dt^2)$, with $\tilde{\urm} = \urm^n + \dt \, \vrm^n + \frac{\dt^2}{2} (1 - 2 \beta) \, \arm^n$, so $c_M = 1 / (\beta \dt^2)$ and $\arm_t(0) = -\tilde{\urm} / (\beta \dt^2)$. Likewise $c_C = \gamma / (\beta \dt)$.
+- HHT: $c_K = 1 - \alpha$ and $\urm_t(0) = \alpha \, \urm^n$.
+- Explicit: $\urm_t = \urm^n$ and $\vrm_t = \vrm^n$ do not depend on $\xrm = \arm^n$, so $c_K = c_C = 0$, $c_M = 1$ and $\arm_t(0) = 0$.
 
 | Problem            | Scheme                                                                  | $\xrm$     | $\Arm$                                                              |
 | ------------------ | ----------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------- |
@@ -71,7 +79,7 @@ So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the sche
 | dynamics           | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.Newmark`        | $\urm$     | $\Krm + \frac{\gamma}{\beta \dt} \Crm + \frac{1}{\beta \dt^2} \Mrm$ |
 | explicit dynamics  | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.EulerExplicit`  | $\arm$     | $\Mrm$                                                              |
 
-A static problem has no $\vrm$ or $\arm$: $c_C = c_M = 0$ and $\Arm = \Krm$. Once $\xrm$ is solved, the scheme updates $\urm$, $\vrm$ and $\arm$ from it. Other schemes are in the how-to.
+A static problem has no $\vrm_t$ or $\arm_t$: $c_C = c_M = 0$ and $\Arm = \Krm$. Once $\xrm$ is solved, the scheme updates $\urm^{n+1}$, $\vrm^{n+1}$ and $\arm^{n+1}$ from it. Other schemes are in the how-to.
 
 ```{seealso}
 {ref}`howto-choose-a-time-scheme`.
@@ -95,16 +103,16 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 
 1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
 2. Builds $\Arm = c_K \, \Krm + c_C \, \Crm + c_M \, \Mrm$ with the same three numbers as above, but with $\Krm$, $\Crm$ and $\Mrm$ taken at the guess, $\Krm$ holding the tangent. $\Arm$ is rebuilt at every iteration.
-3. Builds $\brm$ with the same formula, at the guess: $\urm$, $\vrm$ and $\arm$ are those of the guess, so $\brm$ is what the guess leaves out of balance in the equation,
+3. Builds $\brm$ with the same formula, at the guess: $\urm_t$, $\vrm_t$ and $\arm_t$ are those of the guess, so $\brm$ is what the guess leaves out of balance in the equation,
 
    $$
-   \brm = \Frm - \Rrm - (\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm)
+   \brm = \Frm_t - \Rrm - (\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t)
    $$
 
    where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm$.
 4. Solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$ to the guess.
 
-It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. $\Arm$ is what makes the correction right: it is how $\brm$ changes with the guess, so near the guess $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm \, \Delta \xrm$, and the $\Delta \xrm$ of step 4 brings this to zero. The tangent in $\Krm$ is the part of $\Arm$ that comes from $\Rrm$.
+It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. $\Arm$ is what makes the correction right: it is how $\brm$ changes with the guess, so near the guess $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm \, \Delta \xrm$, and the $\Delta \xrm$ of step 4 brings this to zero. The tangent in $\Krm$ is the part of $\Arm$ that comes from $\Rrm$. A linear step is the same computation done once from $\xrm = 0$: that is why its $\brm$ holds $\urm_t(0)$, $\vrm_t(0)$ and $\arm_t(0)$.
 
 ```{seealso}
 {ref}`howto-choose-a-nonlinear-strategy`.
