@@ -35,22 +35,12 @@ class MyElastic(_Simu):
 An unknown, its components and the order of its interpolation make its field, returned
 by {py:meth}`~easyfea.simulations._Simu.get_field`.
 
-## The built-in simulations
-
-| Simulation                                                            | Problem types              | Value names                         | Components                |
-| --------------------------------------------------------------------- | -------------------------- | ----------------------------------- | ------------------------- |
-| {py:class}`~easyfea.simulations.mechanics.Elastic`                    | `displacement`             | `displacement`, `velocity`, `accel` | `x`, `y` (, `z`)          |
-| {py:class}`~easyfea.simulations.mechanics.structural.Beam`            | `displacement`             | `displacement`, `velocity`, `accel` | set by the beam structure |
-| {py:class}`~easyfea.simulations.scalar.Heat`                          | `heat`                     | `heat`, `heat_rate`                 | `t`                       |
-| {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`        | `displacement`, `damage`   | `displacement`; `damage`            | `x`, `y` (, `z`); `d`     |
-| {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` | `displacement`, `pressure` | `displacement`; `pressure`          | `x`, `y` (, `z`); `p`     |
-
 ## Several unknowns: together or in turn
 
 When a simulation has several problem types, {py:meth}`~easyfea.simulations._Simu.solve`
 solves them in turn by default, each as its own system:
-{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` solves the displacement,
-then the damage. Problem types whose equations couple are solved together, in one
+{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` solves the damage,
+then the displacement. Problem types whose equations couple are solved together, in one
 system: {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` solves the
 displacement and the pressure at once.
 
