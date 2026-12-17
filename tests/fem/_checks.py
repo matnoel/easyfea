@@ -28,7 +28,7 @@ H3 = np.array([[0.3, -0.1, 0.2], [0.4, 0.1, -0.2], [-0.1, 0.25, 0.05]])
 
 
 def active_shape_function(field) -> np.ndarray:
-    """N of the active node of a `_Field` at the quadrature points, (ne, nq)."""
+    """N of the active node of a `_FieldOnGroupElem` at the quadrature points, (ne, nq)."""
     group_elem = field.group_elem
     N_q = group_elem.get_shape_functions(field.matrix_type)[
         :, 0, field._get_current_active_node()

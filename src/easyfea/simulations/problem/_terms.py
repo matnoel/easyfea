@@ -16,7 +16,7 @@ from typing import Any, Callable, Iterator, TYPE_CHECKING
 import numpy as np
 
 from ...utilities._cache import cached_computed_values
-from ...fem import Field, _Field
+from ...fem import Field, _FieldOnGroupElem
 from ...fem.operators._form import _FormOperator
 
 if TYPE_CHECKING:
@@ -410,7 +410,7 @@ class Term:
     ) -> Any:
         """Calls the operator on `space_groups`, the group of each problem type on `group_elem`'s elements, with its kwargs and, when tagged, ``elements``.
 
-        A form's field kwargs are resolved to private per-group fields on their
+        A form's field kwargs are resolved to private fields on a group elem on their
         problem type's group, checked against the simulation, a missing one
         defaulting to `simu.get_field(field_name)`.
         """
@@ -438,9 +438,9 @@ class Term:
         list_space_group_elem: list["_GroupElem"],
         field_name: str,
     ) -> dict[str, Any]:
-        """`kwargs` with each of the form's field names a private per-group field, resolved and checked."""
+        """`kwargs` with each of the form's field names a private field on a group elem, resolved and checked."""
         dict_group = dict(zip(field_names, list_space_group_elem))
-        fields: dict[str, _Field] = {}
+        fields: dict[str, _FieldOnGroupElem] = {}
         for name in self.__field_names or ():
             field = kwargs.get(name)
             if not isinstance(field, Field):
@@ -451,7 +451,7 @@ class Term:
                     f"{self!r}: field {field} does not match the simulation's {expected}: "
                     "its num_dofs_per_node or order disagrees."
                 )
-            fields[name] = _Field(
+            fields[name] = _FieldOnGroupElem(
                 dict_group[field.name],
                 field.num_dofs_per_node,
             )

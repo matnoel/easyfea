@@ -12,7 +12,7 @@ from typing import Callable
 
 import numpy as np
 
-from .._field import Field, _Field
+from .._field import Field, _FieldOnGroupElem
 from .._function_space import _FunctionSpace
 from .._group_elem import _GroupElem
 from .._utils import MatrixType
@@ -52,7 +52,7 @@ def _get_named(module: str, name: str) -> "_FormOperator":
 class _FormOperator:
     """A form function as an operator: ``function(*groups, **kwargs)`` runs its dof-pair loop, a plain call runs the function.
 
-    The kwargs named after its positional parameters are its fields, private per-group fields on the
+    The kwargs named after its positional parameters are its fields, private fields on a group elem on the
     groups handed; every other kwarg is a coefficient passed through. ``elements`` restricts the
     integral and the result stays full-group, zero outside.
     """
@@ -105,12 +105,12 @@ class _FormOperator:
 
     def __get_fields(
         self, groups: tuple[_GroupElem, ...], kwargs: dict
-    ) -> tuple[dict[str, _Field], dict]:
+    ) -> tuple[dict[str, _FieldOnGroupElem], dict]:
         """The fields named by the form's positional parameters, each resolved to one of `groups`, and the coefficients."""
-        fields: dict[str, _Field] = {}
+        fields: dict[str, _FieldOnGroupElem] = {}
         for name in self.__field_names:
             field = kwargs.get(name)
-            if isinstance(field, _Field):
+            if isinstance(field, _FieldOnGroupElem):
                 if field.group_elem in groups:
                     group = field.group_elem
                 elif len(groups) == 1:
@@ -136,13 +136,15 @@ class _FormOperator:
                     f"field, not {type(field).__name__}."
                 )
             # fresh per-group functions: two fields never share their active dof state
-            fields[name] = _Field(group, field.num_dofs_per_node, matrix_type)
+            fields[name] = _FieldOnGroupElem(
+                group, field.num_dofs_per_node, matrix_type
+            )
         # one quadrature rule for every field: the test's, on its own group, as an
         # explicit order so a trial field on another space samples the same points
         test = fields[self.__field_names[-1]]
         rule = _FunctionSpace.get_rule(test.group_elem, self.matrix_type)
         fields = {
-            name: _Field(
+            name: _FieldOnGroupElem(
                 field.group_elem,
                 field.num_dofs_per_node,
                 rule,
@@ -162,7 +164,7 @@ class _FormOperator:
 
     def __integrate_linear(
         self,
-        fields: dict[str, _Field],
+        fields: dict[str, _FieldOnGroupElem],
         coefs: dict,
         elements: _types.IntArray | None,
     ) -> np.ndarray:
@@ -189,7 +191,7 @@ class _FormOperator:
 
     def __integrate_bilinear(
         self,
-        fields: dict[str, _Field],
+        fields: dict[str, _FieldOnGroupElem],
         coefs: dict,
         elements: _types.IntArray | None,
     ) -> np.ndarray:

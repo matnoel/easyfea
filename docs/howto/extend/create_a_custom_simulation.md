@@ -70,7 +70,7 @@ the mesh elements.
 
 ### Available operators
 
-A form receives the private per-group field of each unknown; declare the unknowns
+A form receives the private field on a group elem of each unknown; declare the unknowns
 themselves with {py:class}`~easyfea.fem.Field`. The following operators act on the field
 a form receives and return {py:class}`~easyfea.fem.FeArray` tensors:
 

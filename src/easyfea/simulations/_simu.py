@@ -34,7 +34,7 @@ from ..fem import (
     _GroupElem,
     FeArray,
     Field,
-    _Field,
+    _FieldOnGroupElem,
     BoundaryCondition,
     LagrangeCondition,
     MatrixType,
@@ -292,7 +292,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def _evaluate(
         self,
-        function: Callable[[_Field], FeArray],
+        function: Callable[[_FieldOnGroupElem], FeArray],
         field: Field | None = None,
         *,
         matrix_type: MatrixType = MatrixType.RIGI,
@@ -300,7 +300,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> _types.FloatArray:
         """Evaluate ``fn`` of a solved field at the quadrature points of every main-dimension group.
 
-        ``fn`` takes the private per-group field, bound to the field's current
+        ``fn`` takes the private field on a group elem, bound to the field's current
         solution, and returns a ``(ne, nq, ...)`` FeArray. Results are
         concatenated in the mesh groups' order: ``(ne, ...)`` averaged over the
         quadrature points, or ``(ne, nq, ...)`` with
@@ -316,7 +316,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # one value per node id, zero at the nodes carrying no dof
         dofs_values = space.get_node_values(self._get_u(field_name), dpn)
         values_e = [
-            _Field(space_group, dpn, matrix_type).evaluate_at_elements(
+            _FieldOnGroupElem(space_group, dpn, matrix_type).evaluate_at_elements(
                 function, dofs_values, return_mean_values
             )
             for space_group in space.get_list_group_elem(self.mesh.dim)
@@ -325,14 +325,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def _evaluate_at_nodes(
         self,
-        function: Callable[[_Field], FeArray],
+        function: Callable[[_FieldOnGroupElem], FeArray],
         field: Field | None = None,
         *,
         matrix_type: MatrixType = MatrixType.RIGI,
     ) -> _types.FloatArray:
         """Evaluate ``fn`` of a solved field at the nodes: its element means, transferred by the mesh's ``get_node_values``.
 
-        ``fn`` takes the private per-group field of
+        ``fn`` takes the private field on a group elem of
         :meth:`_evaluate`, which also takes
         ``matrix_type``; ``field`` defaults to the default problem type's field.
         """

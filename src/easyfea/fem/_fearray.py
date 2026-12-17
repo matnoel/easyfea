@@ -13,7 +13,7 @@ from ..utilities import _types
 
 def _evaluate(operand):
     """A Field evaluates to its finite element array; anything else is passed through."""
-    return operand() if getattr(operand, "_is_fe_field", False) else operand
+    return operand() if getattr(operand, "_is_field_on_group_elem", False) else operand
 
 
 def _get_base(operand):
@@ -311,7 +311,7 @@ class FeArray(np.ndarray):
             ndim2 = other._ndim
         elif isinstance(other, np.ndarray):
             ndim2 = other.ndim
-        elif getattr(other, "_is_fe_field", False):
+        elif getattr(other, "_is_field_on_group_elem", False):
             other: FeArray = other()  # type: ignore [no-redef]
             ndim2 = other._ndim
         else:
@@ -371,7 +371,7 @@ class FeArray(np.ndarray):
             ndim2 = other._ndim
         elif isinstance(other, np.ndarray):
             ndim2 = other.ndim
-        elif getattr(other, "_is_fe_field", False):
+        elif getattr(other, "_is_field_on_group_elem", False):
             other: FeArray = other()  # type: ignore [no-redef]
             ndim2 = other._ndim
         else:
@@ -395,7 +395,7 @@ class FeArray(np.ndarray):
             ndim2 = other._ndim
         elif isinstance(other, np.ndarray):
             ndim2 = other.ndim
-        elif getattr(other, "_is_fe_field", False):
+        elif getattr(other, "_is_field_on_group_elem", False):
             other: FeArray = other()  # type: ignore [no-redef]
             ndim2 = other._ndim
         else:

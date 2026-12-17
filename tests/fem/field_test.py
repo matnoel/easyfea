@@ -14,7 +14,7 @@ from easyfea.fem import (
     FeArray,
     Field,
     MatrixType,
-    _Field,
+    _FieldOnGroupElem,
     sym_grad,
     trace,
 )
@@ -62,20 +62,20 @@ def test_Field(subtests):
         assert not hasattr(field, "div")
 
 
-def test__Field(construct_mesh, subtests):
+def test__FieldOnGroupElem(construct_mesh, subtests):
     mesh = construct_mesh(ElemType.TRI6, num_cells=(2, 1))
     group_elem = mesh.group_elem
 
     with subtests.test("needs a group and a dpn within its dimension"):
         with pytest.raises(AssertionError):
-            _Field(mesh, 1)  # type: ignore [arg-type]
+            _FieldOnGroupElem(mesh, 1)  # type: ignore [arg-type]
         with pytest.raises(AssertionError):
-            _Field(group_elem, 3)
+            _FieldOnGroupElem(group_elem, 3)
     for dpn in (1, 2):
         with subtests.test(
             "value is the active shape function on the active dof", dpn=dpn
         ):
-            field = _Field(group_elem, dpn)
+            field = _FieldOnGroupElem(group_elem, dpn)
             field._set_current_active_node(2)
             field._set_current_active_dof(dpn - 1)
 
@@ -87,13 +87,13 @@ def test__Field(construct_mesh, subtests):
             assert not np.any(values[..., : dpn - 1])
     for name, op in OPERATORS.items():
         with subtests.test("arithmetic acts on its value in either order", op=name):
-            field = _Field(group_elem, 1)
+            field = _FieldOnGroupElem(group_elem, 1)
             N = np.asarray(field())
 
             assert rel_error(op(field, 2.0), op(N, 2.0)) < 1e-12
             assert rel_error(op(2.0, field), op(2.0, N)) < 1e-12
     with subtests.test("matmul acts on its value in either order"):
-        field = _Field(group_elem, 2)
+        field = _FieldOnGroupElem(group_elem, 2)
         field._set_current_active_dof(1)
         A = np.array([[1.0, 2.0], [3.0, 4.0]])
         value = np.asarray(field())
@@ -102,31 +102,31 @@ def test__Field(construct_mesh, subtests):
         assert rel_error(A @ field, value @ A.T, scale=1.0) < 1e-12
 
 
-def test__Field_group_elem(construct_mesh):
+def test__FieldOnGroupElem_group_elem(construct_mesh):
     group_elem = construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem
 
-    assert _Field(group_elem, 1).group_elem is group_elem
+    assert _FieldOnGroupElem(group_elem, 1).group_elem is group_elem
 
 
-def test__Field_num_dofs_per_node(construct_mesh):
+def test__FieldOnGroupElem_num_dofs_per_node(construct_mesh):
     group_elem = construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem
 
-    assert _Field(group_elem, 2).num_dofs_per_node == 2
+    assert _FieldOnGroupElem(group_elem, 2).num_dofs_per_node == 2
 
 
-def test__Field_matrix_type(construct_mesh):
+def test__FieldOnGroupElem_matrix_type(construct_mesh):
     group_elem = construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem
 
-    rigi = _Field(group_elem, 1, MatrixType.RIGI)
-    mass = _Field(group_elem, 1)
+    rigi = _FieldOnGroupElem(group_elem, 1, MatrixType.RIGI)
+    mass = _FieldOnGroupElem(group_elem, 1)
 
     assert rigi.matrix_type == MatrixType.RIGI and mass.matrix_type == MatrixType.MASS
     assert rigi().shape[1] < mass().shape[1], "fewer quadrature points"
 
 
-def test__Field_get_coords(construct_mesh):
+def test__FieldOnGroupElem_get_coords(construct_mesh):
     group_elem = construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem
-    field = _Field(group_elem, 1)
+    field = _FieldOnGroupElem(group_elem, 1)
     expected = np.asarray(group_elem.get_quadrature_coordinates(MatrixType.MASS))
 
     x, y, z = field.get_coords()
@@ -135,8 +135,10 @@ def test__Field_get_coords(construct_mesh):
     assert np.array_equal(np.stack([x, y, z], -1), expected)
 
 
-def test__Field_copy(construct_mesh):
-    field = _Field(construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem, 1)
+def test__FieldOnGroupElem_copy(construct_mesh):
+    field = _FieldOnGroupElem(
+        construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem, 1
+    )
 
     copied = field.copy()
     copied._set_current_active_node(1)
@@ -146,14 +148,16 @@ def test__Field_copy(construct_mesh):
     assert not np.any(field._get_dofs_values()), "independent"
 
 
-def test__Field__get_current_active_node(construct_mesh):
+def test__FieldOnGroupElem__get_current_active_node(construct_mesh):
     group_elem = construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem
 
-    assert _Field(group_elem, 1)._get_current_active_node() == 0
+    assert _FieldOnGroupElem(group_elem, 1)._get_current_active_node() == 0
 
 
-def test__Field__set_current_active_node(construct_mesh):
-    field = _Field(construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem, 1)
+def test__FieldOnGroupElem__set_current_active_node(construct_mesh):
+    field = _FieldOnGroupElem(
+        construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem, 1
+    )
 
     field._set_current_active_node(5)
 
@@ -162,14 +166,16 @@ def test__Field__set_current_active_node(construct_mesh):
         field._set_current_active_node(6)  # TRI6 has nodes 0 to 5
 
 
-def test__Field__get_current_active_dof(construct_mesh):
+def test__FieldOnGroupElem__get_current_active_dof(construct_mesh):
     group_elem = construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem
 
-    assert _Field(group_elem, 2)._get_current_active_dof() == 0
+    assert _FieldOnGroupElem(group_elem, 2)._get_current_active_dof() == 0
 
 
-def test__Field__set_current_active_dof(construct_mesh):
-    field = _Field(construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem, 2)
+def test__FieldOnGroupElem__set_current_active_dof(construct_mesh):
+    field = _FieldOnGroupElem(
+        construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem, 2
+    )
 
     field._set_current_active_dof(1)
 
@@ -178,17 +184,17 @@ def test__Field__set_current_active_dof(construct_mesh):
         field._set_current_active_dof(2)
 
 
-def test__Field__get_dofs_values(construct_mesh):
+def test__FieldOnGroupElem__get_dofs_values(construct_mesh):
     mesh = construct_mesh(ElemType.TRI6, num_cells=(2, 1))
 
-    values = _Field(mesh.group_elem, 2)._get_dofs_values()
+    values = _FieldOnGroupElem(mesh.group_elem, 2)._get_dofs_values()
 
     assert values.shape == (2 * mesh.num_nodes,) and not np.any(values)
 
 
-def test__Field__set_dofs_values(construct_mesh):
+def test__FieldOnGroupElem__set_dofs_values(construct_mesh):
     mesh = construct_mesh(ElemType.TRI6, num_cells=(2, 1))
-    field = _Field(mesh.group_elem, 2)
+    field = _FieldOnGroupElem(mesh.group_elem, 2)
 
     field._set_dofs_values(np.ones(2 * mesh.num_nodes))
 
@@ -197,18 +203,18 @@ def test__Field__set_dofs_values(construct_mesh):
         field._set_dofs_values(np.ones(mesh.num_nodes))  # one value per dof
 
 
-def test__Field_dot(construct_mesh):
+def test__FieldOnGroupElem_dot(construct_mesh):
     group_elem = construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem
-    u, v = _Field(group_elem, 2), _Field(group_elem, 2)
+    u, v = _FieldOnGroupElem(group_elem, 2), _FieldOnGroupElem(group_elem, 2)
     v._set_current_active_dof(1)
 
     assert rel_error(u.dot(u), active_shape_function(u) ** 2) < 1e-12
     assert not np.any(u.dot(v))
 
 
-def test__Field_ddot(construct_mesh):
+def test__FieldOnGroupElem_ddot(construct_mesh):
     group_elem = construct_mesh(ElemType.TRI6, num_cells=(2, 1)).group_elem
-    u = _Field(group_elem, 2)
+    u = _FieldOnGroupElem(group_elem, 2)
     dN = np.asarray(group_elem.get_shape_derivatives(MatrixType.MASS, 1))[..., 0]
 
     assert rel_error(u.grad.ddot(u.grad), (dN**2).sum(-1)) < 1e-12
@@ -216,10 +222,10 @@ def test__Field_ddot(construct_mesh):
         u.ddot(u)
 
 
-def test__Field_div(construct_mesh, subtests):
+def test__FieldOnGroupElem_div(construct_mesh, subtests):
     for elem_type in (ElemType.TRI3, ElemType.TRI6):
         mesh = construct_mesh(elem_type, num_cells=(2, 1))
-        field = _Field(mesh.group_elem, 2)
+        field = _FieldOnGroupElem(mesh.group_elem, 2)
         x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
         if elem_type == ElemType.TRI3:
             # affine field: a constant divergence
@@ -237,13 +243,13 @@ def test__Field_div(construct_mesh, subtests):
 
             assert rel_error(div_e_q, expected) < 1e-10
     with subtests.test("needs a vector field"):
-        scalar = _Field(mesh.group_elem, 1)
+        scalar = _FieldOnGroupElem(mesh.group_elem, 1)
 
         with pytest.raises(ValueError, match="div"):
             scalar.evaluate_at_elements(lambda u: u.div, np.zeros(mesh.num_nodes))
 
 
-def test__Field_grad(construct_mesh, subtests):
+def test__FieldOnGroupElem_grad(construct_mesh, subtests):
     mesh = construct_mesh(ElemType.TRI6, num_cells=(2, 1))
     group_elem = mesh.group_elem
     for dpn in (1, 2):
@@ -251,7 +257,7 @@ def test__Field_grad(construct_mesh, subtests):
             "of the shape functions reproduces the coordinates", dpn=dpn
         ):
             # Σₙ xₙ ⊗ ∇Nₙ = I: the gradient of x is the identity
-            field = _Field(group_elem, dpn)
+            field = _FieldOnGroupElem(group_elem, dpn)
             total = 0.0
             for node in range(group_elem.num_nodes_per_element):
                 field._set_current_active_node(node)
@@ -265,16 +271,16 @@ def test__Field_grad(construct_mesh, subtests):
             identity = np.broadcast_to(np.eye(2), total.shape)
             assert rel_error(total, identity, scale=1.0) < 1e-10
     with subtests.test("while evaluated is the field gradient"):
-        field = _Field(group_elem, 2)
+        field = _FieldOnGroupElem(group_elem, 2)
 
         grad_e = field.evaluate_at_elements(lambda u: u.grad, affine(mesh.coord, G))
 
         assert rel_error(grad_e, np.broadcast_to(G, grad_e.shape)) < 1e-10
 
 
-def test__Field_evaluate_at_elements(construct_mesh, subtests):
+def test__FieldOnGroupElem_evaluate_at_elements(construct_mesh, subtests):
     mesh = construct_mesh(ElemType.TRI6, num_cells=(2, 1))
-    field = _Field(mesh.group_elem, 2)
+    field = _FieldOnGroupElem(mesh.group_elem, 2)
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
 
     with subtests.test("gives element means or quadrature values"):
@@ -292,9 +298,9 @@ def test__Field_evaluate_at_elements(construct_mesh, subtests):
             field.evaluate_at_elements(lambda u: 1.0, np.zeros(2 * mesh.num_nodes))  # type: ignore [arg-type, return-value]
 
 
-def test__Field_evaluate_at_nodes(construct_mesh):
+def test__FieldOnGroupElem_evaluate_at_nodes(construct_mesh):
     mesh = construct_mesh(ElemType.TRI6, num_cells=(2, 1))
-    field = _Field(mesh.group_elem, 2)
+    field = _FieldOnGroupElem(mesh.group_elem, 2)
 
     values_n = field.evaluate_at_nodes(lambda u: trace(u.grad), affine(mesh.coord, G))
 
@@ -302,9 +308,9 @@ def test__Field_evaluate_at_nodes(construct_mesh):
     assert rel_error(values_n, np.trace(G)) < 1e-10
 
 
-def test__Field_interpolate(construct_mesh, subtests):
+def test__FieldOnGroupElem_interpolate(construct_mesh, subtests):
     mesh = construct_mesh(ElemType.TRI6, num_cells=(2, 1))
-    field = _Field(mesh.group_elem, 1)
+    field = _FieldOnGroupElem(mesh.group_elem, 1)
     x_e_q = np.asarray(field.get_coords(concatenate=True))[..., :2]
     for dpn in (1, 2):
         with subtests.test("is exact on an affine field", dpn=dpn):
@@ -318,7 +324,7 @@ def test__Field_interpolate(construct_mesh, subtests):
 
 def test_sym_grad(construct_mesh):
     mesh = construct_mesh(ElemType.TRI6, num_cells=(2, 1))
-    field = _Field(mesh.group_elem, 2)
+    field = _FieldOnGroupElem(mesh.group_elem, 2)
 
     strain_e = field.evaluate_at_elements(sym_grad, affine(mesh.coord, G))
 

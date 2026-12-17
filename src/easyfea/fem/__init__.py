@@ -13,6 +13,6 @@ from ._utils import ElemType, MatrixType
 from ._kinematics import Kinematics
 
 # must be after the import of FeArray, _GroupElem, MatrixType
-from ._field import Field, _Field, sym_grad
+from ._field import Field, _FieldOnGroupElem, sym_grad
 
 from . import operators

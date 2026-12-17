@@ -11,7 +11,7 @@ from typing import Any
 from ...utilities import _params
 from .._state import Role
 
-_Field = Any
+_DofsValues = Any
 """A dof vector, or a scalar: a scheme is affine and evaluated on both."""
 
 
@@ -28,17 +28,17 @@ class _TimeScheme(ABC):
 
     @abstractmethod
     def evaluate_t(
-        self, x: _Field, u_tn: _Field, v_tn: _Field, a_tn: _Field
-    ) -> tuple[_Field, _Field | None, _Field | None]:
+        self, x: _DofsValues, u_tn: _DofsValues, v_tn: _DofsValues, a_tn: _DofsValues
+    ) -> tuple[_DofsValues, _DofsValues | None, _DofsValues | None]:
         r""":math:`(\urm_t, \vrm_t, \arm_t)` at the step's unknown `x` from the state at n, None for a role not integrated."""
 
     @abstractmethod
     def evaluate_tnp1(
-        self, x: _Field, u_tn: _Field, v_tn: _Field, a_tn: _Field
-    ) -> tuple[_Field, _Field | None, _Field | None]:
+        self, x: _DofsValues, u_tn: _DofsValues, v_tn: _DofsValues, a_tn: _DofsValues
+    ) -> tuple[_DofsValues, _DofsValues | None, _DofsValues | None]:
         r""":math:`(\urm, \vrm, \arm)^{n+1}` at the step's unknown `x` from the state at n, None for a role not integrated."""
 
-    def evaluate_load(self, f_tn: _Field, f_tnp1: _Field) -> _Field:
+    def evaluate_load(self, f_tn: _DofsValues, f_tnp1: _DofsValues) -> _DofsValues:
         r"""The external load at the evaluation point: :math:`\Frm^n` and :math:`\Frm^{n+1}` weighted as u in :meth:`evaluate_t`, probed at ``u_tn = 0``, ``v_tn = 1``."""
         u_t = self.evaluate_t(1.0, 0.0, 1.0, 0.0)[0]
         u_tnp1 = self.evaluate_tnp1(1.0, 0.0, 1.0, 0.0)[0]

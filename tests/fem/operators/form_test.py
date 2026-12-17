@@ -9,7 +9,7 @@ import pickle
 
 import numpy as np
 
-from easyfea.fem import ElemType, MatrixType, _Field, operators
+from easyfea.fem import ElemType, MatrixType, _FieldOnGroupElem, operators
 from easyfea.fem.operators import bilinear, linear
 
 from tests._checks import affine, rel_error
@@ -38,8 +38,8 @@ def test__FormOperator___call__(construct_mesh, form_group, forms, subtests):
             with subtests.test(
                 "bilinear equals the built-in operators", order=order, dpn=dpn
             ):
-                u = _Field(group, dpn, MatrixType.RIGI)
-                v = _Field(group, dpn, MatrixType.RIGI)
+                u = _FieldOnGroupElem(group, dpn, MatrixType.RIGI)
+                v = _FieldOnGroupElem(group, dpn, MatrixType.RIGI)
 
                 K_e = forms.grad_dot_grad(group, u=u, v=v, k=1.0)
                 expected = operators.bilinear.grad_u_grad_v(
@@ -47,13 +47,19 @@ def test__FormOperator___call__(construct_mesh, form_group, forms, subtests):
                 )
                 assert rel_error(K_e, expected) < 1e-12
 
-                M_e = forms.uv(group, u=_Field(group, dpn), v=_Field(group, dpn))
+                M_e = forms.uv(
+                    group,
+                    u=_FieldOnGroupElem(group, dpn),
+                    v=_FieldOnGroupElem(group, dpn),
+                )
                 expected = operators.bilinear.uv(group, num_dofs_per_node=dpn)
                 assert rel_error(M_e, expected) < 1e-12
             with subtests.test(
                 "linear equals the built-in operators", order=order, dpn=dpn
             ):
-                F_e = forms.f_dot_v(group, v=_Field(group, dpn), f=np.ones(dpn))
+                F_e = forms.f_dot_v(
+                    group, v=_FieldOnGroupElem(group, dpn), f=np.ones(dpn)
+                )
                 expected = operators.linear.v(group, num_dofs_per_node=dpn)
                 assert rel_error(F_e, expected) < 1e-12
 
@@ -61,9 +67,14 @@ def test__FormOperator___call__(construct_mesh, form_group, forms, subtests):
     with subtests.test("is restricted to elements"):
         elements = np.array([0, group.num_elements - 1])
 
-        full = forms.uv(group, u=_Field(group, 1), v=_Field(group, 1))
+        full = forms.uv(
+            group, u=_FieldOnGroupElem(group, 1), v=_FieldOnGroupElem(group, 1)
+        )
         restricted = forms.uv(
-            group, u=_Field(group, 1), v=_Field(group, 1), elements=elements
+            group,
+            u=_FieldOnGroupElem(group, 1),
+            v=_FieldOnGroupElem(group, 1),
+            elements=elements,
         )
 
         assert rel_error(restricted[elements], full[elements]) < 1e-14
@@ -71,8 +82,8 @@ def test__FormOperator___call__(construct_mesh, form_group, forms, subtests):
 
     with subtests.test("runs on two groups: the trial on a P2 group, the test on P1"):
         group_p2 = form_group(2)
-        u = _Field(group_p2, 1, MatrixType.RIGI)
-        v = _Field(group, 1, MatrixType.RIGI)
+        u = _FieldOnGroupElem(group_p2, 1, MatrixType.RIGI)
+        v = _FieldOnGroupElem(group, 1, MatrixType.RIGI)
 
         K_e = forms.grad_dot_grad(group, group_p2, u=u, v=v)
 
@@ -85,15 +96,19 @@ def test__FormOperator___call__(construct_mesh, form_group, forms, subtests):
     mesh = construct_mesh(ElemType.TRI3, num_cells=2)
     group = mesh.group_elem
     with subtests.test("mass and load sum to the area"):
-        mass = forms.uv(group, u=_Field(group, 1), v=_Field(group, 1))
-        load = forms.f_dot_v(group, v=_Field(group, 1), f=np.ones(1))
+        mass = forms.uv(
+            group, u=_FieldOnGroupElem(group, 1), v=_FieldOnGroupElem(group, 1)
+        )
+        load = forms.f_dot_v(group, v=_FieldOnGroupElem(group, 1), f=np.ones(1))
         assert rel_error(mass.sum(), 4.0) < 1e-12
         assert rel_error(load.sum(), 4.0) < 1e-12
     with subtests.test("stiffness of an affine field is exact: fᵀ K f = |a|² area"):
         a = np.array([1.0, -2.0])
         f = affine(mesh.coord, a)
 
-        K_e = forms.grad_dot_grad(group, u=_Field(group, 1), v=_Field(group, 1), k=1.0)
+        K_e = forms.grad_dot_grad(
+            group, u=_FieldOnGroupElem(group, 1), v=_FieldOnGroupElem(group, 1), k=1.0
+        )
         K = assembled(group, K_e, mesh.num_nodes)
 
         assert rel_error(f @ K @ f, a @ a * 4.0) < 1e-10

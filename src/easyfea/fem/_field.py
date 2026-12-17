@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Module containing the Field declaration and the private per-group field forms receive."""
+"""Module containing the Field declaration and the private field on a group elem that forms receive."""
 
 import copy
 from dataclasses import dataclass, field
@@ -21,7 +21,7 @@ class Field:
     """What a simulation solves for: a field name, a number of components and a space order. It holds no values and lives on no group.
 
     ``order=None`` means the mesh's isoparametric space. Immutable, hashable and
-    equal by value; a form never sees one, it receives the private per-group field.
+    equal by value; a form never sees one, it receives the private field on a group elem.
     """
 
     name: str
@@ -38,7 +38,7 @@ class Field:
             raise ValueError(f"order must be positive or None, not {self.order}.")
 
     if TYPE_CHECKING:
-        # A form receives the private per-group field, not a declaration. These
+        # A form receives the private field on a group elem, not a declaration. These
         # members exist for the type checker only, so that a form parameter
         # annotated `Field` completes (grad, dot, ...): at runtime a declaration
         # has no group and evaluates none of them.
@@ -58,10 +58,10 @@ class Field:
         def interpolate(self, dofs_values: np.ndarray) -> FeArray: ...
 
 
-class _Field:
-    """One function on one group's basis: the field a form receives."""
+class _FieldOnGroupElem:
+    """One field on one group elem: its components on the group elem's basis, at one rule. What a form receives, walking one basis function at a time as its trial or test function, or the field's values there once given dofs values."""
 
-    _is_fe_field = True
+    _is_field_on_group_elem = True
     """marks the class for :mod:`._fearray`, which cannot import it without a cycle"""
     __mesh: Mesh
     __array_ufunc__ = None
@@ -133,7 +133,7 @@ class _Field:
         else:
             return coords[..., 0], coords[..., 1], coords[..., 2]
 
-    def copy(self) -> "_Field":
+    def copy(self) -> "_FieldOnGroupElem":
         return copy.deepcopy(self)
 
     def _get_current_active_node(self) -> int:
@@ -266,7 +266,7 @@ class _Field:
 
     def evaluate_at_elements(
         self,
-        function: Callable[["_Field"], FeArray],
+        function: Callable[["_FieldOnGroupElem"], FeArray],
         dofs_values: np.ndarray,
         return_mean_values: bool = True,
     ) -> np.ndarray:
@@ -276,8 +276,8 @@ class _Field:
 
         Parameters
         ----------
-        function : Callable[[_Field], FeArray]
-            A function that takes a `_Field` as input and returns a `FeArray` of shape ``(ne, nq, ...)``.
+        function : Callable[[_FieldOnGroupElem], FeArray]
+            A function that takes a `_FieldOnGroupElem` as input and returns a `FeArray` of shape ``(ne, nq, ...)``.
         dofs_values : np.ndarray
             Array of shape (nn * field.num_dofs_per_node,) containing the degrees of freedom values.
         return_mean_values : bool, optional
@@ -298,7 +298,9 @@ class _Field:
             return values_e_q
 
     def evaluate_at_nodes(
-        self, function: Callable[["_Field"], FeArray], dofs_values: np.ndarray
+        self,
+        function: Callable[["_FieldOnGroupElem"], FeArray],
+        dofs_values: np.ndarray,
     ) -> np.ndarray:
         """Evaluates the given function for the provided field over the nodes.
 
@@ -306,8 +308,8 @@ class _Field:
 
         Parameters
         ----------
-        function : Callable[[_Field], FeArray]
-            A function that takes a `_Field` as input and returns a `FeArray`.
+        function : Callable[[_FieldOnGroupElem], FeArray]
+            A function that takes a `_FieldOnGroupElem` as input and returns a `FeArray`.
         dofs_values : np.ndarray
             Array of shape (nn * field.num_dofs_per_node,) containing the degrees of freedom values.
         """
@@ -355,6 +357,6 @@ class _Field:
         return FeArray.asfearray(values_e_q)
 
 
-def sym_grad(u: _Field) -> FeArray:
+def sym_grad(u: _FieldOnGroupElem) -> FeArray:
     grad = u.grad
     return 0.5 * (grad.T + grad)

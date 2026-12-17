@@ -88,6 +88,6 @@ def source(v: Field, *, f):
     return f.dot(v)
 ```
 
-A form receives the private per-group field of each unknown. Annotate its parameters
-with `Field`: your editor then completes the per-group API (`grad`, `div`, `dot`,
-`ddot`, `get_coords`, `interpolate`) the form actually runs on.
+A form receives the private field on a group elem of each unknown. Annotate its
+parameters with `Field`: your editor then completes the per-group API (`grad`, `div`,
+`dot`, `ddot`, `get_coords`, `interpolate`) the form actually runs on.
