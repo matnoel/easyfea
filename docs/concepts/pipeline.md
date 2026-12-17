@@ -46,10 +46,8 @@ $$
 where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm$. A step looks for the $\xrm$ that makes $\brm(\xrm) = 0$. The **effective matrix** is how $\brm$ changes with $\xrm$. Every scheme is linear in $\xrm$, so the chain rule gives it with three numbers set by the scheme:
 
 $$
-\Arm = -\dpartial{\brm}{\xrm} = \lambda_u \, \Krm + \lambda_v \, \Crm + \lambda_a \, \Mrm, \qquad
-\lambda_u = \dpartial{\urm_t}{\xrm}, \quad
-\lambda_v = \dpartial{\vrm_t}{\xrm}, \quad
-\lambda_a = \dpartial{\arm_t}{\xrm}
+\Arm = -\dpartial{\brm}{\xrm}
+= \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
 $$
 
 In a linear problem, $\brm$ is linear in $\xrm$, so one solve from $\xrm = 0$ gives the answer: $\Arm \, \xrm = \brm(0)$. A nonlinear problem repeats the solve, as described below.
@@ -70,7 +68,7 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 (howto-pipeline-newton)=
 ## Linear and nonlinear
 
-**Linear.** $\Krm$, $\Crm$ and $\Mrm$ do not depend on the solution, so $\Arm$ only changes with the scheme's $\lambda$. It is built once and kept between steps, and each step only builds $\brm(0)$, from the new load and the previous step. $\Arm$ is rebuilt when the $\lambda$ change, for instance with a new `dt`, or after `request_update`.
+**Linear.** $\Krm$, $\Crm$ and $\Mrm$ do not depend on the solution, so $\Arm$ only changes with the scheme's three numbers. It is built once and kept between steps, and each step only builds $\brm(0)$, from the new load and the previous step. $\Arm$ is rebuilt when the numbers change, for instance with a new `dt`, or after `request_update`.
 
 **Nonlinear.** The terms depend on the solution, so $\Arm$ and $\brm$ do too, and one solve is not enough. Newton starts from the last step and improves a guess of $\xrm$. At each iteration it:
 
