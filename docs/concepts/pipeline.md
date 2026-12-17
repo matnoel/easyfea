@@ -52,12 +52,6 @@ $$
 \lambda_a = \dpartial{\arm_t}{\xrm}
 $$
 
-EasyFEA reads the $\lambda$ off by evaluating $\urm_t$, $\vrm_t$ and $\arm_t$ at $\xrm = 1$, with the previous step at rest. Each step solves
-
-$$
-\Arm \, \Delta \xrm = \brm(\xrm)
-$$
-
 In a linear problem, $\brm$ is linear in $\xrm$, so one solve from $\xrm = 0$ gives the answer: $\Arm \, \xrm = \brm(0)$. A nonlinear problem repeats the solve, as described below.
 
 ```{seealso}
