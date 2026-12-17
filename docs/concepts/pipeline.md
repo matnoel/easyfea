@@ -45,6 +45,16 @@ $$
 \arm = c_M \, \xrm + \arm_{\text{known}}
 $$
 
+Here $\urm$, $\vrm$ and $\arm$ are taken at the time $t$ the equation is written at: the end of the step $t_{n+1}$ for most schemes, its start $t_n$ for the explicit one, and in between for HHT, where $\urm_t = (1 - \alpha) \, \urm^{n+1} + \alpha \, \urm^n$. The three numbers are how these values change with $\xrm$:
+
+$$
+c_K = \dpartial{\urm_t}{\xrm}, \qquad
+c_C = \dpartial{\vrm_t}{\xrm}, \qquad
+c_M = \dpartial{\arm_t}{\xrm}
+$$
+
+The scheme is linear in $\xrm$, so EasyFEA reads them off by evaluating $\urm_t$, $\vrm_t$ and $\arm_t$ at $\xrm = 1$, with the previous step at rest.
+
 Put into the equation, what multiplies $\xrm$ stays on the left and everything known moves to the right:
 
 $$
@@ -52,7 +62,7 @@ $$
 = \underbrace{\Frm - \Rrm - (\Krm \, \urm_{\text{known}} + \Crm \, \vrm_{\text{known}} + \Mrm \, \arm_{\text{known}})}_{\brm}
 $$
 
-So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives. For Newmark, $\arm = (\xrm - \tilde{\urm}) / (\beta \dt^2)$, where $\tilde{\urm}$ is predicted from the previous step's $\urm$, $\vrm$ and $\arm$. So $c_M = 1 / (\beta \dt^2)$ and $\arm_{\text{known}} = -\tilde{\urm} / (\beta \dt^2)$:
+So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives. For Newmark, $\xrm = \urm^{n+1}$ and $\arm^{n+1} = (\xrm - \tilde{\urm}) / (\beta \dt^2)$, where $\tilde{\urm}$ is predicted from the previous step's $\urm$, $\vrm$ and $\arm$. So $c_K = 1$, $c_M = 1 / (\beta \dt^2)$ with $\arm_{\text{known}} = -\tilde{\urm} / (\beta \dt^2)$, and likewise $c_C = \gamma / (\beta \dt)$. For HHT, $c_K = 1 - \alpha$. For the explicit scheme, $\xrm = \arm^n$ while $\urm^n$ and $\vrm^n$ are known: $c_K = c_C = 0$ and $c_M = 1$.
 
 | Problem            | Scheme                                                                  | $\xrm$     | $\Arm$                                                              |
 | ------------------ | ----------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------- |
