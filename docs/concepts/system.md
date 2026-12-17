@@ -13,7 +13,7 @@ $$
 \Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm - \Rrm
 $$
 
-with $\urm$ the displacement or the unknown values, $\vrm = \dot{\urm}$ their rate, $\arm = \ddot{\urm}$ their acceleration, $\Frm$ the external load and $\Rrm$ the internal force of the nonlinear terms. An internal force opposes the load, so it is subtracted from it. A static problem only has $\Krm$, a diffusion problem adds $\Crm$, a dynamic one adds $\Mrm$.
+with $\urm$ the nodal values of the field (the displacement, the temperature…), $\vrm = \dot{\urm}$ their rate, $\arm = \ddot{\urm}$ their acceleration, $\Frm$ the external load and $\Rrm$ the internal force of the nonlinear terms. An internal force opposes the load, so it is subtracted from it. A static problem only has $\Krm$, a diffusion problem adds $\Crm$, a dynamic one adds $\Mrm$.
 
 (howto-pipeline-operators)=
 A simulation lists the terms that fill this equation in {py:meth}`~easyfea.simulations._Simu.get_list_term`, and {ref}`fem-operators` explains how their local element arrays are computed.
@@ -42,10 +42,10 @@ Here $\Krm$, $\Crm$ and $\Mrm$ only hold the linear terms, those that do not dep
 
 $$
 \Arm(\xrm) = -\dpartial{\brm}{\xrm}
-= \dpartial{\urm_t}{\xrm} \, \Krm(\xrm) + \dpartial{\vrm_t}{\xrm} \, \Crm(\xrm) + \dpartial{\arm_t}{\xrm} \, \Mrm(\xrm)
+= \dpartial{\urm_t}{\xrm} \left( \Krm + \dpartial{\Rrm_t}{\urm_t}(\xrm) \right) + \dpartial{\vrm_t}{\xrm} \left( \Crm + \dpartial{\Rrm_t}{\vrm_t}(\xrm) \right) + \dpartial{\arm_t}{\xrm} \, \Mrm
 $$
 
-where each derivative is a number set by the scheme (times the identity), and $\Krm(\xrm)$, $\Crm(\xrm)$ and $\Mrm(\xrm)$ add to the linear terms the tangents of $\Rrm_t$: $\partial \Rrm_t / \partial \urm_t$ in $\Krm(\xrm)$, $\partial \Rrm_t / \partial \vrm_t$ in $\Crm(\xrm)$.
+where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are numbers set by the scheme (times the identity), the same for every $\xrm$. $\Krm$, $\Crm$ and $\Mrm$ are constant too, so only the tangents of $\Rrm_t$ make $\Arm$ depend on $\xrm$.
 
 In a linear problem, there is no $\Rrm_t$ and $\Arm$ does not depend on $\xrm$, so $\brm$ is affine: $\brm(\xrm) = \brm(0) - \Arm \, \xrm$. One solve from $\xrm = 0$ gives the answer, $\Arm \, \xrm = \brm(0)$. $\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
 
@@ -55,7 +55,7 @@ In a linear problem, there is no $\Rrm_t$ and $\Arm$ does not depend on $\xrm$, 
 
 ## Boundary conditions
 
-Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the known dofs from the unknowns and moves their values to the right-hand side.
+Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the known dofs from the system and moves their values to the right-hand side.
 
 ```{seealso}
 {ref}`howto-add-boundary-conditions` and {ref}`howto-choose-a-solver`.
@@ -67,7 +67,7 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 
 A nonlinear problem's terms depend on $\xrm$, so one solve is not enough. Newton starts from the last step and improves a guess of $\xrm$. At each iteration it:
 
-1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
+1. Evaluates every nonlinear term at the guess. It returns its internal force $\Rrm_t(\xrm)$ and its tangent $\dpartial{\Rrm_t}{\urm_t}(\xrm)$, plus $\dpartial{\Rrm_t}{\vrm_t}(\xrm)$ if it depends on the rate: how that force changes when the guess changes.
 2. Builds $\Arm(\xrm)$ and $\brm(\xrm)$ at the guess, as above. $\Arm(\xrm)$ changes with the guess, so it is rebuilt at every iteration.
 3. Solves $\Arm(\xrm) \, \Delta \xrm = \brm(\xrm)$ and adds $\Delta \xrm$ to the guess.
 
