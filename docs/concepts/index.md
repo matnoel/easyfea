@@ -95,6 +95,7 @@ mesh
 problem_types_and_fields
 operators_and_fields
 pipeline
+saved_iterations
 inelastic_derivation
 incompressible_hyperelastic
 ```
