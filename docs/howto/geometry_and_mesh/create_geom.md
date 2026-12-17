@@ -28,32 +28,38 @@ ______________________________________________________________________
     viz.matplotlib.plot_geoms(line)
 ```
 
-### Rectangle / box (`Domain`)
+### Rectangle
 
-{py:class}`~easyfea.geoms.Domain` is defined by two opposite corners and is always
-axis-aligned, so it can only be rotated by a multiple of 90 deg. Use
-{py:class}`~easyfea.geoms.Points` with four corners to place a
-quadrilateral at an angle.
-
-```{eval-rst}
-.. jupyter-execute::
-
-    from easyfea import viz
-    from easyfea.geoms import Domain
-
-    domain = Domain((0, 0), (2, 1))
-    viz.matplotlib.plot_geoms(domain)
-```
+{py:class}`~easyfea.geoms.Rectangle` is a contour of four lines on four shared corners,
+so {py:meth}`~easyfea.geoms._Geom.rotate` and {py:meth}`~easyfea.geoms._Geom.mirror`
+move it exactly. Give two opposite corners sharing exactly one coordinate, which fixes
+its plane (same z: edges along x and y):
 
 ```{eval-rst}
 .. jupyter-execute::
 
     from easyfea import viz
-    from easyfea.geoms import Domain
+    from easyfea.geoms import Rectangle
 
-    box = Domain((0, 0, 0), (2, 1, 0.5))
-    viz.matplotlib.plot_geoms(box)
+    rectangle = Rectangle((0, 0), (2, 1))
+    viz.matplotlib.plot_geoms(rectangle)
 ```
+
+{py:meth}`~easyfea.geoms.Rectangle.from_axes` places one at any angle, from a corner, its
+two sides and their orthogonal directions:
+
+```{eval-rst}
+.. jupyter-execute::
+
+    from easyfea import viz
+    from easyfea.geoms import Rectangle
+
+    tilted = Rectangle.from_axes((0, 0), 2, 1, axis_a=(1, 1), axis_b=(-1, 1))
+    viz.matplotlib.plot_geoms(tilted)
+```
+
+For a box, extrude a rectangle with
+{py:meth}`~easyfea.geoms._Geom.create_mesh_extrusion`.
 
 ### Circle
 

@@ -62,10 +62,10 @@ points out of the material, and ends there otherwise. A zero value is a marker:
 .. jupyter-execute::
 
     from easyfea import viz, ElemType, models, simulations
-    from easyfea.geoms import Circle, Domain, Point
+    from easyfea.geoms import Circle, Rectangle, Point
 
     L, H = 2.0, 1.0
-    domain = Domain((0, 0), (L, H), mesh_size=0.25)
+    domain = Rectangle((0, 0), (L, H), mesh_size=0.25)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.mechanics.elastic.Isotropic(2)
     simu = simulations.mechanics.Elastic(mesh, material)

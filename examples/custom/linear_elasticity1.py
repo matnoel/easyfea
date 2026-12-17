@@ -18,7 +18,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 from easyfea.fem import FeArray, Field, operators, sym_grad, trace
 from easyfea.simulations import ProblemType, Term
 
@@ -54,7 +54,7 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    contour = Domain((0, 0), (L, h), h / 3)
+    contour = Rectangle((0, 0), (L, h), h / 3)
 
     if dim == 2:
         mesh = contour.create_mesh_2d(

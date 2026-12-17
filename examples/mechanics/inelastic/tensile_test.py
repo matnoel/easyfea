@@ -19,7 +19,7 @@ exact uniaxial comparison is in :ref:`stress_strain`.
 import numpy as np
 
 from easyfea import paths, simulations, viz, ElemType
-from easyfea.geoms import CircleArc, Contour, Domain, Line, Point
+from easyfea.geoms import CircleArc, Contour, Rectangle, Line, Point
 from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
@@ -50,7 +50,7 @@ contour = Contour(
         CircleArc(p4, p1, P=(-e / 2, H / 2), mesh_size=mesh_size),
     ]
 )
-grip1 = Domain(p1 - [0, L], p2, is_filled=True, mesh_size=mesh_size)
+grip1 = Rectangle(p1 - [0, L], p2, is_filled=True, mesh_size=mesh_size)
 grip2 = grip1.translate(dy=H + L, copy=True)
 
 mesh = contour.create_mesh_extrusion(

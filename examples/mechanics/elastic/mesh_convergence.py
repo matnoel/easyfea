@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, models, simulations, io, viz, Tic, ElemType
-from easyfea.geoms import Domain, Point
+from easyfea.geoms import Rectangle, Point
 from easyfea.fem import MatrixType
 
 
@@ -83,7 +83,7 @@ if __name__ == "__main__":
         dict_results = {"dofs": [], "wdef": [], "times": [], "zz1": []}
 
         for N in list_divisions:
-            domain = Domain(Point(), Point(x=L, y=h), b / N)
+            domain = Rectangle(Point(), Point(x=L, y=h), b / N)
 
             # mesh
             if dim == 2:

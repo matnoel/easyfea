@@ -26,7 +26,7 @@ import numpy as np
 from scipy.integrate import simpson
 
 from easyfea import paths, simulations, viz, ElemType
-from easyfea.geoms import Domain, Line
+from easyfea.geoms import Rectangle, Line
 from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
@@ -53,7 +53,7 @@ def exact_moment(ratio):
 # ----------------------------------------------
 # Mesh
 # ----------------------------------------------
-domain = Domain((0, -h / 2), (L, h / 2), h / 8)
+domain = Rectangle((0, -h / 2), (L, h / 2), h / 8)
 mesh = domain.create_mesh_2d(
     [],
     ElemType.QUAD9,

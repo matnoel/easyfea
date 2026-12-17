@@ -11,7 +11,7 @@ from typing import Callable, NamedTuple, Sequence
 import pytest
 
 from easyfea import ElemType, Mesh, Mesher, models, simulations
-from easyfea.geoms import Domain, Line, Point
+from easyfea.geoms import Rectangle, Line, Point
 from easyfea.models.mechanics.structural.beam import EulerBernoulli
 
 from tests.simulations.mechanics.structural._checks import (
@@ -36,7 +36,7 @@ Beam = simulations.mechanics.structural.Beam
 
 @functools.cache
 def _section(b: float, h: float, elem_type: ElemType) -> Mesh:
-    return Domain((-b / 2, -h / 2), (b / 2, h / 2)).create_mesh_2d([], elem_type)
+    return Rectangle((-b / 2, -h / 2), (b / 2, h / 2)).create_mesh_2d([], elem_type)
 
 
 @pytest.fixture

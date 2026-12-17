@@ -5,7 +5,6 @@
 
 """Module containing the geometric functions used to build meshes."""
 
-from ._domain import Domain
 from ._circle import Circle, CircleArc
 from ._contour import Contour
 from ._geom import _Geom
@@ -33,7 +32,6 @@ from ._utils import (
 
 def _init_geoms_n_instance():
     """Initalizes the number of instance for each geom classes."""
-    Domain._init_ninstance()
     Circle._init_ninstance()
     CircleArc._init_ninstance()
     Contour._init_ninstance()

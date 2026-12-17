@@ -19,7 +19,7 @@ from easyfea.fem import Field
 from easyfea.fem.operators import bilinear, linear
 from easyfea.simulations import ProblemType, Term
 from easyfea.models.mechanics import inelastic
-from easyfea.geoms import Domain, Line
+from easyfea.geoms import Rectangle, Line
 from easyfea.utilities import mpi
 
 from tests._checks import owned_nodes
@@ -28,7 +28,7 @@ from tests._checks import owned_nodes
 def _cracked_plate(elem_type: ElemType):
     """Plate with an off-centre edge crack, so that no symmetry hides a partition."""
     # a handful of elements, 8 of TRI3
-    domain = Domain((0, 0), (2, 1), 1.5)
+    domain = Rectangle((0, 0), (2, 1), 1.5)
     crack = Line((0.7, 0), (0.7, 0.5), 1.5, is_open=True)
     return domain.create_mesh_2d([], elem_type, cracks=[crack])
 
@@ -379,10 +379,10 @@ import sys
 import numpy as np
 from mpi4py import MPI
 from easyfea import ElemType, models, simulations, SolverType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
 rank = MPI.COMM_WORLD.Get_rank()
-domain = Domain((0, 0), (4, 1), 1)
+domain = Rectangle((0, 0), (4, 1), 1)
 mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 simu = simulations.scalar.Heat(mesh, models.scalar.Heat(1, 1))
 simu.solver = SolverType.PETSC

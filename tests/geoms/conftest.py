@@ -13,7 +13,6 @@ from easyfea.geoms import (
     Circle,
     CircleArc,
     Contour,
-    Domain,
     Line,
     Point,
     Points,
@@ -49,7 +48,6 @@ def geoms() -> dict[str, Callable[[], _Geom]]:
     return {
         "Line": lambda: Line((0, 0), (5, 1)),
         "Points": _sine,
-        "Domain": lambda: Domain((0, 0), (1, 1, 1)),
         "Rectangle": lambda: Rectangle.from_axes(
             (1, 0, 0), 2, 1, (1, 1, 1), (1, -1, 0)
         ),
@@ -84,12 +82,6 @@ def regions() -> dict[str, Region]:
             [(1, 0), (2, 1)],
             [(1, 1)],
             [(3, 1), (1, 1, 1)],
-        ),
-        "Domain": Region(
-            lambda: Domain((0, 0), (2, 2)),
-            [(1, 0), (0, 1), (2, 2)],
-            [(1, 1)],
-            [(3, 1), (1, -1), (1, 1, 1)],
         ),
         "Rectangle": Region(
             lambda: Rectangle((0, 0), (2, 2)),

@@ -1282,10 +1282,10 @@ def plot_geoms(
     Examples
     --------
     >>> from easyfea import viz
-    >>> from easyfea.geoms import Domain, Circle
-    >>> domain = Domain((0, 0), (1, 1))
+    >>> from easyfea.geoms import Rectangle, Circle
+    >>> rectangle = Rectangle((0, 0), (1, 1))
     >>> circle = Circle((0.5, 0.5), 0.2)
-    >>> ax = viz.matplotlib.plot_geoms(domain, circle)
+    >>> ax = viz.matplotlib.plot_geoms(rectangle, circle)
     """
 
     from ..geoms import Point

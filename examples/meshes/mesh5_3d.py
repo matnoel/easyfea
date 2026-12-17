@@ -13,7 +13,7 @@ Mesh of a 3D cracked part.
 # sphinx_gallery_thumbnail_number = 3
 
 from easyfea import terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Contour, Domain, Line, Point, Points
+from easyfea.geoms import Contour, Rectangle, Line, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -21,7 +21,7 @@ if __name__ == "__main__":
     L = 1
     open_crack = True
 
-    contour = Domain(Point(), Point(L, L))
+    contour = Rectangle(Point(), Point(L, L))
 
     # ----------------------------------------------
     # CRACK

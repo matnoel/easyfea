@@ -11,7 +11,7 @@ from typing import Callable, Sequence
 import pytest
 
 from easyfea import ElemType, Mesh
-from easyfea.geoms import Domain, Line
+from easyfea.geoms import Rectangle, Line
 from easyfea.utilities import mpi
 
 # no figure window: matplotlib and pyvista read these on first use
@@ -78,10 +78,10 @@ def _unit_cells_mesh(
             geom = Line((x0, 0), (x0 + nx, 0), 1)
             block = geom.create_mesh_1d(elem_type)
         elif len(num_cells) == 2:
-            geom = Domain((x0, 0), (x0 + nx, ny), 1)
+            geom = Rectangle((x0, 0), (x0 + nx, ny), 1)
             block = geom.create_mesh_2d([], elem_type, is_organised=is_organised)
         else:
-            geom = Domain((x0, 0), (x0 + nx, ny), 1)
+            geom = Rectangle((x0, 0), (x0 + nx, ny), 1)
             block = geom.create_mesh_extrusion(
                 [],
                 (0, 0, nz),

@@ -19,7 +19,7 @@ take N as well, since a block forces equal counts on opposite sides.
 import numpy as np
 
 from easyfea import terminal, viz, ElemType
-from easyfea.geoms import Circle, Domain, Line
+from easyfea.geoms import Circle, Rectangle, Line
 
 if __name__ == "__main__":
     dim = 2
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     mesh_size = (np.pi / 4 * D / 2) / N  # one arc, divided N times
 
     circle = Circle((L / 2, H / 2), D, mesh_size)
-    domain = Domain((0, 0), (L, H), mesh_size)
+    domain = Rectangle((0, 0), (L, H), mesh_size)
 
     # corners and edge midpoints, counterclockwise from the middle of the right edge, so
     # that they follow the same order as the arc ends and midpoints they are joined to

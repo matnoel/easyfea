@@ -398,11 +398,11 @@ def test_plot_tags(bar_simu, construct_mesh, untagged, subtests):
 def test_plot_geoms(geoms, subtests):
     with subtests.test("draws each geom with its own color and name"):
         plotter = viz.pyvista.plot_geoms(
-            [geoms.line, geoms.circle], geoms.domain, title="geoms"
+            [geoms.line, geoms.circle], geoms.rectangle, title="geoms"
         )
 
         meshes = pv_meshes(plotter)
-        assert len(meshes) == 4  # the circle is two arcs
+        assert len(meshes) == 7  # the circle is two arcs, the rectangle four lines
         colors = {pv_actor(plotter, m).prop.color.hex_rgb for m in meshes}
         assert len(colors) == 3
         assert pv_num_legend_entries(plotter) == 3
@@ -592,7 +592,7 @@ def test__create_pv_geom(geoms, subtests):
         (geoms.line, 1),
         (geoms.arc, 1),
         (geoms.point, 1),
-        (geoms.domain, 1),
+        (geoms.rectangle, 4),
         (geoms.circle, 2),
         (geoms.corners, 2),  # open, as in Matplotlib
         (geoms.contour, 3),

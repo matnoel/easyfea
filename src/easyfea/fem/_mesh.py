@@ -40,7 +40,7 @@ if TYPE_CHECKING:
 
 # others
 if TYPE_CHECKING:
-    from ..geoms import Line, Domain, Circle
+    from ..geoms import Line, Rectangle, Circle
 from ..geoms import Point, rotate, mirror, normalize, compute_angle_between
 
 
@@ -873,21 +873,21 @@ class Mesh(Observable):
                 nodes = nodes.union(group_elem.get_nodes_line(line))
         return np.asarray(list(nodes), dtype=int)
 
-    def get_nodes_domain(
-        self, *domains: "Domain", problem_type: "ProblemType | None" = None
+    def get_nodes_rectangle(
+        self, *rectangles: "Rectangle", problem_type: "ProblemType | None" = None
     ) -> _types.IntArray:
-        """Returns nodes in the domain(s)."""
+        """Returns nodes in the rectangle(s), edges included, in each rectangle's own plane."""
         nodes: set[int] = set()
 
-        domains = [
-            nested_domain
-            for domain in domains
-            for nested_domain in (domain if isinstance(domain, list) else [domain])
+        rectangles = [
+            nested
+            for rectangle in rectangles
+            for nested in (rectangle if isinstance(rectangle, list) else [rectangle])
         ]
 
-        for domain in domains:
+        for rectangle in rectangles:
             for group_elem in self.__get_selection_groups(problem_type):
-                nodes = nodes.union(group_elem.get_nodes_domain(domain))
+                nodes = nodes.union(group_elem.get_nodes_rectangle(rectangle))
         return np.asarray(list(nodes), dtype=int)
 
     def get_nodes_circle(

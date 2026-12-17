@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, simulations, viz, ElemType, Mesher
-from easyfea.geoms import Domain, Line
+from easyfea.geoms import Rectangle, Line
 from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     line6 = Line(p2, p5)
     lines = [line1, line2, line3, line4, line5, line6]
 
-    contour = Domain((-4 / 2, -8 / 2), (4 / 2, 8 / 2))
+    contour = Rectangle((-4 / 2, -8 / 2), (4 / 2, 8 / 2))
     section = Mesher().create_mesh_2d(contour)
 
     list_beam = [

@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     N = 3
     mesh_size = h / N
 
-    domain = Domain((0, 0), (L, h), mesh_size)
+    domain = Rectangle((0, 0), (L, h), mesh_size)
 
     if dim == 2:
         mesh = domain.create_mesh_2d([], ElemType.QUAD9, is_organised=True)

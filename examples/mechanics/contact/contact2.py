@@ -11,7 +11,7 @@ Frictionless contact between a deformable block and a rigid indenter.
 """
 
 from easyfea import paths, terminal, models, viz, ElemType
-from easyfea.geoms import Domain, Point, Points
+from easyfea.geoms import Rectangle, Point, Points
 
 from rigid_contact import RigidContact
 
@@ -38,7 +38,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Body
     # ----------------------------------------------
-    body = Domain(
+    body = Rectangle(
         (-R / 2, 0),
         (R / 2, R),
         mesh_size,

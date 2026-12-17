@@ -17,7 +17,7 @@ Start from a plate with a hole:
 .. jupyter-execute::
 
     from easyfea import viz, ElemType, models, simulations
-    from easyfea.geoms import Circle, Domain, Point
+    from easyfea.geoms import Circle, Rectangle, Point
 
     L, H = 2.0, 1.0
     material = models.mechanics.elastic.Isotropic(2)
@@ -34,7 +34,7 @@ others, and the lines are always drawn. In 3D everything is see-through.
 .. jupyter-execute::
 
     circle = Circle(Point(L / 2, H / 2), 0.3, mesh_size=0.1, is_filled=True)
-    domain = Domain((0, 0), (L, H), mesh_size=0.1)
+    domain = Rectangle((0, 0), (L, H), mesh_size=0.1)
     mesh = domain.create_mesh_2d([circle], ElemType.TRI3)
 
     viz.matplotlib.plot_tags(mesh, title="by default")

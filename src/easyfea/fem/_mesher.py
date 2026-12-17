@@ -34,7 +34,6 @@ from ..geoms import (
     Point,
     Line,
     Circle,
-    Domain,
     Contour,
     Rectangle,
     as_coords,
@@ -52,10 +51,10 @@ if TYPE_CHECKING:
     from ..models.mechanics.structural.beam._beam import _Beam
 
 # types
-GeomCompatible: TypeAlias = _Geom | Circle | Domain | Points | Contour
+GeomCompatible: TypeAlias = _Geom | Circle | Rectangle | Points | Contour
 ContourCompatible: TypeAlias = Line | CircleArc | Points
 CrackCompatible: TypeAlias = Line | Points | Contour | CircleArc
-RefineCompatible: TypeAlias = Rectangle | Domain | Circle | str
+RefineCompatible: TypeAlias = Rectangle | Circle | str
 
 
 class MeshError(Exception):
@@ -202,15 +201,11 @@ class Mesher:
         returns loop, lines, points"""
         raise TypeError(
             f"A loop cannot be built from a {type(geom).__name__}: "
-            "must be a Domain, a Circle, Points or a Contour."
+            "must be a Rectangle, a Circle, Points or a Contour."
         )
 
     # the implementations are registered against an explicit type rather than through
     # their annotation, so that each one keeps a name an editor can navigate to
-    @_create_loop_from_geom.register(Domain)
-    def __create_loop_from_domain(self, domain: Domain):
-        return self._create_domain(domain)[:3]
-
     @_create_loop_from_geom.register(Circle)
     def __create_loop_from_circle(self, circle: Circle):
         return self._create_circle(circle)[:3]
@@ -366,32 +361,6 @@ class Mesher:
 
         return loop, lines, points
 
-    def _create_domain(self, domain: Domain) -> tuple[int, list[int], list[int]]:
-        """Creates a loop with a domain object.\n
-        returns loop, lines, points
-        """
-        pt1 = domain.pt1
-        pt2 = domain.pt2
-        m_s = domain.mesh_size
-
-        factory = self._factory
-
-        p1 = factory.addPoint(pt1.x, pt1.y, pt1.z, m_s)
-        p2 = factory.addPoint(pt2.x, pt1.y, pt1.z, m_s)
-        p3 = factory.addPoint(pt2.x, pt2.y, pt1.z, m_s)
-        p4 = factory.addPoint(pt1.x, pt2.y, pt1.z, m_s)
-        points = [p1, p2, p3, p4]
-
-        l1 = factory.addLine(p1, p2)
-        l2 = factory.addLine(p2, p3)
-        l3 = factory.addLine(p3, p4)
-        l4 = factory.addLine(p4, p1)
-        lines = [l1, l2, l3, l4]
-
-        loop = factory.addCurveLoop(lines)
-
-        return loop, lines, points
-
     def _create_surface_from_loops(self, loops: list[int]) -> int:
         """Creates a gmsh surface with a gmsh loop (must be a plane surface).\n
         returns surface
@@ -412,9 +381,9 @@ class Mesher:
 
         Parameters
         ----------
-        contour : Domain | Circle | Points | Contour
+        contour : Rectangle | Circle | Points | Contour
             the object that creates the surface area
-        inclusions : list[Domain | Circle | Points | Contour]
+        inclusions : list[Rectangle | Circle | Points | Contour]
             hollow or filled objects contained in the contour surface.\n
             CAUTION: all inclusions must be contained within the contour and must not intersect.
         """
@@ -505,7 +474,7 @@ class Mesher:
         ----------
         dim : int
             dimension (dim >= 2)
-        surfaces : list[Domain | Circle | Points | Contour]
+        surfaces : list[Rectangle | Circle | Points | Contour]
             surfaces
         """
 
@@ -659,7 +628,7 @@ class Mesher:
         # a Points is a contour on its own, a spline as a contour edge. The edges of that
         # contour are synthesized rather than given by the caller, so they carry a copy of
         # the geom's own size and must not outrank it — the caller gets its object back.
-        if not is_edge and isinstance(geom, (Domain, Circle, Points)):
+        if not is_edge and isinstance(geom, (Circle, Points)):
             return [(edge, owner) for edge in geom.get_contour().geoms]
 
         if isinstance(geom, Contour):
@@ -1193,7 +1162,7 @@ class Mesher:
             mesh size, by default 0.0
         elem_type : ElemType, optional
             element type, by default "TRI3" or "TETRA4" depending on dim.
-        refine_geoms : list[Rectangle|Domain|Circle|str]
+        refine_geoms : list[Rectangle|Circle|str]
             geometric objects to refine the mesh
         path : str, optional
             path used to save the meshfile, by default "" does not save the mesh
@@ -1590,7 +1559,7 @@ class Mesher:
 
         Parameters
         ----------
-        inclusions : Circle | Domain | Points | Contour
+        inclusions : Circle | Rectangle | Points | Contour
             geometric objects contained in the domain.
 
         Returns
@@ -1628,22 +1597,22 @@ class Mesher:
 
         Parameters
         ----------
-        contour : Domain | Circle | Points | Contour
+        contour : Rectangle | Circle | Points | Contour
             geom object
-        inclusions : list[Domain | Circle | Points | Contour], optional
+        inclusions : list[Rectangle | Circle | Points | Contour], optional
             list of hollow and filled geom objects inside the domain
         elem_type : ElemType, optional
             element type, by default "TRI3" ["TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8", "QUAD9"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refine_geoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Rectangle|Circle|str], optional
             list of geom object for mesh refinement, by default []
         is_organised : bool, optional
             mesh is organized, by default False
-        additional_surfaces : list[Domain | Circle | Points | Contour]
-            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
+        additional_surfaces : list[Rectangle | Circle | Points | Contour]
+            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
         additional_lines : list[Line | CircleArc]
-            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
+            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). WARNING: lines must be within the domain.
         additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional
@@ -1722,9 +1691,9 @@ class Mesher:
 
         Parameters
         ----------
-        contour : Domain | Circle | Points | Contour
+        contour : Rectangle | Circle | Points | Contour
             geom object
-        inclusions : list[Domain | Circle | Points | Contour], optional
+        inclusions : list[Rectangle | Circle | Points | Contour], optional
             list of hollow and filled geom objects inside the domain
         extrude : Coords, optional
             extrusion vector, by default [0,0,1]
@@ -1734,14 +1703,14 @@ class Mesher:
             element type, by default "TETRA4" ["TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refine_geoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Rectangle|Circle|str], optional
             list of geom object for mesh refinement, by default []
         is_organised : bool, optional
             mesh is organized, by default False
-        additional_surfaces : list[Domain | Circle | Points | Contour]
-            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
+        additional_surfaces : list[Rectangle | Circle | Points | Contour]
+            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
         additional_lines : list[Line | CircleArc]
-            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
+            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). WARNING: lines must be within the domain.
         additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional
@@ -1837,9 +1806,9 @@ class Mesher:
 
         Parameters
         ----------
-        contour : Domain | Circle | Points | Contour
+        contour : Rectangle | Circle | Points | Contour
             geometry that builds the contour
-        inclusions : list[Domain | Circle | Points | Contour]
+        inclusions : list[Rectangle | Circle | Points | Contour]
             list of hollow and filled geom objects inside the domain
         point : _types.Coords
             point on the revolution axis
@@ -1853,14 +1822,14 @@ class Mesher:
             element type, by default "TETRA4" ["TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refine_geoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Rectangle|Circle|str], optional
             list of geom object for mesh refinement, by default []
         is_organised : bool, optional
             mesh is organized, by default False
-        additional_surfaces : list[Domain | Circle | Points | Contour]
-            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
+        additional_surfaces : list[Rectangle | Circle | Points | Contour]
+            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
         additional_lines : list[Line | CircleArc]
-            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
+            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). WARNING: lines must be within the domain.
         additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional
@@ -2001,7 +1970,7 @@ class Mesher:
 
         Parameters
         ----------
-        refine_geoms : list[Rectangle|Domain|Circle|str]
+        refine_geoms : list[Rectangle|Circle|str]
             Geometric objects to refine de background mesh
         mesh_size : float
             size of elements outside the domain
@@ -2026,8 +1995,8 @@ class Mesher:
         fields = list(gmsh.model.mesh.field.list())
 
         for geom in refine_geoms:
-            if isinstance(geom, (Rectangle, Domain)):
-                if isinstance(geom, Rectangle) and not all(
+            if isinstance(geom, Rectangle):
+                if not all(
                     np.count_nonzero(np.abs(axis) > 1e-12) == 1
                     for axis in (geom.axis_a, geom.axis_b)
                 ):
@@ -2080,7 +2049,7 @@ class Mesher:
 
             else:
                 raise TypeError(
-                    "refine_geoms must be of type Rectangle, Domain, Circle, str(.pos file)"
+                    "refine_geoms must be of type Rectangle, Circle, str(.pos file)"
                 )
 
             fields.append(field)  # type: ignore

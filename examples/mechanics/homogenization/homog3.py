@@ -67,7 +67,7 @@ if __name__ == "__main__":
             ptd1 = geoms.Point(x - c_l / 2, y - c_h / 2)
             ptd2 = geoms.Point(x + c_l / 2, y + c_h / 2)
 
-            inclusion = geoms.Domain(ptd1, ptd2, mesh_size, is_filled)
+            inclusion = geoms.Rectangle(ptd1, ptd2, mesh_size, is_filled)
 
             inclusions.append(inclusion)
 
@@ -86,7 +86,7 @@ if __name__ == "__main__":
 
     points_i = geoms.Points([pt_i1, pt_i2, pt_i3, pt_i4], mesh_size / 4)
 
-    inclusion_rve = geoms.Domain(
+    inclusion_rve = geoms.Rectangle(
         geoms.Point(-c_l / 2, -c_h / 2),
         geoms.Point(c_l / 2, c_h / 2),
         mesh_size / 4,

@@ -11,9 +11,9 @@ quadratic field on a linear mesh, "P1 on TRI6" the opposite.
 
 ```python
 from easyfea import ElemType, models, simulations
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
-contour = Domain((0, 0), (1, 1), 0.1)
+contour = Rectangle((0, 0), (1, 1), 0.1)
 mesh = contour.create_mesh_2d([], ElemType.TRI3)
 # u on TRI6, the geometry on TRI3
 mesh_p2 = mesh._with_function_space(simulations.mechanics.Elastic.U, 2)
@@ -45,10 +45,10 @@ prints a warning. The figures select `x <= 0.5` both ways:
 .. jupyter-execute::
 
     from easyfea import viz, ElemType, simulations
-    from easyfea.geoms import Domain
+    from easyfea.geoms import Rectangle
 
     U = simulations.mechanics.Elastic.U
-    domain = Domain((0, 0), (1, 1), mesh_size=0.25)
+    domain = Rectangle((0, 0), (1, 1), mesh_size=0.25)
     mesh = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     mesh_u = mesh._get_function_space(U).get_mesh()
 

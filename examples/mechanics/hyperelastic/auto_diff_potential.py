@@ -23,7 +23,7 @@ Reference: Holzapfel & Ogden, Phil. Trans. R. Soc. A 367 (2009).
 import numpy as np
 
 from easyfea import terminal, models, ElemType, MatrixType
-from easyfea.geoms import Domain, Point
+from easyfea.geoms import Rectangle, Point
 from easyfea.fem import FeArray, Kinematics
 from easyfea.models._autodiff import enable_x64
 
@@ -120,7 +120,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # A kinematics to evaluate them on
     # ----------------------------------------------
-    domain = Domain(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5)
+    domain = Rectangle(Point(0, 0, 0), Point(1, 1, 0), mesh_size=0.5)
     mesh = domain.create_mesh_extrusion(
         [],
         [0, 0, 1],

@@ -15,9 +15,9 @@ group. Both shapes plot as element values with `at_nodes=False`.
 
     import numpy as np
     from easyfea import ElemType, viz, models
-    from easyfea.geoms import Circle, Domain
+    from easyfea.geoms import Circle, Rectangle
 
-    domain = Domain((0, 0), (1, 1), 1 / 20)
+    domain = Rectangle((0, 0), (1, 1), 1 / 20)
     inclusion = Circle((0.5, 0.5), 0.4, 1 / 20, is_filled=True)
     mesh = domain.create_mesh_2d([inclusion], ElemType.TRI6)  # tags S0 (matrix), S1 (inclusion)
 

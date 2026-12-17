@@ -13,12 +13,12 @@ Meshing a 2D domain.
 # sphinx_gallery_thumbnail_number = 2
 
 from easyfea import terminal, viz, ElemType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
 
-    contour = Domain((0, 0), (1, 1))
+    contour = Rectangle((0, 0), (1, 1))
     viz.pyvista.plot_geoms(contour).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"

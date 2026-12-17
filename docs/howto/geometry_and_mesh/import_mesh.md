@@ -31,7 +31,6 @@ file:
 ```python
 from easyfea import viz, ElemType
 from easyfea.fem import Mesher
-from easyfea.geoms import Domain
 
 mesher = Mesher()
 mesh = mesher.create_mesh_from_file("path/to/mesh.msh")
@@ -70,11 +69,14 @@ mesh = mesher.create_mesh_from_part("part.stp", dim=3, mesh_size=5.0)
 ```
 
 Only triangular (`TRI*`) or tetrahedral (`TETRA*`) elements are supported for CAD
-import. Use `refine_geoms` to locally refine the mesh around specific geometric regions:
+import. Use `refine_geoms` to locally refine the mesh: a
+{py:class}`~easyfea.geoms.Rectangle` refines only its own plane, so refine a volume with
+a `.pos` file of target sizes at points, written by
+{py:meth}`~easyfea.fem.Mesher.create_pos_file`:
 
 ```python
-refine = Domain((0, 0, 0), (10, 10, 10), mesh_size=1.0)
-mesh = mesher.create_mesh_from_part("part.stp", dim=3, mesh_size=5.0, refine_geoms=[refine])
+sizes = mesher.create_pos_file(coord, np.full(len(coord), 1.0), folder)
+mesh = mesher.create_mesh_from_part("part.stp", dim=3, mesh_size=5.0, refine_geoms=[sizes])
 ```
 
 ______________________________________________________________________

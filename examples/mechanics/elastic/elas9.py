@@ -13,7 +13,7 @@ A cantilever beam undergoing dynamic bending deformation.
 import matplotlib.pyplot as plt
 
 from easyfea import paths, terminal, models, simulations, io, viz, ElemType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -50,7 +50,7 @@ if __name__ == "__main__":
     mesh_size = h / 5
 
     if dim == 2:
-        domain = Domain(
+        domain = Rectangle(
             (0, -h / 2),
             (L, h / 2),
             mesh_size,
@@ -60,7 +60,7 @@ if __name__ == "__main__":
         area = mesh.area - L * h
 
     elif dim == 3:
-        domain = Domain(
+        domain = Rectangle(
             (0, -h / 2, -b / 2),
             (L, h / 2, -b / 2),
             mesh_size=mesh_size,

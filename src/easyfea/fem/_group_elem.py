@@ -34,7 +34,7 @@ from ._reference_element import _ReferenceElement
 from ._utils import ElemType, MatrixType, _Order
 
 # # others
-from ..geoms import Point, Domain, Line, Circle
+from ..geoms import Point, Rectangle, Line, Circle
 from ..geoms._utils import as_point
 from ..geoms import compute_jacobian_matrix
 
@@ -1169,12 +1169,12 @@ class _GroupElem:
         idx = np.where(line.contains(self.coord, 1e-12))[0]
         return self.__nodes[idx].copy()
 
-    def get_nodes_domain(self, domain: "Domain") -> _types.IntArray:
-        """Returns nodes in the domain."""
+    def get_nodes_rectangle(self, rectangle: "Rectangle") -> _types.IntArray:
+        """Returns nodes in the rectangle, edges included, in its own plane."""
 
-        assert isinstance(domain, Domain)
+        assert isinstance(rectangle, Rectangle)
 
-        idx = np.where(domain.encloses(self.coord, 1e-12))[0]
+        idx = np.where(rectangle.encloses(self.coord, 1e-12))[0]
         return self.__nodes[idx].copy()
 
     def get_nodes_circle(self, circle: "Circle", only_on_edge=False) -> _types.IntArray:

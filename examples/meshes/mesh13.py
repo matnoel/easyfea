@@ -13,7 +13,7 @@ Mesh a heterogeneous RVE with cracks.
 # sphinx_gallery_thumbnail_number = 2
 
 from easyfea import terminal, viz, ElemType
-from easyfea.geoms import Circle, Domain, Line, Point
+from easyfea.geoms import Circle, Rectangle, Line, Point
 
 if __name__ == "__main__":
     terminal.clear()
@@ -60,7 +60,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # contour
-    contour = Domain(Point(), Point(L, L), mesh_size)
+    contour = Rectangle(Point(), Point(L, L), mesh_size)
 
     # circles
     circle1 = create_circle((L / 4, L / 4), L / 10)

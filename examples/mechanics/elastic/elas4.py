@@ -13,7 +13,7 @@ Plate with a hole subjected to uniform tensile loading.
 import matplotlib.pyplot as plt
 
 from easyfea import terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Circle, Domain, Point, Points
+from easyfea.geoms import Circle, Rectangle, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -47,7 +47,7 @@ if __name__ == "__main__":
     else:
         p0 = Point(-L, -h)
         p1 = Point(L, h)
-        contour = Domain(p0, p1, mesh_size)
+        contour = Rectangle(p0, p1, mesh_size)
         inclusions = [Circle(Point(), 2 * a, mesh_size)]
 
     if dim == 2:

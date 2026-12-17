@@ -13,12 +13,12 @@ Meshing a 2D domain with hole.
 # sphinx_gallery_thumbnail_number = 2
 
 from easyfea import terminal, viz, ElemType
-from easyfea.geoms import Circle, Domain
+from easyfea.geoms import Circle, Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
 
-    contour = Domain((0, 0), (1, 1), 1 / 10)
+    contour = Rectangle((0, 0), (1, 1), 1 / 10)
     circle = Circle((1 / 2, 1 / 2), 1 / 3, 1 / 10, is_filled=False)
     viz.pyvista.plot_geoms([contour, circle]).show()
 

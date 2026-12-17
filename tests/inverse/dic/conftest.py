@@ -10,7 +10,7 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 from easyfea.inverse.dic import DIC
 
 N = 64
@@ -41,21 +41,21 @@ def images() -> tuple[np.ndarray, np.ndarray]:
 
 @pytest.fixture
 def mesh() -> Mesh:
-    domain = Domain((8, 8), (56, 56), MESH_SIZE)
+    domain = Rectangle((8, 8), (56, 56), MESH_SIZE)
     return domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
 @pytest.fixture
 def shared_mesh() -> Mesh:
     """A TRI3 mesh the ranks share, which `DIC` refuses over the ranks."""
-    domain = Domain((0, 0), (20, 10), 2)
+    domain = Rectangle((0, 0), (20, 10), 2)
     return domain.create_mesh_2d([], ElemType.TRI3, is_organised=True)
 
 
 @pytest.fixture
 def mesh_3d() -> Mesh:
     """A HEXA8 extrusion of the DIC mesh's domain, which `DIC` rejects."""
-    domain = Domain((8, 8), (56, 56), MESH_SIZE)
+    domain = Rectangle((8, 8), (56, 56), MESH_SIZE)
     return domain.create_mesh_extrusion([], [0, 0, 8], [1], ElemType.HEXA8)
 
 

@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, models, viz, ElemType, Mesh
-from easyfea.geoms import Circle, Domain, Points
+from easyfea.geoms import Circle, Rectangle, Points
 from easyfea.fem import FeArray, MatrixType
 
 from rigid_contact import RigidContact
@@ -145,7 +145,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Elastic half-space (surface at y=0)
     # ----------------------------------------------
-    body = Domain((0, -D), (W, 0), mesh_size)
+    body = Rectangle((0, -D), (W, 0), mesh_size)
 
     refine_geoms = [
         Circle((0, 0), W * coef * 2, W / N)

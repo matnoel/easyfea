@@ -516,7 +516,9 @@ def _github_source_link(app, docname, source):
     """Link each example page to its script on GitHub, below the download link."""
     if not docname.startswith("examples/"):
         return
-    pattern = r"(    \.\. container:: sphx-glr-download sphx-glr-download-python\n\n.*\n)"
+    pattern = (
+        r"(    \.\. container:: sphx-glr-download sphx-glr-download-python\n\n.*\n)"
+    )
     url = f"https://github.com/matnoel/EasyFEA/blob/{_GITHUB_REF}/{docname}.py"
     link = (
         "\n    .. container:: sphx-glr-download sphx-glr-download-github\n\n"

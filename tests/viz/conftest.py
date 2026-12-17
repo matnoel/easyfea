@@ -12,7 +12,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, Mesher, Tic, models, simulations
 from easyfea.fem import GroupElemFactory, _GroupElem
-from easyfea.geoms import Circle, CircleArc, Domain, Line, Point, Points
+from easyfea.geoms import Circle, CircleArc, Rectangle, Line, Point, Points
 
 from tests._checks import bar_displacement
 
@@ -103,7 +103,7 @@ def pressure_simu(construct_mesh) -> simulations.mechanics.IncompressibleHyperel
 def _beam_simu(
     lines: list[Line], space_dim: int
 ) -> simulations.mechanics.structural.Beam:
-    section = Domain((-0.1, -0.1), (0.1, 0.1)).create_mesh_2d([], ElemType.TRI3)
+    section = Rectangle((-0.1, -0.1), (0.1, 0.1)).create_mesh_2d([], ElemType.TRI3)
     list_beam = [
         models.mechanics.structural.beam.Isotropic(
             line, section, 210e3, 0.3, space_dim=space_dim
@@ -183,13 +183,13 @@ def tetra_on_prism() -> Mesh:
 
 @pytest.fixture
 def geoms() -> SimpleNamespace:
-    """Geometries to draw: lines, a box, circles, arcs, points and contours."""
+    """Geometries to draw: lines, a tilted rectangle, circles, arcs, points and contours."""
     corners = Points([(0, 0), (1, 0), (0, 1)])
     return SimpleNamespace(
         line=Line((0, 0), (1, 0)),
         slanted=Line((0, 0), (5, 1)),
         line_3d=Line((0, 0), (1, 1, 1)),
-        domain=Domain((0, 0), (1, 1, 1)),
+        rectangle=Rectangle.from_axes((0, 0), 1, 1, (1, 0, 0), (0, 1, 1)),
         circle=Circle((0, 0), 1),
         big_circle=Circle((0, 0), 5, n=(1, 1, 1)),
         arc=CircleArc((1, 0), (-1, 0), center=(0, 0)),

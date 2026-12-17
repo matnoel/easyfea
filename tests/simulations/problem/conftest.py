@@ -11,7 +11,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import operators
-from easyfea.geoms import Circle, Domain
+from easyfea.geoms import Circle, Rectangle
 from easyfea.simulations import ProblemType, Term, UnknownValues
 from tests import _ranks
 
@@ -38,7 +38,7 @@ def _he_at1() -> models.mechanics.fracture.phasefield.PhaseField:
 @functools.cache
 def _inclusion_mesh() -> Mesh:
     """Rectangle tagged S0 around a filled circle tagged S1."""
-    domain = Domain((0, 0), (2, 1), 0.5)
+    domain = Rectangle((0, 0), (2, 1), 0.5)
     circle = Circle((1, 0.5), 0.4, 0.2, is_filled=True)
     return domain.create_mesh_2d([circle], ElemType.TRI3)
 

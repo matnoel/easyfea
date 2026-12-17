@@ -12,7 +12,7 @@ import pytest
 from easyfea import ElemType, Mesh, Mesher, models, simulations
 from easyfea.fem import FeArray, MatrixType
 from easyfea.fem._structural import get_frame
-from easyfea.geoms import Circle, Domain, Line
+from easyfea.geoms import Circle, Rectangle, Line
 from easyfea.models.mechanics.structural.beam import (
     EulerBernoulli,
     Timoshenko,
@@ -38,7 +38,7 @@ BEAMS = {
 def _rectangle(
     width: float, height: float, x0: float, elem_type: ElemType, size: float
 ):
-    domain = Domain((x0, 0), (x0 + width, height), size)
+    domain = Rectangle((x0, 0), (x0 + width, height), size)
     return domain.create_mesh_2d([], elem_type, is_organised=True)
 
 
@@ -73,7 +73,7 @@ def circle() -> Mesh:
 def partitioned_section() -> Mesh:
     """One rank's piece of a rectangle, shared by the ranks."""
     mesher = Mesher()
-    mesher._create_surfaces(Domain((0, 0), (B, H), B / 4))
+    mesher._create_surfaces(Rectangle((0, 0), (B, H), B / 4))
     mesher._generate_mesh(2, ElemType.TRI3)
     piece = mesher._get_meshes(2)[0]
     piece.is_partitioned = True

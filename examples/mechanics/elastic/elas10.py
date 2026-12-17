@@ -16,7 +16,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, models, simulations, viz, Tic, ElemType
-from easyfea.geoms import Circle, Domain, Line
+from easyfea.geoms import Circle, Rectangle, Line
 
 if __name__ == "__main__":
     terminal.clear()
@@ -54,7 +54,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Define the domain and create the mesh
-    domain = Domain((-a / 2, -a / 2), (a / 2, a / 2), mesh_size)
+    domain = Rectangle((-a / 2, -a / 2), (a / 2, a / 2), mesh_size)
     circle = Circle((0, 0), diam, mesh_size, is_filled=True)
     line = Line((0, 0), (diam / 4, 0))
     mesh = domain.create_mesh_2d([circle], ElemType.TRI6, cracks=[line])

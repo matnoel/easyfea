@@ -1250,8 +1250,8 @@ def test__GroupElem_get_nodes_line(grid, vertical_line):
     assert np.all(grid.coord[nodes, 0] == 1)
 
 
-def test__GroupElem_get_nodes_domain(grid, selection_domain):
-    nodes = grid.group_elem.get_nodes_domain(selection_domain)
+def test__GroupElem_get_nodes_rectangle(grid, selection_rectangle):
+    nodes = grid.group_elem.get_nodes_rectangle(selection_rectangle)
 
     assert nodes.size == 6
 

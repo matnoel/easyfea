@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 from easyfea.fem import FeArray, Field, operators, sym_grad, trace
 from easyfea.simulations import ProblemType, Term
 
@@ -53,7 +53,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     mesh_size = 1 if dim == 2 else H / 10
-    contour = Domain((0, 0), (L, H), mesh_size)
+    contour = Rectangle((0, 0), (L, H), mesh_size)
     assert H / mesh_size % 2 == 0
 
     if dim == 2:

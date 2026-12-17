@@ -15,7 +15,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, models, simulations, io, viz, ElemType, Tic
-from easyfea.geoms import Contour, Domain, Line, Point, Points
+from easyfea.geoms import Contour, Rectangle, Line, Point, Points
 from easyfea.models.mechanics.fracture import phasefield
 
 if __name__ == "__main__":
@@ -75,7 +75,7 @@ if __name__ == "__main__":
         cl2 = cl1 * 4
         gap = L * 0.05
         h = L if isinstance(split, phasefield.split.Bourdin) else L / 2 + gap
-        refine_domain = Domain(Point(L / 2 - gap, 0), Point(L, h, thickness), cl1)
+        refine_domain = Rectangle(Point(L / 2 - gap, 0), Point(L, h), cl1)
     else:
         cl2 = cl1
         refine_domain = None

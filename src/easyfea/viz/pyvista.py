@@ -1438,7 +1438,7 @@ def _create_pv_edges(mesh: Mesh, points: _types.FloatArray) -> pv.PolyData | Non
 @singledispatch
 def _create_pv_geom(geom) -> pv.DataSet | list[pv.DataSet]:
     terminal.print_error(
-        "geom must be in [Point, Line, Domain, Circle, CircleArc, Contour, Points]"
+        "geom must be in [Point, Line, Rectangle, Circle, CircleArc, Contour, Points]"
     )
     return None  # type: ignore [return-value]
 
@@ -1461,14 +1461,6 @@ def _(circle_arc: geoms.CircleArc):
 @_create_pv_geom.register
 def _(geom: geoms.Point):
     return pv.PolyData(geom.coord)
-
-
-@_create_pv_geom.register
-def _(geom: geoms.Domain):
-    x_min, x_max = geom.pt1.x, geom.pt2.x
-    y_min, y_max = geom.pt1.y, geom.pt2.y
-    z_min, z_max = geom.pt1.z, geom.pt2.z
-    return pv.Box((x_min, x_max, y_min, y_max, z_min, z_max)).outline()
 
 
 @_create_pv_geom.register

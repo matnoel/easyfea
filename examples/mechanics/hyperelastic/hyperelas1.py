@@ -13,7 +13,7 @@ A cantilever beam undergoing bending deformation.
 # sphinx_gallery_thumbnail_number = -1
 
 from easyfea import terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -36,7 +36,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     mesh_size = h / 3
 
-    contour = Domain((0, 0), (L, h), mesh_size)
+    contour = Rectangle((0, 0), (L, h), mesh_size)
 
     mesh = contour.create_mesh_extrusion(
         [],

@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, models, simulations, io, viz, ElemType
-from easyfea.geoms import Circle, Contour, Domain, Line, Point, Points
+from easyfea.geoms import Circle, Contour, Rectangle, Line, Point, Points
 from easyfea.models.mechanics.fracture import phasefield
 
 if __name__ == "__main__":
@@ -85,9 +85,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     refine_geom = (
-        Domain(Point(t, -e * 1.5), Point(L, e * 1.5, thickness), cl1)
-        if optim_mesh
-        else None
+        Rectangle(Point(t, -e * 1.5), Point(L, e * 1.5), cl1) if optim_mesh else None
     )
 
     if plot_geom:

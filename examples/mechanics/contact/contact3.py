@@ -11,7 +11,7 @@ Frictionless contact between a thin elastic arch strip and a rigid blocki.
 """
 
 from easyfea import paths, terminal, models, viz, ElemType
-from easyfea.geoms import Domain, Point, Points
+from easyfea.geoms import Rectangle, Point, Points
 
 from rigid_contact import RigidContact
 
@@ -70,7 +70,7 @@ if __name__ == "__main__":
 
     # block
     # -----
-    domain = Domain((-L / 2 - 2 * e, -5 * t), (L / 2 + 2 * e, 0))
+    domain = Rectangle((-L / 2 - 2 * e, -5 * t), (L / 2 + 2 * e, 0))
 
     if dim == 2:
         block = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)

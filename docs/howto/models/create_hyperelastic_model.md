@@ -75,11 +75,11 @@ On a linear mesh, raise the displacement's order first:
 
 ```python
 from easyfea import ElemType, models, simulations
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
 U = simulations.mechanics.IncompressibleHyperelastic.U
 
-contour = Domain((0, 0), (1, 1), 0.1)
+contour = Rectangle((0, 0), (1, 1), 0.1)
 mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 mesh_q2 = mesh._with_function_space(U, 2)
 

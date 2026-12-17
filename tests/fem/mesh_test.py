@@ -909,8 +909,8 @@ def test_Mesh_get_nodes_line(grid, vertical_line, horizontal_line):
     assert nodes.size == 3 + 3 - 1
 
 
-def test_Mesh_get_nodes_domain(grid, selection_domain):
-    nodes = grid.get_nodes_domain(selection_domain)
+def test_Mesh_get_nodes_rectangle(grid, selection_rectangle):
+    nodes = grid.get_nodes_rectangle(selection_rectangle)
 
     assert nodes.size == 2 * 3
     assert np.all((grid.coord[nodes, 0] >= 1) & (grid.coord[nodes, 0] <= 2))

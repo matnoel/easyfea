@@ -30,7 +30,7 @@ available in the {py:mod}`easyfea.geoms` namespace:
 | {py:class}`~easyfea.geoms.CircleArc` | Circular arc (from radius, center, or on-circle point)          |
 | {py:class}`~easyfea.geoms.Points`    | Closed polygon / spline from a list of points                   |
 | {py:class}`~easyfea.geoms.Contour`   | Closed loop assembled from `Line`, `CircleArc`, and/or `Points` |
-| {py:class}`~easyfea.geoms.Domain`    | Axis-aligned rectangle or box defined by two corners            |
+| {py:class}`~easyfea.geoms.Rectangle` | Rectangle: a `Contour` of 4 lines, from two corners or its axes  |
 
 `mesh_size` on any geometry object sets the local target element size.
 
@@ -53,9 +53,9 @@ optional inclusions (holes, filled regions), cracks, and local refinement.
 .. jupyter-execute::
 
     from easyfea import viz, ElemType
-    from easyfea.geoms import Domain
+    from easyfea.geoms import Rectangle
 
-    domain = Domain((0, 0), (100, 20), mesh_size=5.0)
+    domain = Rectangle((0, 0), (100, 20), mesh_size=5.0)
     mesh = domain.create_mesh_2d([], ElemType.TRI3)
     viz.matplotlib.plot_mesh(mesh)
     viz.matplotlib.plot_tags(mesh, use_color_cycler=True)
@@ -74,9 +74,9 @@ defines a filled region.
 .. jupyter-execute::
 
     from easyfea import viz, ElemType
-    from easyfea.geoms import Domain, Circle
+    from easyfea.geoms import Rectangle, Circle
 
-    domain = Domain((0, 0), (100, 50), mesh_size=5.0)
+    domain = Rectangle((0, 0), (100, 50), mesh_size=5.0)
     hole   = Circle(center=(50, 25), diam=20, mesh_size=1.0)
 
     mesh = domain.create_mesh_2d([hole], ElemType.TRI6)
@@ -96,9 +96,9 @@ structurable polygon consisting of four or three segments:
 .. jupyter-execute::
 
     from easyfea import viz, ElemType
-    from easyfea.geoms import Domain
+    from easyfea.geoms import Rectangle
 
-    domain = Domain((0, 0), (100, 20), mesh_size=5.0)
+    domain = Rectangle((0, 0), (100, 20), mesh_size=5.0)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     viz.matplotlib.plot_mesh(mesh)
 ```
@@ -114,9 +114,9 @@ ______________________________________________________________________
 .. jupyter-execute::
 
     from easyfea import viz, ElemType
-    from easyfea.geoms import Domain
+    from easyfea.geoms import Rectangle
 
-    domain = Domain((0, 0), (100, 20), mesh_size=5.0)
+    domain = Rectangle((0, 0), (100, 20), mesh_size=5.0)
     mesh = domain.create_mesh_extrusion(
         extrude=(0, 0, 10),   # extrusion direction and length
         layers=[3],            # number of layers along the extrusion
@@ -137,9 +137,9 @@ an axis to create an axisymmetric volume.
 .. jupyter-execute::
 
     from easyfea import viz, ElemType
-    from easyfea.geoms import Domain, Line, Point
+    from easyfea.geoms import Rectangle, Line, Point
 
-    cross_section = Domain((5, 0), (8, 8), mesh_size=2.0)
+    cross_section = Rectangle((5, 0), (8, 8), mesh_size=2.0)
 
     mesh = cross_section.create_mesh_revolution(
         [],

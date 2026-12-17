@@ -573,7 +573,7 @@ def test_plot_boundary_conditions(
 def test_plot_geoms(geoms, subtests):
     for geom in (
         geoms.slanted,
-        geoms.domain,
+        geoms.rectangle,
         geoms.big_circle,
         geoms.arc_3d,
         geoms.rounded,

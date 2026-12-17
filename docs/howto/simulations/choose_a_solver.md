@@ -17,9 +17,9 @@ replaces the solver:
 .. jupyter-execute::
 
     from easyfea import ElemType, SolverType, models, simulations
-    from easyfea.geoms import Domain
+    from easyfea.geoms import Rectangle
 
-    domain = Domain((0, 0), (2, 1), mesh_size=0.25)
+    domain = Rectangle((0, 0), (2, 1), mesh_size=0.25)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
     simu = simulations.mechanics.Elastic(mesh, material)

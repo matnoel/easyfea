@@ -13,7 +13,7 @@ Refined 2D mesh in zones.
 # sphinx_gallery_thumbnail_number = 2
 
 from easyfea import terminal, viz, ElemType
-from easyfea.geoms import Circle, Domain
+from easyfea.geoms import Circle, Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -21,11 +21,11 @@ if __name__ == "__main__":
     L = 1
     mesh_size = L / 4
 
-    contour = Domain((0, 0), (L, L), mesh_size)
+    contour = Rectangle((0, 0), (L, L), mesh_size)
     circle = Circle((L / 2, L / 2), L / 3, mesh_size)
     inclusions = [circle]
 
-    refine1 = Domain((0, L), (L, L * 0.8), mesh_size / 8)
+    refine1 = Rectangle((0, L), (L, L * 0.8), mesh_size / 8)
     refine2 = Circle(circle.center, L / 2, mesh_size / 8)
     refine3 = Circle((0, 0), L / 2, mesh_size / 8)
     refine_geoms = [refine1, refine2, refine3]

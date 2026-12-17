@@ -13,7 +13,7 @@ Frame with two beams.
 import matplotlib.pyplot as plt
 
 from easyfea import terminal, simulations, viz, ElemType, Mesher
-from easyfea.geoms import Domain, Line
+from easyfea.geoms import Rectangle, Line
 from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
@@ -43,7 +43,7 @@ if __name__ == "__main__":
 
     # Create a section object for the beam mesh
     mesher = Mesher()
-    section = mesher.create_mesh_2d(Domain((0, 0), (b, h)))
+    section = mesher.create_mesh_2d(Rectangle((0, 0), (b, h)))
 
     p1 = (0, 0)
     p2 = (0, L)

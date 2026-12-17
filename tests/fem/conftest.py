@@ -12,7 +12,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, Mesher, models, simulations
 from easyfea.fem import BoundaryCondition, GroupElemFactory, Kinematics, _GroupElem
-from easyfea.geoms import Circle, Domain, Line
+from easyfea.geoms import Circle, Rectangle, Line
 from easyfea.utilities import Event, _IObserver, Observable
 
 from tests import _ranks
@@ -78,7 +78,7 @@ def do_mesh() -> Callable[[str | None], Mesh]:
     """`do_mesh(refine)`: the unit square in TRI3 at size 0.3, refined by the `.pos` file `refine` when given."""
 
     def create(refine: str | None) -> Mesh:
-        contour = Domain((0, 0), (1, 1), 0.3)
+        contour = Rectangle((0, 0), (1, 1), 0.3)
         return contour.create_mesh_2d(
             [], ElemType.TRI3, refine_geoms=[refine] if refine else []
         )
@@ -219,7 +219,7 @@ def refined_ne() -> Callable[[list], int]:
 
     def count(refine_geoms: list) -> int:
         mesher = Mesher()
-        mesher._create_surfaces(Domain((0, 0), (1, 1), 1 / 2))
+        mesher._create_surfaces(Rectangle((0, 0), (1, 1), 1 / 2))
         mesher._refine_mesh(refine_geoms, 1 / 2)
         mesher._set_physical_groups()
         mesher._generate_mesh(2, ElemType.TRI3)
@@ -359,9 +359,9 @@ def vertical_line() -> Line:
 
 
 @pytest.fixture
-def selection_domain() -> Domain:
-    """The box [1, 2] × [1, 3]."""
-    return Domain((1, 1), (2, 3))
+def selection_rectangle() -> Rectangle:
+    """The rectangle [1, 2] × [1, 3]."""
+    return Rectangle((1, 1), (2, 3))
 
 
 @pytest.fixture
@@ -395,7 +395,7 @@ def _contour_mesh(
     extrude: tuple[float, float, float] | None,
 ) -> Mesh:
     geom = (
-        Domain((0, 0), (2, 1), mesh_size)
+        Rectangle((0, 0), (2, 1), mesh_size)
         if contour == "rectangle"
         else Circle(center, 2, mesh_size)
     )

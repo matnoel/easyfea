@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, models, simulations, io, viz, ElemType, Tic
-from easyfea.geoms import Contour, Domain, Line, Point, Points
+from easyfea.geoms import Contour, Rectangle, Line, Point, Points
 from easyfea.models.mechanics.fracture import phasefield
 from easyfea.simulations.mechanics.fracture import Irreversibility
 
@@ -70,8 +70,8 @@ if __name__ == "__main__":
     if optim_mesh:
         cl2 = cl1 * 4
         gap = L * 0.05
-        refine_domain = Domain(
-            Point(L / 2 - gap, L / 2 - gap), Point(L, L / 2 + gap, thickness), cl1
+        refine_domain = Rectangle(
+            Point(L / 2 - gap, L / 2 - gap), Point(L, L / 2 + gap), cl1
         )
     else:
         cl2 = cl1

@@ -24,7 +24,7 @@ import numpy as np
 from PIL import Image  # matplotlib dependency
 
 from easyfea import paths, models, simulations, viz
-from easyfea.geoms import Circle, Domain
+from easyfea.geoms import Circle, Rectangle
 from easyfea.inverse import dic
 
 
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     x0, y0 = 35, 25
     x1, y1 = 423, 814
     mesh_size = (x1 - x0) / 10
-    contour = Domain((x0, y0), (x1, y1), mesh_size)
+    contour = Rectangle((x0, y0), (x1, y1), mesh_size)
     viz.matplotlib.plot_geoms(contour, ax=ax)
 
     x_c, y_c, radius = dic.DIC.get_circle(img_ref, 30.0, [(150, 350), (350, 500)])

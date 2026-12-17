@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import paths, terminal, models, simulations, io, viz, ElemType
-from easyfea.geoms import Circle, Domain
+from easyfea.geoms import Circle, Rectangle
 from easyfea.models.mechanics.fracture import phasefield
 
 if __name__ == "__main__":
@@ -79,18 +79,18 @@ if __name__ == "__main__":
         cl2 = l0 * 4
         refine_zone = diam * 1.5 / 2
         if isinstance(split, (phasefield.split.Bourdin, phasefield.split.Amor)):
-            refine_geom = Domain(
+            refine_geom = Rectangle(
                 (0, h / 2 - refine_zone), (L, h / 2 + refine_zone), cl1
             )
         else:
-            refine_geom = Domain(
+            refine_geom = Rectangle(
                 (L / 2 - refine_zone, 0), (L / 2 + refine_zone, h), cl1
             )
     else:
         cl2 = l0 if mesh_test else l0 / 2
         refine_geom = None
 
-    domain = Domain((0, 0), (L, h), cl2)
+    domain = Rectangle((0, 0), (L, h), cl2)
     circle = Circle((L / 2, h / 2), diam, cl2)
     mesh = domain.create_mesh_2d([circle], ElemType.TRI3, refine_geoms=[refine_geom])
 

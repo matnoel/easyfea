@@ -38,10 +38,10 @@ ______________________________________________________________________
 .. jupyter-execute::
 
     from easyfea import ElemType, models, simulations
-    from easyfea.geoms import Domain
+    from easyfea.geoms import Rectangle
     from easyfea.solvers import Newton
 
-    domain = Domain((0, 0), (2, 1), mesh_size=0.25)
+    domain = Rectangle((0, 0), (2, 1), mesh_size=0.25)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.mechanics.hyperelastic.NeoHookean(K=1000.0)
     simu = simulations.mechanics.Hyperelastic(mesh, material)

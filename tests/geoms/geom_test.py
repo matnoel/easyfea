@@ -7,7 +7,7 @@ import pytest
 import numpy as np
 
 from easyfea import ElemType
-from easyfea.geoms import _Geom, Domain, Line, Point, Points, Rectangle, rotate
+from easyfea.geoms import _Geom, Line, Point, Points, Rectangle, rotate
 
 from tests._checks import rel_error
 from tests.geoms._checks import (
@@ -54,13 +54,12 @@ def test__Geom__init_ninstance():
 
 
 def test__Geom_points(subtests):
-    for cls in (Line, Domain):
-        with subtests.test(geom=cls.__name__):
-            p1, p2 = Point(), Point(1, 1)
-            geom = cls(p1, p2)
+    with subtests.test(geom="Line"):
+        p1, p2 = Point(), Point(1, 1)
+        geom = Line(p1, p2)
 
-            assert geom.points[0] is p1
-            assert geom.points[1] is p2
+        assert geom.points[0] is p1
+        assert geom.points[1] is p2
 
     with subtests.test(geom="Points"):
         corners = [Point(), Point(1), Point(1, 1)]
@@ -113,11 +112,12 @@ def test__Geom_encloses(subtests, regions):
         is_in = rectangle.encloses(rotate(probes, 30, (1, 2, 0)))
         assert list(is_in) == [True, True, True, False, False, False]
 
-    with subtests.test("through the thickness of a domain"):
-        domain = Domain((0, 0, 0), (2, 2, 2))
+    with subtests.test("in a rectangle off the xy plane"):
+        rectangle = Rectangle((0, 0, 0), (2, 0, 2))
 
-        assert domain.encloses((1, 1, 1))
-        assert not domain.contains((1, 0, 1))
+        assert rectangle.encloses((1, 0, 1))
+        assert not rectangle.encloses((1, 1, 1))
+        assert not rectangle.contains((1, 0, 1))
 
 
 def test__Geom_copy(subtests, geoms):
@@ -156,24 +156,14 @@ def test__Geom_rotate(subtests, geoms):
     assert_transforms(subtests, geoms, ROTATIONS, _Geom.rotate)
 
     for theta in (90, 180, -90, 270):
-        with subtests.test("by quarter turns keeps a domain area", theta=theta):
-            """A quarter turn about a coordinate axis maps an axis-aligned domain onto another one."""
-            domain = Domain((0, 0), (L, H))
-            domain.rotate(theta)
+        with subtests.test("by quarter turns keeps a rectangle area", theta=theta):
+            rectangle = Rectangle((0, 0), (L, H))
+            rectangle.rotate(theta)
 
-            assert shoelace(domain.get_contour().coord) == pytest.approx(L * H)
-
-    with subtests.test("obliquely turns a domain into the box its corners span"):
-        """Only pt1 and pt2 are rotated: the documented Domain behaviour, not the rotated rectangle."""
-        domain = Domain((0, 0), (L, H))
-        domain.rotate(45)
-
-        S = np.sqrt(2) / 2
-        assert domain.pt2.check((S * (L - H), S * (L + H)))
-        assert shoelace(domain.get_contour().coord) == pytest.approx((L**2 - H**2) / 2)
+            assert shoelace(rectangle.coord) == pytest.approx(L * H)
 
     with subtests.test("keeps the area of a rectangle"):
-        """Unlike Domain, Rectangle stores its four corners, so it rotates exactly."""
+        """Its four corners are rotated, not a box rebuilt from two of them."""
         rectangle = Rectangle((0, 0), (L, H))
         rectangle.rotate(45)
 
@@ -181,7 +171,6 @@ def test__Geom_rotate(subtests, geoms):
         assert rectangle.a == pytest.approx(L)
 
     with subtests.test("keeps the area of points"):
-        """Unlike Domain, Points stores every corner, so it rotates exactly."""
         corners = Points([(0, 0), (L, 0), (L, H), (0, H)])
         corners.rotate(45)
 
@@ -227,16 +216,16 @@ def test__Geom_create_mesh_2d(subtests):
         assert_matches_mesher("create_mesh_2d")
 
     with subtests.test("meshes the area"):
-        domain = Domain((0, 0), (2, 1), mesh_size=0.5)
-        mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+        rectangle = Rectangle((0, 0), (2, 1), mesh_size=0.5)
+        mesh = rectangle.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
         assert mesh.area == pytest.approx(2)
         assert mesh.num_elements == 8
 
-    with subtests.test("refines inside a domain"):
-        """refine_geoms goes through Domain, which is what maps to gmsh's Box field."""
-        contour = Domain((0, 0), (4, 4), mesh_size=1.0)
-        refine_zone = Domain((0, 0), (1, 1), 0.25)
+    with subtests.test("refines inside a rectangle"):
+        """refine_geoms goes through Rectangle, which is what maps to gmsh's Box field."""
+        contour = Rectangle((0, 0), (4, 4), mesh_size=1.0)
+        refine_zone = Rectangle((0, 0), (1, 1), 0.25)
         refined = contour.create_mesh_2d([], ElemType.TRI3, refine_geoms=[refine_zone])
         coarse = contour.create_mesh_2d([], ElemType.TRI3)
 
@@ -249,8 +238,8 @@ def test__Geom_create_mesh_extrusion(subtests):
         assert_matches_mesher("create_mesh_extrusion")
 
     with subtests.test("meshes the volume"):
-        domain = Domain((0, 0), (2, 1), mesh_size=0.5)
-        mesh = domain.create_mesh_extrusion(
+        rectangle = Rectangle((0, 0), (2, 1), mesh_size=0.5)
+        mesh = rectangle.create_mesh_extrusion(
             [],
             (0, 0, 3),
             [3],

@@ -7,7 +7,7 @@ from easyfea import geoms, viz, ElemType
 L = 1
 h = 0.7
 b = 0.5
-domain = geoms.Domain((0, 0), (L, h), h / 3)
+domain = geoms.Rectangle((0, 0), (L, h), h / 3)
 mesh = domain.create_mesh_extrusion(
     [],
     (0, 0, b),

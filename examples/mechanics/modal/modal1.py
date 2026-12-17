@@ -17,7 +17,7 @@ import numpy as np
 from scipy.sparse import linalg
 
 from easyfea import terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Domain
+from easyfea.geoms import Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -35,7 +35,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    contour = Domain((0, 0), (1, 1), 1 / 10)
+    contour = Rectangle((0, 0), (1, 1), 1 / 10)
     thickness = 1 / 10
 
     if dim == 2:

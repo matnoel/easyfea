@@ -20,7 +20,7 @@ and return the union.
 | -------- | ------- |
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_point` | the nodes at a point: exact match first, then within `1e-6` times the largest extent of the mesh |
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_line` | the nodes on a segment, within `1e-12` |
-| {py:meth}`~easyfea.fem.Mesh.get_nodes_domain` | the nodes inside or on a box, within `1e-12` |
+| {py:meth}`~easyfea.fem.Mesh.get_nodes_rectangle` | the nodes inside or on a rectangle, in its plane, within `1e-12` |
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_circle` | the nodes on the edge of a circle, or in the whole disc with `only_on_edge=False` |
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` | the nodes of a circle extruded along `direction`; unlike the circle, it defaults to `only_on_edge=False` |
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_where` | the nodes where a condition on the coordinates holds |
@@ -39,14 +39,15 @@ A function space that adds nodes needs `problem_type=`: {ref}`howto-select-nodes
     import numpy as np
 
     from easyfea import viz, ElemType
-    from easyfea.geoms import Circle, Domain, Line, Point
+    from easyfea.geoms import Circle, Rectangle, Line, Point
 
     L, H = 2.0, 1.0
     circle = Circle(Point(L / 2, H / 2), 0.4, mesh_size=0.1, is_filled=True)
-    mesh = Domain((0, 0), (L, H), mesh_size=0.2).create_mesh_2d([circle], ElemType.TRI3)
+    rectangle = Rectangle((0, 0), (L, H), mesh_size=0.2)
+    mesh = rectangle.create_mesh_2d([circle], ElemType.TRI3)
 
     nodes_bottom = mesh.get_nodes_line(Line(Point(0, 0), Point(L, 0)))
-    nodes_box = mesh.get_nodes_domain(Domain((0, 0), (0.5, H)))
+    nodes_box = mesh.get_nodes_rectangle(Rectangle((0, 0), (0.5, H)))
     nodes_hole = mesh.get_nodes_circle(circle)
     nodes_corner = mesh.get_nodes_where(lambda x, y, z: (x > 1.5) & (y > 0.5))
 
@@ -141,7 +142,7 @@ sides, whose two vertices are selected. One call per face does not:
     from easyfea import models, simulations
 
     U = simulations.mechanics.Elastic.U
-    domain = Domain((0, 0), (3, 1), mesh_size=1.0)
+    domain = Rectangle((0, 0), (3, 1), mesh_size=1.0)
     mesh_p2 = domain.create_mesh_2d([], ElemType.TRI3)._with_function_space(U, 2)
     material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
 

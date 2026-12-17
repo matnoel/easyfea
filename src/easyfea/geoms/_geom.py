@@ -24,14 +24,13 @@ if TYPE_CHECKING:
         CircleArc,
         Points,
         Contour,
-        Domain,
         Rectangle,
     )
 
-    GeomCompatible: TypeAlias = "_Geom | Domain | Circle | Points | Contour"
+    GeomCompatible: TypeAlias = "_Geom | Rectangle | Circle | Points | Contour"
     ContourCompatible: TypeAlias = Line | CircleArc | Points
     CrackCompatible: TypeAlias = Line | Points | Contour | CircleArc
-    RefineCompatible: TypeAlias = Rectangle | Domain | Circle | str
+    RefineCompatible: TypeAlias = Rectangle | Circle | str
 
 
 class _Geom(ABC):
@@ -305,20 +304,20 @@ class _Geom(ABC):
 
         Parameters
         ----------
-        inclusions : list[Domain, Circle, Points, Contour], optional
+        inclusions : list[Rectangle, Circle, Points, Contour], optional
             list of hollow and filled geom objects inside the domain
         elem_type : ElemType, optional
             element type, by default "TRI3" ["TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8", "QUAD9"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refine_geoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Rectangle|Circle|str], optional
             list of geom object for mesh refinement, by default []
         is_organised : bool, optional
             mesh is organized, by default False
-        additional_surfaces : list[Domain, Circle, Points, Contour]
-            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
+        additional_surfaces : list[Rectangle, Circle, Points, Contour]
+            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
         additional_lines : list[Line | CircleArc]
-            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
+            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). WARNING: lines must be within the domain.
         additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional
@@ -364,7 +363,7 @@ class _Geom(ABC):
 
         Parameters
         ----------
-        inclusions : list[Domain, Circle, Points, Contour], optional
+        inclusions : list[Rectangle, Circle, Points, Contour], optional
             list of hollow and filled geom objects inside the domain
         extrude : Coords, optional
             extrusion vector, by default [0,0,1]
@@ -374,14 +373,14 @@ class _Geom(ABC):
             element type, by default "TETRA4" ["TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refine_geoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Rectangle|Circle|str], optional
             list of geom object for mesh refinement, by default []
         is_organised : bool, optional
             mesh is organized, by default False
-        additional_surfaces : list[Domain, Circle, Points, Contour]
-            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
+        additional_surfaces : list[Rectangle, Circle, Points, Contour]
+            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
         additional_lines : list[Line | CircleArc]
-            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
+            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). WARNING: lines must be within the domain.
         additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional
@@ -431,7 +430,7 @@ class _Geom(ABC):
 
         Parameters
         ----------
-        inclusions : list[Domain, Circle, Points, Contour]
+        inclusions : list[Rectangle, Circle, Points, Contour]
             list of hollow and filled geom objects inside the domain
         point : _types.Coords
             point on the revolution axis
@@ -445,14 +444,14 @@ class _Geom(ABC):
             element type, by default "TETRA4" ["TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"]
         cracks : list[Line | Points | Contour | CircleArc]
             list of geom object used to create open or closed cracks
-        refine_geoms : list[Domain|Circle|str], optional
+        refine_geoms : list[Rectangle|Circle|str], optional
             list of geom object for mesh refinement, by default []
         is_organised : bool, optional
             mesh is organized, by default False
-        additional_surfaces : list[Domain, Circle, Points, Contour]
-            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
+        additional_surfaces : list[Rectangle, Circle, Points, Contour]
+            additional surfaces that will be added to or removed from the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). Tip: if the mesh is not well generated, you can also give the inclusions.
         additional_lines : list[Line | CircleArc]
-            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Domain, Circle, Contour, Points). WARNING: lines must be within the domain.
+            additional lines that will be added to the surfaces created by the contour and the inclusions. (e.g Rectangle, Circle, Contour, Points). WARNING: lines must be within the domain.
         additional_points : list[Point]
             additional points that will be added to the surfaces created by the contour and the inclusions. WARNING: points must be within the domain.
         path : str, optional

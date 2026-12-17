@@ -13,7 +13,7 @@ Cantilever beam under a tip force, in dynamics.
 import matplotlib.pyplot as plt
 
 from easyfea import paths, terminal, simulations, io, viz, Mesher
-from easyfea.geoms import Domain, Line
+from easyfea.geoms import Rectangle, Line
 from easyfea.models.mechanics import structural
 
 if __name__ == "__main__":
@@ -55,8 +55,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Create a section object for the beam mesh
-    domain1 = Domain((0, 0), (b, h), h / 10)
-    domain2 = Domain((e, e), (b - e, h - e), h / 10)
+    domain1 = Rectangle((0, 0), (b, h), h / 10)
+    domain2 = Rectangle((e, e), (b - e, h - e), h / 10)
     section = domain1.create_mesh_2d([domain2])
 
     p1 = (0, 0)

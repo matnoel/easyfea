@@ -13,10 +13,10 @@ structure can differ:
 
 ```python
 from easyfea import Mesher, simulations
-from easyfea.geoms import Domain, Line
+from easyfea.geoms import Rectangle, Line
 from easyfea.models.mechanics import structural
 
-contour = Domain((0, 0), (13, 13))
+contour = Rectangle((0, 0), (13, 13))
 section = contour.create_mesh_2d()
 line = Line((0, 0), (120, 0), 12)
 
