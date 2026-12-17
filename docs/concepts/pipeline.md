@@ -3,7 +3,7 @@
 
 # How a simulation builds its system
 
-A physics in EasyFEA only lists its terms. Every simulation turns them into one linear system $\Arm \, \xrm = \brm$ the same way, and {py:meth}`~easyfea.simulations._Simu.solve` solves it.
+A physics in EasyFEA only lists its terms. Every simulation turns them into one linear system $\Arm \, \Delta \xrm = \brm$ the same way, with $\Arm$ the effective matrix and $\brm$ the effective load, and {py:meth}`~easyfea.simulations._Simu.solve` solves it.
 
 ## One equation for every physics
 
@@ -37,36 +37,28 @@ Writing a new physics means writing this list.
 
 ## The time scheme makes one system per step
 
-A step solves for one set of values $\xrm$: $\xrm = \urm_{t^{n+1}}$ for most schemes, $\xrm = \arm_{t^n}$ for the explicit one. The equation is written at one time $t$ of the step: the end $t^{n+1}$ for most schemes, the start $t^n$ for the explicit one, and in between for HHT. At that time it reads
+A step solves for one set of values $\xrm$: $\urm_{t^{n+1}}$ for most schemes, $\arm_{t^n}$ for the explicit one. The equation is written at one time $t$ of the step: the end $t^{n+1}$ for most schemes, the start $t^n$ for the explicit one, and in between for HHT, where $\urm_t = (1 - \alpha) \, \urm_{t^{n+1}} + \alpha \, \urm_{t^n}$. The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$ from $\xrm$ and the previous step, so the equation depends on $\xrm$ alone. What it leaves out of balance is the **effective load**:
 
 $$
-\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t = \Frm_t - \Rrm
+\brm(\xrm) = \Frm_t - \Rrm - (\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t)
 $$
 
-The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$ from $\xrm$ and the previous step's $\urm_{t^n}$, $\vrm_{t^n}$ and $\arm_{t^n}$. For HHT, $\urm_t = (1 - \alpha) \, \urm_{t^{n+1}} + \alpha \, \urm_{t^n}$. Every scheme is linear in $\xrm$, so each value is a number times $\xrm$ plus its value at $\xrm = 0$, what the previous step alone gives:
+where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm$. A step looks for the $\xrm$ that makes $\brm(\xrm) = 0$. The **effective matrix** is how $\brm$ changes with $\xrm$. Every scheme is linear in $\xrm$, so the chain rule gives it with three numbers set by the scheme:
 
 $$
-\urm_t = \lambda_u \, \xrm + \urm_t(0), \qquad
-\vrm_t = \lambda_v \, \xrm + \vrm_t(0), \qquad
-\arm_t = \lambda_a \, \xrm + \arm_t(0)
-$$
-
-The three numbers are how the values change with $\xrm$:
-
-$$
-\lambda_u = \dpartial{\urm_t}{\xrm}, \qquad
-\lambda_v = \dpartial{\vrm_t}{\xrm}, \qquad
+\Arm = -\dpartial{\brm}{\xrm} = \lambda_u \, \Krm + \lambda_v \, \Crm + \lambda_a \, \Mrm, \qquad
+\lambda_u = \dpartial{\urm_t}{\xrm}, \quad
+\lambda_v = \dpartial{\vrm_t}{\xrm}, \quad
 \lambda_a = \dpartial{\arm_t}{\xrm}
 $$
 
-EasyFEA reads them off by evaluating $\urm_t$, $\vrm_t$ and $\arm_t$ at $\xrm = 1$, with the previous step at rest. Put into the equation, what multiplies $\xrm$ stays on the left and the rest moves to the right:
+EasyFEA reads the $\lambda$ off by evaluating $\urm_t$, $\vrm_t$ and $\arm_t$ at $\xrm = 1$, with the previous step at rest. Each step solves
 
 $$
-\underbrace{(\lambda_u \, \Krm + \lambda_v \, \Crm + \lambda_a \, \Mrm)}_{\Arm} \, \xrm
-= \underbrace{\Frm_t - \Rrm - (\Krm \, \urm_t(0) + \Crm \, \vrm_t(0) + \Mrm \, \arm_t(0))}_{\brm}
+\Arm \, \Delta \xrm = \brm(\xrm)
 $$
 
-So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives.
+In a linear problem, $\brm$ is linear in $\xrm$, so one solve from $\xrm = 0$ gives the answer: $\Arm \, \xrm = \brm(0)$. A nonlinear problem repeats the solve, as described below.
 
 ```{seealso}
 {ref}`howto-choose-a-time-scheme`.
@@ -84,22 +76,15 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 (howto-pipeline-newton)=
 ## Linear and nonlinear
 
-**Linear.** $\Krm$, $\Crm$ and $\Mrm$ do not depend on the solution, so $\Arm$ only changes with the scheme's three numbers. It is built once and kept between steps, and each step only builds $\brm$, from the new load and the previous step. $\Arm$ is rebuilt when the numbers change, for instance with a new `dt`, or after `request_update`.
+**Linear.** $\Krm$, $\Crm$ and $\Mrm$ do not depend on the solution, so $\Arm$ only changes with the scheme's $\lambda$. It is built once and kept between steps, and each step only builds $\brm(0)$, from the new load and the previous step. $\Arm$ is rebuilt when the $\lambda$ change, for instance with a new `dt`, or after `request_update`.
 
 **Nonlinear.** The terms depend on the solution, so $\Arm$ and $\brm$ do too, and one solve is not enough. Newton starts from the last step and improves a guess of $\xrm$. At each iteration it:
 
 1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
-2. Builds $\Arm = \lambda_u \, \Krm + \lambda_v \, \Crm + \lambda_a \, \Mrm$ with the same three numbers as above, but with $\Krm$, $\Crm$ and $\Mrm$ taken at the guess, $\Krm$ holding the tangent. $\Arm$ is rebuilt at every iteration.
-3. Builds $\brm$ with the same formula, at the guess: $\urm_t$, $\vrm_t$ and $\arm_t$ are those of the guess, so $\brm$ is what the guess leaves out of balance in the equation,
+2. Builds $\Arm$ and $\brm$ at the guess, as above. $\Krm$ holds the tangent, so $\Arm$ is rebuilt at every iteration.
+3. Solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$ to the guess.
 
-   $$
-   \brm = \Frm_t - \Rrm - (\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t)
-   $$
-
-   where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm$.
-4. Solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$ to the guess.
-
-It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. $\Arm$ is what makes the correction right: it is how $\brm$ changes with the guess, so near the guess $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm \, \Delta \xrm$, and the $\Delta \xrm$ of step 4 brings this to zero. The tangent in $\Krm$ is the part of $\Arm$ that comes from $\Rrm$. A linear step is the same computation done once from $\xrm = 0$: that is why its $\brm$ holds $\urm_t(0)$, $\vrm_t(0)$ and $\arm_t(0)$.
+It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. $\Arm$ is what makes the correction right: near the guess, $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm \, \Delta \xrm$, and the $\Delta \xrm$ of step 3 brings this to zero. The tangent in $\Krm$ is the part of $\Arm$ that comes from $\Rrm$.
 
 ```{seealso}
 {ref}`howto-choose-a-nonlinear-strategy`.
