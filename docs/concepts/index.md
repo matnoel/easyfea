@@ -92,6 +92,7 @@ See them in action in {doc}`/beginners_guide/hello_world`, then follow the {doc}
 :hidden:
 
 mesh
+problem_types_and_fields
 operators_and_fields
 pipeline
 inelastic_derivation
