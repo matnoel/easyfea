@@ -18,7 +18,7 @@ with $\urm$ the displacement or the unknown values, $\vrm$ their rate, $\arm$ th
 (howto-pipeline-operators)=
 ## Terms fill the equation
 
-A simulation lists its terms in `get_list_term`. A term is one integral of the weak form, computed on every element by an {ref}`operator <fem-operators>`. Its letters say where each element array goes:
+A simulation lists its terms in `get_list_term`. A term is one integral of the weak form, computed on every element by an operator. {ref}`fem-operators` explains how an operator integrates a form into element matrices and vectors; this page explains where they go. A term's letters say where each element array goes:
 
 - `K`: a matrix applied to $\urm$.
 - `C`: a matrix applied to $\vrm$.
@@ -31,7 +31,8 @@ The element arrays of every term are summed, node by node, into the global $\Krm
 Writing a new physics means writing this list.
 
 ```{seealso}
-{ref}`howto-subclass-a-simulation` and {ref}`howto-extend-a-simulation`.
+- {ref}`fem-operators`: the operators, the fields they act on and the forms you can write
+- {ref}`howto-subclass-a-simulation` and {ref}`howto-extend-a-simulation`
 ```
 
 ## The time scheme makes one system per step
