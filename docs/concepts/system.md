@@ -51,13 +51,13 @@ $$
 = \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
 $$
 
-where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are numbers set by the scheme (times the identity). $\Arm$ does not depend on $\xrm$, so $\brm(\xrm)$ splits into $-\Arm \, \xrm$ and a part that does not depend on $\xrm$, written $\brm$: the load and what the previous step brings.
+where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are numbers set by the scheme (times the identity). $\Arm$ does not depend on $\xrm$. Put $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$ into the equation at $t$: the parts with $\xrm$ go to the left and give $\Arm \, \xrm$, everything else, the load and the previous step's values, goes to the right and gives $\brm$. The step is the linear system
 
 $$
-\brm(\xrm) = \brm - \Arm \, \xrm
+\Arm \, \xrm = \brm
 $$
 
-The step's condition $\brm(\xrm) = 0$ is then the linear system $\Arm \, \xrm = \brm$, solved once.
+solved once.
 
 $\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
 
