@@ -51,10 +51,10 @@ $$
 = \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
 $$
 
-where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are numbers set by the scheme (times the identity). $\Arm$ does not depend on $\xrm$, so $\brm(\xrm) = \brm(0) - \Arm \, \xrm$, and one solve gives the answer:
+where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are numbers set by the scheme (times the identity). $\Arm$ does not depend on $\xrm$, so $\brm(\xrm) = \brm - \Arm \, \xrm$, with $\brm$ the part that does not depend on $\xrm$: the load and what the previous step brings. One solve gives the answer:
 
 $$
-\Arm \, \xrm = \brm(0)
+\Arm \, \xrm = \brm
 $$
 
 $\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
