@@ -135,7 +135,7 @@ To learn more about contributing to EasyFEA, please consult the
     concepts/index
     howto/index
     examples/index
-    api/index
+    api/easyfea
 ```
 
 # Indices and tables

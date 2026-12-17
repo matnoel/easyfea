@@ -12,7 +12,7 @@ To import an existing mesh file instead of creating one from scratch:
 ```
 
 ```{seealso}
-- {ref}`FEM` API
+- {ref}`concepts-fem`
 ```
 
 ______________________________________________________________________

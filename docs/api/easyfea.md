@@ -1,6 +1,6 @@
 (api-easyfea)=
 
-# easyfea
+# API reference
 
 The `easyfea` package, generated from the source: each module page lists its classes and
 functions and links to its submodules.

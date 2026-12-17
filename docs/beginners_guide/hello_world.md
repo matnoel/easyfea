@@ -110,4 +110,4 @@ ______________________________________________________________________
 | Understand what happens inside `solve()` | {ref}`howto-pipeline`            |
 
 For the full list of available simulations and API details, see the
-{doc}`examples </examples/index>` and {doc}`API reference </api/index>`.
+{doc}`examples </examples/index>` and {doc}`API reference </api/easyfea>`.

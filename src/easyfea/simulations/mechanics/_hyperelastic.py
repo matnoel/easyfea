@@ -68,7 +68,7 @@ class Hyperelastic(_Simu):
         \int_{\Omega_0} \Drm_\ub \eb(\ub) \cdot \wb : \dNpartial{2}{W}{\eb}(\ub) : \Drm_\ub \eb(\vb) \, \dO +
         \int_{\Omega_0} \dpartial{W}{\eb}(\ub) : \Drm_\ub^2 \eb(\vb, \wb) \, \dO
 
-    The implemented hyperelastic laws are available :ref:`here <models-hyperelastic>` and were constructed by the :ref:`compute_hyperelastic_laws` script.
+    The implemented hyperelastic laws are available :py:mod:`here <easyfea.models.mechanics.hyperelastic>` and were constructed by the :ref:`compute_hyperelastic_laws` script.
     """
 
     U = ProblemType("displacement")

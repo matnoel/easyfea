@@ -57,6 +57,6 @@ elements.
 
 ```{seealso}
 - {ref}`easyfea-examples-inelasticity`
-- {ref}`Inelastic models <models-inelastic>` — the shipped behaviors
+- {py:mod}`Inelastic models <easyfea.models.mechanics.inelastic>` — the shipped behaviors
 - {ref}`howto-create-my-inelastic-behavior`
 ```

@@ -30,7 +30,7 @@ ______________________________________________________________________
 ## Creating or importing a Mesh
 
 To construct a {py:class}`~easyfea.fem.Mesh` using the {py:class}`~easyfea.fem.Mesher`,
-you must first create {py:class}`~easyfea.geoms._Geom` objects (see {ref}`geoms` for
+you must first create {py:class}`~easyfea.geoms._Geom` objects (see {ref}`concepts-geoms` for
 some examples). The {py:class}`~easyfea.fem.Mesher` class serves as an interface to
 [Gmsh](https://gmsh.info/), a powerful meshing tool, and includes the following primary
 functions for mesh generation:
@@ -44,7 +44,7 @@ functions for mesh generation:
   to create a mesh.
 - {py:meth}`~easyfea.fem.Mesher.create_mesh_from_file`: Imports an existing Gmsh mesh.
 
-Other formats are read by {py:mod}`easyfea.io` (see {ref}`io`).
+Other formats are read by {py:mod}`easyfea.io` (see {ref}`concepts-io`).
 
 ```{seealso}
 - {ref}`howto-create-geom`
