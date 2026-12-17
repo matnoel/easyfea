@@ -87,7 +87,7 @@ class Inelastic(_Simu):
         """Displacement vector field, [uxi, uyi, (uzi), ...]."""
         return self._get_u(self.problem_type)
 
-    def get_unknowns(self, problem_type=None) -> list[str]:
+    def get_field_components(self, problem_type=None) -> list[str]:
         return {2: ["x", "y"], 3: ["x", "y", "z"]}[self.mesh.dim]
 
     def get_results_node_fields_element_fields(

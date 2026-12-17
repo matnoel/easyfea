@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Checks of the beam formulation tests: the Timoshenko element, and the unknowns and fields of a beam. Builds no mesh and no simulation."""
+"""Checks of the beam formulation tests: the Timoshenko element, and the components and fields of a beam. Builds no mesh and no simulation."""
 
 import numpy as np
 
@@ -61,7 +61,7 @@ def selective_reduced_k_e(group_elem, D: np.ndarray, space_dim: int) -> np.ndarr
     return k_e
 
 
-BEAM_UNKNOWNS = {1: ["x"], 2: ["x", "y", "rz"], 3: ["x", "y", "z", "rx", "ry", "rz"]}
+BEAM_COMPONENTS = {1: ["x"], 2: ["x", "y", "rz"], 3: ["x", "y", "z", "rx", "ry", "rz"]}
 
 
 def beam_fields(space_dim: int) -> list[tuple[str, int | None, dict]]:

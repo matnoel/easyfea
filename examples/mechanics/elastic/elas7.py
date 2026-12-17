@@ -122,13 +122,13 @@ if __name__ == "__main__":
     simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
 
     fixed = [0] * dim
-    unknowns = simu.get_unknowns()
+    components = simu.get_field_components()
 
     # loop over the load
     for load in loads:
         # Apply boundary conditions
         simu.reset_bc()
-        simu.add_dirichlet(fixed_nodes, fixed, unknowns)
+        simu.add_dirichlet(fixed_nodes, fixed, components)
         simu.add_surface_load(nodes_load, [-load / area], ["y"])
 
         # Solve the simulation

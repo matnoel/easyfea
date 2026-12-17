@@ -10,12 +10,12 @@ namespace. Node sets come from coordinate conditions or from mesh tags — see
 
 ______________________________________________________________________
 
-## Query available unknowns
+## Query the field's components
 
-Each simulation exposes the DOF names it solves for via
-{py:meth}`~easyfea.simulations._Simu.get_unknowns`:
+Each simulation names the components of its field at a node via
+{py:meth}`~easyfea.simulations._Simu.get_field_components`:
 
-| Simulation      | Unknowns                                                 |
+| Simulation      | Components                                               |
 | --------------- | -------------------------------------------------------- |
 | Elastic 2D      | `['x', 'y']`                                             |
 | Elastic 3D      | `['x', 'y', 'z']`                                        |
@@ -24,8 +24,8 @@ Each simulation exposes the DOF names it solves for via
 | Beam (planar)   | `['x', 'y', 'rz']`                                       |
 | PhaseField      | `['x', 'y']` for elastic sub-problem, `['d']` for damage |
 
-Pass these strings as the `unknowns` argument to every `add_*` method. You can also pass
-a **subset** — for example, fix only `["x"]` to constrain horizontal motion while
+Pass these strings as the `components` argument to every `add_*` method. You can also
+pass a **subset** — for example, fix only `["x"]` to constrain horizontal motion while
 leaving the vertical DOF free.
 
 ______________________________________________________________________

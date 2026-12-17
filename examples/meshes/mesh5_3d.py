@@ -65,7 +65,9 @@ if __name__ == "__main__":
     simu = simulations.mechanics.Elastic(mesh, material)
 
     simu.add_dirichlet(
-        mesh.get_nodes_where(lambda x, y, z: y == 0), [0] * 3, simu.get_unknowns()
+        mesh.get_nodes_where(lambda x, y, z: y == 0),
+        [0] * 3,
+        simu.get_field_components(),
     )
     simu.add_dirichlet(mesh.get_nodes_where(lambda x, y, z: y == L), [L * 0.05], ["y"])
     simu.solve()

@@ -133,7 +133,9 @@ class IncompressibleHyperelastic(_Simu):
     def _get_monolithic_problems(self) -> list[tuple[ProblemType, ...]]:
         return [(self.U, self.P)]
 
-    def get_unknowns(self, problem_type: ProblemType | None = None) -> list[str]:
+    def get_field_components(
+        self, problem_type: ProblemType | None = None
+    ) -> list[str]:
         if problem_type == self.P:
             return ["p"]
         return ["x", "y", "z"][: self.mesh.dim]
@@ -162,16 +164,16 @@ class IncompressibleHyperelastic(_Simu):
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list[str],
+        components: list[str],
         problem_type: ProblemType | None = None,
         description: str = "",
     ) -> None:
-        if problem_type == self.P or "p" in unknowns:
+        if problem_type == self.P or "p" in components:
             raise ValueError("p is computed: apply a load or a displacement.")
         super().add_dirichlet(
             nodes,
             values,
-            unknowns,
+            components,
             problem_type,
             description,
         )

@@ -5,7 +5,7 @@
 
 """Beam formulations: the ``_BeamFormulation`` family and its shared integration.
 
-Every formulation works on a plain ``SEGn`` group, in the beam's local frame (i along the element, j the beam's ``y_axis``, k = i × j), with the node unknowns ``_BeamFormulation.UNKNOWNS``::
+Every formulation works on a plain ``SEGn`` group, in the beam's local frame (i along the element, j the beam's ``y_axis``, k = i × j), with the node components ``_BeamFormulation.COMPONENTS``::
 
     1D [u]    2D [u, v, rz]    3D [u, v, w, rx, ry, rz]
 
@@ -37,15 +37,15 @@ if TYPE_CHECKING:
 class _BeamFormulation(Observable, ABC):
     """A beam element: its local N and B, valid at any rule, and the shared integration.
 
-    N gives the unknowns at the rule's points, B every generalized strain, 0 on a strain the element lacks; a locking cure is an assumed strain inside B. The family hands both out on global dofs and integrates K and M at ``MatrixType.BEAM``. Subclasses implement the two local methods.
+    N gives the components at the rule's points, B every generalized strain, 0 on a strain the element lacks; a locking cure is an assumed strain inside B. The family hands both out on global dofs and integrates K and M at ``MatrixType.BEAM``. Subclasses implement the two local methods.
     """
 
-    UNKNOWNS: ClassVar[dict[int, list[str]]] = {
+    COMPONENTS: ClassVar[dict[int, list[str]]] = {
         1: ["x"],
         2: ["x", "y", "rz"],
         3: ["x", "y", "z", "rx", "ry", "rz"],
     }
-    """unknowns per node, per space dimension"""
+    """components per node, per space dimension"""
     STRAINS: ClassVar[dict[int, list[str]]] = {
         1: ["ux'"],
         2: ["ux'", "rz'", "gy"],
@@ -60,7 +60,7 @@ class _BeamFormulation(Observable, ABC):
         space_dim: int,
         matrix_type: MatrixType,
     ) -> FeArray.FeArrayALike:
-        """local N (ne, nq, dpn, dpn·npe), rows ``UNKNOWNS``, in the beam's frame."""
+        """local N (ne, nq, dpn, dpn·npe), rows ``COMPONENTS``, in the beam's frame."""
         raise NotImplementedError
 
     @abstractmethod
@@ -88,7 +88,7 @@ class _BeamFormulation(Observable, ABC):
         )
         if space_dim == 1:
             return N_e_q
-        Rn_e = get_rotation(frame_e, len(self.UNKNOWNS[space_dim]) // 3)
+        Rn_e = get_rotation(frame_e, len(self.COMPONENTS[space_dim]) // 3)
         return FeArray.from_element_values(Rn_e, N_e_q.shape[1]).T @ N_e_q
 
     def get_strain_matrix(
@@ -187,10 +187,10 @@ class _BeamFormulation(Observable, ABC):
 
 
 _SPACE_DIM_FROM_DOF_N = {
-    len(unknowns): space_dim
-    for space_dim, unknowns in _BeamFormulation.UNKNOWNS.items()
+    len(components): space_dim
+    for space_dim, components in _BeamFormulation.COMPONENTS.items()
 }
-"""beam space dimension from the size of its ``D`` (= unknowns per node)"""
+"""beam space dimension from the size of its ``D`` (= components per node)"""
 
 
 @cache
@@ -262,5 +262,5 @@ def _integrate(
 
 def _get_dofs(space_dim: int, npe: int) -> _types.IntArray:
     """Element dofs (npe, dpn), node-major."""
-    dpn = len(_BeamFormulation.UNKNOWNS[space_dim])
+    dpn = len(_BeamFormulation.COMPONENTS[space_dim])
     return np.arange(dpn * npe).reshape(npe, dpn)

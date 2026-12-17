@@ -107,6 +107,7 @@ def test__Simu(
     for name, new_name in (
         ("get_terms", "get_list_term"),
         ("dict_dof_fields", "dict_dofs_values_names"),
+        ("get_unknowns", "get_field_components"),
     ):
         with subtests.test("a subclass defining an old name raises", name=name):
             with pytest.raises(TypeError, match=f"{name}.*{new_name}"):
@@ -160,24 +161,24 @@ def test__Simu(
         monkeypatch.undo()
 
 
-def test__Simu_get_unknowns(simu, stokes, phasefield, subtests):
+def test__Simu_get_field_components(simu, stokes, phasefield, subtests):
     with subtests.test("of the default problem"):
-        assert simu.get_unknowns() == ["x", "y"]
+        assert simu.get_field_components() == ["x", "y"]
 
     with subtests.test("of a given problem"):
-        assert stokes.get_unknowns(U) == ["x", "y"]
-        assert stokes.get_unknowns(P) == ["p"]
-        assert phasefield.get_unknowns(phasefield.D) == ["d"]
+        assert stokes.get_field_components(U) == ["x", "y"]
+        assert stokes.get_field_components(P) == ["p"]
+        assert phasefield.get_field_components(phasefield.D) == ["d"]
         with pytest.raises(ValueError):
-            phasefield.get_unknowns("heat")
+            phasefield.get_field_components("heat")
 
 
 def test__Simu_get_num_dofs_per_node(simu, stokes, subtests):
     for name, s in (("Elastic", simu), ("Stokes", stokes)):
-        with subtests.test("counts the unknowns", simulation=name):
+        with subtests.test("counts the components", simulation=name):
             for problem_type in s.problem_types:
                 dof_n = s.get_num_dofs_per_node(problem_type)
-                assert dof_n == len(s.get_unknowns(problem_type))
+                assert dof_n == len(s.get_field_components(problem_type))
 
 
 def test__Simu_get_field(simu, stokes, elastic_of, subtests):
@@ -1278,7 +1279,7 @@ def test__Simu_time_scheme(simu, subtests):
 
 
 def test__Simu_in_dim(simu, elastic_of, subtests):
-    with subtests.test("is the space the unknowns live in"):
+    with subtests.test("is the space the components live in"):
         assert simu.in_dim == 2
         assert elastic_of(ElemType.HEXA8).in_dim == 3
 
@@ -2275,7 +2276,7 @@ def test__Simu_add_dirichlet(simu, elastic_of, stokes, subtests):
                 run.reset_bc()
 
                 run.add_dirichlet(
-                    nodes, [value, 0, 0][: run.mesh.dim], run.get_unknowns()
+                    nodes, [value, 0, 0][: run.mesh.dim], run.get_field_components()
                 )
 
                 expected = value(*coord.T) if callable(value) else value
@@ -2561,7 +2562,7 @@ def test__Simu__get_list_group_elem(simu, stokes, subtests):
 
 
 def test__Simu__get_node_values(simu, stokes, inject, subtests):
-    with subtests.test("is the current unknowns of an isoparametric field"):
+    with subtests.test("is the current components of an isoparametric field"):
         inject(simu)
 
         assert np.array_equal(simu._get_node_values(), simu._get_u(simu.problem_type))
@@ -2646,7 +2647,7 @@ def test__Simu__get_component_name(simu, subtests):
         results = simu.get_results_available()
 
         for role in "uva":
-            for unknown in simu.get_unknowns():
+            for unknown in simu.get_field_components():
                 name = simu._get_component_name(simu.problem_type, role, unknown)
                 assert name in results
 

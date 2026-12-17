@@ -163,7 +163,7 @@ if __name__ == "__main__":
             simu.add_dirichlet(nodes_left, [0], ["y"])
             simu.add_dirichlet(nodes_right, [0], ["y"])
             simu.add_dirichlet(nodes_upper, [dep, 0], ["x", "y"])
-            simu.add_dirichlet(nodes_lower, [0]*dim, simu.get_unknowns())
+            simu.add_dirichlet(nodes_lower, [0]*dim, simu.get_field_components())
         """
 
         def loading(dep):
@@ -173,7 +173,7 @@ if __name__ == "__main__":
             simu.add_dirichlet(nodes_left, [0], ["y"])
             simu.add_dirichlet(nodes_right, [0], ["y"])
             simu.add_dirichlet(nodes_upper, [dep, 0], ["x", "y"])
-            simu.add_dirichlet(nodes_lower, [0] * dim, simu.get_unknowns())
+            simu.add_dirichlet(nodes_lower, [0] * dim, simu.get_field_components())
 
         # ----------------------------------------------
         # Simulation

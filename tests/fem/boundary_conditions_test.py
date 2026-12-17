@@ -49,9 +49,9 @@ def test_BoundaryCondition_dofs_values(boundary_condition):
 def test_BoundaryCondition_unknowns(boundary_condition):
     bc = boundary_condition()
 
-    bc.unknowns.append("y")
+    bc.components.append("y")
 
-    assert bc.unknowns == ["x", "z"], "a copy"
+    assert bc.components == ["x", "z"], "a copy"
 
 
 def test_BoundaryCondition_get_num_bc(boundary_condition):
@@ -91,22 +91,22 @@ def test_BoundaryCondition_get_values(boundary_condition):
 
 
 def test_BoundaryCondition_get_dofs_nodes(subtests):
-    unknowns = ["x", "y", "z"]
-    with subtests.test("numbers node by node: node · len(unknowns) + the unknown"):
-        dofs = BoundaryCondition.get_dofs_nodes(unknowns, [[1], [4]], ["z", "x"])
+    components = ["x", "y", "z"]
+    with subtests.test("numbers node by node: node · len(components) + the unknown"):
+        dofs = BoundaryCondition.get_dofs_nodes(components, [[1], [4]], ["z", "x"])
         assert np.array_equal(dofs, [5, 3, 14, 12])
     with subtests.test("rejects an unknown direction"):
         with pytest.raises(ValueError, match="rz"):
-            BoundaryCondition.get_dofs_nodes(unknowns, [0, 1], ["x", "rz"])
+            BoundaryCondition.get_dofs_nodes(components, [0, 1], ["x", "rz"])
 
 
 def test_BoundaryCondition__get_components(subtests):
-    unknowns = ["x", "y", "z"]
-    with subtests.test("indexes the unknowns"):
-        assert BoundaryCondition._get_components(unknowns, ["z", "x"]) == [2, 0]
+    components = ["x", "y", "z"]
+    with subtests.test("indexes the components"):
+        assert BoundaryCondition._get_components(components, ["z", "x"]) == [2, 0]
     with subtests.test("rejects an unknown direction"):
         with pytest.raises(ValueError, match="direction"):
-            BoundaryCondition._get_components(unknowns, ["t"])
+            BoundaryCondition._get_components(components, ["t"])
 
 
 def test_LagrangeCondition(subtests):

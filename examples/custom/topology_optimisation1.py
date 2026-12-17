@@ -145,7 +145,7 @@ if __name__ == "__main__":
         thickness=H,
     )
 
-    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_field_components())
     simu.add_point_load(nodes_load, [-1], ["y"])
 
     # ----------------------------------------------

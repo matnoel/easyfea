@@ -131,8 +131,8 @@ class Beam(_Simu):
         elements_field: list[str] = []
         return nodes_field, elements_field
 
-    def get_unknowns(self, problem_type=None) -> list[str]:
-        return self._structure.get_unknowns()
+    def get_field_components(self, problem_type=None) -> list[str]:
+        return self._structure.get_field_components()
 
     @property
     def list_beam(self) -> list[_Beam]:
@@ -159,26 +159,26 @@ class Beam(_Simu):
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list[str],
+        components: list[str],
         problem_type=None,
         description="",
     ) -> None:
-        if len(nodes) == 0 or len(values) == 0 or len(values) != len(unknowns):
+        if len(nodes) == 0 or len(values) == 0 or len(values) != len(components):
             return
 
         if problem_type is None:
             problem_type = self.problem_type
 
         if self._structure.space_dim == 1:
-            super().add_line_load(nodes, values, unknowns, problem_type, description)
+            super().add_line_load(nodes, values, components, problem_type, description)
             return
 
-        self._check_dofs(problem_type, unknowns)
+        self._check_dofs(problem_type, components)
 
         # the formulation's N in global components: Euler-Bernoulli loads couple force and moment dofs
         beam_structure = self._structure
         group_elem = self.mesh.group_elem
-        all_unknowns = self.get_unknowns(problem_type)
+        all_components = self.get_field_components(problem_type)
         dpn = beam_structure.num_dofs_per_node
         matrix_type = MatrixType.BEAM
 
@@ -196,11 +196,11 @@ class Beam(_Simu):
         N_lag_q = group_elem.get_shape_functions(matrix_type)[:, 0, :]
         space = self._get_function_space(problem_type)
 
-        dofs_values_u = np.zeros((ne * dpn * npe, len(unknowns)))
+        dofs_values_u = np.zeros((ne * dpn * npe, len(components)))
         dofs_u = np.zeros_like(dofs_values_u, dtype=int)
 
-        for u, unknown in enumerate(unknowns):
-            row = all_unknowns.index(unknown)
+        for u, component in enumerate(components):
+            row = all_components.index(component)
             if isinstance(values[u], (int, float)) or callable(values[u]):
                 eval_e_q = (
                     values[u](*np.moveaxis(coord_e_q, -1, 0))
@@ -212,7 +212,7 @@ class Beam(_Simu):
                 eval_n[nodes] = values[u]
                 eval_e_q = eval_n[connect] @ N_lag_q.T
 
-            # ∫ Nᵀ q, q along this unknown
+            # ∫ Nᵀ q, q along this component
             load_e_q = FeArray.asfearray(eval_e_q)
             values_e_q = load_e_q * wj_e_q * N_e_q[:, :, row]
             values_e = values_e_q.integrate()  # type: ignore [attr-defined]
@@ -224,7 +224,7 @@ class Beam(_Simu):
             connect.ravel(),
             dofs_values_u.ravel(),
             dofs_u.ravel(),
-            unknowns,
+            components,
             description,
         )
 
@@ -249,7 +249,7 @@ class Beam(_Simu):
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list,
+        components: list,
         problem_type=None,
         description="",
     ):
@@ -259,7 +259,7 @@ class Beam(_Simu):
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list,
+        components: list,
         problem_type=None,
         description="",
     ):
@@ -276,10 +276,12 @@ class Beam(_Simu):
             description, by default "Fixed"
         """
 
-        self.add_connection(nodes, self.get_unknowns(), f"Connection {description}")
+        self.add_connection(
+            nodes, self.get_field_components(), f"Connection {description}"
+        )
 
     def add_connection_hinged(
-        self, nodes: _types.IntArray, unknowns=None, description="Hinged"
+        self, nodes: _types.IntArray, components=None, description="Hinged"
     ):
         """Adds a hinged connection.
 
@@ -287,41 +289,41 @@ class Beam(_Simu):
         ----------
         nodes : _types.IntArray
             nodes
-        unknowns : list, optional
+        components : list, optional
             3D only: the rotations left free, by default none, which shares every rotation
         description : str, optional
             description, by default "Hinged"
         """
 
-        if unknowns is None:
-            unknowns = [""]
+        if components is None:
+            components = [""]
         beam_model = self._structure
 
         if beam_model.space_dim == 1:
             return
         elif beam_model.space_dim == 2:
-            unknowns = ["x", "y"]
+            components = ["x", "y"]
         elif beam_model.space_dim == 3:
-            free = set(unknowns)
-            unknowns = ["x", "y", "z"] + [
+            free = set(components)
+            components = ["x", "y", "z"] + [
                 r for r in ["rx", "ry", "rz"] if r not in free
             ]
 
         description = f"Connection {description}"
 
-        self.add_connection(nodes, unknowns, description)
+        self.add_connection(nodes, components, description)
 
     def add_connection(
-        self, nodes: _types.IntArray, unknowns: list[str], description: str
+        self, nodes: _types.IntArray, components: list[str], description: str
     ):
-        """Connects beams together in the specified unknowns.
+        """Connects beams together in the specified components.
 
         Parameters
         ----------
         nodes : _types.IntArray
             nodes
-        unknowns : list[str]
-            unknowns
+        components : list[str]
+            components
         description : str
             description
         """
@@ -334,13 +336,13 @@ class Beam(_Simu):
         nodes = np.asarray(nodes)
 
         problem_type = self.problem_type
-        self._check_dofs(problem_type, unknowns)
+        self._check_dofs(problem_type, components)
 
         tic = Tic()
 
         if nodes.size > 1:
             # For each direction, we'll apply the conditions
-            for d, dir in enumerate(unknowns):
+            for d, dir in enumerate(components):
                 dofs = self.get_nodes_dofs(nodes, [dir], problem_type)
 
                 new_lagrange_bc = LagrangeCondition(
@@ -354,11 +356,11 @@ class Beam(_Simu):
                 )
                 self._add_bc_lagrange(new_lagrange_bc)
         else:
-            self.add_dirichlet(nodes, [0] * len(unknowns), unknowns)
+            self.add_dirichlet(nodes, [0] * len(components), components)
 
         tic.tac("Boundary Conditions", "Connection", self._verbosity)
 
-        self._add_bc_display(nodes, unknowns, description, problem_type)
+        self._add_bc_display(nodes, components, description, problem_type)
 
     def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
         """One stiffness and one mass per formulation, on its beams' elements, each element with its beam's D and M."""

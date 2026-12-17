@@ -62,7 +62,7 @@ if __name__ == "__main__":
     K, _, M, _ = simu.assemble()
 
     if is_fixed:
-        simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
+        simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_field_components())
         _, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()
         M_t = M[unknown, :].tocsc()[:, unknown].tocsr()

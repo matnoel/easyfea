@@ -122,7 +122,7 @@ if __name__ == "__main__":
     simu.rho = 7860  # kg/m3
 
     if is_fixed:
-        simu.add_dirichlet(nodes_z0, [0] * 3, simu.get_unknowns())
+        simu.add_dirichlet(nodes_z0, [0] * 3, simu.get_field_components())
         _, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
 
     plotter = viz.pyvista.plot_boundary_conditions(simu)

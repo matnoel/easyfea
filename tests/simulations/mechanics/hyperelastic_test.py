@@ -60,13 +60,17 @@ def test_Hyperelastic(make_hyperelastic, construct_mesh, solve_step, subtests):
         assert rel_error(soft.displacement, unit.displacement) < 1e-10
 
 
-def test_Hyperelastic_get_unknowns(make_hyperelastic, construct_mesh, subtests):
+def test_Hyperelastic_get_field_components(make_hyperelastic, construct_mesh, subtests):
     with subtests.test("follow the dimension"):
-        assert make_hyperelastic(construct_mesh(ElemType.QUAD4)).get_unknowns() == [
+        assert make_hyperelastic(
+            construct_mesh(ElemType.QUAD4)
+        ).get_field_components() == [
             "x",
             "y",
         ]
-        assert make_hyperelastic(construct_mesh(ElemType.HEXA8)).get_unknowns() == [
+        assert make_hyperelastic(
+            construct_mesh(ElemType.HEXA8)
+        ).get_field_components() == [
             "x",
             "y",
             "z",

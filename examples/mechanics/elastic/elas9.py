@@ -86,11 +86,12 @@ if __name__ == "__main__":
 
     material = models.mechanics.elastic.Isotropic(is_plane_strain=False)
     simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
+    components = simu.get_field_components()
     simu.rho = 8100 * 1e-9
 
     # static simulation
     simu.reset_bc()
-    simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
+    simu.add_dirichlet(nodes_0, [0] * dim, components, description="Fixed")
     simu.add_dirichlet(nodes_l, [-10], ["y"], description="dep")
     simu.solve()
     simu.save_iter()
@@ -101,7 +102,7 @@ if __name__ == "__main__":
     simu.set_rayleigh_damping_coefs(coef_m=coef_m, coef_k=coef_k)
 
     simu.reset_bc()
-    simu.add_dirichlet(nodes_0, [0] * dim, simu.get_unknowns(), description="Fixed")
+    simu.add_dirichlet(nodes_0, [0] * dim, components, description="Fixed")
 
     while time <= tmax:
         time += dt

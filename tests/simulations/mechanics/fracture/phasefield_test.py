@@ -168,14 +168,14 @@ def test_PhaseField_irreversibility(bar_phasefield, bar, subtests):
             simu.irreversibility = "HISTORY"  # type: ignore[assignment]
 
 
-def test_PhaseField_get_unknowns(bar_phasefield, bar, subtests):
+def test_PhaseField_get_field_components(bar_phasefield, bar, subtests):
     with subtests.test("of each problem"):
         simu = bar_phasefield(bar)
 
-        assert simu.get_unknowns(simu.U) == ["x", "y"]
-        assert simu.get_unknowns(simu.D) == ["d"]
+        assert simu.get_field_components(simu.U) == ["x", "y"]
+        assert simu.get_field_components(simu.D) == ["d"]
         with pytest.raises(ValueError):
-            simu.get_unknowns("heat")
+            simu.get_field_components("heat")
 
 
 def test_PhaseField_displacement(bar_phasefield, bar, subtests):

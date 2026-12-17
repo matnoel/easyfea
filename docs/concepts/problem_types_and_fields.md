@@ -15,7 +15,7 @@ class MyElastic(_Simu):
     problem_types = (U,)
     dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
-    def get_unknowns(self, problem_type=None):
+    def get_field_components(self, problem_type=None):
         return ["x", "y", "z"][: self.mesh.dim]
 ```
 
@@ -28,8 +28,8 @@ class MyElastic(_Simu):
   acceleration. A static simulation only keeps the first. These are the results you read
   later, along with one result per component (`ux`, `vy`) and the norm
   (`displacement_norm`).
-- {py:meth}`~easyfea.simulations._Simu.get_unknowns` returns the components at a node.
-  They are the components you name in a boundary condition, and their count is the
+- {py:meth}`~easyfea.simulations._Simu.get_field_components` returns the components at a
+  node. They are the components you name in a boundary condition, and their count is the
   number of dofs per node.
 
 An unknown, its components and the order of its interpolation make its field, returned

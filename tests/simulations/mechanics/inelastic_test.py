@@ -287,7 +287,7 @@ def test_Inelastic_displacement(
         assert np.array_equal(simu.get_result("ux"), ux)
 
 
-def test_Inelastic_get_unknowns(
+def test_Inelastic_get_field_components(
     plastic,
     make_inelastic,
     construct_mesh,
@@ -297,8 +297,8 @@ def test_Inelastic_get_unknowns(
         square = make_inelastic(construct_mesh(ElemType.QUAD4), plastic())
         cube = make_inelastic(construct_mesh(ElemType.HEXA8), plastic())
 
-        assert square.get_unknowns() == ["x", "y"]
-        assert cube.get_unknowns() == ["x", "y", "z"]
+        assert square.get_field_components() == ["x", "y"]
+        assert cube.get_field_components() == ["x", "y", "z"]
 
 
 def test_Inelastic_get_list_term(

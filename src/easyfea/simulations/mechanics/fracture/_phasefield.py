@@ -189,7 +189,7 @@ class PhaseField(_Simu):
         elements_field = [f for f in elements_field if f in available]
         return nodes_field, elements_field
 
-    def get_unknowns(self, problem_type=None) -> list[str]:
+    def get_field_components(self, problem_type=None) -> list[str]:
         if problem_type == self.D:
             return ["d"]
         elif problem_type in [self.U, None]:

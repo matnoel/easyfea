@@ -39,6 +39,6 @@ simu = simulations.mechanics.structural.Beam(mesh, list_beam)
 Subclass `_BeamFormulation` and implement
 `get_local_shape_functions(group_elem, space_dim, matrix_type)` and
 `get_local_strain_matrix(group_elem, space_dim, matrix_type)`, the local N and B, valid
-at any rule (rows `UNKNOWNS` and `STRAINS`, 0 on a strain the element lacks). The base
+at any rule (rows `COMPONENTS` and `STRAINS`, 0 on a strain the element lacks). The base
 rotates them to global dofs and integrates K and M, so pass an instance to a beam as any
 other formulation.

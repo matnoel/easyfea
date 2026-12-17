@@ -134,7 +134,7 @@ class Hyperelastic(_Simu):
     # General
     # --------------------------------------------------------------------------
 
-    def get_unknowns(self, problem_type=None) -> list[str]:
+    def get_field_components(self, problem_type=None) -> list[str]:
         dict_unknowns = {2: ["x", "y"], 3: ["x", "y", "z"]}
         return dict_unknowns[self.mesh.dim]
 

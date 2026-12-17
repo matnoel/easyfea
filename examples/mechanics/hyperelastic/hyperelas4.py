@@ -59,8 +59,9 @@ if __name__ == "__main__":
     mat = models.mechanics.hyperelastic.SaintVenantKirchhoff(lmbda, mu)
 
     simu = simulations.mechanics.Hyperelastic(mesh, mat)
+    components = simu.get_field_components()
 
-    simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0, 0, 0], components)
     simu.add_dirichlet(nodes_xl, [-h], ["y"])
 
     # static
@@ -72,7 +73,7 @@ if __name__ == "__main__":
     dt = T / 7
     simu.reset_bc()
     simu.set_solver_hyperbolic_algorithm(dt)
-    simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0, 0, 0], components)
 
     for _ in range(int(T / dt)):
         simu.solve()

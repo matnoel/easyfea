@@ -106,7 +106,7 @@ if __name__ == "__main__":
         dep[1] = -(i + 1) / N * delta
         # solve contact
         simu.reset_bc()
-        simu.add_dirichlet(nodes_top, dep, simu.get_unknowns())
+        simu.add_dirichlet(nodes_top, dep, simu.get_field_components())
         simu.solve()
         simu.save_iter()
 

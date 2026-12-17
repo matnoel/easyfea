@@ -1144,8 +1144,8 @@ def plot_boundary_conditions(
 
     for bc in boundary_conditions:
         dofs_values = bc.dofs_values
-        unknowns = bc.unknowns
-        num_directions = len(unknowns)
+        components = bc.components
+        num_directions = len(components)
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(bc.nodes)), dtype=int)
         bc_coord = _get_space_coord(simu, bc.problem_type, coord, deform_factor)
@@ -1153,38 +1153,38 @@ def plot_boundary_conditions(
         description = bc.description
 
         marker = "."
-        if not set(unknowns) <= {"x", "y", "z", "rx", "ry", "rz"}:
+        if not set(components) <= {"x", "y", "z", "rx", "ry", "rz"}:
             marker = "o"
         else:
             # get values for each direction
             sum = np.sum(dofs_values.reshape(-1, num_directions), axis=0)
             values = np.round(sum, 2)
             # values will be use to choose the marker
-            if len(unknowns) == 1:
+            if len(components) == 1:
                 sign = np.sign(values[0])
-                if unknowns[0] == "x":
+                if components[0] == "x":
                     if sign == -1:
                         marker = "<"
                     else:
                         marker = ">"
-                elif unknowns[0] == "y":
+                elif components[0] == "y":
                     if sign == -1:
                         marker = "v"
                     else:
                         marker = "^"
-                elif unknowns[0] == "z":
+                elif components[0] == "z":
                     marker = "d"
-            elif len(unknowns) == 2:
+            elif len(components) == 2:
                 if "Connection" in description:
                     marker = "o"
                 else:
                     marker = "X"
-            elif len(unknowns) > 2:
+            elif len(components) > 2:
                 marker = "s"
 
         # Title
-        unknowns_str = str(unknowns).replace("'", "")
-        label = f"{description} {unknowns_str}"
+        components_str = str(components).replace("'", "")
+        label = f"{description} {components_str}"
 
         is_on_every_node = len(nodes) == num_all_nodes
         if is_on_every_node:

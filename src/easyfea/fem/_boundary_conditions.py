@@ -25,7 +25,7 @@ class BoundaryCondition:
         problem_type: "ProblemType",
         nodes: _types.IntArray,
         dofs: _types.IntArray,
-        unknowns: list[str],
+        components: list[str],
         dofs_values: _types.FloatArray,
         description: str,
     ):
@@ -38,16 +38,16 @@ class BoundaryCondition:
         nodes : _types.IntArray
             Nodes on which the condition is applied.
         dofs : _types.IntArray
-            Degrees of freedom (associated with nodes and unknowns).
-        unknowns : list[str]
-            Dofs unknowns (e.g. [“x”, “y”], [“rz”]).
+            Degrees of freedom (associated with nodes and components).
+        components : list[str]
+            The field's components (e.g. [“x”, “y”], [“rz”]).
         dofs_values : _types.FloatArray
             Dofs values.
         description : str
             Description of the boundary condition.
         """
         self.__problem_type = problem_type
-        self.__unknowns = unknowns
+        self.__components = components
         self.__nodes = np.asarray(nodes, dtype=int)
         self.__dofs = np.asarray(dofs, dtype=int)
         assert self.dofs.size % self.nodes.size == 0, (
@@ -70,7 +70,7 @@ class BoundaryCondition:
 
     @property
     def dofs(self) -> _types.IntArray:
-        """degrees of freedom associated with the nodes and unknowns"""
+        """degrees of freedom associated with the nodes and components"""
         return self.__dofs.copy()
 
     @property
@@ -79,9 +79,9 @@ class BoundaryCondition:
         return self.__dofs_values.copy()
 
     @property
-    def unknowns(self) -> list[str]:
-        """dofs unknowns"""
-        return self.__unknowns.copy()
+    def components(self) -> list[str]:
+        """the field's components the condition applies to"""
+        return self.__components.copy()
 
     @staticmethod
     def get_num_bc(
@@ -160,20 +160,20 @@ class BoundaryCondition:
 
     @staticmethod
     def get_dofs_nodes(
-        available_unknowns: list[str],
+        available_components: list[str],
         nodes: _types.IntArray,
-        unknowns: list[str],
+        components: list[str],
     ) -> _types.IntArray:
         """Retrieves degrees of freedom (dofs) associated with the nodes.
 
         Parameters
         ----------
-        available_unknowns : list[str]
-            Available dofs as a list of strings. Must be a unique string list.
+        available_components : list[str]
+            The field's components, each once.
         nodes : _types.IntArray
             Nodes for which dofs are calculated.
-        unknowns : list[str]
-            unknowns.
+        components : list[str]
+            The components whose dofs are returned.
 
         Returns
         -------
@@ -182,20 +182,24 @@ class BoundaryCondition:
         """
 
         nodes = np.asarray(nodes, dtype=int).ravel()
-        components = BoundaryCondition._get_components(available_unknowns, unknowns)
-        return _FunctionSpace._get_dofs(nodes, len(available_unknowns), components)
+        component_indices = BoundaryCondition._get_components(
+            available_components, components
+        )
+        return _FunctionSpace._get_dofs(
+            nodes, len(available_components), component_indices
+        )
 
     @staticmethod
     def _get_components(
-        available_unknowns: list[str], unknowns: list[str]
+        available_components: list[str], components: list[str]
     ) -> list[int]:
-        """Component index of each unknown in ``available_unknowns``."""
-        for direction in unknowns:
-            if direction not in available_unknowns:
+        """Index of each component in ``available_components``."""
+        for direction in components:
+            if direction not in available_components:
                 raise ValueError(
-                    f"direction ({direction}) must be in {available_unknowns}."
+                    f"direction ({direction}) must be in {available_components}."
                 )
-        return [available_unknowns.index(direction) for direction in unknowns]
+        return [available_components.index(direction) for direction in components]
 
 
 class LagrangeCondition(BoundaryCondition):
@@ -206,7 +210,7 @@ class LagrangeCondition(BoundaryCondition):
         problem_type: "ProblemType",
         nodes: _types.IntArray,
         dofs: _types.IntArray,
-        unknowns: list[str],
+        components: list[str],
         dofs_values: _types.FloatArray,
         lagrange_coefs: _types.FloatArray,
         description: str = "",
@@ -220,9 +224,9 @@ class LagrangeCondition(BoundaryCondition):
         nodes : _types.IntArray
             Nodes on which the condition is applied.
         dofs : _types.IntArray
-            Degrees of freedom (associated with nodes and unknowns).
-        unknowns : list[str]
-            Dofs unknowns.
+            Degrees of freedom (associated with nodes and components).
+        components : list[str]
+            The field's components.
         dofs_values : _types.FloatArray
             Dofs values.
         lagrange_coefs : _types.FloatArray
@@ -230,7 +234,9 @@ class LagrangeCondition(BoundaryCondition):
         description : str, optional
             Description of the Lagrange condition, by default "".
         """
-        super().__init__(problem_type, nodes, dofs, unknowns, dofs_values, description)
+        super().__init__(
+            problem_type, nodes, dofs, components, dofs_values, description
+        )
         self.__lagrange_coefs = np.asarray(lagrange_coefs)
 
     @property

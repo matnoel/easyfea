@@ -34,7 +34,7 @@ def _pulled_bar(mesh: Mesh) -> simulations.mechanics.Elastic:
     nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length)
     for load in (10.0, 20.0, 30.0):
         simu.reset_bc()
-        simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
+        simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_field_components())
         simu.add_surface_load(nodes_pulled, [load], ["x"])
         ud = load / material.E * length
         u = bar_displacement(mesh.coord, length, ud, material.v, mesh.dim)

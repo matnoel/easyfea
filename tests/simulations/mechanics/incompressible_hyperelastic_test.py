@@ -205,16 +205,16 @@ def test_IncompressibleHyperelastic__get_monolithic_problems(
         assert simu._get_monolithic_problems() == [(U, PRESSURE)]
 
 
-def test_IncompressibleHyperelastic_get_unknowns(
+def test_IncompressibleHyperelastic_get_field_components(
     make_incompressible, construct_mesh, subtests
 ):
     with subtests.test("are the displacement's, and p"):
         square = make_incompressible(construct_mesh(ElemType.QUAD9, num_cells=2))
         cube = make_incompressible(construct_mesh(ElemType.HEXA27))
 
-        assert square.get_unknowns() == ["x", "y"]
-        assert cube.get_unknowns(U) == ["x", "y", "z"]
-        assert cube.get_unknowns(PRESSURE) == ["p"]
+        assert square.get_field_components() == ["x", "y"]
+        assert cube.get_field_components(U) == ["x", "y", "z"]
+        assert cube.get_field_components(PRESSURE) == ["p"]
 
 
 def test_IncompressibleHyperelastic_matrix_type(

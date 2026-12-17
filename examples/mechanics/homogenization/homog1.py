@@ -39,7 +39,7 @@ def compute_ukl(
     mesh = simu.mesh
     coord = mesh.coord
 
-    directions = simu.get_unknowns()
+    directions = simu.get_field_components()
     dim = len(directions)
 
     if nodes_kubc is not None:

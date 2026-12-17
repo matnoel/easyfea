@@ -46,7 +46,7 @@ class Custom(_Simu):
         mesh : Mesh
             The mesh used.
         list_field : list[Field]
-            The unknowns, at least one; their problem types are the simulation's,
+            The components, at least one; their problem types are the simulation's,
             in order, the first being the default.
         list_term : list[Term]
             The terms of the local matrix system.
@@ -103,7 +103,9 @@ class Custom(_Simu):
             problem_type = self.problem_type
         return self.__dict_field[problem_type]
 
-    def get_unknowns(self, problem_type: ProblemType | None = None) -> list[str]:
+    def get_field_components(
+        self, problem_type: ProblemType | None = None
+    ) -> list[str]:
         """The problem type's name for one component, ``"x"``, ``"y"``, ``"z"`` for more."""
         if problem_type is None:
             problem_type = self.problem_type
@@ -131,24 +133,24 @@ class Custom(_Simu):
     # ----------------------------------------------
 
     def _get_component_name(
-        self, problem_type: ProblemType, role: Role, unknown: str
+        self, problem_type: ProblemType, role: Role, component: str
     ) -> str:
         """``ux``, ``dux_dt``, ``d2ux_dt2``: the component after the field's name, before its time suffix."""
         name = self.dict_dofs_values_names[problem_type][ROLES.index(role)]
-        return name.replace(str(problem_type), f"{problem_type}{unknown}")
+        return name.replace(str(problem_type), f"{problem_type}{component}")
 
     def __check_results_names(self) -> None:
         """Raises if two fields' results share a name, naming both."""
         seen: dict[str, ProblemType] = {}
         for problem_type in self.problem_types:
-            unknowns = self.get_unknowns(problem_type)
+            components = self.get_field_components(problem_type)
             for role, name in zip(ROLES, self.dict_dofs_values_names[problem_type]):
                 candidates = [name]
-                if len(unknowns) > 1:
+                if len(components) > 1:
                     candidates.append(f"{name}_norm")
                     candidates.extend(
-                        self._get_component_name(problem_type, role, unknown)
-                        for unknown in unknowns
+                        self._get_component_name(problem_type, role, component)
+                        for component in components
                     )
                 for candidate in candidates:
                     other = seen.setdefault(candidate, problem_type)

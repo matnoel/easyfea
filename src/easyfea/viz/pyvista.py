@@ -775,18 +775,18 @@ def plot_boundary_conditions(
 
     for bc, color in zip(boundary_conditions, colors):
         problem_type = bc.problem_type
-        unknowns = bc.unknowns
+        components = bc.components
         dofs = bc.dofs
         nodes = bc.nodes
         description = bc.description
-        num_directions = len(unknowns)
+        num_directions = len(components)
 
         dpn = simu.get_num_dofs_per_node(problem_type)
         num_dofs = simu._get_function_space(problem_type).num_nodes * dpn
 
         # label
-        unknowns_str = str(unknowns).replace("'", "")
-        label = f"{description} {unknowns_str}"
+        components_str = str(components).replace("'", "")
+        label = f"{description} {components_str}"
 
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(nodes)), dtype=int)
@@ -857,7 +857,7 @@ def plot_boundary_conditions(
                     color=color,
                 )
 
-            if True in [direction in unknowns_rot for direction in unknowns]:
+            if True in [direction in unknowns_rot for direction in components]:
                 # plot vector_rot
                 if not is_vector_rot:
                     # vector_rot is a matrix of zeros

@@ -85,7 +85,7 @@ class Heat(_Simu):
         self.heat_model = model
         super().__init__(mesh, folder, verbosity, thickness)
 
-    def get_unknowns(self, problem_type=None) -> list[str]:
+    def get_field_components(self, problem_type=None) -> list[str]:
         return ["t"]
 
     def get_results_node_fields_element_fields(

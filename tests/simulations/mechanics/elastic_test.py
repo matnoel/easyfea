@@ -126,13 +126,13 @@ def test_Elastic(
             assert not simu.needs_update
 
 
-def test_Elastic_get_unknowns(make_elastic, construct_mesh, subtests):
+def test_Elastic_get_field_components(make_elastic, construct_mesh, subtests):
     with subtests.test("follow the dimension"):
         square = make_elastic(construct_mesh(ElemType.QUAD4))
         cube = make_elastic(construct_mesh(ElemType.HEXA8))
 
-        assert square.get_unknowns() == ["x", "y"]
-        assert cube.get_unknowns() == ["x", "y", "z"]
+        assert square.get_field_components() == ["x", "y"]
+        assert cube.get_field_components() == ["x", "y", "z"]
 
 
 def test_Elastic_get_list_term(

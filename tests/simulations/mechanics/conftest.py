@@ -287,7 +287,7 @@ def uniaxial_bcs() -> Callable[[_Simu], None]:
         length = mesh.coord[:, 0].max()
         nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length, problem_type=U)
         simu.add_dirichlet(nodes_pulled, [(STRETCH - 1) * length], ["x"])
-        for index, unknown in enumerate(simu.get_unknowns()):
+        for index, unknown in enumerate(simu.get_field_components()):
             nodes = mesh.get_nodes_where(lambda *xyz: xyz[index] == 0, problem_type=U)
             simu.add_dirichlet(nodes, [0], [unknown])
 
@@ -423,7 +423,9 @@ def solve_step(add_bar_supports) -> Callable[..., None]:
                 nodes_clamped = mesh.get_nodes_where(
                     lambda x, y, z: x == 0, problem_type=simu.problem_type
                 )
-                simu.add_dirichlet(nodes_clamped, [0] * mesh.dim, simu.get_unknowns())
+                simu.add_dirichlet(
+                    nodes_clamped, [0] * mesh.dim, simu.get_field_components()
+                )
             else:
                 add_bar_supports(simu)
             if strain is not None:

@@ -256,7 +256,7 @@ class _ThermoElastic(_Simu):
         self.heat_model = heat_model
         super().__init__(mesh)
 
-    def get_unknowns(self, problem_type=None) -> list[str]:
+    def get_field_components(self, problem_type=None) -> list[str]:
         return ["t"]
 
     def get_list_term(self, x, problem_type=None):
@@ -280,7 +280,7 @@ class _Poisson(_Simu):
     problem_types = (U,)
     dict_dofs_values_names = {U: ("u",)}
 
-    def get_unknowns(self, problem_type=None) -> list[str]:
+    def get_field_components(self, problem_type=None) -> list[str]:
         return ["u"]
 
     def get_list_term(self, x, problem_type=None):
@@ -375,7 +375,7 @@ def box_simu(elastic_of):
         return elastic_of(elem_type, num_cells=num_cells, thickness=3.0)
 
     def total(simu: _Simu, unknown: str) -> float:
-        index = simu.get_unknowns().index(unknown)
+        index = simu.get_field_components().index(unknown)
         step = simu.get_num_dofs_per_node()
         return float(simu.get_bc_vector_neumann()[index::step].sum())
 

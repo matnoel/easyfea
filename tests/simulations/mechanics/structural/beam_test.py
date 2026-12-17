@@ -143,17 +143,17 @@ def test_Beam_in_dim(beam_of, subtests):
             assert simu.in_dim == in_dim
 
 
-def test_Beam_get_unknowns(beam_of, subtests):
+def test_Beam_get_field_components(beam_of, subtests):
     expected = {
         1: ["x"],
         2: ["x", "y", "rz"],
         3: ["x", "y", "z", "rx", "ry", "rz"],
     }
-    for beam_dim, unknowns in expected.items():
+    for beam_dim, components in expected.items():
         with subtests.test("follow the beam dimension", beam_dim=beam_dim):
             simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG2)
 
-            assert simu.get_unknowns() == unknowns
+            assert simu.get_field_components() == components
 
 
 def test_Beam_displacement(beam_of, subtests):
@@ -187,7 +187,7 @@ def test_Beam_add_line_load(beam_of, subtests):
 
             simu.add_line_load(simu.mesh.nodes, [Q], [unknown])
 
-            index = simu.get_unknowns().index(unknown)
+            index = simu.get_field_components().index(unknown)
             total = simu.get_bc_vector_neumann()[
                 index :: simu.get_num_dofs_per_node()
             ].sum()
@@ -326,7 +326,7 @@ def test_Beam_add_connection_hinged(two_beams, load_the_joint, subtests):
 
 
 def test_Beam_add_connection(two_beams, load_the_joint, beam_of, subtests):
-    with subtests.test("ties only the given unknowns"):
+    with subtests.test("ties only the given components"):
         # tied in y alone, the joint shares its deflection but not its rotation, as a hinge
         simu, nodes_joint = two_beams(2)
 

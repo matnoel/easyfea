@@ -56,7 +56,7 @@ if __name__ == "__main__":
 
     simu = simulations.mechanics.Hyperelastic(mesh, mat)
 
-    simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0, 0, 0], simu.get_field_components())
     simu.add_volume_load(mesh.nodes, [-rho * 9.81], ["y"])
     simu.add_surface_load(nodes_xl, [-800 / h / h], ["y"])
 

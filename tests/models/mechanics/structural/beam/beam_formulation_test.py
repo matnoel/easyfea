@@ -18,7 +18,7 @@ from easyfea.models.mechanics.structural.beam import (
 
 from tests._checks import rel_error
 from tests.models.mechanics.structural.beam._checks import (
-    BEAM_UNKNOWNS,
+    BEAM_COMPONENTS,
     selective_reduced_k_e,
 )
 
@@ -43,7 +43,7 @@ def test__BeamFormulation_get_local_shape_functions(
     user_formulation, two_elements, subtests
 ):
     group_elem, x = two_elements(ElemType.SEG3)
-    for space_dim, unknowns in BEAM_UNKNOWNS.items():
+    for space_dim, components in BEAM_COMPONENTS.items():
         with subtests.test("a user formulation delegates it", space_dim=space_dim):
             N_e_q = user_formulation.get_local_shape_functions(
                 group_elem, space_dim, MatrixType.BEAM
@@ -51,7 +51,7 @@ def test__BeamFormulation_get_local_shape_functions(
             ref = EulerBernoulli().get_local_shape_functions(
                 group_elem, space_dim, MatrixType.BEAM
             )
-            dpn = len(unknowns)
+            dpn = len(components)
             assert N_e_q.shape[2:] == (dpn, dpn * group_elem.num_nodes_per_element)
             assert rel_error(N_e_q, ref) < 1e-14
 
@@ -60,7 +60,7 @@ def test__BeamFormulation_get_local_strain_matrix(
     user_formulation, two_elements, subtests
 ):
     group_elem, x = two_elements(ElemType.SEG3)
-    for space_dim, unknowns in BEAM_UNKNOWNS.items():
+    for space_dim, components in BEAM_COMPONENTS.items():
         with subtests.test("a user formulation delegates it", space_dim=space_dim):
             B_e_q = user_formulation.get_local_strain_matrix(
                 group_elem, space_dim, MatrixType.BEAM
@@ -81,7 +81,7 @@ def test__BeamFormulation_get_shape_functions(beam_case, subtests):
             N_e_q = beam.beam.formulation.get_shape_functions(
                 beam.group_elem, beam.frame_e, space_dim
             )
-            dpn = len(BEAM_UNKNOWNS[space_dim])
+            dpn = len(BEAM_COMPONENTS[space_dim])
             u = beam.field(u=lambda x: 0 * x + 1)
             u_e = beam.group_elem.locate_sol(u, dpn)
             u_e_q = FeArray.from_element_values(u_e, N_e_q.shape[1])
@@ -98,7 +98,7 @@ def test__BeamFormulation_get_strain_matrix(beam_case, subtests):
             B_e_q = beam.beam.formulation.get_strain_matrix(
                 beam.group_elem, beam.frame_e, beam.space_dim
             )
-            dpn = len(BEAM_UNKNOWNS[beam.space_dim])
+            dpn = len(BEAM_COMPONENTS[beam.space_dim])
             u = beam.field(u=lambda x: 0 * x + 1)
             u_e_q = FeArray.from_element_values(
                 beam.group_elem.locate_sol(u, dpn), B_e_q.shape[1]

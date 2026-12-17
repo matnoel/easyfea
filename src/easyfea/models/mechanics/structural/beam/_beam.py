@@ -386,9 +386,9 @@ class _BeamStructure(_IModel):
         """
         return self.__dof_n
 
-    def get_unknowns(self) -> list[str]:
-        """Unknowns per node."""
-        return _BeamFormulation.UNKNOWNS[self.__space_dim]
+    def get_field_components(self) -> list[str]:
+        """Components per node."""
+        return _BeamFormulation.COMPONENTS[self.__space_dim]
 
     def get_formulations(
         self, group_elem: "_GroupElem"

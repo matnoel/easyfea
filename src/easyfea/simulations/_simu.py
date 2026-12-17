@@ -133,9 +133,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         The problems the simulation solves, the first being its default ``problem_type``.
 
-        - def get_unknowns(self, problem_type=None) -> list[str]:
+        - def get_field_components(self, problem_type=None) -> list[str]:
 
-        The unknowns of each problem type, one per degree of freedom (dof) of a node: ``get_num_dofs_per_node`` is their number.
+        The components of each problem type, one per degree of freedom (dof) of a node: ``get_num_dofs_per_node`` is their number.
 
     Solve:
     ------
@@ -168,7 +168,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         - def _get_result(self, result: str, at_nodes=True) -> float | _types.FloatArray:
 
-        Optional: by default the dof-field results — each name of ``dict_dofs_values_names`` the time scheme integrates, then ``<name>_norm`` and ``<role><unknown>`` (``ux``, ``vy``) when a node carries several dofs — and ``displacement_matrix``. A subclass extends them, ``[*super().get_results_available(), ...]``, and ends `_get_result` with ``return super()._get_result(result, at_nodes)``. `_get_result` reads the current state only: the base `get_result` checks the name and reads a past iteration inside `_iter_visit`.
+        Optional: by default the dof-field results — each name of ``dict_dofs_values_names`` the time scheme integrates, then ``<name>_norm`` and ``<role><component>`` (``ux``, ``vy``) when a node carries several dofs — and ``displacement_matrix``. A subclass extends them, ``[*super().get_results_available(), ...]``, and ends `_get_result` with ``return super()._get_result(result, at_nodes)``. `_get_result` reads the current state only: the base `get_result` checks the name and reads a past iteration inside `_iter_visit`.
 
         - def get_results_iter_summary(self) -> tuple[list[int], list[tuple[str, _types.FloatArray]]]:
 
@@ -208,6 +208,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         for old, new in (
             ("get_terms", "get_list_term"),
             ("dict_dof_fields", "dict_dofs_values_names"),
+            ("get_unknowns", "get_field_components"),
         ):
             if old in cls.__dict__:
                 raise TypeError(
@@ -254,15 +255,17 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return problem
 
     @abstractmethod
-    def get_unknowns(self, problem_type: ProblemType | None = None) -> list[str]:
-        """Returns a list of unknowns available in the simulation."""
+    def get_field_components(
+        self, problem_type: ProblemType | None = None
+    ) -> list[str]:
+        """The field's components at a node (``["x", "y"]``, ``["t"]``), one per dof of a node."""
 
     def get_num_dofs_per_node(self, problem_type: ProblemType | None = None) -> int:
-        """Returns the number of degrees of freedom per node: one per unknown."""
-        return len(self.get_unknowns(problem_type))
+        """Returns the number of degrees of freedom per node: one per component."""
+        return len(self.get_field_components(problem_type))
 
     def get_field(self, problem_type: ProblemType | None = None) -> Field:
-        """The field of a problem type: its unknowns per node, and the order of the mesh's space for it (None when isoparametric)."""
+        """The field of a problem type: its components per node, and the order of the mesh's space for it (None when isoparametric)."""
         if problem_type is None:
             problem_type = self.problem_type
         space = self._get_function_space(problem_type)
@@ -353,7 +356,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem_type: ProblemType | None = None,
         values: _types.FloatArray | None = None,
     ) -> _types.FloatArray:
-        """`values` of the problem type (its current unknowns by default) indexed by node id, the layout `Kinematics` reads."""
+        """`values` of the problem type (its current values by default) indexed by node id, the layout `Kinematics` reads."""
         if problem_type is None:
             problem_type = self.problem_type
         if values is None:
@@ -545,7 +548,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return self.__dict_rank_meshes[index]
 
     def __get_dict_num_dofs_per_node(self) -> dict[ProblemType, int]:
-        """The unknowns per node of each problem type of the simulation."""
+        """The components per node of each problem type of the simulation."""
         return {
             problem_type: self.get_num_dofs_per_node(problem_type)
             for problem_type in self.problem_types
@@ -611,27 +614,27 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return [*self.__get_dof_results(), "displacement_matrix"]
 
     def __get_dof_results(self) -> dict[str, tuple[ProblemType, Role, str | None]]:
-        """Each dof-field result → (problem type, role, unknown): unknown None for the field, ``"_norm"`` for its norm."""
+        """Each dof-field result → (problem type, role, component): component None for the field, ``"_norm"`` for its norm."""
         results: dict[str, tuple[ProblemType, Role, str | None]] = {}
         for problem_type, names in self.dict_dofs_values_names.items():
-            unknowns = self.get_unknowns(problem_type)
+            components = self.get_field_components(problem_type)
             for role, name in zip(ROLES, names):
                 if role not in self.time_scheme.roles:
                     continue
                 results[name] = (problem_type, role, None)
-                if len(unknowns) > 1:
+                if len(components) > 1:
                     results[f"{name}_norm"] = (problem_type, role, "_norm")
-                    for unknown in unknowns:
+                    for component in components:
                         results[
-                            self._get_component_name(problem_type, role, unknown)
-                        ] = (problem_type, role, unknown)
+                            self._get_component_name(problem_type, role, component)
+                        ] = (problem_type, role, component)
         return results
 
     def _get_component_name(
-        self, problem_type: ProblemType, role: Role, unknown: str
+        self, problem_type: ProblemType, role: Role, component: str
     ) -> str:
-        """Name of a component result: today's ``<role><unknown>`` (``ux``, ``vy``)."""
-        return f"{role}{unknown}"
+        """Name of a component result: today's ``<role><component>`` (``ux``, ``vy``)."""
+        return f"{role}{component}"
 
     def get_result(
         self, result: str, at_nodes: bool = True, iter: int | None = None
@@ -677,18 +680,18 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if result == "displacement_matrix":
             values = self.get_results_displacement_matrix()
         elif result in dof_results:
-            problem_type, role, unknown = dof_results[result]
-            unknowns = self.get_unknowns(problem_type)
+            problem_type, role, component = dof_results[result]
+            components = self.get_field_components(problem_type)
             values = self._get_function_space(problem_type).get_mesh_values(
                 self.__state.get_dofs_values(role, problem_type),
-                len(unknowns),
+                len(components),
             )
-            if unknown is None:
+            if component is None:
                 values = values.ravel()
-            elif unknown == "_norm":
+            elif component == "_norm":
                 values = np.linalg.norm(values, axis=1)
             else:
-                values = values[:, unknowns.index(unknown)]
+                values = values[:, components.index(component)]
         else:
             raise NotImplementedError(
                 f"{type(self).__name__} lists '{result}' but does not compute it."
@@ -720,10 +723,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     # core functions
     # ----------------------------------------------
 
-    def _check_dofs(self, problem_type: ProblemType, unknowns: list) -> None:
-        """Checks whether the specified unknowns are available for the problem."""
-        dofs = self.get_unknowns(problem_type)
-        for d in unknowns:
+    def _check_dofs(self, problem_type: ProblemType, components: list) -> None:
+        """Checks whether the specified components are available for the problem."""
+        dofs = self.get_field_components(problem_type)
+        for d in components:
             assert d in dofs, f"{d} is not in {dofs}"
 
     def __check_problem_types(self, problem_type: ProblemType) -> None:
@@ -2085,17 +2088,17 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def get_nodes_dofs(
         self,
         nodes: _types.IntArray,
-        unknowns: list[str],
+        components: list[str],
         problem_type: ProblemType = None,
     ) -> _types.IntArray:
-        """Returns degrees of freedom associated with the nodes, based on the problem type and unknowns.
+        """Returns degrees of freedom associated with the nodes, based on the problem type and components.
 
         Parameters
         ----------
         nodes : _types.IntArray
             nodes.
-        unknowns : list
-            unknowns (e.g ["x","y","rz"])
+        components : list
+            components (e.g ["x","y","rz"])
         problem_type : str
             Problem type.
 
@@ -2113,11 +2116,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__check_problem_types(problem_type)
 
-        available_unknowns = self.get_unknowns(problem_type)
-        components = BoundaryCondition._get_components(available_unknowns, unknowns)
+        available_components = self.get_field_components(problem_type)
+        component_indices = BoundaryCondition._get_components(
+            available_components, components
+        )
 
         return self._get_function_space(problem_type).get_dofs(
-            nodes, len(available_unknowns), components
+            nodes, len(available_components), component_indices
         )
 
     def __evaluate_bc(
@@ -2165,16 +2170,16 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             )
         return np.asarray(value)[kept]
 
-    def __check_bc_inputs(self, nodes, values, unknowns) -> bool:
+    def __check_bc_inputs(self, nodes, values, components) -> bool:
         """Validates inputs shared by all add_* boundary condition methods.
 
         Returns False when inputs are empty (caller should return early).
-        Raises AssertionError when len(values) != len(unknowns).
+        Raises AssertionError when len(values) != len(components).
         """
         if len(nodes) == 0 or len(values) == 0:
             return False
-        assert len(values) == len(unknowns), (
-            f"len(values)={len(values)} must equal len(unknowns)={len(unknowns)}."
+        assert len(values) == len(components), (
+            f"len(values)={len(values)} must equal len(components)={len(components)}."
         )
         return True
 
@@ -2182,7 +2187,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list[str],
+        components: list[str],
         problem_type: ProblemType | None = None,
         description="",
     ) -> None:
@@ -2197,8 +2202,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             e.g [10, lambda x,y,z: 10*x - 20*y + x*z, _types.FloatArray]\n
             The functions use the x, y and z nodes coordinates.\n
             Please note that the functions must take 3 input parameters in the order x, y, z, whether the problem is 1D, 2D or 3D.
-        unknowns : list[str]
-            unknowns where values will be applied (e.g ['y', 'x'])
+        components : list[str]
+            components where values will be applied (e.g ['y', 'x'])
         problem_type : ProblemType, optional
             problem type, if not specified, we take the basic problem of the problem
         description : str, optional
@@ -2219,7 +2224,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_dirichlet(nodes, [lambda x, y, z: 100 * x], ["t"])
         """
 
-        if not self.__check_bc_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, components):
             return
 
         if problem_type is None:
@@ -2239,23 +2244,23 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         coordo_n = space.coord[space_nodes]
 
         # initialize the value vector for each node
-        dofs_values_dir = np.zeros((space_nodes.size, len(unknowns)))
+        dofs_values_dir = np.zeros((space_nodes.size, len(components)))
 
-        for d, _ in enumerate(unknowns):
+        for d, _ in enumerate(components):
             value = self.__get_bc_values_on(values[d], kept)
             eval_n = self.__evaluate_bc(coordo_n, value, option="nodes")
             dofs_values_dir[:, d] = eval_n.ravel()
 
         dofs_values = dofs_values_dir.ravel()
 
-        dofs = self.get_nodes_dofs(space_nodes, unknowns, problem_type)
+        dofs = self.get_nodes_dofs(space_nodes, components, problem_type)
 
         self.__add_bc_dirichlet(
             problem_type,
             space_nodes,
             dofs_values,
             dofs,
-            unknowns,
+            components,
             description,
         )
 
@@ -2263,7 +2268,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list[str],
+        components: list[str],
         problem_type: ProblemType = None,
         description="",
     ) -> None:
@@ -2278,8 +2283,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             e.g [10, lambda x,y,z: 10*x - 20*y + x*z, _types.FloatArray]\n
             The functions use the x, y and z nodes coordinates.\n
             Please note that the functions must take 3 input parameters in the order x, y, z, whether the problem is 1D, 2D or 3D.
-        unknowns : list[str]
-            unknowns where values will be applied (e.g ['y', 'x'])
+        components : list[str]
+            components where values will be applied (e.g ['y', 'x'])
         problem_type : ProblemType, optional
             problem type, if not specified, we take the basic problem of the problem
         description : str, optional
@@ -2293,7 +2298,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_point_load(nodes, [-500], ["y"])
         """
 
-        if not self.__check_bc_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, components):
             return
 
         if problem_type is None:
@@ -2302,18 +2307,18 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__check_problem_types(problem_type)
 
         dofs_values, dofs, nodes = self.__compute_bc_point_load(
-            problem_type, nodes, values, unknowns
+            problem_type, nodes, values, components
         )
 
         self._add_bc_neumann(
-            problem_type, nodes, dofs_values, dofs, unknowns, description
+            problem_type, nodes, dofs_values, dofs, components, description
         )
 
     def add_line_load(
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list[str],
+        components: list[str],
         problem_type: ProblemType = None,
         description="",
     ) -> None:
@@ -2328,8 +2333,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             e.g = [10, lambda x,y,z: 10*x - 20*y + x*z, _types.FloatArray] \n
             functions use x, y and z integration points coordinates (x,y,z are in this case arrays of dim (e,problem)) \n
             Please note that the functions must take 3 input parameters in the order x, y, z, whether the problem is 1D, 2D or 3D.
-        unknowns : list[str]
-            unknowns where values will be applied (e.g ['y', 'x'])
+        components : list[str]
+            components where values will be applied (e.g ['y', 'x'])
         problem_type : ProblemType, optional
             problem type, if not specified, we take the basic problem of the problem
         description : str, optional
@@ -2346,7 +2351,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_line_load(nodes, [lambda x, y, z: -500 * (1 + x)], ["y"])
         """
 
-        if not self.__check_bc_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, components):
             return
 
         if problem_type is None:
@@ -2355,18 +2360,18 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__check_problem_types(problem_type)
 
         dofs_values, dofs, nodes = self.__compute_bc_line_load(
-            problem_type, nodes, values, unknowns
+            problem_type, nodes, values, components
         )
 
         self._add_bc_neumann(
-            problem_type, nodes, dofs_values, dofs, unknowns, description
+            problem_type, nodes, dofs_values, dofs, components, description
         )
 
     def add_surface_load(
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list[str],
+        components: list[str],
         problem_type: ProblemType = None,
         description="",
     ) -> None:
@@ -2381,8 +2386,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             e.g = [10, lambda x,y,z: 10*x - 20*y + x*z, _types.FloatArray] \n
             functions use x, y and z integration points coordinates (x,y,z are in this case arrays of dim (e,problem)) \n
             Please note that the functions must take 3 input parameters in the order x, y, z, whether the problem is 1D, 2D or 3D.
-        unknowns : list[str]
-            unknowns where values will be applied (e.g ['y', 'x'])
+        components : list[str]
+            components where values will be applied (e.g ['y', 'x'])
         problem_type : ProblemType, optional
             problem type, if not specified, we take the basic problem of the problem
         description : str, optional
@@ -2395,7 +2400,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_surface_load(nodes, [-800], ["x"])
         """
 
-        if not self.__check_bc_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, components):
             return
 
         if problem_type is None:
@@ -2407,19 +2412,19 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         if dim == 2:
             dofs_values, dofs, nodes = self.__compute_bc_line_load(
-                problem_type, nodes, values, unknowns
+                problem_type, nodes, values, components
             )
             # multiplied by thickness
             dofs_values *= self.thickness
         elif dim == 3:
             dofs_values, dofs, nodes = self.__compute_bc_surface_load(
-                problem_type, nodes, values, unknowns
+                problem_type, nodes, values, components
             )
         else:
             raise NotImplementedError("Unknown configuration.")
 
         self._add_bc_neumann(
-            problem_type, nodes, dofs_values, dofs, unknowns, description
+            problem_type, nodes, dofs_values, dofs, components, description
         )
 
     def add_pressure_load(
@@ -2461,7 +2466,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             terminal.print_error("Cant apply pressure on 1D mesh.")
             return
 
-        if len(self.get_unknowns(problem_type)) == 0:
+        if len(self.get_field_components(problem_type)) == 0:
             terminal.print_error("Cant apply pressure on scalar problems.")
             return
 
@@ -2469,17 +2474,17 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             problem_type, nodes, magnitude
         )
 
-        unknowns = self.get_unknowns(problem_type)[: self.mesh.in_dim]
+        components = self.get_field_components(problem_type)[: self.mesh.in_dim]
 
         self._add_bc_neumann(
-            problem_type, nodes, dofs_values, dofs, unknowns, description
+            problem_type, nodes, dofs_values, dofs, components, description
         )
 
     def add_volume_load(
         self,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list[str],
+        components: list[str],
         problem_type: ProblemType = None,
         description="",
     ) -> None:
@@ -2494,8 +2499,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             e.g = [10, lambda x,y,z: 10*x - 20*y + x*z, _types.FloatArray] \n
             functions use x, y and z integration points coordinates (x,y,z are in this case arrays of dim (e,problem)) \n
             Please note that the functions must take 3 input parameters in the order x, y, z, whether the problem is 1D, 2D or 3D.
-        unknowns : list[str]
-            unknowns where values will be applied (e.g ['y', 'x'])
+        components : list[str]
+            components where values will be applied (e.g ['y', 'x'])
         problem_type : ProblemType, optional
             problem type, if not specified, we take the basic problem of the problem
         description : str, optional
@@ -2508,7 +2513,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         >>> simu.add_volume_load(mesh.nodes, [-7800 * 9.81], ["y"])
         """
 
-        if not self.__check_bc_inputs(nodes, values, unknowns):
+        if not self.__check_bc_inputs(nodes, values, components):
             return
 
         if problem_type is None:
@@ -2520,19 +2525,19 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         if dim == 2:
             dofs_values, dofs, nodes = self.__compute_bc_surface_load(
-                problem_type, nodes, values, unknowns
+                problem_type, nodes, values, components
             )
             # multiplied by thickness
             dofs_values = dofs_values * self.thickness
         elif dim == 3:
             dofs_values, dofs, nodes = self.__compute_bc_volume_load(
-                problem_type, nodes, values, unknowns
+                problem_type, nodes, values, components
             )
         else:
             raise NotImplementedError("Unknown configuration.")
 
         self._add_bc_neumann(
-            problem_type, nodes, dofs_values, dofs, unknowns, description
+            problem_type, nodes, dofs_values, dofs, components, description
         )
 
     def __compute_bc_point_load(
@@ -2540,7 +2545,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem_type: ProblemType,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list,
+        components: list,
     ) -> tuple[_types.FloatArray, _types.IntArray, _types.IntArray]:
         """Adds a point load shared between the selected nodes carrying a DOF.
         return dofs_values, dofs, those nodes"""
@@ -2554,9 +2559,9 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         coord_n = space.coord[space_nodes]
 
         # initialize the value vector for each node (nn, num_dofs)
-        values_n_d = np.zeros((space_nodes.size, len(unknowns)))
+        values_n_d = np.zeros((space_nodes.size, len(components)))
 
-        for i in range(len(unknowns)):
+        for i in range(len(components)):
             value = self.__get_bc_values_on(values[i], kept)
             eval_n = self.__evaluate_bc(coord_n, value, option="nodes")
             eval_n /= space_nodes.size
@@ -2564,7 +2569,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         dofs_values = values_n_d.ravel()
 
-        dofs = self.get_nodes_dofs(space_nodes, unknowns, problem_type)
+        dofs = self.get_nodes_dofs(space_nodes, components, problem_type)
 
         return dofs_values, dofs, space_nodes
 
@@ -2584,7 +2589,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem_type: ProblemType,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list[str],
+        components: list[str],
     ) -> tuple[_types.FloatArray, _types.IntArray, _types.IntArray]:
         """Integrates on the elements of the specified dimension, with the problem type's space (TRI3 → TRI6 under P2).
         return dofs_values, dofs, nodes_used_by_elements"""
@@ -2618,13 +2623,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
             # initialize the matrix of values for each point used by the elements and each quadrature point (ne*npe, dir)
             dofs_values_u = np.zeros(
-                (ne * space_group.num_nodes_per_element, len(unknowns))
+                (ne * space_group.num_nodes_per_element, len(components))
             )
             # initialize the dofs vector
             dofs_u = np.zeros_like(dofs_values_u, dtype=int)
 
-            # Integrated for all unknowns
-            for u, unknown in enumerate(unknowns):
+            # Integrated for all components
+            for u, component in enumerate(components):
                 if isinstance(values[u], (int, float)) or callable(values[u]):
                     # evaluate on quadrature points (ne, nq)
                     eval_e_q = self.__evaluate_bc(
@@ -2655,7 +2660,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 # set calculated (sum on integration points) values and dofs
                 dofs_values_u[:, u] = np.sum(values_e_q, axis=1).ravel()
                 dofs_u[:, u] = self.get_nodes_dofs(
-                    space_nodes.ravel(), [unknown], problem_type
+                    space_nodes.ravel(), [component], problem_type
                 )
 
             list_dofs_values.append(dofs_values_u.ravel())
@@ -2672,19 +2677,19 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem_type: ProblemType,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list,
+        components: list,
     ) -> tuple[_types.FloatArray, _types.IntArray, _types.IntArray]:
         """Adds a linear load.\n
         returns dofs_values, dofs, nodes"""
 
-        self._check_dofs(problem_type, unknowns)
+        self._check_dofs(problem_type, components)
 
         dofs_values, dofs, nodes = self.__compute_bc_integration_dim(
             dim=1,
             problem_type=problem_type,
             nodes=nodes,
             values=values,
-            unknowns=unknowns,
+            components=components,
         )
 
         return dofs_values, dofs, nodes
@@ -2694,19 +2699,19 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem_type: ProblemType,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list,
+        components: list,
     ) -> tuple[_types.FloatArray, _types.IntArray, _types.IntArray]:
         """Apply a surface force.\n
         returns dofs_values, dofs, nodes"""
 
-        self._check_dofs(problem_type, unknowns)
+        self._check_dofs(problem_type, components)
 
         dofs_values, dofs, nodes = self.__compute_bc_integration_dim(
             dim=2,
             problem_type=problem_type,
             nodes=nodes,
             values=values,
-            unknowns=unknowns,
+            components=components,
         )
 
         return dofs_values, dofs, nodes
@@ -2716,19 +2721,19 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         problem_type: ProblemType,
         nodes: _types.IntArray,
         values: list,
-        unknowns: list,
+        components: list,
     ) -> tuple[_types.FloatArray, _types.IntArray, _types.IntArray]:
         """Adds a volumetric load.\n
         returns dofs_values, dofs, nodes"""
 
-        self._check_dofs(problem_type, unknowns)
+        self._check_dofs(problem_type, components)
 
         dofs_values, dofs, nodes = self.__compute_bc_integration_dim(
             dim=3,
             problem_type=problem_type,
             nodes=nodes,
             values=values,
-            unknowns=unknowns,
+            components=components,
         )
 
         return dofs_values, dofs, nodes
@@ -2770,7 +2775,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
                 ]
             )
         )
-        unknowns = self.get_unknowns(problem_type)[:in_dim]
+        components = self.get_field_components(problem_type)[:in_dim]
         if geometry_nodes.size == 0:
             return np.array([]), np.array([], dtype=int), np.array([], dtype=int)
         normals, nodes = mesh.get_normals(geometry_nodes)
@@ -2782,7 +2787,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             problem_type=problem_type,
             nodes=nodes,
             values=values,
-            unknowns=unknowns,
+            components=components,
         )
 
         return dofs_values, dofs, nodes
@@ -2791,7 +2796,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         # # Method 2:
         # # -------------------
 
-        # unknowns = self.get_unknowns(problem_type)[:in_dim]
+        # components = self.get_field_components(problem_type)[:in_dim]
         # dofs_values = np.array([], dtype=float)
         # dofs = np.array([], dtype=int)
         # Nodes = np.array([], dtype=int)  # Nodes used by the elements
@@ -2823,7 +2828,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         #     dofs_values = np.append(dofs_values, np.ravel(values_e))
 
         #     # append new dofs
-        #     new_dofs = self.get_nodes_dofs(connect.ravel(), unknowns, problem_type)
+        #     new_dofs = self.get_nodes_dofs(connect.ravel(), components, problem_type)
         #     dofs = np.append(dofs, new_dofs.ravel())
 
         # return dofs_values, dofs, Nodes
@@ -2834,7 +2839,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         nodes: _types.IntArray,
         dofs_values: _types.FloatArray,
         dofs: _types.IntArray,
-        unknowns: list[str],
+        components: list[str],
         description="",
     ) -> None:
         """Adds Neumann's boundary conditions.\n
@@ -2849,10 +2854,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         tic = Tic()
 
-        self._check_dofs(problem_type, unknowns)
+        self._check_dofs(problem_type, components)
 
         new_bc = BoundaryCondition(
-            problem_type, nodes, dofs, unknowns, dofs_values, f"Neumann {description}"
+            problem_type, nodes, dofs, components, dofs_values, f"Neumann {description}"
         )
         self.__list_bc_neumann.append(new_bc)
 
@@ -2864,7 +2869,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         nodes: _types.IntArray,
         dofs_values: _types.FloatArray,
         dofs: _types.IntArray,
-        unknowns: list,
+        components: list,
         description="",
     ) -> None:
         """Adds Dirichlet's boundary conditions.\n
@@ -2876,7 +2881,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self.__check_problem_types(problem_type)
 
         new_bc = BoundaryCondition(
-            problem_type, nodes, dofs, unknowns, dofs_values, f"Dirichlet {description}"
+            problem_type,
+            nodes,
+            dofs,
+            components,
+            dofs_values,
+            f"Dirichlet {description}",
         )
 
         self.__list_bc_dirichlet.append(new_bc)
@@ -2888,7 +2898,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _add_bc_display(
         self,
         nodes: _types.IntArray,
-        unknowns: list[str],
+        components: list[str],
         description: str,
         problem_type: ProblemType = None,
     ) -> None:
@@ -2899,12 +2909,12 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         self.__check_problem_types(problem_type)
 
-        dofs = self.get_nodes_dofs(nodes, unknowns, problem_type)
+        dofs = self.get_nodes_dofs(nodes, components, problem_type)
 
         dofs_values = np.array([0] * len(dofs))
 
         new_bc = BoundaryCondition(
-            problem_type, nodes, dofs, unknowns, dofs_values, description
+            problem_type, nodes, dofs, components, dofs_values, description
         )
         self.__list_bc_display.append(new_bc)
 

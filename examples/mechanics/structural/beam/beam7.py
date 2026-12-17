@@ -71,11 +71,12 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     simu = simulations.mechanics.structural.Beam(mesh, list_beam)
+    components = simu.get_field_components()
     simu.rho = rho
     dof_n = simu.get_num_dofs_per_node()
 
     # Apply boundary conditions
-    simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
+    simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, components)
     simu.add_point_load(mesh.get_nodes_point(p3), [-load, load], ["y", "z"])
     simu.add_connection_fixed(mesh.get_nodes_point(p2))
 
@@ -85,7 +86,7 @@ if __name__ == "__main__":
 
     simu.set_solver_hyperbolic_algorithm(dt)
     simu.reset_bc()
-    simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, simu.get_unknowns())
+    simu.add_dirichlet(mesh.get_nodes_point(p1), [0] * dof_n, components)
     simu.add_connection_fixed(mesh.get_nodes_point(p2))
 
     for _ in range(N):

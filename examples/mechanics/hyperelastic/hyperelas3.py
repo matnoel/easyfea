@@ -72,7 +72,7 @@ if __name__ == "__main__":
 
     simu = simulations.mechanics.Hyperelastic(mesh, material, thickness=thickness)
 
-    simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
+    simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_field_components())
     simu.add_surface_load(nodes_load, [sig_max], ["y"])
 
     simu.solve()

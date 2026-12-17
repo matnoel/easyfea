@@ -349,11 +349,11 @@ class _FunctionSpace:
         self,
         nodes: _types.IntArray,
         dpn: int,
-        components: list[int] | None = None,
+        component_indices: list[int] | None = None,
     ) -> _types.IntArray:
-        """DOFs of ``nodes`` for ``components`` (all by default), node-major and flat."""
+        """DOFs of ``nodes`` for ``component_indices`` (all by default), node-major and flat."""
         rows = self.__get_rows(np.asarray(nodes).ravel())
-        return _FunctionSpace._get_dofs(rows, dpn, components)
+        return _FunctionSpace._get_dofs(rows, dpn, component_indices)
 
     @staticmethod
     def _create_partner_groups(mesh: "Mesh", order: int) -> "_FunctionSpace | None":
@@ -648,11 +648,15 @@ class _FunctionSpace:
     def _get_dofs(
         nodes: _types.IntArray,
         dpn: int,
-        components: list[int] | None = None,
+        component_indices: list[int] | None = None,
     ) -> _types.IntArray:
-        """DOFs ``node * dpn + d`` of each node, side by side (d = index in `get_unknowns()`, x = 0, y = 1): nodes [7, 9] at dpn = 2 give [14, 15, 18, 19]; a (ne, npe) connect gives (ne, npe*len(components))."""
+        """DOFs ``node * dpn + d`` of each node, side by side (d = index in `get_field_components()`, x = 0, y = 1): nodes [7, 9] at dpn = 2 give [14, 15, 18, 19]; a (ne, npe) connect gives (ne, npe*len(component_indices))."""
         nodes = np.asarray(nodes, dtype=np.int64)
-        d = np.arange(dpn) if components is None else np.asarray(components)
+        d = (
+            np.arange(dpn)
+            if component_indices is None
+            else np.asarray(component_indices)
+        )
         dofs = nodes[..., None] * dpn + d.astype(np.int64)
         # explicit width: an empty (0, npe) connect must keep its columns
         return dofs.reshape(*nodes.shape[:-1], nodes.shape[-1] * d.size)

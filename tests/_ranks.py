@@ -51,14 +51,14 @@ def _plasticity() -> inelastic.Plasticity:
     )
 
 
-def _clamped_and_pulled(simu, pull: list[float], unknowns: list[str]):
-    """Replaces the BCs: clamped at x = 0, `unknowns` set to `pull` at x = 2."""
+def _clamped_and_pulled(simu, pull: list[float], components: list[str]):
+    """Replaces the BCs: clamped at x = 0, `components` set to `pull` at x = 2."""
     simu.reset_bc()
     mesh = simu.mesh
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == 2)
     simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
-    simu.add_dirichlet(nodes_pulled, pull, unknowns)
+    simu.add_dirichlet(nodes_pulled, pull, components)
 
 
 def elastic() -> simulations.mechanics.Elastic:
@@ -294,7 +294,7 @@ def iterations_of(simu, case: str) -> dict[str, np.ndarray]:
 
 
 def fields_of(simu) -> np.ndarray:
-    """The unknowns per node, damage after the displacement for PhaseField."""
+    """The components per node, damage after the displacement for PhaseField."""
     mesh = simu.mesh
     fields = [simu._get_u(simu.problem_type).reshape(mesh.num_nodes, -1)]
     if isinstance(simu, simulations.mechanics.fracture.PhaseField):
@@ -306,7 +306,7 @@ def _resultants(simu, nodes) -> list[float]:
     """The resultant over `nodes` of each unknown of the main problem."""
     return [
         simu.compute_resultant(simu.get_nodes_dofs(nodes, [unknown]))
-        for unknown in simu.get_unknowns(simu.problem_type)
+        for unknown in simu.get_field_components(simu.problem_type)
     ]
 
 
@@ -343,7 +343,7 @@ def global_elements(mesh) -> np.ndarray:
 
 
 def _child_solve(case: str) -> dict[str, np.ndarray]:
-    """Coordinates then unknowns per node, the scalars, the connectivity and the results of `case`."""
+    """Coordinates then components per node, the scalars, the connectivity and the results of `case`."""
     simu = CASES[case].solve()
     nodes = np.hstack([simu.mesh.coord[:, :2], fields_of(simu)])
     results = results_of(simu, case)
@@ -500,7 +500,7 @@ def _ghost_rows_differ(
 
 
 def check_ghost_rows(case: str) -> None:
-    """Every ghost row of the solved `case` is its owner's row: unknowns, speeds, accelerations and internal variables."""
+    """Every ghost row of the solved `case` is its owner's row: components, speeds, accelerations and internal variables."""
     simu = solved(case)
     mesh = simu.mesh
     comm = mesh.comm

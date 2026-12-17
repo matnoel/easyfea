@@ -62,12 +62,13 @@ if __name__ == "__main__":
     )
 
     simu = simulations.mechanics.Hyperelastic(mesh, mat, thickness=h)
+    components = simu.get_field_components()
 
     uc = -0.3
-    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
-    values = np.zeros_like(simu.get_unknowns(), dtype=float)
+    simu.add_dirichlet(nodes_x0, [0] * dim, components)
+    values = np.zeros_like(components, dtype=float)
     values[0] = uc
-    simu.add_dirichlet(nodes_xl, values, simu.get_unknowns())
+    simu.add_dirichlet(nodes_xl, values, components)
 
     simu.solve()
 

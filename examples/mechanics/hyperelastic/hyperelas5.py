@@ -60,12 +60,12 @@ if __name__ == "__main__":
     mat = models.mechanics.hyperelastic.NeoHookean(K=mu / 2)
 
     simu = simulations.mechanics.IncompressibleHyperelastic(mesh, mat)
-    unknowns = ["x", "y", "z"]
+    components = ["x", "y", "z"]
 
     for step in range(1, num_steps + 1):
         simu.reset_bc()
-        simu.add_dirichlet(nodes_left, [0, 0, 0], unknowns)
-        simu.add_dirichlet(nodes_right, [0, uy_max * step / num_steps, 0], unknowns)
+        simu.add_dirichlet(nodes_left, [0, 0, 0], components)
+        simu.add_dirichlet(nodes_right, [0, uy_max * step / num_steps, 0], components)
 
         simu.solve()
         simu.save_iter()

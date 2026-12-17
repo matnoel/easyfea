@@ -118,7 +118,7 @@ if __name__ == "__main__":
         # do the simulation
         simu.reset_bc()
         simu.add_dirichlet(
-            nodes_Fixed, [0] * dim, simu.get_unknowns(), description="Fixed"
+            nodes_Fixed, [0] * dim, simu.get_field_components(), description="Fixed"
         )
         simu.add_surface_load(nodes_Load, [-surf_load], ["y"])
 

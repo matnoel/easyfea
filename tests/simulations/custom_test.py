@@ -212,20 +212,20 @@ def test_Custom_get_field(custom, construct_mesh, subtests):
         assert simu.get_field(P) == p
 
 
-def test_Custom_get_unknowns(custom, construct_mesh, subtests):
+def test_Custom_get_field_components(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
     box = construct_mesh(ElemType.HEXA8, num_cells=(2, 1, 1))
 
     with subtests.test("of a scalar field is its problem type"):
-        assert custom(mesh, [Field(U, 1)], []).get_unknowns() == ["u"]
+        assert custom(mesh, [Field(U, 1)], []).get_field_components() == ["u"]
 
     with subtests.test("of a vector field is x, y, z"):
-        assert custom(mesh, [Field(U, 2)], []).get_unknowns() == ["x", "y"]
-        assert custom(box, [Field(U, 3)], []).get_unknowns() == ["x", "y", "z"]
+        assert custom(mesh, [Field(U, 2)], []).get_field_components() == ["x", "y"]
+        assert custom(box, [Field(U, 3)], []).get_field_components() == ["x", "y", "z"]
 
     with subtests.test("of a field with more than three dofs raises"):
         with pytest.raises(ValueError, match="dpn"):
-            custom(mesh, [Field(U, 4)], []).get_unknowns()
+            custom(mesh, [Field(U, 4)], []).get_field_components()
 
 
 def test_Custom__get_monolithic_problems(custom, construct_mesh, subtests):

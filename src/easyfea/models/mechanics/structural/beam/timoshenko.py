@@ -103,7 +103,7 @@ def _get_timoshenko_shape_functions(
     group_elem, space_dim: int, matrix_type: MatrixType
 ) -> FeArray:
     """Timoshenko N: every unknown Lagrange."""
-    dpn = len(_BeamFormulation.UNKNOWNS[space_dim])
+    dpn = len(_BeamFormulation.COMPONENTS[space_dim])
     N_q = group_elem.get_shape_functions_matrix(matrix_type, dpn)
     return FeArray.from_quadrature_values(N_q, group_elem.num_elements)
 

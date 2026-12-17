@@ -106,7 +106,7 @@ if __name__ == "__main__":
         simu._contactMesh = indenter
         # solve contact
         simu.reset_bc()
-        simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
+        simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_field_components())
         simu.solve()
         simu.save_iter()
 

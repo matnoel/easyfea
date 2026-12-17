@@ -61,7 +61,7 @@ def test_Term(
 
     with subtests.test("rejects a constant bound method"):
         with pytest.raises(TypeError, match="bound method"):
-            Term("K", heat.get_unknowns, is_constant=True)
+            Term("K", heat.get_field_components, is_constant=True)
 
     with subtests.test("rejects a constant operator it cannot key"):
 

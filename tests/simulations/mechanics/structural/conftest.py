@@ -110,7 +110,7 @@ def clamp() -> Callable[[Beam, float], None]:
     def apply(simu: Beam, x: float) -> None:
         nodes = simu.mesh.get_nodes_point((x, 0))
         simu.add_dirichlet(
-            nodes, [0] * simu.get_num_dofs_per_node(), simu.get_unknowns()
+            nodes, [0] * simu.get_num_dofs_per_node(), simu.get_field_components()
         )
 
     return apply
@@ -139,7 +139,7 @@ def beam_cases(clamp) -> Callable[[float], dict[str, Case]]:
         """Pinned at x=0, roller at x=`length`; in 3D, torsion held at the pin."""
         nodes_pinned = simu.mesh.get_nodes_point((0, 0))
         nodes_roller = simu.mesh.get_nodes_point((length, 0))
-        if "z" not in simu.get_unknowns():
+        if "z" not in simu.get_field_components():
             simu.add_dirichlet(nodes_pinned, [0, 0], ["x", "y"])
             simu.add_dirichlet(nodes_roller, [0], ["y"])
         else:

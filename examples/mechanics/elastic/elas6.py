@@ -103,7 +103,7 @@ if __name__ == "__main__":
     simu_beam.add_dirichlet(
         mesh_beam.get_nodes_where(lambda x, y, z: (x == -L / 2) | (x == L / 2)),
         [0] * simu_beam.get_num_dofs_per_node(),
-        simu_beam.get_unknowns(),
+        simu_beam.get_field_components(),
     )
     simu_beam.add_point_load(
         mesh_beam.get_nodes_where(lambda x, y, z: x == 0),
@@ -127,7 +127,7 @@ if __name__ == "__main__":
     material = models.mechanics.elastic.Isotropic(E, v)
     simu = simulations.mechanics.Elastic(mesh, material)
 
-    simu.add_dirichlet(nodes_fixed, [0] * 3, simu.get_unknowns())
+    simu.add_dirichlet(nodes_fixed, [0] * 3, simu.get_field_components())
     simu.add_line_load(nodes_load, [-load / hx], ["y"])
     sol = simu.solve()
 

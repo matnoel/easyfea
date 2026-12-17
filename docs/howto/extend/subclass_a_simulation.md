@@ -13,7 +13,7 @@ for implementation details.
 
 The complete interface to implement (abstract unless marked optional;
 {py:meth}`~easyfea.simulations._Simu.get_num_dofs_per_node` defaults to the number of
-unknowns):
+components):
 
 ```python
 import numpy as np
@@ -30,7 +30,7 @@ class MySimulation(_Simu):
 
     # --- problem definition ---
 
-    def get_unknowns(self, problem_type=None) -> list[str]:
+    def get_field_components(self, problem_type=None) -> list[str]:
         ...  # get_num_dofs_per_node is their number
 
     # --- physics (see below for details) ---

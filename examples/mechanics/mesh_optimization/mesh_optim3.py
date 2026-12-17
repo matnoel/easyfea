@@ -134,7 +134,7 @@ if __name__ == "__main__":
         simu.add_dirichlet(
             nodes_Fixed,
             [0] * dim,
-            simu.get_unknowns(),
+            simu.get_field_components(),
             description="Fixed",
         )
         simu.add_surface_load(nodes_Load, [-surf_load], ["y"])

@@ -21,7 +21,7 @@ L, H = 4.0, 1.0
 def test_Heat(heat, subtests):
     with subtests.test("solves for one problem, the temperature"):
         assert list(heat.problem_types) == ["heat"]
-        assert heat.get_unknowns() == ["t"]
+        assert heat.get_field_components() == ["t"]
         assert heat.get_num_dofs_per_node() == 1
 
     with subtests.test("saves its heat, and its rate when parabolic"):
@@ -96,15 +96,17 @@ def test_Heat_get_list_term(heat, subtests):
             assert rel_error(residual[free], 0.0, scale=q * H * thickness) < 1e-12
 
 
-def test_Heat_get_unknowns(heat, subtests):
+def test_Heat_get_field_components(heat, subtests):
     with subtests.test("is the temperature, a scalar field"):
-        assert heat.get_unknowns() == ["t"]
+        assert heat.get_field_components() == ["t"]
 
     with subtests.test("is the same for its problem type"):
-        assert heat.get_unknowns(heat.problem_type) == ["t"]
+        assert heat.get_field_components(heat.problem_type) == ["t"]
 
     with subtests.test("names one dof per node"):
-        assert len(heat.get_unknowns()) == heat.get_num_dofs_per_node(heat.problem_type)
+        assert len(heat.get_field_components()) == heat.get_num_dofs_per_node(
+            heat.problem_type
+        )
 
 
 def test_Heat_get_results_node_fields_element_fields(heat, subtests):

@@ -115,9 +115,10 @@ if __name__ == "__main__":
             Term("C", compute_c, mu=mu, lmbda=lmbda, rho=rho),
         ],
     )
+    components = simu.get_field_components()
 
     # static simulation
-    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0] * dim, components)
     simu.add_dirichlet(nodes_xl, [-10], ["y"])
 
     simu.solve()
@@ -127,7 +128,7 @@ if __name__ == "__main__":
     simu.save_iter()
 
     simu.reset_bc()
-    simu.add_dirichlet(nodes_x0, [0] * dim, simu.get_unknowns())
+    simu.add_dirichlet(nodes_x0, [0] * dim, components)
 
     while time <= tmax:
         time += dt

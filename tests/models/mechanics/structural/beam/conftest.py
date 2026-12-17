@@ -171,7 +171,7 @@ class BeamCase:
         """The formulation's internal forces (ne, nq, dpn) of the nodal field `u`, at `matrix_type`'s rule."""
         group_elem = self.group_elem
         nq = group_elem.get_quadrature(matrix_type).num_quadrature_points
-        dpn = len(_BeamFormulation.UNKNOWNS[self.space_dim])
+        dpn = len(_BeamFormulation.COMPONENTS[self.space_dim])
         u_e_q = FeArray.from_element_values(group_elem.locate_sol(u, dpn), nq)
         forces = self.beam.formulation.compute_internal_forces(
             group_elem,

@@ -162,7 +162,7 @@ if __name__ == "__main__":
             # update boundary conditions
             simu.reset_bc()
             simu.add_dirichlet(nodes_circle, [0], ["d"], simu.D)
-            simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_unknowns())
+            simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_field_components())
             simu.add_dirichlet(nodes_load, [ud], ["y"])
 
             # solve

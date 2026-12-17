@@ -64,7 +64,7 @@ def _get_bc_vectors(
 ) -> tuple[_types.FloatArray, _types.FloatArray]:
     """Translation and rotation (len(nodes), 3) of ``bc`` on ``nodes``, its values summed per DOF, each scaled by its largest norm."""
     problem_type = bc.problem_type
-    available_unknowns = simu.get_unknowns(problem_type)
+    available_components = simu.get_field_components(problem_type)
     num_dofs = simu._get_function_space(
         problem_type
     ).num_nodes * simu.get_num_dofs_per_node(problem_type)
@@ -75,13 +75,13 @@ def _get_bc_vectors(
     unknowns_rot = ["rx", "ry", "rz"]
     vector = np.zeros((len(nodes), 3))
     vector_rot = np.zeros((len(nodes), 3))
-    for direction in bc.unknowns:
+    for direction in bc.components:
         lines = simu.get_nodes_dofs(nodes, [direction], problem_type)
         values = np.ravel(summed_values[lines])
         if direction in unknowns_rot:
             vector_rot[:, unknowns_rot.index(direction)] = values
         else:
-            vector[:, available_unknowns.index(direction)] = values
+            vector[:, available_components.index(direction)] = values
 
     for array in (vector, vector_rot):
         norm = np.linalg.norm(array, axis=1).max()
