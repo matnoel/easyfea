@@ -10,12 +10,6 @@ knows no physics. Below, one PRISM18 mesh is drawn as the groups it is made of.
    :hide-code:
 ```
 
-````{dropdown} Source of the figure
-```{literalinclude} scripts/mesh_groups.py
-:language: python
-```
-````
-
 ## A mesh is its element groups
 
 A {py:class}`~easyfea.fem.Mesh` holds one {py:class}`~easyfea.fem._GroupElem` per
