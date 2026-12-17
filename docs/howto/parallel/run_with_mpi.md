@@ -162,9 +162,8 @@ ______________________________________________________________________
 
 The default depends on the problem: `cg` + `gamg` for a scalar one, a direct LU
 (`superlu_dist`, else `mumps`) for a vector one, `cg` + `gamg` again when no parallel
-direct solver is installed. For large meshes or specific problem types, it can be tuned
-via the advanced method
-{py:meth}`~easyfea.simulations._Simu._set_solver_petsc4py_options`.
+direct solver is installed. For large meshes or specific fields, it can be tuned via the
+advanced method {py:meth}`~easyfea.simulations._Simu._set_solver_petsc4py_options`.
 
 A direct factorization is requested with `ksp_type="preonly"` and `pc_type="lu"`, the
 factorization itself being performed by `solver_type`. MUMPS and SuperLU_DIST both run

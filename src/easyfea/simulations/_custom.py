@@ -23,7 +23,7 @@ class Custom(_Simu):
     and dynamics with any time scheme, and with Newton through
     :py:meth:`set_solver_nonlinear_strategy`.
 
-    The fields define the problem types in order (the first is the default).
+    They are the simulation's fields, in order (the first is the default).
     A field with an ``order`` puts its space on a copy of the mesh, so the
     simulation then works on that copy.
     """
@@ -45,8 +45,7 @@ class Custom(_Simu):
         mesh : Mesh
             The mesh used.
         list_field : list[Field]
-            The components, at least one; their problem types are the simulation's,
-            in order, the first being the default.
+            The fields, at least one, in order, the first being the default.
         list_term : list[Term]
             The terms of the local matrix system.
         thickness : float, optional
@@ -59,28 +58,25 @@ class Custom(_Simu):
         list_field = list(list_field)
         if not list_field:
             raise ValueError("Custom needs at least one field.")
-        field_names = tuple(field.name for field in list_field)
+        fields = tuple(field.name for field in list_field)
         duplicates = [
             field_name
-            for field_name in dict.fromkeys(field_names)
-            if field_names.count(field_name) > 1
+            for field_name in dict.fromkeys(fields)
+            if fields.count(field_name) > 1
         ]
         if duplicates:
-            raise ValueError(
-                f"Custom takes one field per problem type: {duplicates} given twice."
-            )
+            raise ValueError(f"Custom takes each field once: {duplicates} given twice.")
 
         for field in list_field:
             if field.order is not None:
                 mesh = mesh._with_function_space(field.name, field.order)
 
-        self.__list_field = list_field
         self.__dict_field = {field.name: field for field in list_field}
         self.__list_term = list_term
-        self.__fields = field_names
+        self.__fields = fields
         self.__dict_dofs_values_names: dict[str, tuple[str, ...]] = {
             field_name: (field_name, f"d{field_name}_dt", f"d2{field_name}_dt2")
-            for field_name in field_names
+            for field_name in fields
         }
         self.__check_results_names()
 
@@ -101,12 +97,12 @@ class Custom(_Simu):
         return self.__dict_dofs_values_names
 
     def get_field(self, field: Field | str | None = None) -> Field:
-        """The field given at construction for a problem type."""
+        """The field given at construction under its name."""
         field_name = self._as_field_name(field)
         return self.__dict_field[field_name]
 
     def get_field_components(self, field: Field | str | None = None) -> list[str]:
-        """The problem type's name for one component, ``"x"``, ``"y"``, ``"z"`` for more."""
+        """The field's name for one component, ``"x"``, ``"y"``, ``"z"`` for more."""
         field_name = self._as_field_name(field)
         dpn = self.__dict_field[field_name].num_dofs_per_node
         if dpn == 1:
@@ -122,7 +118,7 @@ class Custom(_Simu):
     def get_list_term(
         self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
-        """The given terms for the first problem type, ``[]`` for the others: a term already names its blocks."""
+        """The given terms for the first field, ``[]`` for the others: a term already names its blocks."""
         field_name = self._as_field_name(field)
         return self.__list_term if field_name == self.fields[0] else []
 

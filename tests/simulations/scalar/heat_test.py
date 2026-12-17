@@ -100,7 +100,7 @@ def test_Heat_get_field_components(heat, subtests):
     with subtests.test("is the temperature, a scalar field"):
         assert heat.get_field_components() == ["t"]
 
-    with subtests.test("is the same for its problem type"):
+    with subtests.test("is the same for its field"):
         assert heat.get_field_components(heat.field) == ["t"]
 
     with subtests.test("names one dof per node"):

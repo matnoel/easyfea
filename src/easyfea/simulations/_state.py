@@ -43,7 +43,7 @@ class _SimuState:
     def create_initial(
         cls, dict_sizes: dict[str, int], dict_iter_record: dict[str, Any]
     ) -> "_SimuState":
-        """u = v = a = 0 of size `dict_sizes[field_name]` per problem type."""
+        """u = v = a = 0 of size `dict_sizes[field_name]` per field."""
         return cls(
             {
                 role: {
@@ -78,7 +78,7 @@ class _SimuState:
         a: _types.FloatArray | None = None,
         load: _types.FloatArray | None = None,
     ) -> "_SimuState":
-        """With the vectors `u`, `v`, `a` split per problem type by `dict_slices` and copied; None `v` or `a` is kept, None `load` is forgotten for these problem types."""
+        """With the vectors `u`, `v`, `a` split per field by `dict_slices` and copied; None `v` or `a` is kept, None `load` is forgotten for these fields."""
         dict_dofs_values = {
             role: dict(dict_role_values)
             for role, dict_role_values in self.dict_dofs_values.items()
@@ -135,7 +135,7 @@ class _SimuState:
         roles: tuple[Role, ...],
         external_names: tuple[str, ...],
     ) -> "_SimuState":
-        """What a saved iteration holds: copies of the dof values of `roles` each problem type names (`dict_dofs_values_names[field_name]`, in role order), the solved externals and the internals; loads, next externals and record dropped."""
+        """What a saved iteration holds: copies of the dof values of `roles` each field names (`dict_dofs_values_names[field_name]`, in role order), the solved externals and the internals; loads, next externals and record dropped."""
         dict_dofs_values: dict[Role, dict[str, _types.FloatArray]] = {}
         for field_name, names in dict_dofs_values_names.items():
             for role, _ in zip(roles, names):
@@ -206,7 +206,7 @@ class _SimuState:
         whole_mesh: Mesh,
         dict_num_dofs_per_node: dict[str, int] | None = None,
     ) -> "_SimuState":
-        """The state on `whole_mesh` from every rank's state on its mesh: the rows each rank owns placed at their global ids, both read from the rank mesh's partition. Dof values, internal, external and next external variables; loads and record dropped. `dict_num_dofs_per_node` is the number of unknowns per node of each problem type, which a rank's dof values must match; without it, any multiple of the rank's nodes is accepted."""
+        """The state on `whole_mesh` from every rank's state on its mesh: the rows each rank owns placed at their global ids, both read from the rank mesh's partition. Dof values, internal, external and next external variables; loads and record dropped. `dict_num_dofs_per_node` is the number of unknowns per node of each field, which a rank's dof values must match; without it, any multiple of the rank's nodes is accepted."""
         first = list_rank_state_and_mesh[0][0]
         labels = [f"rank {r}" for r in range(len(list_rank_state_and_mesh))]
 

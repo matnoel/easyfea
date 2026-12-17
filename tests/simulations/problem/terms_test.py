@@ -120,7 +120,7 @@ def test_Term(
             with subtests.test(value=type(value).__name__):
                 Term("K", stand_in_operator, is_constant=True, value=value)
 
-    with subtests.test("rejects problem types not one per slot"):
+    with subtests.test("rejects fields not one per slot"):
         with pytest.raises(ValueError, match="one per slot"):
             Term("KR", stand_in_operator, fields=((D, U),))
 
@@ -340,7 +340,7 @@ def test_Term__get_field_names_groups(
         with pytest.raises(ValueError, match="not a group"):
             term._get_field_names_groups(simu, ())
 
-    with subtests.test("follows each group with those of its problem types"):
+    with subtests.test("follows each group with those of its fields"):
         group_elem = incompressible.mesh.group_elem
 
         [(group, p_group)] = Term("K", stand_in_operator)._get_field_names_groups(
@@ -524,7 +524,7 @@ def test_integrate_terms(
 
         assert K_e.shape == (mesh_p2.group_elem.num_elements, 6, 6)
 
-    with subtests.test("keys a diagonal contribution by its problem type"):
+    with subtests.test("keys a diagonal contribution by its field"):
         list_contribution = integrate_terms(heat, [Term("K", one_array)])
 
         assert [contribution.block for contribution in list_contribution] == [(pt, pt)]

@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""`DofLayout` puts the dofs of the problem types end to end and tells which rank owns each."""
+"""`DofLayout` puts the dofs of the fields end to end and tells which rank owns each."""
 
 import numpy as np
 import pytest

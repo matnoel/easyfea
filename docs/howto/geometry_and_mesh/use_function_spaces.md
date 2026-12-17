@@ -22,10 +22,10 @@ material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
 simu = simulations.mechanics.Elastic(mesh_p2, material)
 ```
 
-The space belongs to one field. The displacement is one problem type in every
-simulation: `simulations.mechanics.Inelastic.U` is `simulations.mechanics.Elastic.U`.
-Other fields have their own, such as `simulations.scalar.Heat.T`: a space set for `T`
-leaves the displacement isoparametric, without an error.
+The space belongs to one field. The displacement has the same name in every simulation:
+`simulations.mechanics.Inelastic.U` is `simulations.mechanics.Elastic.U`. Other fields
+have their own, such as `simulations.scalar.Heat.T`: a space set for `T` leaves the
+displacement isoparametric, without an error.
 
 ## Select the nodes of a field
 

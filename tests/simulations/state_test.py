@@ -16,7 +16,7 @@ slices = {elastic: slice(0, 6), heat: slice(6, 9)}
 
 
 def test__SimuState_create_initial(initial_state, subtests):
-    with subtests.test("is zero and composes the problem types"):
+    with subtests.test("is zero and composes the fields"):
         assert initial_state.get_dofs_values("u", (elastic, heat)).shape == (9,)
         assert not initial_state.get_dofs_values("a", elastic).any()
         assert initial_state.get_solved_load(elastic) is None

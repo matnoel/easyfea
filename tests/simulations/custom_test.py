@@ -28,9 +28,7 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
             with pytest.raises(ValueError, match=match):
                 custom(mesh, list_field, [])
 
-    with subtests.test(
-        "names its problem types after its fields, the first by default"
-    ):
+    with subtests.test("names its fields, the first by default"):
         built = custom(mesh, [Field("U", 1), Field("W", 2)], [])
 
         assert built.fields == ("U", "W")
@@ -218,7 +216,7 @@ def test_Custom_dict_dofs_values_names(custom, construct_mesh, subtests):
 
 
 def test_Custom_get_field(custom, construct_mesh, subtests):
-    with subtests.test("is the field given at construction for a problem type"):
+    with subtests.test("is the field given at construction, by name"):
         mesh = construct_mesh(ElemType.TRI6, num_cells=2)
         u, p = Field("U", 2), Field("P", 1, order=1)
 
@@ -232,7 +230,7 @@ def test_Custom_get_field_components(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
     box = construct_mesh(ElemType.HEXA8, num_cells=(2, 1, 1))
 
-    with subtests.test("of a scalar field is its problem type"):
+    with subtests.test("of a scalar field is its name"):
         assert custom(mesh, [Field("U", 1)], []).get_field_components() == ["U"]
 
     with subtests.test("of a vector field is x, y, z"):

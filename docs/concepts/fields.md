@@ -1,6 +1,6 @@
-(concepts-problem-types)=
+(concepts-fields)=
 
-# Problem types and fields
+# Fields
 
 A simulation says what it solves: its unknowns, the names of their values, and their
 components at a node. Here is what an elastic simulation declares, as a sketch without
@@ -37,11 +37,11 @@ by {py:meth}`~easyfea.simulations._Simu.get_field`.
 
 ## Several unknowns: together or in turn
 
-When a simulation has several problem types, {py:meth}`~easyfea.simulations._Simu.solve`
-solves them in turn by default, each as its own system:
+When a simulation has several fields, {py:meth}`~easyfea.simulations._Simu.solve` solves
+them in turn by default, each as its own system:
 {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` solves the damage, then
-the displacement. Problem types whose equations couple are solved together, in one
-system: {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` solves the
+the displacement. Fields whose equations couple are solved together, in one system:
+{py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` solves the
 displacement and the pressure at once.
 
 ```{seealso}

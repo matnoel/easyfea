@@ -125,9 +125,8 @@ For per-region material parameters, use the elements of a tag: {ref}`howto-set-h
 
 On a mesh whose function space adds nodes (P2 on TRI3), a selector without `field=`
 returns the geometry's nodes only; the nodes the space adds stay out of the selection.
-Pass the problem type of the simulation, here
-{py:attr}`~easyfea.simulations.mechanics.Elastic.U`, to select them too. See
-{ref}`howto-use-function-spaces`.
+Pass the field's name, here {py:attr}`~easyfea.simulations.mechanics.Elastic.U`, to
+select them too. See {ref}`howto-use-function-spaces`.
 
 To check what a selection picked, apply it as a condition and draw it with
 {py:func}`~easyfea.viz.matplotlib.plot_boundary_conditions`, or

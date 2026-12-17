@@ -406,7 +406,7 @@ def box_simu(elastic_of):
 
 @pytest.fixture
 def phasefield(construct_mesh) -> simulations.mechanics.fracture.PhaseField:
-    """The same bar, phase field (Gc = 1, l0 = 0.5, He split, AT2), pulled by 1e-2: two problem types, u and damage. Unsolved."""
+    """The same bar, phase field (Gc = 1, l0 = 0.5, He split, AT2), pulled by 1e-2: two fields, u and damage. Unsolved."""
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
     material = models.mechanics.elastic.Isotropic(E, v)
     pf = models.mechanics.fracture.phasefield

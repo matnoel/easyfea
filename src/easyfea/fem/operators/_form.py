@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""The operator a decorated form becomes: the dof-pair loop of its function on one group per problem type."""
+"""The operator a decorated form becomes: the dof-pair loop of its function on one group per field."""
 
 import importlib
 import inspect

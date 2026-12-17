@@ -2,7 +2,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""Where the dofs of problem types sit end to end in one system, and which rank owns each."""
+"""Where the dofs of fields sit end to end in one system, and which rank owns each."""
 
 from typing import TYPE_CHECKING, Callable
 
@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 
 
 def _get_field_size(simu: "_Simu", field_name: str) -> int:
-    """Number of dofs of one problem type."""
+    """Number of dofs of one field."""
     return simu._get_function_space(field_name).num_nodes * simu.get_num_dofs_per_node(
         field_name
     )
@@ -48,13 +48,13 @@ class DofLayout:
         return space.get_assembly(group, dpn) + offset
 
     def concatenate(self, get: Callable[[str], np.ndarray]) -> np.ndarray:
-        """`get(field_name)` of each problem type end to end; `get(field_name)` itself for one alone."""
+        """`get(field_name)` of each field end to end; `get(field_name)` itself for one alone."""
         if len(self.field_names) == 1:
             return get(self.field_names[0])
         return np.concatenate([np.asarray(get(pt)) for pt in self.field_names])
 
     def concatenate_dofs(self, get: Callable[[str], np.ndarray]) -> np.ndarray:
-        """`get(field_name)`'s dof ids of each problem type end to end, shifted to its offset in the system."""
+        """`get(field_name)`'s dof ids of each field end to end, shifted to its offset in the system."""
         if len(self.field_names) == 1:
             return get(self.field_names[0])
         return np.concatenate(

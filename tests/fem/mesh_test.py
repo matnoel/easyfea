@@ -822,7 +822,7 @@ def test_Mesh_get_nodes_where(
         assert grid.get_nodes_where(lambda x, y, z: x == 0).size == 4
         nodes = mixed.get_nodes_where(lambda x, y, z: y == 0)
         assert np.array_equal(np.sort(mixed.coord[nodes, 0]), np.linspace(0, 4, 5))
-    with subtests.test("with a problem type, a region and its mid nodes"):
+    with subtests.test("with a field, a region and its mid nodes"):
         coord = square_p2._get_function_space(ELASTIC).coord
 
         nodes = square_p2.get_nodes_where(lambda x, y, z: x <= 1, field=ELASTIC)
@@ -830,9 +830,7 @@ def test_Mesh_get_nodes_where(
 
         assert set(nodes.tolist()) == set(np.flatnonzero(coord[:, 0] <= 1).tolist())
         assert vertices.max() < square_p2.num_nodes < nodes.max()
-    with subtests.test(
-        "with a problem type, a curved boundary closed over its elements"
-    ):
+    with subtests.test("with a field, a curved boundary closed over its elements"):
         ring, _, _ = ring_p2
         cylinder, _ = cylinder_p2
 
@@ -845,7 +843,7 @@ def test_Mesh_get_nodes_where(
             # exactly these: no mid node inside the wall
             expected = nodes_of_elements_on(mesh, ELASTIC, condition)
             assert set(nodes.tolist()) == expected
-    with subtests.test("with a problem type, a side a call spans two faces over"):
+    with subtests.test("with a field, a side a call spans two faces over"):
         strip = construct_mesh(ElemType.TRI3, num_cells=(3, 1))
         strip = strip._with_function_space(ELASTIC, 2)
         coord = strip._get_function_space(ELASTIC).coord
@@ -858,7 +856,7 @@ def test_Mesh_get_nodes_where(
         assert np.count_nonzero(coord[on_both, 1] == 0.5) > 0
         assert np.count_nonzero(coord[on_bottom, 1] == 0.5) == 0
         assert np.count_nonzero(coord[on_top, 1] == 0.5) == 0
-    with subtests.test("with a problem type adding no node, closes nothing"):
+    with subtests.test("with a field adding no node, closes nothing"):
         iso = construct_mesh(ElemType.TRI6, num_cells=(3, 1))
         for mesh in (iso, iso._with_function_space(ELASTIC, 1)):
             nodes = mesh.get_nodes_where(
@@ -923,7 +921,7 @@ def test_Mesh_get_nodes_circle(grid, circle, ring_p2, subtests):
             nodes = grid.get_nodes_circle(circle, only_on_edge=only_on_edge)
 
             assert nodes.size == count
-    with subtests.test("with a problem type, closed over the ring's elements"):
+    with subtests.test("with a field, closed over the ring's elements"):
         ring, outer, inner = ring_p2
 
         nodes = ring.get_nodes_circle(outer, inner, field=ELASTIC)
@@ -943,7 +941,7 @@ def test_Mesh_get_nodes_cylinder(slab, circle, cylinder_p2, subtests):
         assert np.all(distances <= 1 + 1e-12)
     with subtests.test("only on the edge"):
         assert slab.get_nodes_cylinder(circle, only_on_edge=True).size == 4 * 3
-    with subtests.test("with a problem type, closed over its elements"):
+    with subtests.test("with a field, closed over its elements"):
         cylinder, base = cylinder_p2
 
         nodes = cylinder.get_nodes_cylinder(base, only_on_edge=True, field=ELASTIC)
@@ -1011,7 +1009,7 @@ def test_Mesh_get_nodes_tags(grid, ring_p2, construct_mesh, capsys, subtests):
         nodes = Mesh({ElemType.SEG2: group_elem}).get_nodes_tags("L0")
 
         assert nodes.size == 0 and "no tags" in capsys.readouterr().out
-    with subtests.test("with a problem type, every node of the tagged elements"):
+    with subtests.test("with a field, every node of the tagged elements"):
         mesh, _, _ = ring_p2
         group = mesh.get_list_group_elem(1)[0]
         partner = mesh._get_function_space(ELASTIC).get_list_group_elem(1)[0]

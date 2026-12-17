@@ -29,7 +29,7 @@ class BoundaryCondition:
         Parameters
         ----------
         field_name : str
-            Problem type.
+            Field name.
         nodes : _types.IntArray
             Nodes on which the condition is applied.
         dofs : _types.IntArray
@@ -83,12 +83,12 @@ class BoundaryCondition:
         field_name: str,
         list_bc_condition: list["BoundaryCondition"],
     ) -> int:
-        """Returns the number of conditions for the problem type.
+        """Returns the number of conditions for the field.
 
         Parameters
         ----------
         field_name : str
-            Problem type.
+            Field name.
         list_bc_condition : list[BoundaryCondition]
             List of boundary conditions.
 
@@ -104,12 +104,12 @@ class BoundaryCondition:
         field_name: str,
         list_bc_condition: list["BoundaryCondition"],
     ) -> _types.IntArray:
-        """Returns the degrees of freedom for the problem type.
+        """Returns the degrees of freedom for the field.
 
         Parameters
         ----------
         field_name : str
-            Problem type.
+            Field name.
         list_bc_condition : list[BoundaryCondition]
             List of boundary conditions.
 
@@ -131,12 +131,12 @@ class BoundaryCondition:
         field_name: str,
         list_bc_condition: list["BoundaryCondition"],
     ) -> _types.FloatArray:
-        """Returns the dofs values for problem type.
+        """Returns the dofs values for field.
 
         Parameters
         ----------
         field_name : str
-            Problem type.
+            Field name.
         list_bc_condition : list[BoundaryCondition]
             List of boundary condition.
 
@@ -215,7 +215,7 @@ class LagrangeCondition(BoundaryCondition):
         Parameters
         ----------
         field_name : str
-            Problem type.
+            Field name.
         nodes : _types.IntArray
             Nodes on which the condition is applied.
         dofs : _types.IntArray

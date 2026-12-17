@@ -134,7 +134,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         - def get_field_components(self, field=None) -> list[str]:
 
-        The components of each problem type, one per degree of freedom (dof) of a node: ``get_num_dofs_per_node`` is their number.
+        The components of each field, one per degree of freedom (dof) of a node: ``get_num_dofs_per_node`` is their number.
 
     Solve:
     ------
@@ -148,7 +148,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         - dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
-        The names of each problem type's fields in a saved iteration, by role: u, then v and a when the simulation has them. `save_iter` stores the roles the algorithm integrates (elliptic u, parabolic u and v, hyperbolic u, v and a), `set_iter` restores them, a role not saved as zero. The names are the keys of `_get_dict_results`.
+        The names of each field's dofs values in a saved iteration, by role: u, then v and a when the simulation has them. `save_iter` stores the roles the algorithm integrates (elliptic u, parabolic u and v, hyperbolic u, v and a), `set_iter` restores them, a role not saved as zero. The names are the keys of `_get_dict_results`.
 
         - def _compute_trial_internals(self) -> dict[_GroupElem, dict[str, FeArray]]:
 
@@ -209,13 +209,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """each field's dofs values as named in a saved iteration, by role: u, then v and a when the simulation has them"""
 
     def _get_monolithic_problems(self) -> list[tuple[str, ...]]:
-        """Problems solved as one system each, in solve order: one per problem type by default, several fields side by side ``[u | p]`` when their equations couple."""
+        """Problems solved as one system each, in solve order: one per field by default, several fields side by side ``[u | p]`` when their equations couple."""
         return [(field_name,) for field_name in self.fields]
 
     def __get_monolithic_field_names(
         self, field_name: str | tuple[str, ...] | None = None
     ) -> tuple[str, ...]:
-        """The problem types of the monolithic problem holding `field_name` (default the simulation's) or given as its problem types."""
+        """The fields of the monolithic problem holding `field_name` (default the simulation's), or those given as a tuple."""
         if field_name is None:
             field_name = self.field
         problems = self._get_monolithic_problems()
@@ -273,7 +273,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return field
 
     def get_field(self, field: Field | str | None = None) -> Field:
-        """The field of a problem type: its components per node, and the order of the mesh's space for it (None when isoparametric)."""
+        """The simulation's field: its components per node, and the order of the mesh's space for it (None when isoparametric)."""
         field_name = self._as_field_name(field)
         space = self._get_function_space(field_name)
         dim = self.mesh.dim
@@ -334,7 +334,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
         ``fn`` takes the private field on a group elem of
         :meth:`_evaluate`, which also takes
-        ``matrix_type``; ``field`` defaults to the default problem type's field.
+        ``matrix_type``; ``field`` defaults to the simulation's field.
         """
         values_e = self._evaluate(
             function,
@@ -345,13 +345,13 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return self.mesh.get_node_values(values_e)
 
     def _get_function_space(self, field_name: str | None = None) -> _FunctionSpace:
-        """Function space of the problem type's field, held by the mesh."""
+        """Function space of the field, held by the mesh."""
         if field_name is None:
             field_name = self.field
         return self.mesh._get_function_space(field_name)
 
     def _get_list_group_elem(self, field_name: str | None = None) -> list[_GroupElem]:
-        """Groups of elements of the problem type's function space (`self.field` by default)."""
+        """Groups of elements of the field's function space (`self.field` by default)."""
         return self._get_function_space(field_name).get_list_group_elem()
 
     def _get_node_values(
@@ -359,7 +359,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         field_name: str | None = None,
         values: _types.FloatArray | None = None,
     ) -> _types.FloatArray:
-        """`values` of the problem type (its current values by default) indexed by node id, the layout `Kinematics` reads."""
+        """`values` of the field (its current values by default) indexed by node id, the layout `Kinematics` reads."""
         if field_name is None:
             field_name = self.field
         if values is None:
@@ -561,7 +561,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return self.__dict_rank_meshes[index]
 
     def __get_dict_num_dofs_per_node(self) -> dict[str, int]:
-        """The components per node of each problem type of the simulation."""
+        """The components per node of each field of the simulation."""
         return {
             field_name: self.get_num_dofs_per_node(field_name)
             for field_name in self.fields
@@ -627,7 +627,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return [*self.__get_dof_results(), "displacement_matrix"]
 
     def __get_dof_results(self) -> dict[str, tuple[str, Role, str | None]]:
-        """Each dof-field result → (problem type, role, component): component None for the field, ``"_norm"`` for its norm."""
+        """Each dof-field result → (field_name, role, component): component None for the field, ``"_norm"`` for its norm."""
         results: dict[str, tuple[str, Role, str | None]] = {}
         for field_name, names in self.dict_dofs_values_names.items():
             components = self.get_field_components(field_name)
@@ -864,7 +864,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         else:
             self.solver = SolverType.SCIPY
 
-        # petsc4py options; unset problem types get their defaults on first read.
+        # petsc4py options; unset fields get their defaults on first read.
         self.__dict_solver_petsc4py_options: dict[
             tuple[str, ...], tuple[str, str, str]
         ] = {}
@@ -1006,7 +1006,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return not self.mesh.is_partitioned
 
     def _gather(self):
-        """Gives rank 0 the whole mesh and the current state placed by global id: u, v, a of each problem type, the internal and nodal external variables, the heterogeneous parameters and the iterations kept in memory; rank 0 becomes a serial simulation, the other ranks keep their partition. Collective."""
+        """Gives rank 0 the whole mesh and the current state placed by global id: u, v, a of each field, the internal and nodal external variables, the heterogeneous parameters and the iterations kept in memory; rank 0 becomes a serial simulation, the other ranks keep their partition. Collective."""
         # rank 0 already whole: every rank leaves together
         if mpi.SIZE == 1 or mpi.bcast(self.is_gathered, mpi.COMM):
             return
@@ -1212,7 +1212,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _get_list_contribution(
         self, field_names: tuple[str, ...], x: TrialValues
     ) -> list[_Contribution]:
-        """The contributions of every problem type's terms at `x`; raises on a block coupling to a problem type outside `field_names`, or on one no term fills."""
+        """The contributions of every field's terms at `x`; raises on a block coupling to a field outside `field_names`, or on one no term fills."""
         assembled = ", ".join(field_names)
 
         tic = Tic()
@@ -1357,7 +1357,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return state
 
     def __setstate__(self, state: dict) -> None:
-        # files saved before the settings were keyed by tuples key them by a problem type alone
+        # files saved before the settings were keyed by tuples key them by a single field alone
         for name in (
             "_Simu__dict_solver",
             "_Simu__dict_strategy",
@@ -1546,7 +1546,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         )
 
     def solve(self, x0: TrialValues | None = None) -> _types.FloatArray:
-        """Solves each monolithic problem in turn for the current boundary conditions and returns the simulation's problem type's solution; a nonlinear one starts from `x0`'s fields, `u_n` for the others."""
+        """Solves each monolithic problem in turn for the current boundary conditions and returns the default field's solution; a nonlinear one starts from `x0`'s fields, `u_n` for the others."""
 
         if x0 is not None:
             if not set(x0) <= set(self.fields):
@@ -1759,7 +1759,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> None:
         """Configure PETSc KSP solver options for the linear system Ax = b.
 
-        The constructor auto-selects defaults based on problem type and mesh dimension
+        The constructor auto-selects defaults based on the field and mesh dimension
         (see ``__init__``). Call this method to override those defaults.
 
         Rebuilds the kept PETSc solver, so ``PETSc.Options()`` set since are read again.
@@ -1815,7 +1815,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
             https://petsc.org/release/manual/ksp/#using-external-linear-solvers
         field_name : str | tuple[str, ...], optional
-            Problem type, or monolithic problem of several problem types, to configure. ``None`` applies to all of them.
+            Field name, or monolithic problem of several fields, to configure. ``None`` applies to all of them.
 
         Raises
         ------
@@ -1941,7 +1941,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _get_solver_petsc4py_options(
         self, field_name: str | tuple[str, ...] | None = None
     ) -> tuple[str, str, str]:
-        """Returns (ksp_type, pc_type, solver_type) petsc4py options for the given (or default) problem type, or monolithic problem."""
+        """Returns (ksp_type, pc_type, solver_type) petsc4py options for the given (or default) field, or monolithic problem."""
 
         field_names = _as_field_names(self.field if field_name is None else field_name)
 
@@ -2107,7 +2107,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         components: list[str],
         field: Field | str | None = None,
     ) -> _types.IntArray:
-        """Returns degrees of freedom associated with the nodes, based on the problem type and components.
+        """Returns degrees of freedom associated with the nodes, based on the field and components.
 
         Parameters
         ----------
@@ -2614,7 +2614,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         values: list,
         components: list[str],
     ) -> tuple[_types.FloatArray, _types.IntArray, _types.IntArray]:
-        """Integrates on the elements of the specified dimension, with the problem type's space (TRI3 → TRI6 under P2).
+        """Integrates on the elements of the specified dimension, with the field's space (TRI3 → TRI6 under P2).
         return dofs_values, dofs, nodes_used_by_elements"""
 
         list_dofs_values: list = [np.array([])]

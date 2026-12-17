@@ -70,7 +70,7 @@ class _MeshPart(NamedTuple):
     """Their coordinates (nn, 3)."""
     groups: dict[ElemType, _GroupPart]
     orders: dict[str, int]
-    """Order of each problem type's space not isoparametric."""
+    """Order of each field's space not isoparametric."""
 
 
 class Mesh(Observable):
@@ -106,7 +106,7 @@ class Mesh(Observable):
         """`Nodes_*` already warned about the nodes the geometry misses"""
 
         self.__dict_function_space: dict[str, _FunctionSpace] = {}
-        """space of each problem type not isoparametric, on the complete Lagrange elements set by `_with_function_space`"""
+        """space of each field not isoparametric, on the complete Lagrange elements set by `_with_function_space`"""
 
         if self.__verbosity:
             print(self)
@@ -579,7 +579,7 @@ class Mesh(Observable):
         return self.group_elem.get_assembly(num_dofs_per_node)
 
     def _get_function_space(self, field_name: str | None = None) -> _FunctionSpace:
-        """Function space of ``field_name``: the one `_with_function_space` chose, else the isoparametric one on the mesh nodes, shared by every problem type and the fields at the mesh nodes (``None``)."""
+        """Function space of ``field_name``: the one `_with_function_space` chose, else the isoparametric one on the mesh nodes, shared by every field (``None``)."""
         space = self.__dict_function_space.get(field_name)  # type: ignore[arg-type]
         return self.__get_isoparametric_space() if space is None else space
 
@@ -632,7 +632,7 @@ class Mesh(Observable):
             self.__dict_function_space[field_name] = space
 
     def __get_orders(self) -> dict[str, int]:
-        """Order of each problem type's space not isoparametric, from which it is rebuilt on another mesh of the same groups."""
+        """Order of each field's space not isoparametric, from which it is rebuilt on another mesh of the same groups."""
         return {
             field_name: space.order
             for field_name, space in self.__dict_function_space.items()

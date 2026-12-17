@@ -32,7 +32,7 @@ else:
     _Operator = Callable[..., Any]
 
 _Block = tuple[str, str]
-"""``(rows, cols)``: the problem type a contribution tests, and the one it is differentiated by."""
+"""``(rows, cols)``: the field a contribution tests, and the one it is differentiated by."""
 
 _SLOTS = "KCMFR"
 """Slot letters: ``K``/``C``/``M`` matrices, ``F`` an external load, ``R`` an internal force (the residual of ``A·Δu = -R(u)``) reaching ``F`` negated."""
@@ -113,11 +113,11 @@ class Term:
 
     ``function`` is called as ``function(group_elem, **kwargs)``, so any operator whose first positional argument is a ``_GroupElem`` can be named directly. Anything needing per-group work — a hyperelastic state, a contact projection — is a named method of the simulation with the same shape.
 
-    ``fields`` places each array in a block of a system over several problem types, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
+    ``fields`` places each array in a block of a system over several fields, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
 
         Term("KRKKR", self.__mixed_incompressibility, fields=((u, u), u, (u, p), (p, u), p))
 
-    A term spanning several problem types is handed one group per problem type, in the order its blocks name them.
+    A term spanning several fields is handed one group per field, in the order its blocks name them.
 
     The operator gets exactly the kwargs given here, plus ``elements`` when ``tag`` is set: the iterate it reads is passed explicitly, e.g. ``Term("KR", self.__stress, u=u)`` with ``u`` the node values from :py:meth:`_Simu._get_trial_fields_at_t`.
     """
@@ -266,7 +266,7 @@ class Term:
                     block = (block, block)
                 if slot not in _MATRICES and block[0] != block[1]:
                     raise ValueError(
-                        f"slot {slot!r} takes a vector: give it its rows' problem type, "
+                        f"slot {slot!r} takes a vector: give it its rows' field, "
                         f"not the pair {block}."
                     )
             blocks.append(block)
@@ -321,7 +321,7 @@ class Term:
         field_names: tuple[str, ...] = (),
         field_name: str | None = None,
     ) -> Any:
-        """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `space_groups` tell apart the problem types a None block resolves to."""
+        """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `space_groups` tell apart the fields a None block resolves to."""
         kwargs = self.__kwargs
         key = (
             self.__declaration,
@@ -376,7 +376,7 @@ class Term:
         """``(rows, cols)`` of each slot in `field_name`'s contributions, a vector's cols being its rows.
 
         A form reads them from its fields: rows from the test, columns from the
-        trial; a field it was not given is the integrated problem type's.
+        trial; a field it was not given is the integrated field's.
         """
         if self.__field_names is None:
             return tuple(
@@ -408,10 +408,10 @@ class Term:
         field_names: tuple[str, ...] = (),
         field_name: str | None = None,
     ) -> Any:
-        """Calls the operator on `space_groups`, the group of each problem type on `group_elem`'s elements, with its kwargs and, when tagged, ``elements``.
+        """Calls the operator on `space_groups`, the group of each field on `group_elem`'s elements, with its kwargs and, when tagged, ``elements``.
 
         A form's field kwargs are resolved to private fields on a group elem on their
-        problem type's group, checked against the simulation, a missing one
+        field's group, checked against the simulation, a missing one
         defaulting to `simu.get_field(field_name)`.
         """
         kwargs = self.__kwargs
@@ -484,7 +484,7 @@ def integrate_terms(
         coef = thickness * term.scale
         has_residual = "R" in term.slots
 
-        # operators see each problem type's own group: P2 u on TETRA4 integrates on TETRA10
+        # operators see each field's own group: P2 u on TETRA4 integrates on TETRA10
         for group_elem, *list_space_group_elem in term._get_field_names_groups(
             simu, field_names
         ):

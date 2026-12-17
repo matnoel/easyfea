@@ -182,7 +182,7 @@ def test__Simu_get_num_dofs_per_node(simu, stokes, subtests):
 
 
 def test__Simu_get_field(simu, stokes, elastic_of, subtests):
-    with subtests.test("is the declaration of each problem type"):
+    with subtests.test("is the declaration of each field"):
         assert simu.get_field() == Field(
             simu.field, simu.get_num_dofs_per_node(), order=None
         )
@@ -2141,7 +2141,7 @@ def test__Simu_get_dofs(simu, stokes, subtests):
 
 
 def test__Simu__get_function_space(stokes, subtests):
-    with subtests.test("is the space of the problem type"):
+    with subtests.test("is the space of the field"):
         mesh = stokes.mesh
 
         assert stokes._get_function_space(P) is mesh._get_function_space(P)
@@ -2150,7 +2150,7 @@ def test__Simu__get_function_space(stokes, subtests):
 
 
 def test__Simu__get_monolithic_problems(simu, stokes, subtests):
-    with subtests.test("is one per problem type, or one for coupled fields"):
+    with subtests.test("is one per field, or one for coupled fields"):
         assert simu._get_monolithic_problems() == [("U",)]
         assert stokes._get_monolithic_problems() == [(U, P)]
 
@@ -2522,7 +2522,7 @@ def test__Simu_add_surface_load(elastic_of, box_simu, monkeypatch, subtests):
                 < 1e-12
             )
 
-    with subtests.test("on a given problem type is on the default one"):
+    with subtests.test("on a given field is on the default one"):
         given, default = (elastic_of(ElemType.QUAD4, num_cells=2) for _ in range(2))
         nodes = given.mesh.get_nodes_where(is_right)
 
@@ -2679,11 +2679,11 @@ def test__Simu__get_list_group_elem(simu, stokes, subtests):
         assert [group.elem_type for group in groups] == [ElemType.QUAD4]
         assert groups[0].num_elements == simu.mesh.num_elements
 
-    with subtests.test("is the groups of each problem type's space"):
+    with subtests.test("is the groups of each field's space"):
         assert [g.elem_type for g in stokes._get_list_group_elem(U)] == [ElemType.TRI6]
         assert [g.elem_type for g in stokes._get_list_group_elem(P)] == [ElemType.TRI3]
 
-    with subtests.test("is the simulation's problem type by default"):
+    with subtests.test("is the simulation's field by default"):
         assert [g.elem_type for g in stokes._get_list_group_elem()] == [ElemType.TRI6]
 
 
@@ -2835,7 +2835,7 @@ def test__Simu__get_u(simu, stokes, subtests):
     with subtests.test("is zero before any step"):
         assert not simu._get_u(simu.field).any()
 
-    with subtests.test("is the dof values of a problem type"):
+    with subtests.test("is the dof values of a field"):
         u, v, a = rng.standard_normal((3, n))
         simu._set_dofs_values(simu.field, u, v, a)
 
@@ -2846,7 +2846,7 @@ def test__Simu__get_u(simu, stokes, subtests):
 
         assert np.array_equal(simu._get_u(simu.field), u)
 
-    with subtests.test("is the problem types end to end"):
+    with subtests.test("is the fields end to end"):
         nu, npress = 2 * stokes.mesh.num_nodes, 9
         values = rng.standard_normal(nu + npress)
         stokes._set_dofs_values((U, P), values)
@@ -2863,7 +2863,7 @@ def test__Simu__get_v(simu, stokes, subtests):
     with subtests.test("is zero before any step"):
         assert not simu._get_v(simu.field).any()
 
-    with subtests.test("is the speeds of a problem type"):
+    with subtests.test("is the speeds of a field"):
         u, v, a = rng.standard_normal((3, n))
         simu._set_dofs_values(simu.field, u, v, a)
 
@@ -2874,7 +2874,7 @@ def test__Simu__get_v(simu, stokes, subtests):
 
         assert np.array_equal(simu._get_v(simu.field), v)
 
-    with subtests.test("is the problem types end to end"):
+    with subtests.test("is the fields end to end"):
         nu, npress = 2 * stokes.mesh.num_nodes, 9
         u, v = rng.standard_normal((2, nu + npress))
         stokes._set_dofs_values((U, P), u, v)
@@ -2890,7 +2890,7 @@ def test__Simu__get_a(simu, stokes, subtests):
     with subtests.test("is zero before any step"):
         assert not simu._get_a(simu.field).any()
 
-    with subtests.test("is the accelerations of a problem type"):
+    with subtests.test("is the accelerations of a field"):
         u, v, a = rng.standard_normal((3, n))
         simu._set_dofs_values(simu.field, u, v, a)
 
@@ -2901,7 +2901,7 @@ def test__Simu__get_a(simu, stokes, subtests):
 
         assert np.array_equal(simu._get_a(simu.field), a)
 
-    with subtests.test("is the problem types end to end"):
+    with subtests.test("is the fields end to end"):
         nu, npress = 2 * stokes.mesh.num_nodes, 9
         u, a = rng.standard_normal((2, nu + npress))
         stokes._set_dofs_values((U, P), u, a=a)
@@ -2933,7 +2933,7 @@ def test__Simu__get_committed_load(simu, stokes, subtests):
 
         assert simu._get_committed_load(simu.field) is None
 
-    with subtests.test("is the problem types end to end"):
+    with subtests.test("is the fields end to end"):
         size = 2 * stokes.mesh.num_nodes + 9
         u, load = rng.standard_normal((2, size))
         stokes._set_dofs_values((U, P), u, load=load)
@@ -3005,7 +3005,7 @@ def test__Simu_request_update(simu, phasefield, subtests):
 
         assert simu.needs_update
 
-    with subtests.test("stales the problems sharing a field with a problem type"):
+    with subtests.test("stales the problems sharing a field with it"):
         pf = phasefield
         U_, D_ = pf.fields
         pf.assemble(U_)
@@ -3017,7 +3017,7 @@ def test__Simu_request_update(simu, phasefield, subtests):
 
         assert problems[D_].needs_update and not problems[U_].needs_update
 
-    with subtests.test("accepts a tuple of problem types"):
+    with subtests.test("accepts a tuple of fields"):
         pf.assemble(U_)
         pf.assemble(D_)
 
@@ -3058,18 +3058,18 @@ def test__Simu_needs_update(simu, phasefield, subtests):
 def test__Simu__get_list_contribution(stokes, subtests):
     committed = stokes._get_committed_trial_values()
 
-    with subtests.test("integrates each term of the problem types"):
+    with subtests.test("integrates each term of the fields"):
         contributions = stokes._get_list_contribution((U, P), committed)
 
         assert len(contributions) == 3
         assert {c.slot for c in contributions} == {"K"}
         assert {c.block for c in contributions} == {(U, U), (U, P), (P, U)}
 
-    with subtests.test("refuses a block coupling to a problem type left out"):
+    with subtests.test("refuses a block coupling to a field left out"):
         with pytest.raises(ValueError, match=r"couples to P.*assemble \(U, P\)"):
             stokes._get_list_contribution((U,), committed)
 
-    with subtests.test("refuses a problem type no term fills"):
+    with subtests.test("refuses a field no term fills"):
         with pytest.raises(ValueError, match=r"No term fills P.*assemble \(U, P\)"):
             stokes._get_list_contribution((P,), committed)
 
@@ -3083,7 +3083,7 @@ def test__Simu__set_solver(simu, stokes, monkeypatch, subtests):
         assert simu._Simu__get_solver(pt) == SolverType.CG
         assert simu.solver == SolverType.SCIPY
 
-    with subtests.test("takes the problem types of a monolithic problem"):
+    with subtests.test("takes the fields of a monolithic problem"):
         stokes._set_solver(SolverType.CG, (U, P))
 
         assert stokes._Simu__get_solver((U, P)) == SolverType.CG
@@ -3137,7 +3137,7 @@ def test__Simu__set_solver_time_scheme(simu, hyperelastic, subtests):
 def test__Simu__get_committed_trial_values(simu, stokes, subtests):
     rng = np.random.default_rng(4)
 
-    with subtests.test("is the committed u of each problem type when elliptic"):
+    with subtests.test("is the committed u of each field when elliptic"):
         nu = 2 * stokes.mesh.num_nodes
         values = rng.standard_normal(nu + 9)
         stokes._set_dofs_values((U, P), values)
@@ -3170,7 +3170,7 @@ def test__Simu__get_solver_nonlinear_strategy(simu, stokes, recording_newton, su
         assert stokes._get_solver_nonlinear_strategy() is recording_newton
         assert stokes._get_solver_nonlinear_strategy((U, P)) is recording_newton
 
-    with subtests.test("holds one problem type of a monolithic problem"):
+    with subtests.test("holds one field of a monolithic problem"):
         assert stokes._get_solver_nonlinear_strategy(P) is recording_newton
 
     with subtests.test("is None again once set so"):
@@ -3369,7 +3369,7 @@ def test__Simu__get_committed_unknown(simu, stokes, subtests):
 
         assert np.array_equal(simu._get_committed_unknown(pt), a)
 
-    with subtests.test("is the problem types end to end"):
+    with subtests.test("is the fields end to end"):
         nu = 2 * stokes.mesh.num_nodes
         values = rng.standard_normal(nu + 9)
         stokes._set_dofs_values((U, P), values)

@@ -326,7 +326,7 @@ def test_IncompressibleHyperelastic_add_dirichlet(
     with subtests.test("on p raises by unknown"):
         with pytest.raises(ValueError, match="p is computed"):
             simu.add_dirichlet(nodes, [0.0], ["p"])
-    with subtests.test("on p raises by problem type"):
+    with subtests.test("on p raises by field"):
         with pytest.raises(ValueError, match="p is computed"):
             simu.add_dirichlet(nodes, [0.0], ["p"], PRESSURE)
     with subtests.test("on p raises mixed with u"):

@@ -32,7 +32,7 @@ class Sizes(NamedTuple):
     """The rows a saved state holds on a mesh."""
 
     dict_dofs_values_sizes: dict[str, int]
-    """The number of dof values of each problem type."""
+    """The number of dof values of each field."""
     dict_elements_sizes: dict[ElemType, int]
     """The number of elements of each group, the rows of its internal variables."""
     nodes: int

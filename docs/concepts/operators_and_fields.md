@@ -62,7 +62,7 @@ too. The derivation of each is in its docstring, below.
 
 ## Fields and forms
 
-A {py:class}`~easyfea.fem.Field` is the unknown of a problem type: its number of
+A {py:class}`~easyfea.fem.Field` is what a simulation solves for: its number of
 components and, optionally, its space order (`order=None` is the mesh's isoparametric
 space). It is immutable, hashable and equal by value.
 
