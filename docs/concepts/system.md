@@ -36,28 +36,15 @@ $$
 \Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t = \Frm_t
 $$
 
-The scheme gives $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$, the values at $t$, from $\xrm$ and the previous step's $\urm$, $\vrm$ and $\arm$. Each is affine in $\xrm$: a number times $\xrm$, plus a part known from the previous step. $\Frm_t$ is the load at $t$.
-
-The **effective load** is what $\xrm$ leaves out of balance, the right side minus the left:
+The scheme gives $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$, the values at $t$, from $\xrm$ and the previous step: each is a number times $\xrm$, plus a part known from the previous step. $\Frm_t$ is the load at $t$. Put them into the equation: the parts with $\xrm$ give $\Arm \, \xrm$, with $\Arm$ the **effective matrix**, the rest, the load and the previous step's values, gives the **effective load** $\brm$:
 
 $$
-\brm(\xrm) = \Frm_t - (\Krm \, \urm_t(\xrm) + \Crm \, \vrm_t(\xrm) + \Mrm \, \arm_t(\xrm))
+\Arm \, \xrm = \brm,
+\qquad
+\Arm = \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
 $$
 
-A step looks for the $\xrm$ that makes $\brm(\xrm) = 0$. The **effective matrix** is how $\brm$ changes with $\xrm$:
-
-$$
-\Arm = -\dpartial{\brm}{\xrm}
-= \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
-$$
-
-where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are numbers set by the scheme (times the identity). $\Arm$ does not depend on $\xrm$. Put $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$ into the equation at $t$: the parts with $\xrm$ go to the left and give $\Arm \, \xrm$, everything else, the load and the previous step's values, goes to the right and gives $\brm$. The step is the linear system
-
-$$
-\Arm \, \xrm = \brm
-$$
-
-solved once.
+where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are the numbers set by the scheme (times the identity). One solve gives the step.
 
 $\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
 
@@ -87,7 +74,7 @@ $$
 \Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm - \Rrm(\urm, \vrm, \arm)
 $$
 
-At the evaluation time, $\Rrm_t(\xrm)$ is that force at $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$. The effective load and the effective matrix each gain a part from it:
+At the evaluation time, $\Rrm_t(\xrm)$ is that force at $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$. The equation can no longer be split into $\Arm \, \xrm$ and $\brm$. The effective load becomes what $\xrm$ leaves out of balance, the right side minus the left, and the effective matrix how it changes with $\xrm$, $\Arm(\xrm) = -\partial \brm / \partial \xrm$:
 
 $$
 \brm(\xrm) = \Frm_t - \Rrm_t(\xrm) - (\Krm \, \urm_t(\xrm) + \Crm \, \vrm_t(\xrm) + \Mrm \, \arm_t(\xrm))
@@ -97,7 +84,7 @@ $$
 \Arm(\xrm) = \dpartial{\urm_t}{\xrm} \left( \Krm + \dpartial{\Rrm_t}{\urm_t}(\xrm) \right) + \dpartial{\vrm_t}{\xrm} \left( \Crm + \dpartial{\Rrm_t}{\vrm_t}(\xrm) \right) + \dpartial{\arm_t}{\xrm} \left( \Mrm + \dpartial{\Rrm_t}{\arm_t}(\xrm) \right)
 $$
 
-$\Krm$, $\Crm$, $\Mrm$ and the scheme's numbers stay constant: only the tangents of $\Rrm_t$ make $\Arm$ depend on $\xrm$. A nonlinear term returns them in its `K`, `C` and `M` slots, next to $\Rrm_t$ in its `R` slot, and they are scaled by the scheme's numbers like the linear matrices. $\brm$ is no longer affine, so one solve is not enough.
+$\Krm$, $\Crm$, $\Mrm$ and the scheme's numbers stay constant: only the tangents of $\Rrm_t$ make $\Arm$ depend on $\xrm$. A nonlinear term returns them in its `K`, `C` and `M` slots, next to $\Rrm_t$ in its `R` slot, and they are scaled by the scheme's numbers like the linear matrices. $\brm(\xrm)$ is no longer linear in $\xrm$, so one solve is not enough.
 
 A nonlinear strategy iterates instead. It starts from a guess of $\xrm$, the last step, and corrects it. Near the guess, $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm(\xrm) \, \Delta \xrm$, so each iteration solves
 
