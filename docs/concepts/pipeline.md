@@ -36,7 +36,7 @@ Writing a new physics means writing this list.
 
 ## The time scheme makes one system per step
 
-A step solves for one set of values $\xrm$: $\urm_{t^{n+1}}$ for most schemes, $\arm_{t^n}$ for the explicit one. The equation is written at one evaluation time $t$ of the step: the end $t^{n+1}$ for most schemes, the start $t^n$ for the explicit one, and in between for HHT, where $\urm_t = (1 - \alpha) \, \urm_{t^{n+1}} + \alpha \, \urm_{t^n}$. The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$, the values at the evaluation time, from $\xrm$ and the previous step, so the equation depends on $\xrm$ alone. $\Frm_t$ and $\Rrm_t$ are the load and the internal force at that time. What the equation leaves out of balance is the **effective load**:
+A step solves for one set of values $\xrm$: the displacement at the end of the step for most schemes, the acceleration at its start for the explicit one. The equation is written at one evaluation time $t$ of the step: the end for most schemes, the start for the explicit one, and in between for HHT. The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$, the values at the evaluation time, from $\xrm$ and the previous step, so the equation depends on $\xrm$ alone. $\Frm_t$ and $\Rrm_t$ are the load and the internal force at that time. What the equation leaves out of balance is the **effective load**:
 
 $$
 \brm(\xrm) = \Frm_t - \Rrm_t - (\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t)
