@@ -39,6 +39,7 @@ from tests.fem._checks import (
 ELASTIC = simulations.mechanics.Elastic.U
 
 
+@pytest.mark.mpi(serial=True)
 def test_Mesh(grid, subtests):
     other = GroupElemFactory.create(ElemType.SEG2, np.array([[0, 1]]), np.zeros((2, 3)))
 
@@ -48,6 +49,23 @@ def test_Mesh(grid, subtests):
     with subtests.test("needs groups sharing their coordinates"):
         with pytest.raises(AssertionError):
             Mesh({ElemType.QUAD4: grid.group_elem, ElemType.SEG2: other})
+
+    text = str(grid)
+
+    with subtests.test("str names the counts"):
+        assert "num_elements" in text and "num_nodes" in text
+    if mpi.SIZE == 1:
+        with subtests.test("str serial prints plain counts"):
+            assert f"num_nodes: {grid.num_nodes}" in text
+    else:
+        with subtests.test(
+            "str partitioned prints the whole mesh, this rank in parentheses"
+        ):
+            node_owners = next(iter(grid.dict_group_elem.values()))._node_owners
+            owned = int(np.count_nonzero(node_owners == mpi.RANK))
+            total = grid.comm.allreduce(owned)
+            assert total > grid.num_nodes or mpi.SIZE == 1
+            assert f"{total} ({grid.num_nodes} on rank {mpi.RANK})" in text
 
 
 def test_Mesh__reset_matrix(grid):
@@ -1371,24 +1389,3 @@ def test_optimize_mesh(do_mesh, aspect_criterion, subtests):
             )  # type: ignore [arg-type]
 
         assert calls == []
-
-
-@pytest.mark.mpi(serial=True)
-def test_Mesh_str(construct_mesh, subtests):
-    mesh = construct_mesh(ElemType.TRI3, num_cells=3, is_organised=False)
-    text = str(mesh)
-
-    with subtests.test("names the counts"):
-        assert "num_elements" in text and "num_nodes" in text
-    if mpi.SIZE == 1:
-        with subtests.test("serial prints plain counts"):
-            assert f"num_nodes: {mesh.num_nodes}" in text
-    else:
-        with subtests.test(
-            "partitioned prints the whole mesh, this rank in parentheses"
-        ):
-            node_owners = next(iter(mesh.dict_group_elem.values()))._node_owners
-            owned = int(np.count_nonzero(node_owners == mpi.RANK))
-            total = mesh.comm.allreduce(owned)
-            assert total > mesh.num_nodes or mpi.SIZE == 1
-            assert f"{total} ({mesh.num_nodes} on rank {mpi.RANK})" in text

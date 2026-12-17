@@ -46,7 +46,7 @@ def test_BoundaryCondition_dofs_values(boundary_condition):
     assert np.array_equal(bc.dofs_values, [3, 3, 3, 3]), "a float copy"
 
 
-def test_BoundaryCondition_unknowns(boundary_condition):
+def test_BoundaryCondition_components(boundary_condition):
     bc = boundary_condition()
 
     bc.components.append("y")

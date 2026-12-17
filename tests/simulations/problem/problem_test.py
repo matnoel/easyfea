@@ -277,26 +277,6 @@ def test_Problem_get_unknown_mask(elastic, phasefield, pinned_pressure, subtests
         assert problem.get_unknown_mask()[pressure].all()
 
 
-def test_Problem_get_constraints_solving_for_a(elastic, subtests):
-    elastic.rho = 1.0
-    elastic.set_solver_hyperbolic_algorithm(0.1, hyperbolic.EulerExplicit)
-    problem = elastic._Simu__get_problem()
-
-    with subtests.test("holds the known dofs at rest"):
-        assert not np.any(problem.get_constraints().known_values)
-
-    with subtests.test(
-        "refuses a Dirichlet value the step does not reach, solve included"
-    ):
-        nodes = elastic.mesh.get_nodes_where(lambda x, y, z: x == 2)
-        elastic.add_dirichlet(nodes, [0.1], ["x"])
-
-        with pytest.raises(ValueError, match="cannot move a Dirichlet dof"):
-            problem.get_constraints()
-        with pytest.raises(ValueError, match="cannot move a Dirichlet dof"):
-            elastic.solve()
-
-
 def test_Problem_get_constraints(elastic, pinned_pressure, subtests):
     with subtests.test("pins the known dofs at their values"):
         problem = elastic._Simu__get_problem()
@@ -350,6 +330,25 @@ def test_Problem_get_constraints(elastic, pinned_pressure, subtests):
         assert np.array_equal(lagrange.coefs, [1.0, -1.0])
         assert lagrange.value == 0.5
         assert constraints.resolution == ResolType.R2
+
+    # last: the hyperbolic scheme solves for a, the checks above are elliptic
+    elastic.rho = 1.0
+    elastic.set_solver_hyperbolic_algorithm(0.1, hyperbolic.EulerExplicit)
+    problem = elastic._Simu__get_problem()
+
+    with subtests.test("solving for a, holds the known dofs at rest"):
+        assert not np.any(problem.get_constraints().known_values)
+
+    with subtests.test(
+        "solving for a, refuses a Dirichlet value the step does not reach, solve included"
+    ):
+        nodes = elastic.mesh.get_nodes_where(lambda x, y, z: x == 2)
+        elastic.add_dirichlet(nodes, [0.1], ["x"])
+
+        with pytest.raises(ValueError, match="cannot move a Dirichlet dof"):
+            problem.get_constraints()
+        with pytest.raises(ValueError, match="cannot move a Dirichlet dof"):
+            elastic.solve()
 
 
 def test_Problem_assemble_system(elastic, pinned_pressure, subtests):
