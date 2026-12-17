@@ -4,6 +4,77 @@ This document describes the changes made to the project.
 
 ## 9.0.0 (unreleased):
 
+### Physics packages (issue #82)
+
+`models` and `simulations` are regrouped by the physics they solve, a simulation holds
+its models as declared attributes, and a user's own PDE is a `simulations.Custom` — with
+the last API renames in (#80) of the release in the same pass. A script coming from 8.1
+applies the PEP 8 section first; the names below are the ones that section produces.
+
+- **Breaking:** the flat class paths move to their physics tree, with no alias:
+  `simulations.Elastic` is `simulations.mechanics.Elastic` (likewise `Hyperelastic`,
+  `IncompressibleHyperelastic`, `Inelastic`, `fracture.PhaseField`, `structural.Beam`),
+  and `models.elastic.*` is `models.mechanics.elastic.*` (likewise `hyperelastic`,
+  `inelastic`, `structural.beam`, `fracture.phasefield`); `get_pmat` and `apply_pmat`
+  are in `models.mechanics` (#83).
+- **Breaking:** `Thermal` is `Heat` — `simulations.scalar.Heat` and
+  `models.scalar.Heat`, read through `simu.model`; the field name is `"T"` and its
+  results stay `"heat"` and `"heat_rate"` (#83).
+- **Breaking:** `DIC` and `load_dic` leave `simulations` for `easyfea.inverse.dic`
+  (#83).
+- **Breaking:** Models are declared as `ObservedParameter` class attributes, and an
+  observer that receives an `Event` it does not handle now raises `NotImplementedError`
+  (#84).
+- **Breaking:** solid laws no longer take `dim`, `plane_stress` or `thickness`:
+  `Isotropic(E, v, *, is_plane_strain=True)`. `get_stiffness(dim)`/`get_compliance(dim)`
+  take the dimension, `get_lambda()`/`get_bulk()` are 3D only, `simplification` is
+  removed, and `get_stress_names(model, dim)`/`get_strain_names(model, dim)` take the
+  dimension. Thickness is the simulation's: `simu.thickness` (2D meshes, default 1.0,
+  must be positive) (#85).
+- **Breaking:** the 2D default formulation is now plane strain, where it was plane
+  stress; pass `is_plane_strain=False` to restore the old results. Hyperelastic laws
+  raise on plane stress (#85).
+- **Breaking:** there is no generic `simu.model`/`simu.dim`: models are the declared
+  attributes assigned before `super().__init__` (`simu.material` on Elastic,
+  `simu.model` on Heat, …), and the dimension is `simu.mesh.dim`. A 2D mesh in 3D is no
+  longer rejected, assigning a model of the wrong kind raises `TypeError`, and `mass`
+  and `center` are `None` on 1D meshes (#86).
+- **Breaking:** beam formulations are classes, instantiated per beam —
+  `EulerBernoulli()` and `Timoshenko()` in `models.mechanics.structural.beam`, selected
+  with `isinstance` in place of `==`; `space_dim` is a required keyword-only argument of
+  `Bar` and `Beam`, and a custom formulation subclasses `_BeamFormulation`
+  (`get_local_shape_functions`, `get_local_strain_matrix`) in place of
+  `BeamFormulation(N, B)` (#87).
+- **Breaking:** `models.WeakForms` and `simulations.WeakForms` are removed; write
+  `simulations.Custom(mesh, list_field, list_term, *, thickness=1.0)` with
+  `@bilinear.form`/`@linear.form` functions and
+  `Field(name, num_dofs_per_node, *, order=None)` — the name is a plain `str` — given to
+  `Term` as keyword arguments named after the form's parameters; its result names follow
+  the field name (`U`, `dU_dt`, `d2U_dt2`) (#88).
+- **Breaking:** for simulations you extend or write: `get_terms` is
+  `get_list_term(x, field=None)`, `dict_dof_fields` is `dict_dofs_values_names`,
+  `evaluate_at_elements`/`evaluate_at_nodes` are on the simulation, and
+  `is_nonlinear`/`tol_conv`/`max_iter` are
+  `set_solver_nonlinear_strategy(Newton(...), *fields)` (#88).
+- **Breaking:** the phase-field model is
+  `PhaseField(Gc, l0, *, split=…, regularization=…, A=None)` with classes, not strings —
+  `split.MieheStress()`, `split.SpectralStress()`, `split.He()`, …,
+  `regularization.AT1()`/`AT2()`; passing a string raises, and `SplitState` is removed.
+  The simulation holds the material and the irreversibility (keyword-only, default
+  `Irreversibility.HISTORY`), and `get_folder` is `get_results_name(...)` (#89).
+- **Breaking:** a field is referred to by its name, a plain `str` (`"U"`, `"D"`, `"P"`,
+  `"T"`): `problem_type=`/`ProblemType` are gone and every method takes `field=` (or
+  `*fields`) as a `Field` or its name. `get_unknowns` is `get_field_components` and
+  `unknowns=` is `components=`; `assemble(*fields)` returns the fields' block of their
+  problem, and `set_solver_nonlinear_strategy(strategy, *fields)` takes exactly one
+  whole problem.
+- **Breaking:** `Domain` is removed; use `Rectangle(p1, p2)` or
+  `Rectangle.from_axes(p, a, b, axis_a, axis_b)`, exact under `rotate`/`mirror`. Time
+  schemes import from `easyfea.simulations.time_schemes`, result arrays come from
+  `get_results_at_nodes_and_elements`, and Newton's defaults are PETSc's
+  (`abs_tol=1e-50`, `rel_tol=1e-8` of the first norm, relative `inc_tol=1e-8`,
+  `max_iter=50`), so a default `Newton()` stops at the same accuracy whatever the units.
+
 ### PEP 8 naming (issue #80)
 
 - **Breaking:** every name follows PEP 8, with no deprecation alias: `PascalCase`
