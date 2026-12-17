@@ -53,8 +53,8 @@ class Heat(_Simu):
     fields = (T,)
     dict_dofs_values_names = {T: ("heat", "heat_rate")}
 
-    heat_model: models.scalar.Heat = _params.ObservedParameter(models.scalar.Heat)
-    """the heat model"""
+    model: models.scalar.Heat = _params.ObservedParameter(models.scalar.Heat)
+    """the model"""
 
     def __init__(
         self,
@@ -81,7 +81,7 @@ class Heat(_Simu):
             out-of-plane thickness (strictly positive) of a 2D mesh, by default 1.0.
         """
 
-        self.heat_model = model
+        self.model = model
         super().__init__(mesh, folder, verbosity, thickness)
 
     def get_field_components(self, field=None) -> list[str]:
@@ -111,21 +111,21 @@ class Heat(_Simu):
         return self._get_v(self.field)
 
     def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
-        heat_model = self.heat_model
+        model = self.model
 
         return [
             # conductivity
             Term(
                 "K",
                 operators.bilinear.grad_u_grad_v,
-                coef=heat_model.k,
+                coef=model.k,
                 is_constant=True,
             ),
             # reaction
             Term(
                 "C",
                 operators.bilinear.uv,
-                coef=self.rho * heat_model.c,
+                coef=self.rho * model.c,
                 num_dofs_per_node=1,
                 is_constant=True,
             ),

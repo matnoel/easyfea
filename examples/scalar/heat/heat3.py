@@ -63,8 +63,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Simulation
     # ----------------------------------------------
-    heat_model = models.scalar.Heat(k=1, c=1)
-    simu = simulations.scalar.Heat(mesh, heat_model)
+    model = models.scalar.Heat(k=1, c=1)
+    simu = simulations.scalar.Heat(mesh, model)
     simu.rho = 1
 
     simu.add_surface_load(nodes_y0, [5], ["t"])

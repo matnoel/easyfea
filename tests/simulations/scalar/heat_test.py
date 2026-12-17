@@ -37,9 +37,9 @@ def test_Heat(heat, subtests):
     with subtests.test("holds the given heat model"):
         model = models.scalar.Heat(1.0, 1.0)
 
-        heat.heat_model = model
+        heat.model = model
 
-        assert heat.heat_model is model
+        assert heat.model is model
 
     for name, factor in (("k", 2.0), ("c", 0.2)):
         with subtests.test(
@@ -48,7 +48,7 @@ def test_Heat(heat, subtests):
             heat.assemble()
             assert not heat.needs_update
 
-            model = heat.heat_model
+            model = heat.model
             setattr(model, name, factor * getattr(model, name))
 
             assert heat.needs_update
@@ -68,7 +68,7 @@ def test_Heat_get_list_term(heat, subtests):
 
     with subtests.test("conduction of a slab stores half k ∇T² over the slab"):
         k = 3.0
-        heat.heat_model.k = k
+        heat.model.k = k
         t = slab_temperature(heat.mesh.coord[:, 0], L, T0, TL)
         heat._set_dofs_values(heat.field, t, np.zeros_like(t))
         K = heat.assemble()[0]
@@ -77,12 +77,12 @@ def test_Heat_get_list_term(heat, subtests):
 
         assert rel_error(K @ np.ones_like(t), 0.0, scale=abs(K).max()) < 1e-12
         assert rel_error(energy, k * ((TL - T0) / L) ** 2 / 2 * L * H) < 1e-12
-        heat.heat_model.k = 1.0
+        heat.model.k = 1.0
 
     with subtests.test("a flux through a slab does not depend on the thickness"):
         # held at 0 on x=0, a flux q enters at x=L: t = q x / k balances K t = q
         k, q = 3.0, 5.0
-        heat.heat_model.k = k
+        heat.model.k = k
         t = q * heat.mesh.coord[:, 0] / k
         for thickness in (1.0, 2.5):
             heat.reset_bc()
@@ -149,7 +149,7 @@ def test_Heat_heat_rate(heat, subtests):
         # c·ṫ = r: a uniform rate r / (rho c) balances the source
         rho, c, r = 2.0, 3.0, 12.0
         heat.reset_bc()
-        heat.heat_model.c = c
+        heat.model.c = c
         heat.rho = rho
         heat.set_solver_parabolic_algorithm(0.1, alpha=1.0)
         heat.add_volume_load(heat.mesh.nodes, [r], ["t"])

@@ -59,8 +59,8 @@ def _compute_transmural_distance(
     epi_nodes: IntArray,
 ) -> FloatArray:
     """Solve the transmural Laplace problem `-div(grad t) = 0` with `t = 0` on the endocardium and `t = 1` on the epicardium. Returns the nodal field `t in [0, 1]` (shape `(nn,)`), the normalised wall coordinate that drives the fibre rotation. Posed as a steady heat-conduction problem (`k = 1`, `c = 0`, no source), so it reduces to the same Laplace operator as `transmural_distance_problem` in cardiac_benchmark_toolkit."""
-    heat_model = models.scalar.Heat(k=1.0, c=0.0)
-    simu = simulations.scalar.Heat(mesh, heat_model)
+    model = models.scalar.Heat(k=1.0, c=0.0)
+    simu = simulations.scalar.Heat(mesh, model)
     simu.add_dirichlet(endo_nodes, [0.0], ["t"])
     simu.add_dirichlet(epi_nodes, [1.0], ["t"])
     return simu.solve()  # (nn,)

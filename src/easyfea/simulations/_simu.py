@@ -462,7 +462,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         A simulation describes itself as a list rather than a group loop::
 
             def get_list_term(self, x, field=None):
-                return [Term("K", operators.bilinear.grad_u_grad_v, coef=self.heat_model.k)]
+                return [Term("K", operators.bilinear.grad_u_grad_v, coef=self.model.k)]
 
         Subclasses compose with ``super().get_list_term(x, field) + [...]``, the only way to extend assembly. Return ``[]`` when another problem's term fills this equation's rows.
         """

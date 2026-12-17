@@ -285,7 +285,7 @@ from easyfea.fem import operators
 from easyfea.simulations import Term
 
 def get_list_term(self, x, field=None):
-    model = self.heat_model
+    model = self.model
 
     return [
         # conductivity — ∫ k ∇t·∇δt dΩ  (∇N·∇N form)
