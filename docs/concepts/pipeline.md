@@ -3,7 +3,7 @@
 
 # How a simulation builds its system
 
-A physics in EasyFEA only lists its terms. Every simulation turns them into one linear system $\Arm \, \Delta \xrm = \brm$ the same way, with $\Arm$ the effective matrix and $\brm$ the effective load, and {py:meth}`~easyfea.simulations._Simu.solve` solves it.
+A physics in EasyFEA only lists its terms. Every simulation turns them into one linear system $\Arm \, \Delta \xrm = \brm(\xrm)$ the same way, with $\Arm$ the effective matrix and $\brm$ the effective load, and {py:meth}`~easyfea.simulations._Simu.solve` solves it.
 
 ## One equation for every physics
 
@@ -30,10 +30,10 @@ Writing a new physics means writing this list.
 
 ## The time scheme makes one system per step
 
-Each step solves for one unknown $\xrm$, chosen by the time scheme: $\urm$ for most schemes, $\arm$ for the explicit one. It also chooses the evaluation time $t$, the time in the step at which the equation is written. The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$, the values at the evaluation time, from $\xrm$ and the previous step, so the equation depends on $\xrm$ alone. $\Frm_t$ and $\Rrm_t$ are the load and the internal force at that time. What the equation leaves out of balance is the **effective load**:
+Each step solves for one unknown $\xrm$, chosen by the time scheme: $\urm$ for most schemes, $\arm$ for the explicit one. It also chooses the evaluation time $t$, the time in the step at which the equation is written. The time scheme gives $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$, the values at the evaluation time, from $\xrm$ and the previous step, so the equation depends on $\xrm$ alone. $\Frm_t$ and $\Rrm_t$ are the load and the internal force at that time. What the equation leaves out of balance is the **effective load**:
 
 $$
-\brm(\xrm) = \Frm_t - \Rrm_t - (\Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t)
+\brm(\xrm) = \Frm_t - \Rrm_t - (\Krm \, \urm_t(\xrm) + \Crm \, \vrm_t(\xrm) + \Mrm \, \arm_t(\xrm))
 $$
 
 where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm_t$. A step looks for the $\xrm$ that makes $\brm(\xrm) = 0$. The **effective matrix** is how $\brm$ changes with $\xrm$. Every scheme is linear in $\xrm$, so the chain rule gives it with three numbers set by the scheme:
@@ -67,7 +67,7 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 
 1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
 2. Builds $\Arm$ and $\brm$ at the guess, as above. $\Krm$ holds the tangent, so $\Arm$ is rebuilt at every iteration.
-3. Solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$ to the guess.
+3. Solves $\Arm \, \Delta \xrm = \brm(\xrm)$ and adds $\Delta \xrm$ to the guess.
 
 It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. $\Arm$ is what makes the correction right: near the guess, $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm \, \Delta \xrm$, and the $\Delta \xrm$ of step 3 brings this to zero. The tangent in $\Krm$ is the part of $\Arm$ that comes from $\Rrm$.
 
