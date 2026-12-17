@@ -18,7 +18,7 @@ with $\urm$ the displacement or the unknown values, $\vrm$ their rate, $\arm$ th
 (howto-pipeline-operators)=
 ## Terms fill the equation
 
-A simulation lists its terms in `get_list_term`. A term is one integral of the weak form, computed on every element by an operator. {ref}`fem-operators` explains how an operator integrates a form into element matrices and vectors; this page explains where they go. A term's letters say where each element array goes:
+A simulation lists its terms in {py:meth}`~easyfea.simulations._Simu.get_list_term`. A term is one integral of the weak form, computed on every element by an operator. {ref}`fem-operators` explains how an operator integrates a form into element matrices and vectors; this page explains where they go. A term's letters say where each element array goes:
 
 - `K`: a matrix applied to $\urm$.
 - `C`: a matrix applied to $\vrm$.
@@ -63,8 +63,22 @@ Dirichlet values are not written into $\Arm$ or $\brm$. The solver removes the k
 (howto-pipeline-newton)=
 ## Linear and nonlinear
 
-- Linear: the terms do not depend on the solution, so they and $\Arm$ are kept between solves. Each solve only builds $\brm$. They are rebuilt when the scheme's coefficients change or after `request_update`.
-- Nonlinear: the terms depend on the solution, so Newton evaluates them again at each iteration, at the current guess. $\Arm$ is the tangent, and $\brm$ is what the guess leaves out of balance in the equation: $\Frm - \Rrm$ minus $\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm$ of the linear terms. Each iteration solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$, until $\brm$ or $\Delta \xrm$ is small.
+A linear problem's terms do not depend on the solution, so they and $\Arm$ are kept between solves, and each solve only builds $\brm$. They are rebuilt when the scheme's coefficients change or after `request_update`.
+
+A nonlinear problem's terms depend on the solution, so the equation cannot be solved in one go. Newton starts from the last step and improves a guess. At each iteration it:
+
+1. Evaluates every term at the guess. A nonlinear term returns its internal force in `R` and, in `K`, its tangent: how that force changes when the guess changes.
+2. Assembles $\Arm$ from $\Krm$, $\Crm$ and $\Mrm$ with the time scheme, as for a linear problem. $\Krm$ now holds the tangent.
+3. Assembles $\brm$, what the guess leaves out of balance in the equation:
+
+   $$
+   \brm = \Frm - \Rrm - (\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm)
+   $$
+
+   where the products only run over the linear terms: a nonlinear term's force is already in $\Rrm$.
+4. Solves $\Arm \, \Delta \xrm = \brm$ and adds $\Delta \xrm$ to the guess. The time scheme updates $\urm$, $\vrm$ and $\arm$ from it.
+
+It stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation. The tangent is what makes the correction right: near the guess, $\Rrm(\urm + \Delta \urm) \approx \Rrm(\urm) + \Krm \, \Delta \urm$, so step 4 solves the equation linearized at the guess.
 
 ```{seealso}
 {ref}`howto-choose-a-nonlinear-strategy`.
