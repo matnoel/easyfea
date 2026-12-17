@@ -51,11 +51,13 @@ $$
 = \dpartial{\urm_t}{\xrm} \, \Krm + \dpartial{\vrm_t}{\xrm} \, \Crm + \dpartial{\arm_t}{\xrm} \, \Mrm
 $$
 
-where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are numbers set by the scheme (times the identity). $\Arm$ does not depend on $\xrm$, so $\brm(\xrm) = \brm - \Arm \, \xrm$, with $\brm$ the part that does not depend on $\xrm$: the load and what the previous step brings. One solve gives the answer:
+where $\dpartial{\urm_t}{\xrm}$, $\dpartial{\vrm_t}{\xrm}$ and $\dpartial{\arm_t}{\xrm}$ are numbers set by the scheme (times the identity). $\Arm$ does not depend on $\xrm$, so $\brm(\xrm)$ splits into $-\Arm \, \xrm$ and a part that does not depend on $\xrm$, written $\brm$: the load and what the previous step brings.
 
 $$
-\Arm \, \xrm = \brm
+\brm(\xrm) = \brm - \Arm \, \xrm
 $$
+
+The step's condition $\brm(\xrm) = 0$ is then the linear system $\Arm \, \xrm = \brm$, solved once.
 
 $\Arm$ is built once and kept between steps; it is rebuilt when the scheme's numbers change, for instance with a new `dt`, or after `request_update`.
 
@@ -79,23 +81,23 @@ A simulation can hold several problems, each with its own field, and EasyFEA sol
 (howto-pipeline-newton)=
 ## Nonlinear problems
 
-A nonlinear term does not fit in $\Krm \, \urm$: its force depends on the solution in another way. It gives an **internal force** $\Rrm(\urm, \vrm)$, which opposes the load:
+A nonlinear term does not fit in $\Krm \, \urm$: its force depends on the solution in another way. It gives an **internal force** $\Rrm(\urm, \vrm, \arm)$, which opposes the load:
 
 $$
-\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm - \Rrm(\urm, \vrm)
+\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm - \Rrm(\urm, \vrm, \arm)
 $$
 
-At the evaluation time, $\Rrm_t(\xrm)$ is that force at $\urm_t(\xrm)$ and $\vrm_t(\xrm)$. The effective load and the effective matrix each gain a part from it:
+At the evaluation time, $\Rrm_t(\xrm)$ is that force at $\urm_t(\xrm)$, $\vrm_t(\xrm)$ and $\arm_t(\xrm)$. The effective load and the effective matrix each gain a part from it:
 
 $$
 \brm(\xrm) = \Frm_t - \Rrm_t(\xrm) - (\Krm \, \urm_t(\xrm) + \Crm \, \vrm_t(\xrm) + \Mrm \, \arm_t(\xrm))
 $$
 
 $$
-\Arm(\xrm) = \dpartial{\urm_t}{\xrm} \left( \Krm + \dpartial{\Rrm_t}{\urm_t}(\xrm) \right) + \dpartial{\vrm_t}{\xrm} \left( \Crm + \dpartial{\Rrm_t}{\vrm_t}(\xrm) \right) + \dpartial{\arm_t}{\xrm} \, \Mrm
+\Arm(\xrm) = \dpartial{\urm_t}{\xrm} \left( \Krm + \dpartial{\Rrm_t}{\urm_t}(\xrm) \right) + \dpartial{\vrm_t}{\xrm} \left( \Crm + \dpartial{\Rrm_t}{\vrm_t}(\xrm) \right) + \dpartial{\arm_t}{\xrm} \left( \Mrm + \dpartial{\Rrm_t}{\arm_t}(\xrm) \right)
 $$
 
-$\Krm$, $\Crm$, $\Mrm$ and the scheme's numbers stay constant: only the tangents of $\Rrm_t$ make $\Arm$ depend on $\xrm$. $\brm$ is no longer affine, so one solve is not enough.
+$\Krm$, $\Crm$, $\Mrm$ and the scheme's numbers stay constant: only the tangents of $\Rrm_t$ make $\Arm$ depend on $\xrm$. A nonlinear term returns them in its `K`, `C` and `M` slots, next to $\Rrm_t$ in its `R` slot, and they are scaled by the scheme's numbers like the linear matrices. $\brm$ is no longer affine, so one solve is not enough.
 
 A nonlinear strategy iterates instead. It starts from a guess of $\xrm$, the last step, and corrects it. Near the guess, $\brm(\xrm + \Delta \xrm) \approx \brm(\xrm) - \Arm(\xrm) \, \Delta \xrm$, so each iteration solves
 
@@ -103,7 +105,7 @@ $$
 \Arm(\xrm) \, \Delta \xrm = \brm(\xrm)
 $$
 
-and adds $\Delta \xrm$ to the guess. At each iteration, every nonlinear term is evaluated at the guess and returns its internal force and its tangents. The strategy stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation.
+and adds $\Delta \xrm$ to the guess. At each iteration, every nonlinear term is evaluated at the guess. The strategy stops when $\brm$ or $\Delta \xrm$ is small: $\brm = 0$ means the guess satisfies the equation.
 
 ```{seealso}
 {ref}`howto-choose-a-nonlinear-strategy`.
