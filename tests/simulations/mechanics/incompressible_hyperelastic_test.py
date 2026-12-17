@@ -347,11 +347,15 @@ def test_IncompressibleHyperelastic_get_list_term(
     kuhn_p2 = kuhn_cube._with_function_space(U, 2)
     kuhn_tetra10 = kuhn_p2._get_function_space(U).get_mesh()
 
-    with subtests.test("the pressure's equation has no term of its own"):
+    with subtests.test("the pressure's block is its part of the coupled system"):
         simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
+        nu = simu.displacement.size
 
-        with pytest.raises(ValueError, match="No term fills P's equation"):
-            simu.assemble(PRESSURE)
+        K_pp = simu.assemble(PRESSURE)[0].toarray()
+        K = simu.assemble(simu.U, PRESSURE)[0].toarray()
+
+        np.testing.assert_array_equal(K_pp, K[nu:, nu:])
+        assert K[nu:, :nu].any(), "the displacement's terms fill the pressure's rows"
 
     for name, build in pair_meshes.items():
         simu = make_incompressible(build())

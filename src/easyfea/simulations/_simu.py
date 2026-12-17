@@ -1246,21 +1246,45 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return list_contribution
 
     def assemble(
-        self, field: Field | str | tuple[str, ...] | None = None
+        self, *fields: Field | str
     ) -> tuple[
         sparse.csr_matrix, sparse.csr_matrix, sparse.csr_matrix, _types.FloatArray
     ]:
-        r"""K, C, M (csr, one pattern) and F (1-D, the terms' load) of :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, of one or several problem types ``[u | p]``, no Lagrange rows; built on each call, never read by a solve."""
-        field_name = None if field is None else self._as_field_name(field)
-        problem = self.__get_problem(
-            None if field_name is None else _as_field_names(field_name)
-        )
+        r"""K, C, M (csr, one pattern) and F (1-D, the terms' load) of :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, no Lagrange rows; built on each call, never read by a solve.
+
+        No field: the default problem. Fields of one problem: their block, e.g. ``assemble(U)`` gives K_uu, C_uu, M_uu, F_u with p present; a block of the coupled system, not a system of its own."""
+        for field in fields:
+            if isinstance(field, tuple):
+                names = ", ".join(map(str, field))
+                raise TypeError(
+                    f"assemble takes the fields one by one: write assemble({names})."
+                )
+        field_names = tuple(self._as_field_name(field) for field in fields)
+        if len(set(field_names)) < len(field_names):
+            raise ValueError(f"A field is given twice in {field_names}.")
+        problem = self.__get_problem(field_names[0] if field_names else None)
+        others = [name for name in field_names if name not in problem.field_names]
+        if others:
+            raise ValueError(
+                f"{', '.join(others)} and {', '.join(problem.field_names)} are solved in two problems: assemble them one by one."
+            )
 
         assembly = problem.assembly
         list_contribution = problem.get_contributions()
         K, C, M = (assembly.get_operator(list_contribution, slot) for slot in _MATRICES)
         F = assembly.get_load(list_contribution)
-        return K, C, M, F
+        if not field_names or field_names == problem.field_names:
+            return K, C, M, F
+        slices = problem.dof_layout.slices
+        dofs = np.concatenate(
+            [np.arange(slices[name].start, slices[name].stop) for name in field_names]
+        )
+        return (
+            K[dofs][:, dofs],
+            C[dofs][:, dofs],
+            M[dofs][:, dofs],
+            F[dofs],
+        )
 
     @property
     def solver(self) -> str:

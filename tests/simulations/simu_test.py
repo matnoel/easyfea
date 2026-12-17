@@ -359,7 +359,7 @@ def test__Simu__evaluate_at_nodes(elastic_of, subtests):
         )
 
 
-def test__Simu_assemble(simu, stokes, subtests):
+def test__Simu_assemble(simu, stokes, phasefield, subtests):
     with subtests.test("conserves constants and mass"):
         simu.rho = 2.0
 
@@ -371,16 +371,22 @@ def test__Simu_assemble(simu, stokes, subtests):
         assert not C.data.any() and not F.any()
 
     with subtests.test("rejects a field given twice"):
-        pt = simu.field
-
         with pytest.raises(ValueError, match="twice"):
-            simu.assemble((pt, pt))
+            simu.assemble(simu.field, simu.field)
+
+    with subtests.test("rejects a tuple"):
+        with pytest.raises(TypeError, match=r"assemble\(U, P\)"):
+            stokes.assemble((U, P))
+
+    with subtests.test("rejects fields of two problems"):
+        with pytest.raises(ValueError, match="two problems"):
+            phasefield.assemble(phasefield.U, phasefield.D)
 
     with subtests.test("places each block of two fields at its offsets"):
         mesh = stokes.mesh
         num_u, num_p = 2 * mesh.num_nodes, stokes._get_function_space(P).num_nodes
 
-        K, C, M, F = stokes.assemble((U, P))
+        K, C, M, F = stokes.assemble(U, P)
 
         assert K.shape == (num_u + num_p, num_u + num_p)
         dense = K.toarray()
@@ -394,11 +400,25 @@ def test__Simu_assemble(simu, stokes, subtests):
         np.testing.assert_allclose(K_up, -K_pu.T, atol=1e-12 * abs(dense).max())
         assert not dense[num_u:, num_u:].any()
 
-    with subtests.test("raises on a block outside its fields"):
-        with pytest.raises(ValueError, match="couples to"):
-            stokes.assemble(U)
-        with pytest.raises(ValueError, match="No term fills"):
-            stokes.assemble(P)
+    with subtests.test("of one field is its block of the coupled system"):
+        num_u = 2 * stokes.mesh.num_nodes
+        whole = stokes.assemble(U, P)
+
+        for name, block in ((U, slice(0, num_u)), (P, slice(num_u, None))):
+            part = stokes.assemble(name)
+
+            for matrix, matrix_whole in zip(part[:3], whole[:3]):
+                np.testing.assert_array_equal(
+                    matrix.toarray(), matrix_whole.toarray()[block, block]
+                )
+            np.testing.assert_array_equal(part[3], whole[3][block])
+
+    with subtests.test("of fields given in another order follows it"):
+        K = stokes.assemble(P, U)[0].toarray()
+        K_whole = stokes.assemble(U, P)[0].toarray()
+        num_p = stokes._get_function_space(P).num_nodes
+
+        np.testing.assert_array_equal(K[num_p:, :num_p], K_whole[:-num_p, -num_p:])
 
 
 def test__Simu_compute_energy(simu, stokes, subtests):
@@ -414,7 +434,7 @@ def test__Simu_compute_energy(simu, stokes, subtests):
     with subtests.test("of a coupled field is its block's"):
         num_u = 2 * stokes.mesh.num_nodes
         u = np.random.default_rng(0).random(num_u)
-        K_uu = stokes.assemble((U, P))[0][:num_u, :num_u]
+        K_uu = stokes.assemble(U, P)[0][:num_u, :num_u]
 
         energy = stokes.compute_energy("K", u, U)
 
@@ -459,7 +479,7 @@ def test__Simu_compute_reaction(simu, hyperelastic, stokes, subtests):
     with subtests.test("of a coupled field is its part of the problem's"):
         num_u = 2 * stokes.mesh.num_nodes
         values = _set_stokes_values(stokes)
-        reaction = stokes.assemble((U, P))[0] @ values
+        reaction = stokes.assemble(U, P)[0] @ values
 
         np.testing.assert_allclose(stokes.compute_reaction(field=U), reaction[:num_u])
         np.testing.assert_allclose(
@@ -478,7 +498,7 @@ def test__Simu_compute_resultant(simu, stokes, subtests):
 
     with subtests.test("of a coupled field sums its part"):
         values = _set_stokes_values(stokes)
-        reaction = stokes.assemble((U, P))[0] @ values
+        reaction = stokes.assemble(U, P)[0] @ values
         # a few x dofs: over all of them the sum is zero
         dofs = np.arange(0, 10, 2)
 
@@ -1871,8 +1891,7 @@ def test__Simu_solve(simu, hyperelastic, stokes, capsys, tmp_path, subtests):
             assert np.abs(u[0::2] - y * (2 - y) / 4).max() < 1e-10
             assert np.abs(stokes._get_u(P)).max() < 1e-10
             assert (
-                stokes.assemble((U, P))[0].shape
-                == (u.size + stokes._get_u(P).size,) * 2
+                stokes.assemble(U, P)[0].shape == (u.size + stokes._get_u(P).size,) * 2
             )
 
         with subtests.test(
@@ -2085,7 +2104,7 @@ def test__Simu__assemble_solver_system(simu, stokes, monkeypatch, elastic_of, su
         n_u, n_p = 2 * mesh.num_nodes, stokes._get_function_space(P).num_nodes
         x = {U: np.arange(n_u) / 7.0, P: np.ones(n_p)}
 
-        K, _, _, F = stokes.assemble((U, P))
+        K, _, _, F = stokes.assemble(U, P)
         _, b = stokes._assemble_solver_system((U, P), x)
 
         x_up = np.concatenate([x[U], x[P]])
