@@ -1,54 +1,57 @@
 (concepts-mesh)=
 
-# The mesh in EasyFEA
+# The mesh
 
-What a {py:class}`~easyfea.fem.Mesh` holds and how to get one: the first step of every EasyFEA script (see {ref}`concepts`).
+A {py:class}`~easyfea.fem.Mesh` is the domain cut into elements, and nothing more: it
+knows no physics. Below, one PRISM18 mesh is drawn as the groups it is made of.
 
-## What is a mesh in EasyFEA?
+```{eval-rst}
+.. pyvista-plot:: concepts/scripts/mesh_groups.py
+   :include-source: false
+   :force_static:
+```
 
-A {py:class}`~easyfea.fem.Mesh` object in EasyFEA represents a collection of elements
-used to define the geometry and structure for finite element analysis. It contains
-multiple {py:class}`~easyfea.fem._GroupElem` instances, which are groups of
-{py:class}`~easyfea.fem.ElemType` that collectively define the spatial discretization of
-the domain for numerical simulations.
+````{dropdown} Source of the figure
+```{literalinclude} scripts/mesh_groups.py
+:language: python
+```
+````
 
-For example, a {py:class}`~easyfea.fem.elems.HEXA8` mesh includes the following element
-types:
+## A mesh is its element groups
 
-- {py:class}`~easyfea.fem.elems.POINT` (0D element)
-- {py:class}`~easyfea.fem.elems.SEG2` (1D element)
-- {py:class}`~easyfea.fem.elems.QUAD4` (2D element)
-- {py:class}`~easyfea.fem.elems.HEXA8` (3D element)
+A {py:class}`~easyfea.fem.Mesh` holds one {py:class}`~easyfea.fem._GroupElem` per
+element type, in every dimension: a 3D mesh also carries its faces, its edges and its
+points.
 
-All implemented element types, along with their corresponding shape functions and
-derivatives, are defined in the {py:mod}`easyfea.fem.elems` module and were defined in
-{ref}`examples-meshes-shape-functions`. The quadrature point quadratures are implemented
-in the {py:class}`~easyfea.fem.Quadrature` class.
+A mesh can mix element types: triangles and quadrangles in 2D; tetrahedra, hexahedra
+and prisms in 3D. Each type is its own group, so a dimension can have several groups:
+the faces of the PRISM18 mesh above are both TRI6 triangles and QUAD9 quadrangles.
+Pyramids are not supported, so tetrahedra and hexahedra never share a face: a layer of
+prisms joins them.
 
-______________________________________________________________________
+Each group holds its connectivity, its node coordinates, its tags, its shape functions
+and its Jacobians. The mesh itself stores nothing: it only gathers its groups.
 
-## Creating or importing a Mesh
+## Element types
 
-To construct a {py:class}`~easyfea.fem.Mesh` using the {py:class}`~easyfea.fem.Mesher`,
-you must first create {py:class}`~easyfea.geoms._Geom` objects (see {ref}`the geometries <concepts-geoms>` for
-some examples). The {py:class}`~easyfea.fem.Mesher` class serves as an interface to
-[Gmsh](https://gmsh.info/), a powerful meshing tool, and includes the following primary
-functions for mesh generation:
+The {py:class}`~easyfea.fem.ElemType` families are:
 
-- {py:meth}`~easyfea.fem.Mesher.create_mesh_2d`: Generates a 2D mesh.
-- {py:meth}`~easyfea.fem.Mesher.create_mesh_extrusion`: Creates a mesh by extruding a 2D
-  shape.
-- {py:meth}`~easyfea.fem.Mesher.create_mesh_revolution`: Generates a mesh by revolving a
-  2D shape around an axis.
-- {py:meth}`~easyfea.fem.Mesher.create_mesh_from_part`: Imports a CAD part (e.g., .stp)
-  to create a mesh.
-- {py:meth}`~easyfea.fem.Mesher.create_mesh_from_file`: Imports an existing Gmsh mesh.
+- Lagrange: `SEG2` to `SEG5`, `TRI3` to `TRI15`, `QUAD4` and `QUAD9`, `TETRA4` and
+  `TETRA10`, `HEXA8` and `HEXA27`, `PRISM6` and `PRISM18`.
+- Serendipity: `QUAD8`, `HEXA20` and `PRISM15`.
 
-Other formats are read by {py:mod}`easyfea.io` (see {ref}`what io is <concepts-io>`).
+Elements are isoparametric by default: the same shape functions describe the geometry
+and the fields. A field can also use another order than the mesh.
+
+## Groups say *where*
+
+Boundary conditions, loads and results are applied to nodes or elements selected on
+these groups. A load lands on the right groups on its own: in 3D,
+{py:meth}`~easyfea.simulations._Simu.add_surface_load` integrates over every face group
+that holds the selected nodes, the TRI6 and the QUAD9 faces alike.
 
 ```{seealso}
-- {ref}`howto-create-geom`
-- {ref}`howto-create-mesh`
-- {ref}`howto-import-mesh`
-- {ref}`easyfea-examples-meshes` examples
+- {ref}`howto-create-mesh` and {ref}`howto-import-mesh`
+- {ref}`howto-select-nodes-and-elements` and {ref}`howto-tag-mesh`
+- {ref}`howto-use-function-spaces`
 ```
