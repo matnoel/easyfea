@@ -19,7 +19,7 @@ from ...models.mechanics.hyperelastic._laws import _Hyperelastic
 from ...utilities import _params, _types
 from ...solvers import Newton
 from ..problem._problem_type import ProblemType
-from .._simu import _Simu, UnknownValues
+from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
 from .._utils import (
     get_result_strain_or_stress_field,
@@ -183,7 +183,7 @@ class IncompressibleHyperelastic(_Simu):
     # --------------------------------------------------------------------------
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         u, p = self.U, self.P
         # the constraint's term carries p's equation too

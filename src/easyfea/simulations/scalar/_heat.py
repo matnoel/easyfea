@@ -17,7 +17,7 @@ from ...fem import operators
 from ... import models
 
 # simu
-from .._simu import _Simu, UnknownValues
+from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
 from ..problem._problem_type import ProblemType
 
@@ -111,7 +111,7 @@ class Heat(_Simu):
         [d(ti)/dt, ....]"""
         return self._get_v(self.problem_type)
 
-    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
         heat_model = self.heat_model
 
         return [

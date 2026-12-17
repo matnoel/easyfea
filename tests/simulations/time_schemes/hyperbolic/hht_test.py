@@ -20,7 +20,7 @@ def test_HHT(subtests):
         scheme = hyperbolic.HHT(DT)
 
         assert scheme.roles == ("u", "v", "a")
-        assert scheme.unknown == "u"
+        assert scheme.solves_for == "u"
 
     with subtests.test("keeps dt and alpha, 1/6 by default"):
         assert hyperbolic.HHT(DT).alpha == 1 / 6

@@ -40,7 +40,7 @@ def test__TimeScheme(schemes, subtests):
 
     with subtests.test("solves for one of the roles it integrates"):
         for scheme in schemes:
-            assert scheme.unknown in scheme.roles
+            assert scheme.solves_for in scheme.roles
 
 
 def test__TimeScheme_evaluate_t(schemes, subtests):
@@ -78,7 +78,7 @@ def test_Elliptic(subtests):
 
     with subtests.test("integrates and solves for u alone"):
         assert scheme.roles == ("u",)
-        assert scheme.unknown == "u"
+        assert scheme.solves_for == "u"
 
     with subtests.test("is K u = F: the coefficients are (1, 0, 0)"):
         assert scheme.coefs == (1.0, 0.0, 0.0)
@@ -120,7 +120,7 @@ def test_Parabolic(subtests):
         scheme = time_schemes.Parabolic(DT)
 
         assert scheme.roles == ("u", "v")
-        assert scheme.unknown == "u"
+        assert scheme.solves_for == "u"
 
     with subtests.test("is Crank-Nicolson by default"):
         assert time_schemes.Parabolic(DT).alpha == 0.5

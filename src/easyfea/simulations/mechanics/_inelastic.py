@@ -21,7 +21,7 @@ from .._utils import (
 from ...models.mechanics.inelastic._behavior import _Behavior
 
 from ...solvers import Newton
-from .._simu import _Simu, UnknownValues
+from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
 from ..problem._problem_type import ProblemType
 
@@ -179,7 +179,7 @@ class Inelastic(_Simu):
             for group_elem in self._get_list_group_elem()
         }
 
-    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
         """One term: the tangent ``∫BᵀC_alg B`` and the internal force ``∫Bᵀσ``."""
         u_t, _, _ = self._get_trial_fields_at_t(self.U, x)
         return [Term("KR", self.__assemble, u=u_t)]

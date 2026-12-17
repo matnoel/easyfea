@@ -24,7 +24,7 @@ from ..time_schemes import Elliptic
 from .._state import ROLES
 
 if TYPE_CHECKING:
-    from .._simu import _Simu, UnknownValues
+    from .._simu import _Simu, TrialValues
 
 
 class Problem(_Problem):
@@ -99,9 +99,9 @@ class Problem(_Problem):
                 f"({names}) solved as one system does not support Lagrange boundary conditions."
             )
 
-    def __get_trial(self, x: _types.FloatArray) -> "UnknownValues":
+    def __get_trial(self, x: _types.FloatArray) -> "TrialValues":
         """The trial solution of the iterate `x`: the fields views into `x`, the others committed."""
-        trial = self.simu._get_committed_unknown_values()
+        trial = self.simu._get_committed_trial_values()
         for problem_type, dofs in self.dof_layout.slices.items():
             trial[problem_type] = x[dofs]
         return trial
@@ -111,11 +111,11 @@ class Problem(_Problem):
     # ----------------------------------------------
 
     def __integrate_contributions(
-        self, trial: "UnknownValues | None" = None
+        self, trial: "TrialValues | None" = None
     ) -> list[_Contribution]:
         """The fields' contributions integrated at `trial` (default committed)."""
         if trial is None:
-            trial = self.simu._get_committed_unknown_values()
+            trial = self.simu._get_committed_trial_values()
         self.needs_update = False
         return self.simu._get_list_contribution(self.problem_types, trial)
 
@@ -194,7 +194,7 @@ class Problem(_Problem):
         """A and b of `A dx = b` at the iterate x (default committed); linear, at x = 0 and `x` refused."""
         if self.is_nonlinear:
             trial = (
-                self.simu._get_committed_unknown_values()
+                self.simu._get_committed_trial_values()
                 if x is None
                 else self.__get_trial(x)
             )
@@ -246,7 +246,7 @@ class Problem(_Problem):
         simu = self.simu
         known_dofs = np.flatnonzero(~self.get_unknown_mask())
         target = np.zeros(self.dof_layout.num_dofs) if x is None else x.copy()
-        if simu.time_scheme.unknown == "a":
+        if simu.time_scheme.solves_for == "a":
             self.__check_dirichlet_reached(target)
         else:
             dofs = self.dof_layout.concatenate_dofs(simu.get_bc_dofs_dirichlet)
@@ -309,7 +309,7 @@ class Problem(_Problem):
         """Rows a K, C or M term fills on its groups, ghost elements included, and the Lagrange dofs; read from the committed terms, never integrated; a copy."""
         if self.__term_rows is None:
             simu = self.simu
-            committed = simu._get_committed_unknown_values()
+            committed = simu._get_committed_trial_values()
             term_rows = np.zeros(self.dof_layout.num_dofs, dtype=bool)
             terms = {
                 problem_type: simu.get_list_term(committed, problem_type)
@@ -373,7 +373,7 @@ class Problem(_Problem):
     ) -> tuple[_types.IntArray, dict[ProblemType, _types.FloatArray]]:
         """DOF at global node 0 of each scalar field without a diagonal block whose constant the other fields' free equations are blind to, ``‖A_rc[free] · 1‖ ≤ ε ‖A_rc[free]‖``, and the field's zero-mean weights."""
         simu = self.simu
-        committed = simu._get_committed_unknown_values()
+        committed = simu._get_committed_trial_values()
         terms = {
             problem_type: simu.get_list_term(committed, problem_type)
             for problem_type in self.problem_types

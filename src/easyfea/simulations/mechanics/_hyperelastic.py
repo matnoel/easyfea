@@ -26,7 +26,7 @@ from .._utils import (
 # simu
 from ...fem import _GroupElem
 from ...solvers import Newton
-from .._simu import _Simu, UnknownValues
+from .._simu import _Simu, TrialValues
 from ..time_schemes import hyperbolic
 from ..problem._terms import Term
 from ..problem._problem_type import ProblemType
@@ -172,7 +172,7 @@ class Hyperelastic(_Simu):
     # Solve
     # --------------------------------------------------------------------------
 
-    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
         r"""Terms of ``A(u)·Δu = -R(u)`` with ``A = coef_k·K + coefC·C + coef_m·M``.
 
         The elastic, active fiber and Kelvin–Voigt stresses come as one ``"KRC"`` term, on one kinematics; the mass matrix is a plain ``"M"`` whose residual :math:`-\Mrm_e \, \arm_t` :func:`~easyfea.simulations.problem._terms.integrate_terms` supplies. The ``R`` slot: these operators return the **internal** force, which reaches the right-hand side negated.

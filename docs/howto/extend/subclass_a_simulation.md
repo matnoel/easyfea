@@ -17,7 +17,7 @@ components):
 
 ```python
 import numpy as np
-from easyfea.simulations import _Simu, ProblemType, Term, UnknownValues
+from easyfea.simulations import _Simu, ProblemType, Term, TrialValues
 
 class MySimulation(_Simu):
 
@@ -35,7 +35,7 @@ class MySimulation(_Simu):
 
     # --- physics (see below for details) ---
 
-    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
         ...
 
     # --- post-processing ---
@@ -146,9 +146,9 @@ attribute is bound back to what it was. Rebind any state the subclass derives
 
 {py:meth}`~easyfea.simulations._Simu.get_list_term` is the only method where you provide
 physics-specific data: it returns the list of `Term` objects that make up the local
-matrix system, at the trial solution `x` (`UnknownValues`: each field's value, the
-iterate during a Newton solve, the committed state otherwise). From the element-level
-matrices they produce, {py:class}`~easyfea.simulations._Simu` automatically:
+matrix system, at the trial solution `x` (`TrialValues`: each field's value, the iterate
+during a Newton solve, the committed state otherwise). From the element-level matrices
+they produce, {py:class}`~easyfea.simulations._Simu` automatically:
 
 1. assembles the global sparse system $\Krm$, $\Crm$, $\Mrm$, $\Frm$,
 2. applies boundary conditions,

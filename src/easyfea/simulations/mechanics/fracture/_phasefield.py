@@ -24,7 +24,7 @@ from ..._utils import (
 )
 
 # simu
-from ..._simu import _Simu, SolverType, UnknownValues
+from ..._simu import _Simu, SolverType, TrialValues
 from ...problem._terms import Term
 from ...problem._problem_type import ProblemType
 
@@ -390,7 +390,7 @@ class PhaseField(_Simu):
 
     # ------------------------------------------- Elastic problem -------------------------------------------
 
-    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
         """One term per problem: the damaged stiffness for the elastic problem, the damage operator for the other. The two are solved in turn, never together."""
         if problem_type == self.U:
             return [Term("K", self.__compute_damaged_stiffness)]

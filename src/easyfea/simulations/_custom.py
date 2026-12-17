@@ -9,7 +9,7 @@ import numpy as np
 
 from ..fem import Field, Mesh
 from ..utilities import _types
-from ._simu import _Simu, UnknownValues
+from ._simu import _Simu, TrialValues
 from ._state import ROLES, Role
 from .problem._problem_type import ProblemType
 from .problem._terms import Term
@@ -121,7 +121,7 @@ class Custom(_Simu):
         return [self.problem_types]
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         """The given terms for the first problem type, ``[]`` for the others: a term already names its blocks."""
         if problem_type is None:

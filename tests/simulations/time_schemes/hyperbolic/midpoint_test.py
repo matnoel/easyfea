@@ -20,7 +20,7 @@ def test_Midpoint(subtests):
         scheme = hyperbolic.Midpoint(DT)
 
         assert scheme.roles == ("u", "v", "a")
-        assert scheme.unknown == "u"
+        assert scheme.solves_for == "u"
 
     with subtests.test("keeps dt"):
         assert hyperbolic.Midpoint(0.25).dt == 0.25

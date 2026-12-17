@@ -6,7 +6,7 @@
 """This module contains all available simulation classes."""
 
 from .problem._problem_type import ProblemType
-from ._simu import _Simu, load_simu, UnknownValues
+from ._simu import _Simu, load_simu, TrialValues
 from .problem._terms import Term, integrate_terms
 from ._utils import save_pickle, load_pickle
 

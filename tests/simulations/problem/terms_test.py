@@ -643,7 +643,7 @@ def test_integrate_terms(
                 return grad.sum(axis=tuple(range(2, grad.ndim)))
 
             simu = elastic_with_form(laplacian)
-            x = simu._get_committed_unknown_values()
+            x = simu._get_committed_trial_values()
             form_term = simu.get_list_term(x)[-1]
             builtin = Term(
                 "K",

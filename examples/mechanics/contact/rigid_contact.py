@@ -17,7 +17,7 @@ from easyfea import simulations
 from easyfea.utilities import _params, _types
 from easyfea.fem import FeArray, MatrixType, Mesh, _GroupElem, operators
 from easyfea.solvers import Newton
-from easyfea.simulations import Term, UnknownValues
+from easyfea.simulations import Term, TrialValues
 
 
 class RigidContact(simulations.mechanics.Elastic):
@@ -34,7 +34,7 @@ class RigidContact(simulations.mechanics.Elastic):
         self.penalty = penalty
         self._contactMesh: Mesh = None
 
-    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
         return super().get_list_term(x, problem_type) + [
             Term("KR", self.__contact, dim=self.mesh.dim - 1, u=u_t)

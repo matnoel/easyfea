@@ -15,7 +15,7 @@ follower pressure:
 
 ```python
 from easyfea import MatrixType, simulations
-from easyfea.simulations import ProblemType, Term, UnknownValues
+from easyfea.simulations import ProblemType, Term, TrialValues
 from easyfea.fem import operators
 from easyfea.utilities import _params
 
@@ -28,7 +28,7 @@ class Ventricle(simulations.mechanics.Hyperelastic):
         self.pressure = 0.0   # a parameter has no default: reading it unset raises
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         # `dim=2` picks the surface groups, `tag` the subset within them;
         # `is_constant=True` builds the contribution once and reuses it while its arguments are unchanged
@@ -78,7 +78,7 @@ class RigidContact(simulations.mechanics.Elastic):
         self.penalty = penalty
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
         return super().get_list_term(x, problem_type) + [

@@ -16,7 +16,7 @@ from functools import partial
 
 from easyfea import terminal, models, simulations, MatrixType
 from easyfea.fem import FeArray, Mesh, normalize, operators
-from easyfea.simulations import ProblemType, Term, UnknownValues, time_schemes
+from easyfea.simulations import ProblemType, Term, TrialValues, time_schemes
 from easyfea.utilities import _params, mpi
 
 from mesh import _get_rule
@@ -173,7 +173,7 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
                 )
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         top = Term(
             "K",
@@ -199,7 +199,7 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
 
     def _get_follower_pressure_term(
         self,
-        x: UnknownValues,
+        x: TrialValues,
         problem_type: ProblemType | None,
         tag: str,
         pressure: float,
@@ -250,7 +250,7 @@ class MonoVentricle(_Ventricle):
         self.pressure = 0.0
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         return super().get_list_term(x, problem_type) + [
             self._get_follower_pressure_term(x, problem_type, "endo", self.pressure)
@@ -292,7 +292,7 @@ class BiVentricle(_Ventricle):
         self.pressure_rv = 0.0
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         return super().get_list_term(x, problem_type) + [
             self._get_follower_pressure_term(

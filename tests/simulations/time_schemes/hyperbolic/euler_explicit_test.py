@@ -22,7 +22,7 @@ def test_EulerExplicit(subtests):
         assert hyperbolic.EulerExplicit(DT).roles == ("u", "v", "a")
 
     with subtests.test("solves for a"):
-        assert hyperbolic.EulerExplicit(DT).unknown == "a"
+        assert hyperbolic.EulerExplicit(DT).solves_for == "a"
 
     with subtests.test("keeps dt"):
         assert hyperbolic.EulerExplicit(0.25).dt == 0.25

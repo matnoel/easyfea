@@ -22,7 +22,7 @@ from ....models.mechanics.structural.beam._beam_formulation import _BeamFormulat
 from ....models.mechanics.structural.beam.timoshenko import Timoshenko
 
 # simu
-from ..._simu import _Simu, SolverType, UnknownValues
+from ..._simu import _Simu, SolverType, TrialValues
 from ..._state import ROLES
 from ...problem._terms import Term
 from ...problem._problem_type import ProblemType
@@ -362,7 +362,7 @@ class Beam(_Simu):
 
         self._add_bc_display(nodes, components, description, problem_type)
 
-    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
         """One stiffness and one mass per formulation, on its beams' elements, each element with its beam's D and M."""
         structure = self._structure
         group_elem = self.mesh.group_elem

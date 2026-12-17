@@ -2934,7 +2934,7 @@ def test__Simu_needs_update(simu, phasefield, subtests):
 
 
 def test__Simu__get_list_contribution(stokes, subtests):
-    committed = stokes._get_committed_unknown_values()
+    committed = stokes._get_committed_trial_values()
 
     with subtests.test("integrates each term of the problem types"):
         contributions = stokes._get_list_contribution((U, P), committed)
@@ -3012,7 +3012,7 @@ def test__Simu__set_solver_time_scheme(simu, hyperelastic, subtests):
         assert hyperelastic.time_scheme == hyperbolic.Newmark(0.1)
 
 
-def test__Simu__get_committed_unknown_values(simu, stokes, subtests):
+def test__Simu__get_committed_trial_values(simu, stokes, subtests):
     rng = np.random.default_rng(4)
 
     with subtests.test("is the committed u of each problem type when elliptic"):
@@ -3020,21 +3020,21 @@ def test__Simu__get_committed_unknown_values(simu, stokes, subtests):
         values = rng.standard_normal(nu + 9)
         stokes._set_dofs_values((U, P), values)
 
-        unknown = stokes._get_committed_unknown_values()
+        trial = stokes._get_committed_trial_values()
 
-        assert set(unknown) == {U, P}
-        assert np.array_equal(unknown[U], values[:nu])
-        assert np.array_equal(unknown[P], values[nu:])
+        assert set(trial) == {U, P}
+        assert np.array_equal(trial[U], values[:nu])
+        assert np.array_equal(trial[P], values[nu:])
 
     with subtests.test("is what the time scheme solves for"):
         simu.set_solver_hyperbolic_algorithm(0.1, hyperbolic.EulerExplicit)
         u, v, a = rng.standard_normal((3, 2 * simu.mesh.num_nodes))
         simu._set_dofs_values(simu.problem_type, u, v, a)
 
-        unknown = simu._get_committed_unknown_values()
+        trial = simu._get_committed_trial_values()
 
-        assert list(unknown) == [simu.problem_type]
-        assert np.array_equal(unknown[simu.problem_type], a)
+        assert list(trial) == [simu.problem_type]
+        assert np.array_equal(trial[simu.problem_type], a)
 
 
 def test__Simu__get_solver_nonlinear_strategy(simu, stokes, recording_newton, subtests):

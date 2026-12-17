@@ -12,7 +12,7 @@ import pytest
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import operators
 from easyfea.geoms import Circle, Rectangle
-from easyfea.simulations import ProblemType, Term, UnknownValues
+from easyfea.simulations import ProblemType, Term, TrialValues
 from tests import _ranks
 
 PhaseField = simulations.mechanics.fracture.PhaseField
@@ -168,7 +168,7 @@ class _Heated(simulations.scalar.Heat):
         self.request_update()
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         return super().get_list_term(x, problem_type) + [
             Term("F", operators.linear.v, f=self.source)
@@ -193,7 +193,7 @@ class _Stiffened(_Heated):
         self.request_update()
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         return super().get_list_term(x, problem_type) + [
             Term("K", self.operator, coef=self.stiffness, is_constant=True)
@@ -210,7 +210,7 @@ class _Sprung(_Heated):
         super().__init__(mesh)
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         spring = Term("K", self.operator, is_constant=True)
         return super().get_list_term(x, problem_type) + [
@@ -227,7 +227,7 @@ class _MixedElastic(simulations.mechanics.Elastic):
         self.materials = materials
 
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         return [
             Term(

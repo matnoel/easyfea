@@ -25,7 +25,7 @@ from .._utils import (
 from ...models.mechanics.elastic._laws import _Elastic
 
 # simu
-from .._simu import _Simu, UnknownValues
+from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
 from ..problem._problem_type import ProblemType
 from ..time_schemes import hyperbolic
@@ -132,7 +132,7 @@ class Elastic(_Simu):
         3D [axi, ayi, azi, ...]"""
         return self._get_a(self.problem_type)
 
-    def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
 
         stiffness = Term(
             "K",

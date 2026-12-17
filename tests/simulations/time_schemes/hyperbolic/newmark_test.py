@@ -22,7 +22,7 @@ def test_Newmark(subtests):
         scheme = hyperbolic.Newmark(DT)
 
         assert scheme.roles == ("u", "v", "a")
-        assert scheme.unknown == "u"
+        assert scheme.solves_for == "u"
 
     with subtests.test("is the average acceleration by default"):
         scheme = hyperbolic.Newmark(DT)

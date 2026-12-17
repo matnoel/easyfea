@@ -73,8 +73,8 @@ from ..solvers._backends import (
 )
 
 
-UnknownValues = dict[ProblemType, _types.FloatArray]
-"""Each problem type's raw unknown (the time scheme's `u`, `v` or `a`): the solve's iterate for the solved fields, the committed value for the others."""
+TrialValues = dict[ProblemType, _types.FloatArray]
+"""Each field's trial value, in the role the time scheme solves for (``solves_for``: `u`, `v` or `a`): the solve's iterate for the solved fields, the committed value for the others."""
 
 
 # ----------------------------------------------
@@ -140,7 +140,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     Solve:
     ------
 
-        - def get_list_term(self, x: UnknownValues, problem_type=None) -> list[Term]:
+        - def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
 
         These functions describe the matrix system :math:`\Krm \, \mathrm{u} + \Crm \, \vrm + \Mrm \, \arm = \Frm`, which `_Simu` then assembles.
 
@@ -446,7 +446,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     @abstractmethod
     def get_list_term(
-        self, x: UnknownValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, problem_type: ProblemType | None = None
     ) -> list[Term]:
         r"""Returns the operator terms building this simulation's local matrix system at the trial solution `x`.
 
@@ -1213,7 +1213,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     # ----------------------------------------------
 
     def _get_list_contribution(
-        self, problem_types: tuple[ProblemType, ...], x: UnknownValues
+        self, problem_types: tuple[ProblemType, ...], x: TrialValues
     ) -> list[_Contribution]:
         """The contributions of every problem type's terms at `x`; raises on a block coupling to a problem type outside `problem_types`, or on one no term fills."""
         assembled = ", ".join(problem_types)
@@ -1355,8 +1355,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     @staticmethod
     def __check_solves_for_u(time_scheme: _TimeScheme) -> None:
         """Asserts `time_scheme` solves for u, as a nonlinear strategy needs."""
-        assert time_scheme.unknown == "u", (
-            f"{type(time_scheme).__name__} solves for {time_scheme.unknown}: only for linear simulations."
+        assert time_scheme.solves_for == "u", (
+            f"{type(time_scheme).__name__} solves for {time_scheme.solves_for}: only for linear simulations."
         )
 
     def set_solver_elliptic_algorithm(self) -> None:
@@ -1444,7 +1444,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self._set_solver_time_scheme(scheme(dt, **params))
 
     def _get_trial_fields_at_t(
-        self, problem_type: ProblemType | None = None, x: UnknownValues | None = None
+        self, problem_type: ProblemType | None = None, x: TrialValues | None = None
     ) -> tuple[np.ndarray, np.ndarray | None, np.ndarray | None]:
         r"""The simulation's wrapper around :meth:`time_scheme.evaluate_t <easyfea.simulations.time_schemes._TimeScheme.evaluate_t>`: :math:`(\mathrm{u}_t, \vrm_t, \arm_t)` of `problem_type`.
 
@@ -1453,7 +1453,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if problem_type is None:
             problem_type = self.problem_type
         if x is None:
-            x = self._get_committed_unknown_values()
+            x = self._get_committed_trial_values()
 
         state = self.__state
         u_t, v_t, a_t = self.time_scheme.evaluate_t(
@@ -1466,8 +1466,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             None if a_t is None else self._get_node_values(problem_type, a_t),
         )
 
-    def _get_committed_unknown_values(self) -> UnknownValues:
-        """Each field's committed value of the time scheme's unknown: `u_n`, `v_n` or `a_n`."""
+    def _get_committed_trial_values(self) -> TrialValues:
+        """Each field's committed value in the role the time scheme solves for: `u_n`, `v_n` or `a_n`."""
         return {
             problem_type: self._get_committed_unknown(problem_type)
             for problem_type in self.problem_types
@@ -1514,7 +1514,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
             for problem_types in self._get_monolithic_problems()
         )
 
-    def solve(self, x0: UnknownValues | None = None) -> _types.FloatArray:
+    def solve(self, x0: TrialValues | None = None) -> _types.FloatArray:
         """Solves each monolithic problem in turn for the current boundary conditions and returns the simulation's problem type's solution; a nonlinear one starts from `x0`'s fields, `u_n` for the others."""
 
         if x0 is not None:
@@ -1610,7 +1610,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _solve_problem_type(
         self,
         problem_type: ProblemType | tuple[ProblemType, ...],
-        x0: UnknownValues | None = None,
+        x0: TrialValues | None = None,
     ) -> _types.FloatArray:
         """Solves the monolithic problem holding `problem_type`, nonlinear from `x0` (checked by :meth:`Solve`); called by :meth:`Solve`."""
 
@@ -1651,7 +1651,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self,
         problem: Problem,
         backend: Backend,
-        x0: UnknownValues | None,
+        x0: TrialValues | None,
     ) -> _types.FloatArray:
         """The problem's strategy from `x0`'s fields, `u_n` for the others; its norms and time recorded for the next saved iteration."""
         strategy = self._get_solver_nonlinear_strategy(problem.problem_types)
@@ -1700,7 +1700,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         self, problem_type: ProblemType | tuple[ProblemType, ...]
     ) -> _types.FloatArray:
         """The committed value of what the time scheme solves for, `u_n`, `v_n` or `a_n`."""
-        return self.__state.get_dofs_values(self.time_scheme.unknown, problem_type)
+        return self.__state.get_dofs_values(self.time_scheme.solves_for, problem_type)
 
     def _get_solver_load(
         self, problem_type: ProblemType | tuple[ProblemType, ...] | None = None
@@ -1711,7 +1711,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def _assemble_solver_system(
         self,
         problem_type: ProblemType | tuple[ProblemType, ...] | None = None,
-        x: UnknownValues | None = None,
+        x: TrialValues | None = None,
     ) -> tuple[sparse.csr_matrix, _types.FloatArray]:
         """A and b before Dirichlet and Lagrange rows of the monolithic problem holding `problem_type` or of the fields given: linear, the kept A (the object the solve uses, never write into it) and b, `x` refused; nonlinear, K_t and R with the problem's fields at the trial solution `x` (default committed), the others committed, never kept."""
         problem = self.__get_problem(problem_type)

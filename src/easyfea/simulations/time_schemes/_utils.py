@@ -20,7 +20,7 @@ class _TimeScheme(ABC):
 
     A new scheme subclasses this (or :class:`~easyfea.simulations.time_schemes.hyperbolic._Hyperbolic`) and implements :meth:`evaluate_t` and :meth:`evaluate_tnp1`; A's coefficients follow from :meth:`evaluate_t`."""
 
-    unknown: Role = "u"
+    solves_for: Role = "u"
     """The role the step solves for, one of :attr:`roles`."""
 
     roles: tuple[Role, ...] = ("u",)
