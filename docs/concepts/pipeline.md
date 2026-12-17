@@ -44,10 +44,10 @@ The time loop is not inside `solve()`. You call `simu.solve()` at each step, the
 Every simulation solves
 
 $$
-\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm
+\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm - \Rrm
 $$
 
-with $\vrm$ the velocity and $\arm$ the acceleration. A static problem only has $\Krm$, a diffusion problem adds $\Crm$, a dynamic one adds $\Mrm$.
+with $\vrm$ the velocity, $\arm$ the acceleration, $\Frm$ the external load and $\Rrm$ the internal force of the nonlinear terms. A static problem only has $\Krm$, a diffusion problem adds $\Crm$, a dynamic one adds $\Mrm$.
 
 (howto-pipeline-operators)=
 ## Terms
@@ -58,7 +58,7 @@ A simulation lists its terms in `get_list_term`. A term is one integral of the w
 - `C`: applied to $\vrm$.
 - `M`: applied to $\arm$.
 - `F`: an external load.
-- `R`: an internal force, for nonlinear terms.
+- `R`: an internal force, for nonlinear terms, subtracted from $\Frm$.
 
 A term is evaluated on every element and its element arrays are summed into the global system. Writing a new physics means writing this list.
 
