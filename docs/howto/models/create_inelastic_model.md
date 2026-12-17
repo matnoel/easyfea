@@ -30,4 +30,6 @@ mat = inelastic.Maxwell(
 {py:class}`~easyfea.models.mechanics.inelastic.Norton` and
 {py:class}`~easyfea.models.mechanics.inelastic.Chaboche` follow the same pattern.
 
-Next: {ref}`howto-create-my-inelastic-behavior`
+```{seealso}
+- {ref}`howto-create-my-inelastic-behavior`
+```

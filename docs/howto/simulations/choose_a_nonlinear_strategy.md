@@ -96,6 +96,8 @@ Running out of `max_iter` raises {py:class}`~easyfea.solvers.NotConvergedError`;
 - **A strategy needs a displacement time scheme.** One that solves for the velocity or acceleration raises an `AssertionError`.
 ```
 
-______________________________________________________________________
-
-Next: {ref}`howto-choose-a-solver` for the linear solve inside each iteration, {ref}`howto-choose-a-time-scheme` for dynamics, and {ref}`howto-create-hyperelastic-model` for the material.
+```{seealso}
+- {ref}`howto-choose-a-solver` for the linear solve inside each iteration
+- {ref}`howto-choose-a-time-scheme` for dynamics
+- {ref}`howto-create-hyperelastic-model` for the material
+```

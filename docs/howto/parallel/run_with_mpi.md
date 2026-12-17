@@ -294,4 +294,6 @@ ______________________________________________________________________
   {py:meth}`~easyfea.simulations._Simu._gather`, to avoid spawning multiple figures or
   deadlocking non-root ranks.
 
-Next: {doc}`install_with_mpi` if `petsc4py` is missing.
+```{seealso}
+- {doc}`install_with_mpi` if `petsc4py` is missing
+```

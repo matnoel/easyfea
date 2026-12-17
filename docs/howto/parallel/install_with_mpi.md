@@ -76,4 +76,6 @@ python -c "from petsc4py import PETSc; print(PETSc.Sys.getVersion())"
 python -c "from petsc4py import PETSc; print([(p, PETSc.Sys.hasExternalPackage(p)) for p in ('mumps', 'superlu_dist')])"
 ```
 
-Next: {doc}`run_with_mpi`.
+```{seealso}
+- {doc}`run_with_mpi`
+```

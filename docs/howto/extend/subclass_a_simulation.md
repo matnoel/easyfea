@@ -322,4 +322,6 @@ formulations.  For most new physics, the form-term approach described above
 is simpler and should be preferred.
 ```
 
-Next: {ref}`howto-pipeline`.
+```{seealso}
+- {ref}`howto-pipeline`
+```

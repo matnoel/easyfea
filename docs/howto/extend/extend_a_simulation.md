@@ -96,4 +96,7 @@ class RigidContact(simulations.mechanics.Elastic):
 group — a hyperelastic state, a contact projection: a named method
 `(group_elem, ...) -> array`, or a tuple of arrays.
 
-Next: {ref}`howto-create-a-custom-simulation` for the other extension points, {ref}`howto-subclass-a-simulation` for full control.
+```{seealso}
+- {ref}`howto-create-a-custom-simulation` for the other extension points
+- {ref}`howto-subclass-a-simulation` for full control
+```

@@ -45,4 +45,6 @@ svm = simu.get_result("Svm", at_nodes=False)     # element values, shape (ne,)
 uy0 = simu.get_result("uy", iter=0)                # saved iteration 0, simu left as it is
 ```
 
-Next: [Plot results](plot_results.md)
+```{seealso}
+- [Plot results](plot_results.md)
+```

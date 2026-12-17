@@ -88,6 +88,8 @@ ______________________________________________________________________
 - **{py:meth}`~easyfea.simulations._Simu.save_iter` is yours to call.** {py:meth}`~easyfea.simulations._Simu.solve` does not save; `iter=` only reaches iterations you saved.
 ```
 
-______________________________________________________________________
-
-Next: {ref}`howto-add-boundary-conditions` to load it, {ref}`howto-get-results` to read it, then {ref}`howto-plot-results`.
+```{seealso}
+- {ref}`howto-add-boundary-conditions` to load it
+- {ref}`howto-get-results` to read it
+- {ref}`howto-plot-results`
+```

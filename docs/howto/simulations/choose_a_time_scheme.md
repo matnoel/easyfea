@@ -70,7 +70,8 @@ ______________________________________________________________________
 - **`rho` defaults to 1.** Set it in the units of `E` and `dt`; the mass term and the heat capacity both scale with it.
 ```
 
-______________________________________________________________________
-
-Next: {ref}`howto-choose-a-solver` for the linear solver, {ref}`howto-choose-a-nonlinear-strategy` when the
-problem is nonlinear, and {ref}`howto-create-heat-model` for a scalar problem.
+```{seealso}
+- {ref}`howto-choose-a-solver` for the linear solver
+- {ref}`howto-choose-a-nonlinear-strategy` when the problem is nonlinear
+- {ref}`howto-create-heat-model` for a scalar problem
+```

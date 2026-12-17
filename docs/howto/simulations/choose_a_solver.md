@@ -72,7 +72,7 @@ ______________________________________________________________________
 - **Bounds and Newton do not mix.** A problem with solver bounds (phase-field `BOUND_CONSTRAIN`) cannot use a nonlinear strategy.
 ```
 
-______________________________________________________________________
-
-Next: {ref}`howto-run-with-mpi` to run on several processes, and
-{ref}`howto-create-heat-model` for a scalar problem.
+```{seealso}
+- {ref}`howto-run-with-mpi` to run on several processes
+- {ref}`howto-create-heat-model` for a scalar problem
+```
