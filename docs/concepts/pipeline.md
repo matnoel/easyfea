@@ -37,13 +37,13 @@ Writing a new physics means writing this list.
 
 ## The time scheme makes one system per step
 
-A step solves for one set of values $\xrm$: $\urm^{n+1}$ for most schemes, $\arm^n$ for the explicit one. The equation is written at one time $t$ of the step: the end $t_{n+1}$ for most schemes, the start $t_n$ for the explicit one, and in between for HHT. At that time it reads
+A step solves for one set of values $\xrm$: $\xrm = \urm_{t^{n+1}}$ for most schemes, $\xrm = \arm_{t^n}$ for the explicit one. The equation is written at one time $t$ of the step: the end $t^{n+1}$ for most schemes, the start $t^n$ for the explicit one, and in between for HHT. At that time it reads
 
 $$
 \Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t = \Frm_t - \Rrm
 $$
 
-The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$ from $\xrm$ and the previous step's $\urm^n$, $\vrm^n$ and $\arm^n$. For HHT, $\urm_t = (1 - \alpha) \, \urm^{n+1} + \alpha \, \urm^n$. Every scheme is linear in $\xrm$, so each value is a number times $\xrm$ plus its value at $\xrm = 0$, what the previous step alone gives:
+The time scheme gives $\urm_t$, $\vrm_t$ and $\arm_t$ from $\xrm$ and the previous step's $\urm_{t^n}$, $\vrm_{t^n}$ and $\arm_{t^n}$. For HHT, $\urm_t = (1 - \alpha) \, \urm_{t^{n+1}} + \alpha \, \urm_{t^n}$. Every scheme is linear in $\xrm$, so each value is a number times $\xrm$ plus its value at $\xrm = 0$, what the previous step alone gives:
 
 $$
 \urm_t = c_K \, \xrm + \urm_t(0), \qquad
@@ -66,20 +66,7 @@ $$
 = \underbrace{\Frm_t - \Rrm - (\Krm \, \urm_t(0) + \Crm \, \vrm_t(0) + \Mrm \, \arm_t(0))}_{\brm}
 $$
 
-So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives. $\urm_t(0)$ is not $\urm^n$ in general:
-
-- Newmark: $\urm_t = \xrm$, so $c_K = 1$ and $\urm_t(0) = 0$. Its acceleration is $\arm_t = (\xrm - \tilde{\urm}) / (\beta \dt^2)$, with $\tilde{\urm} = \urm^n + \dt \, \vrm^n + \frac{\dt^2}{2} (1 - 2 \beta) \, \arm^n$, so $c_M = 1 / (\beta \dt^2)$ and $\arm_t(0) = -\tilde{\urm} / (\beta \dt^2)$. Likewise $c_C = \gamma / (\beta \dt)$.
-- HHT: $c_K = 1 - \alpha$ and $\urm_t(0) = \alpha \, \urm^n$.
-- Explicit: $\urm_t = \urm^n$ and $\vrm_t = \vrm^n$ do not depend on $\xrm = \arm^n$, so $c_K = c_C = 0$, $c_M = 1$ and $\arm_t(0) = 0$.
-
-| Problem            | Scheme                                                                  | $\xrm$     | $\Arm$                                                              |
-| ------------------ | ----------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------- |
-| static             | {py:class}`~easyfea.simulations.time_schemes.Elliptic`                  | $\urm$     | $\Krm$                                                              |
-| diffusion          | {py:class}`~easyfea.simulations.time_schemes.Parabolic`                 | $\urm$     | $\Krm + \frac{1}{\alpha \dt} \Crm$                                  |
-| dynamics           | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.Newmark`        | $\urm$     | $\Krm + \frac{\gamma}{\beta \dt} \Crm + \frac{1}{\beta \dt^2} \Mrm$ |
-| explicit dynamics  | {py:class}`~easyfea.simulations.time_schemes.hyperbolic.EulerExplicit`  | $\arm$     | $\Mrm$                                                              |
-
-A static problem has no $\vrm_t$ or $\arm_t$: $c_C = c_M = 0$ and $\Arm = \Krm$. Once $\xrm$ is solved, the scheme updates $\urm^{n+1}$, $\vrm^{n+1}$ and $\arm^{n+1}$ from it. Other schemes are in the how-to.
+So $\Arm$ is $\Krm$, $\Crm$ and $\Mrm$ summed with three numbers set by the scheme, and $\brm$ is the load minus what the previous step already gives.
 
 ```{seealso}
 {ref}`howto-choose-a-time-scheme`.
