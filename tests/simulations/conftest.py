@@ -239,6 +239,16 @@ def stokes(construct_mesh) -> simulations.Custom:
     return simu
 
 
+@pytest.fixture
+def stokes_values(stokes) -> np.ndarray:
+    """Random [u | p] values set on `stokes`, returned end to end."""
+    num_u = 2 * stokes.mesh.num_nodes
+    num_p = stokes._get_function_space(P).num_nodes
+    values = np.random.default_rng(1).random(num_u + num_p)
+    stokes._set_dofs_values((U, P), values)
+    return values
+
+
 class _ThermoElastic(_Simu):
     """A user simulation declaring a heat model and an elastic material."""
 

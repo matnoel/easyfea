@@ -273,7 +273,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return field
 
     def get_field(self, field: Field | str | None = None) -> Field:
-        """The simulation's field: its components per node, and the order of the mesh's space for it (None when isoparametric)."""
+        """The field (the simulation's field by default): its components per node, and the order of the mesh's space for it (None when isoparametric)."""
         field_name = self._as_field_name(field)
         space = self._get_function_space(field_name)
         dim = self.mesh.dim
@@ -380,14 +380,14 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         if slot not in ("K", "C", "M"):
             raise ValueError(f"slot must be 'K', 'C' or 'M', not {slot!r}.")
         problem = self.__get_problem(field_name)
-        part = problem.dof_layout.slices[field_name]
+        field_slice = problem.dof_layout.slices[field_name]
         if dofs is None:
             dofs = self.get_dofs(field_name)
         # the other fields of the problem at zero: X x is the field's block times x
         x_problem = np.zeros(problem.dof_layout.num_dofs)
-        x_problem[part] = x
+        x_problem[field_slice] = x
         fields = tuple(x_problem if s == slot else None for s in _MATRICES)
-        product = problem.get_product(fields)[part]
+        product = problem.get_product(fields)[field_slice]
         energy = 0.5 * x[dofs] @ product[dofs]
         return mpi.reduce_sum(energy, self.mesh.comm)
 
@@ -411,8 +411,8 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         reaction[~is_owned] = 0.0
         # a ghost row from its owner
         problem.system._scatter_forward(reaction, self.mesh.comm)
-        part = problem.dof_layout.slices[field_name]
-        return reaction[part], is_owned[part]
+        field_slice = problem.dof_layout.slices[field_name]
+        return reaction[field_slice], is_owned[field_slice]
 
     def compute_reaction(
         self,
@@ -434,7 +434,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         field: Field | str | None = None,
         slots: str | None = None,
     ) -> float:
-        """Sum of :meth:`compute_reaction` over `dofs`, each dof once over the ranks; collective on `mesh.comm`."""
+        """Sum of the field's part of :meth:`compute_reaction` over `dofs`, each dof once over the ranks; collective on `mesh.comm`."""
         field_name = self._as_field_name(field)
         problem = self.__get_problem(field_name)
         reaction, is_owned = self.__get_reaction(problem, field_name, slots)
@@ -457,7 +457,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     def get_list_term(
         self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
-        r"""Returns the operator terms building this simulation's local matrix system at the trial solution `x`.
+        r"""Returns the operator terms building this simulation's local matrix system at the trial solution `x` (the field's part on a coupled simulation).
 
         A simulation describes itself as a list rather than a group loop::
 
@@ -1246,24 +1246,24 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         return list_contribution
 
     def __as_field_names_of_one_problem(
-        self, fields: tuple[Field | str, ...], method: str
+        self, fields: tuple[Field | str, ...], method: str, first: str = ""
     ) -> tuple[str, ...]:
         """The names of `fields`, given one by one to `method`, each once, all solved in one problem."""
         for field in fields:
             if isinstance(field, tuple):
                 names = ", ".join(map(str, field))
                 raise TypeError(
-                    f"{method} takes the fields one by one: write {method}({names})."
+                    f"{method} takes the fields one by one: write {method}({first}{names})."
                 )
         field_names = tuple(self._as_field_name(field) for field in fields)
         if len(set(field_names)) < len(field_names):
             raise ValueError(f"A field is given twice in {field_names}.")
         if field_names:
             problem = self.__get_monolithic_field_names(field_names[0])
-            others = [name for name in field_names if name not in problem]
-            if others:
+            list_other_names = [name for name in field_names if name not in problem]
+            if list_other_names:
                 raise ValueError(
-                    f"{', '.join(others)} and {', '.join(problem)} are solved in two problems: pass them one problem at a time."
+                    f"{', '.join(list_other_names)} and {', '.join(problem)} are solved in two problems: pass them one problem at a time."
                 )
         return field_names
 
@@ -1506,7 +1506,7 @@ class _Simu(_IObserver, _params.Updatable, ABC):
     ) -> None:
         """Solves the problem of `fields` (default every problem) with `strategy`, e.g. :class:`solvers.Newton`; `None` = linear again. The fields are exactly one problem: on `IncompressibleHyperelastic`, pass U, P."""
         field_names = self.__as_field_names_of_one_problem(
-            fields, "set_solver_nonlinear_strategy"
+            fields, "set_solver_nonlinear_strategy", first="strategy, "
         )
         if strategy is not None:
             if not callable(strategy):
@@ -1515,10 +1515,10 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         list_field_names = self._get_monolithic_problems()
         if field_names:
             problem = self.__get_monolithic_field_names(field_names[0])
-            missing = [name for name in problem if name not in field_names]
-            if missing:
+            list_missing_names = [name for name in problem if name not in field_names]
+            if list_missing_names:
                 raise ValueError(
-                    f"{', '.join(field_names)} is solved with {', '.join(missing)}: pass {', '.join(problem)}."
+                    f"{', '.join(field_names)} is solved with {', '.join(list_missing_names)}: pass {', '.join(problem)}."
                 )
             list_field_names = [problem]
         dict_strategy = {

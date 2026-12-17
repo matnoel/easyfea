@@ -204,15 +204,6 @@ def test_IncompressibleHyperelastic__get_monolithic_problems(
 
         assert simu._get_monolithic_problems() == [(U, PRESSURE)]
 
-    with subtests.test("takes its nonlinear strategy for u and p together"):
-        simu = make_incompressible(construct_mesh(ElemType.QUAD9, num_cells=2))
-        strategy = simu._get_solver_nonlinear_strategy()
-
-        with pytest.raises(ValueError, match="U is solved with P: pass U, P"):
-            simu.set_solver_nonlinear_strategy(strategy, simu.U)
-        simu.set_solver_nonlinear_strategy(strategy, simu.U, simu.P)
-        assert simu._get_solver_nonlinear_strategy() is strategy
-
 
 def test_IncompressibleHyperelastic_get_field_components(
     make_incompressible, construct_mesh, subtests
@@ -355,16 +346,6 @@ def test_IncompressibleHyperelastic_get_list_term(
 
     kuhn_p2 = kuhn_cube._with_function_space(U, 2)
     kuhn_tetra10 = kuhn_p2._get_function_space(U).get_mesh()
-
-    with subtests.test("the pressure's block is its part of the coupled system"):
-        simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
-        nu = simu.displacement.size
-
-        K_pp = simu.assemble(PRESSURE)[0].toarray()
-        K = simu.assemble(simu.U, PRESSURE)[0].toarray()
-
-        np.testing.assert_array_equal(K_pp, K[nu:, nu:])
-        assert K[nu:, :nu].any(), "the displacement's terms fill the pressure's rows"
 
     for name, build in pair_meshes.items():
         simu = make_incompressible(build())

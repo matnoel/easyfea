@@ -31,7 +31,7 @@ maxdepth: 1
 caption: Going deeper
 ---
 mesh
-fields
 system
+fields
 operators_and_fields
 ```

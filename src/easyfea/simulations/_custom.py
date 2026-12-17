@@ -58,11 +58,11 @@ class Custom(_Simu):
         list_field = list(list_field)
         if not list_field:
             raise ValueError("Custom needs at least one field.")
-        fields = tuple(field.name for field in list_field)
+        field_names = tuple(field.name for field in list_field)
         duplicates = [
             field_name
-            for field_name in dict.fromkeys(fields)
-            if fields.count(field_name) > 1
+            for field_name in dict.fromkeys(field_names)
+            if field_names.count(field_name) > 1
         ]
         if duplicates:
             raise ValueError(f"Custom takes each field once: {duplicates} given twice.")
@@ -73,10 +73,10 @@ class Custom(_Simu):
 
         self.__dict_field = {field.name: field for field in list_field}
         self.__list_term = list_term
-        self.__fields = fields
+        self.__fields = field_names
         self.__dict_dofs_values_names: dict[str, tuple[str, ...]] = {
             field_name: (field_name, f"d{field_name}_dt", f"d2{field_name}_dt2")
-            for field_name in fields
+            for field_name in field_names
         }
         self.__check_results_names()
 

@@ -61,15 +61,6 @@ FREE_FALLS = {
 NEWTON_KEYS = {"num_newton_iterations", "time_iter", "list_residual_norms"}
 
 
-def _set_stokes_values(stokes) -> np.ndarray:
-    """Sets random [u | p] values on `stokes`, returned end to end."""
-    num_u = 2 * stokes.mesh.num_nodes
-    num_p = stokes._get_function_space(P).num_nodes
-    values = np.random.default_rng(1).random(num_u + num_p)
-    stokes._set_dofs_values((U, P), values)
-    return values
-
-
 def test__Simu(
     simu,
     stokes,
@@ -441,7 +432,7 @@ def test__Simu_compute_energy(simu, stokes, subtests):
         assert rel_error(energy, 0.5 * u @ K_uu @ u) < 1e-12
 
 
-def test__Simu_compute_reaction(simu, hyperelastic, stokes, subtests):
+def test__Simu_compute_reaction(simu, hyperelastic, stokes, stokes_values, subtests):
     mesh = simu.mesh
     u = bar_displacement(mesh.coord, L, UD, v, 2).ravel()
     simu._set_dofs_values(simu.field, u)
@@ -478,7 +469,7 @@ def test__Simu_compute_reaction(simu, hyperelastic, stokes, subtests):
 
     with subtests.test("of a coupled field is its part of the problem's"):
         num_u = 2 * stokes.mesh.num_nodes
-        values = _set_stokes_values(stokes)
+        values = stokes_values
         reaction = stokes.assemble(U, P)[0] @ values
 
         np.testing.assert_allclose(stokes.compute_reaction(field=U), reaction[:num_u])
@@ -487,7 +478,7 @@ def test__Simu_compute_reaction(simu, hyperelastic, stokes, subtests):
         )
 
 
-def test__Simu_compute_resultant(simu, stokes, subtests):
+def test__Simu_compute_resultant(simu, stokes, stokes_values, subtests):
     with subtests.test("is the sum of compute_reaction"):
         u = bar_displacement(simu.mesh.coord, L, UD, v, 2).ravel()
         simu._set_dofs_values(simu.field, u)
@@ -497,7 +488,7 @@ def test__Simu_compute_resultant(simu, stokes, subtests):
         assert simu.compute_resultant(dofs) == np.sum(simu.compute_reaction(dofs))
 
     with subtests.test("of a coupled field sums its part"):
-        values = _set_stokes_values(stokes)
+        values = stokes_values
         reaction = stokes.assemble(U, P)[0] @ values
         # a few x dofs: over all of them the sum is zero
         dofs = np.arange(0, 10, 2)
@@ -1756,7 +1747,9 @@ def test__Simu_set_solver_nonlinear_strategy(
         assert stokes._get_solver_nonlinear_strategy((U, P)) is not None
         with pytest.raises(ValueError, match="U is solved with P: pass U, P"):
             stokes.set_solver_nonlinear_strategy(Newton(), U)
-        with pytest.raises(TypeError, match=r"set_solver_nonlinear_strategy\(U, P\)"):
+        with pytest.raises(
+            TypeError, match=r"set_solver_nonlinear_strategy\(strategy, U, P\)"
+        ):
             stokes.set_solver_nonlinear_strategy(Newton(), (U, P))
         stokes.set_solver_nonlinear_strategy(None)
         assert not stokes.is_nonlinear
