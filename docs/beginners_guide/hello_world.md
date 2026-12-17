@@ -66,6 +66,9 @@ and set up the {py:class}`~easyfea.simulations.mechanics.Elastic` simulation:
     simu = simulations.mechanics.Elastic(mesh, mat, thickness=h)
 ```
 
+EasyFEA has no units: give every value in one consistent system. Here lengths are in
+mm, forces in N and stresses in MPa.
+
 ______________________________________________________________________
 
 Once the simulation has been set up, defining boundary conditions, solving the problem,
