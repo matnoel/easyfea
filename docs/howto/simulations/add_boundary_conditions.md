@@ -48,8 +48,8 @@ ______________________________________________________________________
 Prescribes the value of one or more DOFs on a set of nodes.
 
 On a non-isoparametric space (P2 on TETRA4: a quadratic field on a linear mesh), select
-with `problem_type=`: `mesh.get_nodes_where(func, problem_type=U)`. Without it the
-selection holds the geometry's nodes only, and the nodes the space adds stay free. See
+with `field=`: `mesh.get_nodes_where(func, field=U)`. Without it the selection holds the
+geometry's nodes only, and the nodes the space adds stay free. See
 {ref}`howto-use-function-spaces`.
 
 On a plate, the left side clamped and the right side moved along y. The figures of this
@@ -113,8 +113,8 @@ ______________________________________________________________________
 ## Distributed loads
 
 On a non-isoparametric space, these integrate on the field's elements, with or without
-`problem_type=` on the selection. The selection must hold whole edges or faces: one with
-no complete element raises.
+`field=` on the selection. The selection must hold whole edges or faces: one with no
+complete element raises.
 
 ### Line load with {py:meth}`~easyfea.simulations._Simu.add_line_load`
 

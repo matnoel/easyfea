@@ -80,7 +80,9 @@ def do_mesh() -> Callable[[str | None], Mesh]:
     def create(refine: str | None) -> Mesh:
         contour = Rectangle((0, 0), (1, 1), 0.3)
         return contour.create_mesh_2d(
-            [], ElemType.TRI3, refine_geoms=[refine] if refine else []
+            [],
+            ElemType.TRI3,
+            refine_geoms=[refine] if refine else [],
         )
 
     return create
@@ -107,14 +109,14 @@ def aspect_criterion() -> Callable[[float], Callable]:
 def square_p2(construct_mesh: Callable[..., Mesh]) -> Mesh:
     """The 2 × 2 TRI3 square, its elastic space of order 2."""
     mesh = construct_mesh(ElemType.TRI3, num_cells=2)
-    return mesh._with_function_space(simulations.mechanics.Elastic.problem_type, 2)
+    return mesh._with_function_space(simulations.mechanics.Elastic.U, 2)
 
 
 @pytest.fixture
 def tetra_p2(construct_mesh: Callable[..., Mesh]) -> Mesh:
     """The 2 × 2 × 2 TETRA4 box, its elastic space of order 2."""
     mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
-    return mesh._with_function_space(simulations.mechanics.Elastic.problem_type, 2)
+    return mesh._with_function_space(simulations.mechanics.Elastic.U, 2)
 
 
 @pytest.fixture
@@ -124,7 +126,7 @@ def ring_p2() -> tuple[Mesh, Circle, Circle]:
     inner = Circle((0, 0), 1.5, 0.25)
     mesh = outer.create_mesh_2d([inner], ElemType.TRI3)
     return (
-        mesh._with_function_space(simulations.mechanics.Elastic.problem_type, 2),
+        mesh._with_function_space(simulations.mechanics.Elastic.U, 2),
         outer,
         inner,
     )
@@ -136,7 +138,7 @@ def cylinder_p2() -> tuple[Mesh, Circle]:
     base = Circle((0, 0), 1.0, 0.25)
     mesh = base.create_mesh_extrusion([], (0, 0, 1), [3], ElemType.TETRA4)
     return (
-        mesh._with_function_space(simulations.mechanics.Elastic.problem_type, 2),
+        mesh._with_function_space(simulations.mechanics.Elastic.U, 2),
         base,
     )
 
@@ -149,13 +151,13 @@ def horizontal_line() -> Line:
 
 @pytest.fixture(scope="session")
 def boundary_condition() -> Callable[..., BoundaryCondition]:
-    """`boundary_condition(problem_type="elastic", value=1.0)`: x and z of nodes 0 and 2 among the unknowns x, y, z, described as "clamped"."""
+    """`boundary_condition(field_name="ELASTIC", value=1.0)`: x and z of nodes 0 and 2 among the unknowns x, y, z, described as "clamped"."""
 
-    def create(problem_type: str = "elastic", value: float = 1.0) -> BoundaryCondition:
+    def create(field_name: str = "ELASTIC", value: float = 1.0) -> BoundaryCondition:
         nodes = np.array([0, 2])
         dofs = BoundaryCondition.get_dofs_nodes(["x", "y", "z"], nodes, ["x", "z"])
         return BoundaryCondition(
-            problem_type,
+            field_name,
             nodes,
             dofs,
             ["x", "z"],
@@ -183,7 +185,7 @@ def elastic_on() -> Callable[[Mesh], simulations.mechanics.Elastic]:
 def plate_p2() -> tuple:
     """The cracked TRI3 plate with a P2 space, partitioned over the ranks: (mesh, space)."""
     mesh = _ranks.order_mesh(2)
-    return mesh, mesh._get_function_space(simulations.mechanics.Elastic.problem_type)
+    return mesh, mesh._get_function_space(simulations.mechanics.Elastic.U)
 
 
 # --- gmsh and the mesher ---

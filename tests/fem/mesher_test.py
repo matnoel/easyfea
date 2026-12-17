@@ -649,7 +649,8 @@ def test_Mesher_create_mesh_2d(reset_gmsh, subtests):
     with subtests.test("rejects a volume element"):
         with pytest.raises(Exception, match="Must be in"):
             Mesher().create_mesh_2d(
-                Rectangle((0, 0), (1, 1)), elem_type=ElemType.TETRA4
+                Rectangle((0, 0), (1, 1)),
+                elem_type=ElemType.TETRA4,
             )
     with subtests.test("carries the geoms of a failed mesh"):
         contour = Points([(0, 0, 0), (1, 0, 0), (1, 1, 1), (0, 1, 0)])

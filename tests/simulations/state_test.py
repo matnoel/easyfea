@@ -8,11 +8,10 @@ import pytest
 
 from easyfea import ElemType, Mesh
 from easyfea.fem import FeArray
-from easyfea.simulations import ProblemType
 from easyfea.simulations._state import _SimuState
 
-elastic = ProblemType("elastic")
-heat = ProblemType("heat")
+elastic = "ELASTIC"
+heat = "HEAT"
 slices = {elastic: slice(0, 6), heat: slice(6, 9)}
 
 

@@ -476,8 +476,8 @@ def test_plot_boundary_conditions(
         simu = elastic_p2
         U = simu.U
         space_mesh = simu.mesh
-        nodes_left = space_mesh.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
-        nodes_right = space_mesh.get_nodes_where(lambda x, y, z: x == 1, problem_type=U)
+        nodes_left = space_mesh.get_nodes_where(lambda x, y, z: x == 0, field=U)
+        nodes_right = space_mesh.get_nodes_where(lambda x, y, z: x == 1, field=U)
         simu.add_dirichlet(nodes_left, [0.1, 0], ["x", "y"])
         simu.add_dirichlet(nodes_right, [0, 0], ["x", "y"])
         space = space_mesh._get_function_space(U)

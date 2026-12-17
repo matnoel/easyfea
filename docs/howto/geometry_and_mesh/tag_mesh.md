@@ -72,7 +72,7 @@ Each element group holds the tags of its own dimension:
 
 {py:meth}`~easyfea.fem.Mesh.get_nodes_tags` returns the nodes of one or several tags,
 which go to any `add_*` method like nodes from a coordinate condition. On a
-non-isoparametric space, `problem_type=` returns the field's nodes on them.
+non-isoparametric space, `field=` returns the field's nodes on them.
 {py:meth}`~easyfea.fem.Mesh.get_elements_tags` returns the elements of a tag.
 
 ```{eval-rst}

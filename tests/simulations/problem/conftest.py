@@ -10,9 +10,9 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
-from easyfea.fem import operators
+from easyfea.fem import Field, operators
 from easyfea.geoms import Circle, Rectangle
-from easyfea.simulations import ProblemType, Term, TrialValues
+from easyfea.simulations import Term, TrialValues
 from tests import _ranks
 
 PhaseField = simulations.mechanics.fracture.PhaseField
@@ -168,9 +168,9 @@ class _Heated(simulations.scalar.Heat):
         self.request_update()
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
-        return super().get_list_term(x, problem_type) + [
+        return super().get_list_term(x, field) + [
             Term("F", operators.linear.v, f=self.source)
         ]
 
@@ -193,9 +193,9 @@ class _Stiffened(_Heated):
         self.request_update()
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
-        return super().get_list_term(x, problem_type) + [
+        return super().get_list_term(x, field) + [
             Term("K", self.operator, coef=self.stiffness, is_constant=True)
         ]
 
@@ -210,10 +210,10 @@ class _Sprung(_Heated):
         super().__init__(mesh)
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
         spring = Term("K", self.operator, is_constant=True)
-        return super().get_list_term(x, problem_type) + [
+        return super().get_list_term(x, field) + [
             spring.with_scale(self.alpha),
             spring.with_scale(self.beta, "C"),
         ]
@@ -227,7 +227,7 @@ class _MixedElastic(simulations.mechanics.Elastic):
         self.materials = materials
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
         return [
             Term(
@@ -289,8 +289,8 @@ def elastic_with_form(construct_mesh) -> Callable[..., simulations.mechanics.Ela
 
     def build(form):
         class ElasticWithForm(simulations.mechanics.Elastic):
-            def get_list_term(self, x, problem_type=None):
-                return super().get_list_term(x, problem_type) + [
+            def get_list_term(self, x, field=None):
+                return super().get_list_term(x, field) + [
                     Term("K", form, u=self.get_field(), v=self.get_field())
                 ]
 
@@ -308,9 +308,10 @@ def coupled_phasefield(construct_mesh) -> Callable[..., PhaseField]:
 
     def build(*damage_terms: Term, mesh: Mesh | None = None) -> PhaseField:
         class Coupled(PhaseField):
-            def get_list_term(self, x, problem_type=None):
-                terms = super().get_list_term(x, problem_type)
-                if problem_type == self.D:
+            def get_list_term(self, x, field=None):
+                field_name = self._as_field_name(field)
+                terms = super().get_list_term(x, field_name)
+                if field_name == self.D:
                     terms = terms + list(damage_terms)
                 return terms
 

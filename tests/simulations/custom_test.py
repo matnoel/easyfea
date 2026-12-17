@@ -10,14 +10,10 @@ import pytest
 
 from easyfea import ElemType
 from easyfea.fem import Field, operators, sym_grad, trace
-from easyfea.simulations import ProblemType, Term, integrate_terms
+from easyfea.simulations import Term, integrate_terms
 from easyfea.solvers import Newton
 
 from tests._checks import rel_error
-
-U = ProblemType("u")
-P = ProblemType("p")
-W = ProblemType("w")
 
 
 def test_Custom(custom, simu, stokes, construct_mesh, subtests):
@@ -25,8 +21,8 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
 
     for list_field, match in (
         ([], "at least one"),
-        ([Field(U, 1), Field(U, 1)], "twice"),
-        ([Field(ProblemType("ux"), 1), Field(U, 2)], "collides"),
+        ([Field("U", 1), Field("U", 1)], "twice"),
+        ([Field("Ux", 1), Field("U", 2)], "collides"),
     ):
         with subtests.test("rejects bad fields", match=match):
             with pytest.raises(ValueError, match=match):
@@ -35,18 +31,18 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
     with subtests.test(
         "names its problem types after its fields, the first by default"
     ):
-        built = custom(mesh, [Field(U, 1), Field(W, 2)], [])
+        built = custom(mesh, [Field("U", 1), Field("W", 2)], [])
 
-        assert built.problem_types == (U, W)
-        assert built.problem_type == U
+        assert built.fields == ("U", "W")
+        assert built.field == "U"
 
     with subtests.test("puts a field of an order on a copy of the mesh"):
         triangles = construct_mesh(ElemType.TRI3, num_cells=4)
 
-        built = custom(triangles, [Field(U, 1, order=2)], [])
+        built = custom(triangles, [Field("U", 1, order=2)], [])
 
         assert built.mesh is not triangles
-        assert built._get_function_space(U).order == 2
+        assert built._get_function_space("U").order == 2
 
     @operators.bilinear.form
     def laplacian(u, v):
@@ -91,7 +87,7 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
     bar = simu.mesh
 
     with subtests.test("linear elasticity assembles to Elastic's K"):
-        twin = custom(bar, [Field(U, 2)], elastic_forms())
+        twin = custom(bar, [Field("U", 2)], elastic_forms())
 
         K, C, M, _ = twin.assemble()
 
@@ -101,7 +97,7 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
 
     with subtests.test("linear elasticity assembles to Elastic's K, C and M"):
         rho, damping = 1.0, 1e-3
-        twin = custom(bar, [Field(U, 2)], elastic_forms(rho, damping))
+        twin = custom(bar, [Field("U", 2)], elastic_forms(rho, damping))
         simu.rho = rho
         simu.set_rayleigh_damping_coefs(coef_m=damping, coef_k=damping)
 
@@ -112,8 +108,8 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
             assert rel_error(matrix.toarray(), reference.toarray()) < 1e-12, name
 
     with subtests.test("a nonlinear strategy's tangent is the linear K"):
-        linear = custom(bar, [Field(U, 2)], elastic_forms())
-        nonlinear = custom(bar, [Field(U, 2)], elastic_forms())
+        linear = custom(bar, [Field("U", 2)], elastic_forms())
+        nonlinear = custom(bar, [Field("U", 2)], elastic_forms())
         nonlinear.set_solver_nonlinear_strategy(Newton(abs_tol=1e-8))
 
         assert nonlinear.is_nonlinear
@@ -127,12 +123,12 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
         source = Term("F", sin_source, n=4)
         p2 = custom(
             square,
-            [Field(U, 1, order=2)],
+            [Field("U", 1, order=2)],
             [Term("K", laplacian), source],
         )
         quadratic = custom(
-            square._with_function_space(U, 2),
-            [Field(U, 1)],
+            square._with_function_space("U", 2),
+            [Field("U", 1)],
             [Term("K", laplacian), source],
         )
 
@@ -145,7 +141,7 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
 
     with subtests.test("a mixed mesh assembles on both groups"):
         mixed = construct_mesh(ElemType.QUAD4, ElemType.TRI3)
-        both = custom(mixed, [Field(U, 1)], [Term("K", laplacian), Term("F", unit)])
+        both = custom(mixed, [Field("U", 1)], [Term("K", laplacian), Term("F", unit)])
 
         K, _, _, F = both.assemble()
 
@@ -161,7 +157,7 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
             calls.append(1)
             return u.dot(v)
 
-        field = Field(U, 2)
+        field = Field("U", 2)
         constant = custom(
             bar,
             [field],
@@ -189,27 +185,47 @@ def test_Custom(custom, simu, stokes, construct_mesh, subtests):
         stokes_mesh = stokes.mesh
         for y in (0.0, height):
             nodes = stokes_mesh.get_nodes_where(lambda x, yy, z, y=y: yy == y)
-            stokes.add_dirichlet(nodes, [0, 0], ["x", "y"], problem_type=U)
-        stokes.add_dirichlet([0], [0], ["p"], problem_type=P)
-        stokes.add_volume_load(stokes_mesh.nodes, [G], ["x"], problem_type=U)
+            stokes.add_dirichlet(nodes, [0, 0], ["x", "y"], field="U")
+        stokes.add_dirichlet([0], [0], ["P"], field="P")
+        stokes.add_volume_load(stokes_mesh.nodes, [G], ["x"], field="U")
 
         stokes.solve()
 
         y = stokes_mesh.coord[:, 1]
         exact = G / (2 * mu) * y * (height - y)
-        assert rel_error(stokes.get_result("ux"), exact) < 1e-10
-        assert np.abs(stokes.get_result("p")).max() < 1e-10
+        assert rel_error(stokes.get_result("Ux"), exact) < 1e-10
+        assert np.abs(stokes.get_result("P")).max() < 1e-10
+
+
+def test_Custom_fields(custom, construct_mesh, subtests):
+    with subtests.test("are the names of its fields, in order"):
+        mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+        built = custom(mesh, [Field("U", 1), Field("W", 2)], [])
+
+        assert built.fields == ("U", "W")
+        assert "fields" not in vars(built)
+
+
+def test_Custom_dict_dofs_values_names(custom, construct_mesh, subtests):
+    with subtests.test("names each field's values after it"):
+        mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+        built = custom(mesh, [Field("U", 1), Field("W", 2)], [])
+
+        assert built.dict_dofs_values_names == {
+            "U": ("U", "dU_dt", "d2U_dt2"),
+            "W": ("W", "dW_dt", "d2W_dt2"),
+        }
 
 
 def test_Custom_get_field(custom, construct_mesh, subtests):
     with subtests.test("is the field given at construction for a problem type"):
         mesh = construct_mesh(ElemType.TRI6, num_cells=2)
-        u, p = Field(U, 2), Field(P, 1, order=1)
+        u, p = Field("U", 2), Field("P", 1, order=1)
 
         simu = custom(mesh, [u, p], [])
 
         assert simu.get_field() == u
-        assert simu.get_field(P) == p
+        assert simu.get_field("P") == p
 
 
 def test_Custom_get_field_components(custom, construct_mesh, subtests):
@@ -217,60 +233,64 @@ def test_Custom_get_field_components(custom, construct_mesh, subtests):
     box = construct_mesh(ElemType.HEXA8, num_cells=(2, 1, 1))
 
     with subtests.test("of a scalar field is its problem type"):
-        assert custom(mesh, [Field(U, 1)], []).get_field_components() == ["u"]
+        assert custom(mesh, [Field("U", 1)], []).get_field_components() == ["U"]
 
     with subtests.test("of a vector field is x, y, z"):
-        assert custom(mesh, [Field(U, 2)], []).get_field_components() == ["x", "y"]
-        assert custom(box, [Field(U, 3)], []).get_field_components() == ["x", "y", "z"]
+        assert custom(mesh, [Field("U", 2)], []).get_field_components() == ["x", "y"]
+        assert custom(box, [Field("U", 3)], []).get_field_components() == [
+            "x",
+            "y",
+            "z",
+        ]
 
     with subtests.test("of a field with more than three dofs raises"):
         with pytest.raises(ValueError, match="dpn"):
-            custom(mesh, [Field(U, 4)], []).get_field_components()
+            custom(mesh, [Field("U", 4)], []).get_field_components()
 
 
 def test_Custom__get_monolithic_problems(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
 
     with subtests.test("is one problem for a field alone"):
-        assert custom(mesh, [Field(U, 1)], [])._get_monolithic_problems() == [(U,)]
+        assert custom(mesh, [Field("U", 1)], [])._get_monolithic_problems() == [("U",)]
 
     with subtests.test("is one problem holding every field, in order"):
-        simu = custom(mesh, [Field(U, 2), Field(P, 1), Field(W, 1)], [])
+        simu = custom(mesh, [Field("U", 2), Field("P", 1), Field("W", 1)], [])
 
-        assert simu._get_monolithic_problems() == [(U, P, W)]
+        assert simu._get_monolithic_problems() == [("U", "P", "W")]
 
     with subtests.test("is the problem the solver assembles"):
-        simu = custom(mesh, [Field(U, 2), Field(P, 1)], [])
+        simu = custom(mesh, [Field("U", 2), Field("P", 1)], [])
 
-        assert simu._Simu__get_problem().problem_types == (U, P)
+        assert simu._Simu__get_problem().field_names == ("U", "P")
 
 
 def test_Custom_get_results_at_nodes_and_elements(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
-    simu = custom(mesh, [Field(U, 2), Field(W, 1)], [])
+    simu = custom(mesh, [Field("U", 2), Field("W", 1)], [])
 
     with subtests.test("give every field's displacement, no element field"):
-        assert simu.get_results_at_nodes_and_elements() == (["u", "w"], [])
+        assert simu.get_results_at_nodes_and_elements() == (["U", "W"], [])
 
     with subtests.test("add the rates the time scheme integrates"):
         simu.set_solver_parabolic_algorithm(0.1)
 
         assert simu.get_results_at_nodes_and_elements()[0] == [
-            "u",
-            "du_dt",
-            "w",
-            "dw_dt",
+            "U",
+            "dU_dt",
+            "W",
+            "dW_dt",
         ]
 
         simu.set_solver_hyperbolic_algorithm(0.1)
 
         assert simu.get_results_at_nodes_and_elements()[0] == [
-            "u",
-            "du_dt",
-            "d2u_dt2",
-            "w",
-            "dw_dt",
-            "d2w_dt2",
+            "U",
+            "dU_dt",
+            "d2U_dt2",
+            "W",
+            "dW_dt",
+            "d2W_dt2",
         ]
 
     with subtests.test("are the same with details"):
@@ -291,18 +311,18 @@ def test_Custom_get_list_term(custom, construct_mesh, subtests):
     with subtests.test("is the given list"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         terms = [Term("K", laplacian)]
-        simu = custom(mesh, [Field(U, 1)], terms)
+        simu = custom(mesh, [Field("U", 1)], terms)
 
         assert simu.get_list_term(None) is terms
-        assert simu.get_list_term(None, U) is terms
+        assert simu.get_list_term(None, "U") is terms
 
     with subtests.test("holds a group_elem term that integrates one group"):
         mixed = construct_mesh(ElemType.QUAD4, ElemType.TRI3)
         tri = mixed.dict_group_elem[ElemType.TRI3]
         term = Term("F", unit, group_elem=tri)
-        simu = custom(mixed, [Field(U, 1)], [term])
+        simu = custom(mixed, [Field("U", 1)], [term])
 
-        contributions = integrate_terms(simu, [term], U)
+        contributions = integrate_terms(simu, [term], "U")
 
         assert {c.group.elem_type for c in contributions} == {ElemType.TRI3}
 
@@ -319,23 +339,23 @@ def test_Custom__get_component_name(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
 
     with subtests.test("components split their field"):
-        field = Field(U, 2)
+        field = Field("U", 2)
         simu = custom(mesh, [field], [Term("K", laplacian_vector, u=field, v=field)])
         simu.set_solver_hyperbolic_algorithm(0.1)
         u = np.random.default_rng(0).standard_normal(2 * mesh.num_nodes)
-        simu._set_dofs_values(U, u, 2 * u, 3 * u)
+        simu._set_dofs_values("U", u, 2 * u, 3 * u)
 
         for name, components in (
-            ("u", ("ux", "uy")),
-            ("du_dt", ("dux_dt", "duy_dt")),
-            ("d2u_dt2", ("d2ux_dt2", "d2uy_dt2")),
+            ("U", ("Ux", "Uy")),
+            ("dU_dt", ("dUx_dt", "dUy_dt")),
+            ("d2U_dt2", ("d2Ux_dt2", "d2Uy_dt2")),
         ):
             values = simu.get_result(name).reshape(-1, 2)
             for component, column in zip(components, (0, 1)):
                 assert np.array_equal(simu.get_result(component), values[:, column])
 
     with subtests.test("two vector fields name their own components"):
-        fields = [Field(U, 2), Field(W, 2)]
+        fields = [Field("U", 2), Field("W", 2)]
         terms = [
             Term(slot, operator, u=field, v=field)
             for field in fields
@@ -343,25 +363,25 @@ def test_Custom__get_component_name(custom, construct_mesh, subtests):
         ]
         simu = custom(mesh, fields, terms)
         rng = np.random.default_rng(1)
-        simu._set_dofs_values((U, W), rng.standard_normal(4 * mesh.num_nodes))
+        simu._set_dofs_values(("U", "W"), rng.standard_normal(4 * mesh.num_nodes))
 
-        for problem_type in (U, W):
-            values = simu._get_u(problem_type).reshape(-1, 2)
-            assert np.array_equal(simu.get_result(f"{problem_type}x"), values[:, 0])
-            assert np.array_equal(simu.get_result(f"{problem_type}y"), values[:, 1])
+        for field_name in ("U", "W"):
+            values = simu._get_u(field_name).reshape(-1, 2)
+            assert np.array_equal(simu.get_result(f"{field_name}x"), values[:, 0])
+            assert np.array_equal(simu.get_result(f"{field_name}y"), values[:, 1])
 
 
 def test_Custom_get_results_displacement_matrix(custom, construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
 
     with subtests.test("is zero for scalar fields"):
-        scalar = custom(mesh, [Field(U, 1)], [])
+        scalar = custom(mesh, [Field("U", 1)], [])
 
         assert not scalar.get_results_displacement_matrix().any()
 
     with subtests.test("is the first vector field"):
-        vector = custom(mesh, [Field(U, 1), Field(W, 2)], [])
-        vector._set_dofs_values(W, np.arange(2 * mesh.num_nodes, dtype=float))
+        vector = custom(mesh, [Field("U", 1), Field("W", 2)], [])
+        vector._set_dofs_values("W", np.arange(2 * mesh.num_nodes, dtype=float))
 
         matrix = vector.get_results_displacement_matrix()
 

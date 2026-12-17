@@ -63,7 +63,7 @@ if __name__ == "__main__":
 
     if is_fixed:
         simu.add_dirichlet(nodes_y0, [0] * dim, simu.get_field_components())
-        _, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
+        _, unknown = simu.get_known_and_unknown_dofs(simu.field)
         K_t = K[unknown, :].tocsc()[:, unknown].tocsr()
         M_t = M[unknown, :].tocsc()[:, unknown].tocsr()
         num_rigid = 0
@@ -99,7 +99,7 @@ if __name__ == "__main__":
         else:
             mode = np.reshape(eigen_vectors[:, n], (-1, dim))
 
-        simu._set_dofs_values(simu.problem_type, mode.ravel())
+        simu._set_dofs_values(simu.field, mode.ravel())
         simu.save_iter()
 
         sol = np.linalg.norm(mode, axis=1)

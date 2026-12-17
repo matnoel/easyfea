@@ -11,7 +11,6 @@ from ..fem import Field, Mesh
 from ..utilities import _types
 from ._simu import _Simu, TrialValues
 from ._state import ROLES, Role
-from .problem._problem_type import ProblemType
 from .problem._terms import Term
 
 
@@ -60,11 +59,11 @@ class Custom(_Simu):
         list_field = list(list_field)
         if not list_field:
             raise ValueError("Custom needs at least one field.")
-        problem_types = tuple(field.problem_type for field in list_field)
+        field_names = tuple(field.name for field in list_field)
         duplicates = [
-            problem_type
-            for problem_type in dict.fromkeys(problem_types)
-            if problem_types.count(problem_type) > 1
+            field_name
+            for field_name in dict.fromkeys(field_names)
+            if field_names.count(field_name) > 1
         ]
         if duplicates:
             raise ValueError(
@@ -73,21 +72,15 @@ class Custom(_Simu):
 
         for field in list_field:
             if field.order is not None:
-                mesh = mesh._with_function_space(field.problem_type, field.order)
+                mesh = mesh._with_function_space(field.name, field.order)
 
         self.__list_field = list_field
-        self.__dict_field = {field.problem_type: field for field in list_field}
+        self.__dict_field = {field.name: field for field in list_field}
         self.__list_term = list_term
-        # set on the instance: the fields are given at construction
-        self.problem_types = problem_types
-        self.problem_type = problem_types[0]
-        self.dict_dofs_values_names = {
-            problem_type: (
-                str(problem_type),
-                f"d{problem_type}_dt",
-                f"d2{problem_type}_dt2",
-            )
-            for problem_type in problem_types
+        self.__fields = field_names
+        self.__dict_dofs_values_names: dict[str, tuple[str, ...]] = {
+            field_name: (field_name, f"d{field_name}_dt", f"d2{field_name}_dt2")
+            for field_name in field_names
         }
         self.__check_results_names()
 
@@ -97,66 +90,69 @@ class Custom(_Simu):
     # Fields
     # ----------------------------------------------
 
-    def get_field(self, problem_type: ProblemType | None = None) -> Field:
-        """The field given at construction for a problem type."""
-        if problem_type is None:
-            problem_type = self.problem_type
-        return self.__dict_field[problem_type]
+    @property
+    def fields(self) -> tuple[str, ...]:
+        """the names of the fields given at construction, in order"""
+        return self.__fields
 
-    def get_field_components(
-        self, problem_type: ProblemType | None = None
-    ) -> list[str]:
+    @property
+    def dict_dofs_values_names(self) -> dict[str, tuple[str, ...]]:
+        """``U``, ``dU_dt``, ``d2U_dt2`` for each field ``U``"""
+        return self.__dict_dofs_values_names
+
+    def get_field(self, field: Field | str | None = None) -> Field:
+        """The field given at construction for a problem type."""
+        field_name = self._as_field_name(field)
+        return self.__dict_field[field_name]
+
+    def get_field_components(self, field: Field | str | None = None) -> list[str]:
         """The problem type's name for one component, ``"x"``, ``"y"``, ``"z"`` for more."""
-        if problem_type is None:
-            problem_type = self.problem_type
-        dpn = self.__dict_field[problem_type].num_dofs_per_node
+        field_name = self._as_field_name(field)
+        dpn = self.__dict_field[field_name].num_dofs_per_node
         if dpn == 1:
-            return [str(problem_type)]
+            return [field_name]
         if 1 < dpn <= 3:
             return ["x", "y", "z"][:dpn]
         raise ValueError(f"Unknown dpn configuration ({dpn}).")
 
-    def _get_monolithic_problems(self) -> list[tuple[ProblemType, ...]]:
+    def _get_monolithic_problems(self) -> list[tuple[str, ...]]:
         """Every field solved as one monolithic problem."""
-        return [self.problem_types]
+        return [self.fields]
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
         """The given terms for the first problem type, ``[]`` for the others: a term already names its blocks."""
-        if problem_type is None:
-            problem_type = self.problem_type
-        return self.__list_term if problem_type == self.problem_types[0] else []
+        field_name = self._as_field_name(field)
+        return self.__list_term if field_name == self.fields[0] else []
 
     # ----------------------------------------------
     # Results
     # ----------------------------------------------
 
-    def _get_component_name(
-        self, problem_type: ProblemType, role: Role, component: str
-    ) -> str:
+    def _get_component_name(self, field_name: str, role: Role, component: str) -> str:
         """``ux``, ``dux_dt``, ``d2ux_dt2``: the component after the field's name, before its time suffix."""
-        name = self.dict_dofs_values_names[problem_type][ROLES.index(role)]
-        return name.replace(str(problem_type), f"{problem_type}{component}")
+        name = self.dict_dofs_values_names[field_name][ROLES.index(role)]
+        return name.replace(field_name, f"{field_name}{component}")
 
     def __check_results_names(self) -> None:
         """Raises if two fields' results share a name, naming both."""
-        seen: dict[str, ProblemType] = {}
-        for problem_type in self.problem_types:
-            components = self.get_field_components(problem_type)
-            for role, name in zip(ROLES, self.dict_dofs_values_names[problem_type]):
+        seen: dict[str, str] = {}
+        for field_name in self.fields:
+            components = self.get_field_components(field_name)
+            for role, name in zip(ROLES, self.dict_dofs_values_names[field_name]):
                 candidates = [name]
                 if len(components) > 1:
                     candidates.append(f"{name}_norm")
                     candidates.extend(
-                        self._get_component_name(problem_type, role, component)
+                        self._get_component_name(field_name, role, component)
                         for component in components
                     )
                 for candidate in candidates:
-                    other = seen.setdefault(candidate, problem_type)
-                    if other != problem_type:
+                    other = seen.setdefault(candidate, field_name)
+                    if other != field_name:
                         raise ValueError(
-                            f"Result name {candidate!r} of {problem_type} collides with "
+                            f"Result name {candidate!r} of {field_name} collides with "
                             f"that of {other}."
                         )
 
@@ -174,12 +170,12 @@ class Custom(_Simu):
     def get_results_displacement_matrix(self) -> _types.FloatArray:
         """The first vector field's values, zero when none."""
         displacement = np.zeros((self.mesh.num_nodes, 3))
-        for problem_type in self.problem_types:
-            dpn = self.__dict_field[problem_type].num_dofs_per_node
+        for field_name in self.fields:
+            dpn = self.__dict_field[field_name].num_dofs_per_node
             if dpn == 1:
                 continue
-            coord = self._get_function_space(problem_type).get_mesh_values(
-                self._get_u(problem_type), dpn
+            coord = self._get_function_space(field_name).get_mesh_values(
+                self._get_u(field_name), dpn
             )
             displacement[:, : coord.shape[1]] = coord
             break

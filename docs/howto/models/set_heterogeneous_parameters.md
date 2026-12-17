@@ -92,7 +92,7 @@ triangles (`(ne,)` values here; `(ne, nq)` values work the same):
             super().__init__(mesh, next(iter(materials.values())), thickness=thickness)
             self._materials = materials
 
-        def get_list_term(self, x, problem_type=None):
+        def get_list_term(self, x, field=None):
             return [
                 Term(
                     "K",

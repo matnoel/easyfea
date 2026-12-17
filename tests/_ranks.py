@@ -17,7 +17,7 @@ import numpy as np
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import Field
 from easyfea.fem.operators import bilinear, linear
-from easyfea.simulations import ProblemType, Term
+from easyfea.simulations import Term
 from easyfea.models.mechanics import inelastic
 from easyfea.geoms import Rectangle, Line
 from easyfea.utilities import mpi
@@ -36,7 +36,7 @@ def _cracked_plate(elem_type: ElemType):
 def order_mesh(order: int) -> Mesh:
     """The cracked TRI3 plate carrying an order `order` displacement."""
     mesh = _cracked_plate(ElemType.TRI3)
-    return mesh._with_function_space(simulations.mechanics.Elastic.problem_type, order)
+    return mesh._with_function_space(simulations.mechanics.Elastic.U, order)
 
 
 def _steel() -> models.mechanics.elastic.Isotropic:
@@ -189,7 +189,7 @@ def _custom_source(v):
     return (1 + x * y) * v
 
 
-CUSTOM_U = ProblemType("u")
+CUSTOM_U = "U"
 
 
 def _custom(folder: str = "") -> simulations.Custom:
@@ -203,7 +203,7 @@ def _custom(folder: str = "") -> simulations.Custom:
     )
     _exact(simu)
     nodes_clamped = mesh.get_nodes_where(lambda x, y, z: x == 0)
-    simu.add_dirichlet(nodes_clamped, [0], ["u"])
+    simu.add_dirichlet(nodes_clamped, [0], ["U"])
     simu.solve()
     simu.save_iter()
     return simu
@@ -262,7 +262,7 @@ CASES = {
     "pinned": _Case(_pinned, ["displacement", "pressure"]),
     "phasefield": _Case(_phasefield, ["displacement", "damage", "Svm", "psip"]),
     "heat": _Case(_heat, ["heat", "heat_rate"]),
-    "custom": _Case(_custom, ["u"]),
+    "custom": _Case(_custom, ["U"]),
 }
 
 # the runs saving their iterations, in the folder given if any
@@ -296,7 +296,7 @@ def iterations_of(simu, case: str) -> dict[str, np.ndarray]:
 def fields_of(simu) -> np.ndarray:
     """The components per node, damage after the displacement for PhaseField."""
     mesh = simu.mesh
-    fields = [simu._get_u(simu.problem_type).reshape(mesh.num_nodes, -1)]
+    fields = [simu._get_u(simu.field).reshape(mesh.num_nodes, -1)]
     if isinstance(simu, simulations.mechanics.fracture.PhaseField):
         fields.append(simu.damage.reshape(mesh.num_nodes, 1))
     return np.hstack(fields)
@@ -306,7 +306,7 @@ def _resultants(simu, nodes) -> list[float]:
     """The resultant over `nodes` of each unknown of the main problem."""
     return [
         simu.compute_resultant(simu.get_nodes_dofs(nodes, [unknown]))
-        for unknown in simu.get_field_components(simu.problem_type)
+        for unknown in simu.get_field_components(simu.field)
     ]
 
 
@@ -356,11 +356,7 @@ def _child_solve(case: str) -> dict[str, np.ndarray]:
 def _child_space(order: str) -> dict[str, np.ndarray]:
     """Coordinates of every node id of the order `order` displacement."""
     mesh = order_mesh(int(order))
-    return {
-        "coord": mesh._get_function_space(
-            simulations.mechanics.Elastic.problem_type
-        ).coord
-    }
+    return {"coord": mesh._get_function_space(simulations.mechanics.Elastic.U).coord}
 
 
 def _child_iterations(case: str) -> dict[str, np.ndarray]:
@@ -510,14 +506,14 @@ def check_ghost_rows(case: str) -> None:
     assert (node_owners != comm.Get_rank()).any(), "no ghost node on this rank"
 
     differ = {}
-    for problem_type in simu.problem_types:
+    for field_name in simu.fields:
         for name, get in (
             ("u", simu._get_u),
             ("v", simu._get_v),
             ("a", simu._get_a),
         ):
-            rows = get(problem_type).reshape(mesh.num_nodes, -1)
-            differ[f"{name}/{problem_type}"] = _ghost_rows_differ(
+            rows = get(field_name).reshape(mesh.num_nodes, -1)
+            differ[f"{name}/{field_name}"] = _ghost_rows_differ(
                 comm, node_ids, node_owners, rows
             )
     groups = {

@@ -216,10 +216,10 @@ def tagged_elements(group_elem) -> dict[str, set[tuple]]:
     }
 
 
-def assert_same_numbering(mesh: Mesh, other: Mesh, problem_type) -> None:
-    """The spaces of `problem_type` of both meshes number their nodes alike, group by group."""
-    space = mesh._get_function_space(problem_type)
-    other_space = other._get_function_space(problem_type)
+def assert_same_numbering(mesh: Mesh, other: Mesh, field_name) -> None:
+    """The spaces of `field_name` of both meshes number their nodes alike, group by group."""
+    space = mesh._get_function_space(field_name)
+    other_space = other._get_function_space(field_name)
     assert space.num_nodes == other_space.num_nodes
     for elem_type, group_elem in mesh.dict_group_elem.items():
         other_group = other.dict_group_elem[elem_type]
@@ -233,9 +233,9 @@ def on_radius(radius: float) -> Callable:
     return lambda x, y, z: np.isclose(np.hypot(x, y), radius, atol=1e-8)
 
 
-def nodes_of_elements_on(mesh: Mesh, problem_type, condition: Callable) -> set[int]:
-    """Every node, in the space of `problem_type`, of the elements one dimension below the mesh whose vertices all meet `condition`."""
-    space = mesh._get_function_space(problem_type)
+def nodes_of_elements_on(mesh: Mesh, field_name, condition: Callable) -> set[int]:
+    """Every node, in the space of `field_name`, of the elements one dimension below the mesh whose vertices all meet `condition`."""
+    space = mesh._get_function_space(field_name)
     nodes: set[int] = set()
     for partner in space.get_list_group_elem(mesh.dim - 1):
         vertices = space.coord[partner.connect[:, : partner.num_vertices]]

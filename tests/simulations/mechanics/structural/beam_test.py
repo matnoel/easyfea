@@ -90,9 +90,7 @@ def test_Beam(
 
     with subtests.test("pickles with instantiated formulations"):
         simu = beam_of([((0, 0), (L_EB, 0))], 2, ElemType.SEG3, Timoshenko())
-        simu._set_dofs_values(
-            simu.problem_type, np.linspace(0, 1, simu.displacement.size)
-        )
+        simu._set_dofs_values(simu.field, np.linspace(0, 1, simu.displacement.size))
 
         loaded = pickle.loads(pickle.dumps(simu))
 
@@ -161,7 +159,7 @@ def test_Beam_displacement(beam_of, subtests):
         with subtests.test("holds every dof of every node", beam_dim=beam_dim):
             simu = beam_of([((0, 0), (L_EB, 0))], beam_dim, ElemType.SEG2)
             u = np.linspace(0, 1, simu.mesh.num_nodes * simu.get_num_dofs_per_node())
-            simu._set_dofs_values(simu.problem_type, u)
+            simu._set_dofs_values(simu.field, u)
 
             displacement = simu.displacement.reshape(simu.mesh.num_nodes, -1)
 
@@ -727,7 +725,7 @@ def test_Beam_get_results_iteration_summary(beam_of, subtests):
             # the exact axial displacement of a tip load F along x
             u = np.zeros((simu.mesh.num_nodes, dpn))
             u[:, 0] = F * simu.mesh.coord[:, 0] / (E * B * H)
-            simu._set_dofs_values(simu.problem_type, u.ravel())
+            simu._set_dofs_values(simu.field, u.ravel())
 
             summary = simu.get_results_iteration_summary()
 

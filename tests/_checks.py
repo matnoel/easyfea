@@ -170,8 +170,8 @@ def every_result(simu) -> dict[tuple[str, bool], np.ndarray]:
 def live_state(simu) -> dict[tuple, np.ndarray]:
     """u, v, a of every problem and every result of `simu`, at nodes and elements."""
     state = {
-        (problem_type, role): np.copy(get(problem_type))
-        for problem_type in simu.problem_types
+        (field_name, role): np.copy(get(field_name))
+        for field_name in simu.fields
         for role, get in (
             ("u", simu._get_u),
             ("v", simu._get_v),

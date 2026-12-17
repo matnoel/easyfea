@@ -5,16 +5,11 @@
 
 """Module containing classes used to create boundary conditions."""
 
-from typing import TYPE_CHECKING
-
 import numpy as np
 
 from ._function_space import _FunctionSpace
 
 from ..utilities import _types
-
-if TYPE_CHECKING:
-    from ..simulations.problem._problem_type import ProblemType
 
 
 class BoundaryCondition:
@@ -22,7 +17,7 @@ class BoundaryCondition:
 
     def __init__(
         self,
-        problem_type: "ProblemType",
+        field_name: str,
         nodes: _types.IntArray,
         dofs: _types.IntArray,
         components: list[str],
@@ -33,7 +28,7 @@ class BoundaryCondition:
 
         Parameters
         ----------
-        problem_type : ProblemType
+        field_name : str
             Problem type.
         nodes : _types.IntArray
             Nodes on which the condition is applied.
@@ -46,7 +41,7 @@ class BoundaryCondition:
         description : str
             Description of the boundary condition.
         """
-        self.__problem_type = problem_type
+        self.__field_name = field_name
         self.__components = components
         self.__nodes = np.asarray(nodes, dtype=int)
         self.__dofs = np.asarray(dofs, dtype=int)
@@ -59,9 +54,9 @@ class BoundaryCondition:
         self.description = description
 
     @property
-    def problem_type(self) -> "ProblemType":
+    def field_name(self) -> str:
         """type of problem"""
-        return self.__problem_type
+        return self.__field_name
 
     @property
     def nodes(self) -> _types.IntArray:
@@ -85,14 +80,14 @@ class BoundaryCondition:
 
     @staticmethod
     def get_num_bc(
-        problem_type: "ProblemType",
+        field_name: str,
         list_bc_condition: list["BoundaryCondition"],
     ) -> int:
         """Returns the number of conditions for the problem type.
 
         Parameters
         ----------
-        problem_type : ProblemType
+        field_name : str
             Problem type.
         list_bc_condition : list[BoundaryCondition]
             List of boundary conditions.
@@ -102,18 +97,18 @@ class BoundaryCondition:
         int
             Number of boundary conditions (nBc).
         """
-        return len([1 for bc in list_bc_condition if bc.problem_type == problem_type])
+        return len([1 for bc in list_bc_condition if bc.field_name == field_name])
 
     @staticmethod
     def get_dofs(
-        problem_type: "ProblemType",
+        field_name: str,
         list_bc_condition: list["BoundaryCondition"],
     ) -> _types.IntArray:
         """Returns the degrees of freedom for the problem type.
 
         Parameters
         ----------
-        problem_type : ProblemType
+        field_name : str
             Problem type.
         list_bc_condition : list[BoundaryCondition]
             List of boundary conditions.
@@ -127,20 +122,20 @@ class BoundaryCondition:
         [
             dofs.extend(bc.dofs)  # type: ignore [func-returns-value]
             for bc in list_bc_condition
-            if bc.problem_type == problem_type
+            if bc.field_name == field_name
         ]
         return np.asarray(dofs, dtype=int)
 
     @staticmethod
     def get_values(
-        problem_type: "ProblemType",
+        field_name: str,
         list_bc_condition: list["BoundaryCondition"],
     ) -> _types.FloatArray:
         """Returns the dofs values for problem type.
 
         Parameters
         ----------
-        problem_type : ProblemType
+        field_name : str
             Problem type.
         list_bc_condition : list[BoundaryCondition]
             List of boundary condition.
@@ -154,7 +149,7 @@ class BoundaryCondition:
         [
             values.extend(bc.dofs_values)  # type: ignore [func-returns-value]
             for bc in list_bc_condition
-            if bc.problem_type == problem_type
+            if bc.field_name == field_name
         ]
         return np.asarray(values, dtype=float)
 
@@ -207,7 +202,7 @@ class LagrangeCondition(BoundaryCondition):
 
     def __init__(
         self,
-        problem_type: "ProblemType",
+        field_name: str,
         nodes: _types.IntArray,
         dofs: _types.IntArray,
         components: list[str],
@@ -219,7 +214,7 @@ class LagrangeCondition(BoundaryCondition):
 
         Parameters
         ----------
-        problem_type : ProblemType
+        field_name : str
             Problem type.
         nodes : _types.IntArray
             Nodes on which the condition is applied.
@@ -234,9 +229,7 @@ class LagrangeCondition(BoundaryCondition):
         description : str, optional
             Description of the Lagrange condition, by default "".
         """
-        super().__init__(
-            problem_type, nodes, dofs, components, dofs_values, description
-        )
+        super().__init__(field_name, nodes, dofs, components, dofs_values, description)
         self.__lagrange_coefs = np.asarray(lagrange_coefs)
 
     @property

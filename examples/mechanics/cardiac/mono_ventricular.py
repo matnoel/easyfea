@@ -171,7 +171,7 @@ if __name__ == "__main__":
         for i in range(num_iterations):
             simu.set_iter(i)
             values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
-                eval_coords, simu.displacement, simu.problem_type
+                eval_coords, simu.displacement, simu.field
             )
 
         times = times[:num_iterations]
@@ -200,7 +200,7 @@ if __name__ == "__main__":
 
     if save_particles and simu.is_gathered:
         # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
-        deformed = simu.mesh._get_function_space(simu.problem_type).get_mesh()
+        deformed = simu.mesh._get_function_space(simu.field).get_mesh()
         coord = deformed.coord
         volumes = np.empty(num_iterations)
         for i in range(num_iterations):

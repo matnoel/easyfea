@@ -123,7 +123,7 @@ if __name__ == "__main__":
 
     if is_fixed:
         simu.add_dirichlet(nodes_z0, [0] * 3, simu.get_field_components())
-        _, unknown = simu.get_known_and_unknown_dofs(simu.problem_type)
+        _, unknown = simu.get_known_and_unknown_dofs(simu.field)
 
     plotter = viz.pyvista.plot_boundary_conditions(simu)
     viz.pyvista._set_camera_position(plotter, 3, "yz", roll=-90)
@@ -161,7 +161,7 @@ if __name__ == "__main__":
         else:
             mode = np.reshape(eigen_vectors[:, n], (-1, 3))
 
-        simu._set_dofs_values(simu.problem_type, mode.ravel())
+        simu._set_dofs_values(simu.field, mode.ravel())
         simu.save_iter()
 
         sol = np.linalg.norm(mode, axis=1)

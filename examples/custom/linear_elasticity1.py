@@ -20,7 +20,7 @@ import numpy as np
 from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Rectangle
 from easyfea.fem import FeArray, Field, operators, sym_grad, trace
-from easyfea.simulations import ProblemType, Term
+from easyfea.simulations import Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -73,9 +73,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Formulations
     # ----------------------------------------------
-
-    U = ProblemType("u")
-    u = Field(U, dim)
+    u = Field("U", dim)
 
     def sig(u, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
@@ -104,7 +102,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    viz.matplotlib.plot(simu, "uy", 10, plot_mesh=True)
+    viz.matplotlib.plot(simu, "Uy", 10, plot_mesh=True)
 
     def von_mises_stress(u: Field):
         stress = sig(u, mu, lmbda)

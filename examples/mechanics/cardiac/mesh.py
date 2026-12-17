@@ -247,12 +247,8 @@ def get_ellipsoid_mesh(
     elif fiber_source == "analytic":
         fibers_e_q, sheets_e_q = _get_fibers_analytic(
             mesh,
-            mesh.get_nodes_tags(
-                "endo", problem_type=simulations.mechanics.Hyperelastic.U
-            ),
-            mesh.get_nodes_tags(
-                "epi", problem_type=simulations.mechanics.Hyperelastic.U
-            ),
+            mesh.get_nodes_tags("endo", field=simulations.mechanics.Hyperelastic.U),
+            mesh.get_nodes_tags("epi", field=simulations.mechanics.Hyperelastic.U),
             matrix_type,
         )
     else:

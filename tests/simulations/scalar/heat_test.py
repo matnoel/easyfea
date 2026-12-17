@@ -20,7 +20,7 @@ L, H = 4.0, 1.0
 
 def test_Heat(heat, subtests):
     with subtests.test("solves for one problem, the temperature"):
-        assert list(heat.problem_types) == ["heat"]
+        assert list(heat.fields) == ["T"]
         assert heat.get_field_components() == ["t"]
         assert heat.get_num_dofs_per_node() == 1
 
@@ -64,13 +64,13 @@ def test_Heat_get_list_term(heat, subtests):
 
     nodes_x0 = heat.mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_xl = heat.mesh.get_nodes_where(lambda x, y, z: x == L)
-    free = heat.get_known_and_unknown_dofs(heat.problem_type)[1]
+    free = heat.get_known_and_unknown_dofs(heat.field)[1]
 
     with subtests.test("conduction of a slab stores half k ∇T² over the slab"):
         k = 3.0
         heat.heat_model.k = k
         t = slab_temperature(heat.mesh.coord[:, 0], L, T0, TL)
-        heat._set_dofs_values(heat.problem_type, t, np.zeros_like(t))
+        heat._set_dofs_values(heat.field, t, np.zeros_like(t))
         K = heat.assemble()[0]
 
         energy = t @ K @ t / 2
@@ -101,11 +101,11 @@ def test_Heat_get_field_components(heat, subtests):
         assert heat.get_field_components() == ["t"]
 
     with subtests.test("is the same for its problem type"):
-        assert heat.get_field_components(heat.problem_type) == ["t"]
+        assert heat.get_field_components(heat.field) == ["t"]
 
     with subtests.test("names one dof per node"):
         assert len(heat.get_field_components()) == heat.get_num_dofs_per_node(
-            heat.problem_type
+            heat.field
         )
 
 
@@ -124,7 +124,7 @@ def test_Heat_get_results_at_nodes_and_elements(heat, subtests):
 def test_Heat_heat(heat, subtests):
     with subtests.test("of the held slab is its result"):
         expected = slab_temperature(heat.mesh.coord[:, 0], L, T0, TL)
-        heat._set_dofs_values(heat.problem_type, expected, np.zeros_like(expected))
+        heat._set_dofs_values(heat.field, expected, np.zeros_like(expected))
 
         assert heat.heat.shape == (heat.mesh.num_nodes,)
         assert np.array_equal(heat.get_result("heat"), expected)
@@ -135,10 +135,10 @@ def test_Heat_heat_rate(heat, subtests):
     with subtests.test("vanishes on a steady slab"):
         # the steady temperature balances the parabolic system with a zero rate
         t = slab_temperature(heat.mesh.coord[:, 0], L, T0, TL)
-        heat._set_dofs_values(heat.problem_type, t, np.zeros_like(t))
+        heat._set_dofs_values(heat.field, t, np.zeros_like(t))
         heat.set_solver_parabolic_algorithm(dt=0.1)
         K, C, _, F = heat.assemble()
-        free = heat.get_known_and_unknown_dofs(heat.problem_type)[1]
+        free = heat.get_known_and_unknown_dofs(heat.field)[1]
 
         residual = K @ heat.heat + C @ heat.heat_rate - F
 
@@ -154,7 +154,7 @@ def test_Heat_heat_rate(heat, subtests):
         heat.set_solver_parabolic_algorithm(0.1, alpha=1.0)
         heat.add_volume_load(heat.mesh.nodes, [r], ["t"])
         rate = np.full(heat.mesh.num_nodes, r / (rho * c))
-        heat._set_dofs_values(heat.problem_type, np.zeros(heat.mesh.num_nodes), rate)
+        heat._set_dofs_values(heat.field, np.zeros(heat.mesh.num_nodes), rate)
         C = heat.assemble()[1]
 
         assert rel_error(C @ heat.heat_rate, heat.get_bc_vector_neumann()) < 1e-12

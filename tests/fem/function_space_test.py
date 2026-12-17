@@ -13,7 +13,7 @@ from easyfea.fem._function_space import _FunctionSpace
 from easyfea.utilities import mpi
 from tests._checks import owned_nodes
 
-ELASTIC = simulations.mechanics.Elastic.problem_type
+ELASTIC = simulations.mechanics.Elastic.U
 
 
 @pytest.mark.mpi(serial=True)

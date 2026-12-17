@@ -18,7 +18,7 @@ import numpy as np
 from easyfea import terminal, simulations, viz, ElemType
 from easyfea.geoms import Rectangle
 from easyfea.fem import Field, operators
-from easyfea.simulations import ProblemType, Term
+from easyfea.simulations import Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -36,9 +36,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Formulations
     # ----------------------------------------------
-
-    U = ProblemType("u")
-    u = Field(U, 1)
+    u = Field("U", 1)
 
     @operators.bilinear.form
     def bilinear_form(u: Field, v: Field):
@@ -63,7 +61,7 @@ if __name__ == "__main__":
         ],
     )
 
-    simu.add_dirichlet(nodes, [0], ["u"])
+    simu.add_dirichlet(nodes, [0], ["U"])
 
     simu.solve()
 
@@ -71,12 +69,12 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    viz.matplotlib.plot(simu, "u", plot_mesh=True)
+    viz.matplotlib.plot(simu, "U", plot_mesh=True)
 
     # compute error
     x, y, z = mesh.coord.T
     u_an = 1 / 2 / np.pi**2 * np.sin(np.pi * x) * np.sin(np.pi * y)
-    error = np.linalg.norm(u_an - simu.get_result("u")) / np.linalg.norm(u_an)
+    error = np.linalg.norm(u_an - simu.get_result("U")) / np.linalg.norm(u_an)
     print(f"Relative error: {error:.3e}")
 
     plt.show()

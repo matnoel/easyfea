@@ -72,7 +72,10 @@ if __name__ == "__main__":
     # ----------------------------------------------
     if dim == 2:
         mesh = domain.create_mesh_2d(
-            [circle], elem_type, is_organised=True, additional_lines=radials
+            [circle],
+            elem_type,
+            is_organised=True,
+            additional_lines=radials,
         )
     else:
         mesh = domain.create_mesh_extrusion(

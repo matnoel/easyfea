@@ -15,8 +15,8 @@ Ventricle simulations and Holzapfel-Ogden material for the cardiac benchmark.
 from functools import partial
 
 from easyfea import terminal, models, simulations, MatrixType
-from easyfea.fem import FeArray, Mesh, normalize, operators
-from easyfea.simulations import ProblemType, Term, TrialValues, time_schemes
+from easyfea.fem import FeArray, Field, Mesh, normalize, operators
+from easyfea.simulations import Term, TrialValues, time_schemes
 from easyfea.utilities import _params, mpi
 
 from mesh import _get_rule
@@ -173,7 +173,7 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
                 )
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
         top = Term(
             "K",
@@ -190,7 +190,7 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
             tag="epi",
             is_constant=True,
         )
-        return super().get_list_term(x, problem_type) + [
+        return super().get_list_term(x, field) + [
             top.with_scale(self.alpha_top),
             top.with_scale(self.beta_top, "C"),
             epi.with_scale(self.alpha_epi),
@@ -200,12 +200,12 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
     def _get_follower_pressure_term(
         self,
         x: TrialValues,
-        problem_type: ProblemType | None,
+        field_name: str | None,
         tag: str,
         pressure: float,
     ) -> Term:
         """Follower pressure on `tag` at `x`: it tracks the deformed normal, so it is rebuilt at every Newton iteration."""
-        u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
+        u_t, _, _ = self._get_trial_fields_at_t(field_name, x)
         return Term(
             "KR",
             operators.nonlinear.following_pressure,
@@ -250,10 +250,11 @@ class MonoVentricle(_Ventricle):
         self.pressure = 0.0
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
-        return super().get_list_term(x, problem_type) + [
-            self._get_follower_pressure_term(x, problem_type, "endo", self.pressure)
+        field_name = self._as_field_name(field)
+        return super().get_list_term(x, field_name) + [
+            self._get_follower_pressure_term(x, field_name, "endo", self.pressure)
         ]
 
 
@@ -292,13 +293,14 @@ class BiVentricle(_Ventricle):
         self.pressure_rv = 0.0
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
-        return super().get_list_term(x, problem_type) + [
+        field_name = self._as_field_name(field)
+        return super().get_list_term(x, field_name) + [
             self._get_follower_pressure_term(
-                x, problem_type, "endo_lv", self.pressure_lv
+                x, field_name, "endo_lv", self.pressure_lv
             ),
             self._get_follower_pressure_term(
-                x, problem_type, "endo_rv", self.pressure_rv
+                x, field_name, "endo_rv", self.pressure_rv
             ),
         ]

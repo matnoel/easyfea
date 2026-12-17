@@ -26,7 +26,7 @@ from tests.simulations.mechanics._checks import (
 
 LMBDA, MU = 1e5, 8e4
 STRAIN = 1e-4
-HYPERELASTIC = simulations.mechanics.Hyperelastic.problem_type
+HYPERELASTIC = simulations.mechanics.Hyperelastic.U
 
 
 @pytest.mark.mpi(serial=True)
@@ -96,7 +96,7 @@ def test_Hyperelastic_displacement(make_hyperelastic, construct_mesh, subtests):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
         simu = make_hyperelastic(mesh)
         u = np.linspace(0, 1, mesh.num_nodes * 2)
-        simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
+        simu._set_dofs_values(simu.field, u, 2 * u, 3 * u)
 
         assert np.array_equal(simu.displacement, u)
 
@@ -107,7 +107,7 @@ def test_Hyperelastic_velocity(make_hyperelastic, construct_mesh, subtests):
         simu = make_hyperelastic(mesh)
         simu.set_solver_hyperbolic_algorithm(0.1)
         u = np.linspace(0, 1, mesh.num_nodes * 2)
-        simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
+        simu._set_dofs_values(simu.field, u, 2 * u, 3 * u)
 
         assert np.array_equal(simu.velocity, 2 * u)
 
@@ -118,7 +118,7 @@ def test_Hyperelastic_accel(make_hyperelastic, construct_mesh, subtests):
         simu = make_hyperelastic(mesh)
         simu.set_solver_hyperbolic_algorithm(0.1)
         u = np.linspace(0, 1, mesh.num_nodes * 2)
-        simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
+        simu._set_dofs_values(simu.field, u, 2 * u, 3 * u)
 
         assert np.array_equal(simu.accel, 3 * u)
 
@@ -134,14 +134,12 @@ def test_Hyperelastic_get_list_term(
 
     def tangent(simu) -> np.ndarray:
         """Tangent matrix and residual at the injected displacement."""
-        K, b = simu._assemble_solver_system(x={simu.problem_type: simu.displacement})
+        K, b = simu._assemble_solver_system(x={simu.field: simu.displacement})
         return K.toarray(), b
 
     def deformed(thickness: float = 1.0):
         simu = make_hyperelastic(bar, thickness=thickness)
-        simu._set_dofs_values(
-            simu.problem_type, 0.05 * np.sin(bar.coord[:, :2]).ravel()
-        )
+        simu._set_dofs_values(simu.field, 0.05 * np.sin(bar.coord[:, :2]).ravel())
         return simu
 
     with subtests.test("the thickness scales the assembly, not the displacement"):
@@ -178,7 +176,7 @@ def test_Hyperelastic_get_list_term(
 
         def assembled(material) -> tuple[np.ndarray, np.ndarray]:
             simu = make_hyperelastic(mesh, material)
-            K, b = simu._assemble_solver_system(x={simu.problem_type: u})
+            K, b = simu._assemble_solver_system(x={simu.field: u})
             return K.toarray(), b
 
         K_autodiff, F_autodiff = assembled(
@@ -201,20 +199,20 @@ def test_Hyperelastic_get_list_term(
         simu.set_solver_hyperbolic_algorithm(0.05, time_schemes.hyperbolic.Midpoint)
 
         # any configuration with a non-zero velocity will do; equilibrium is not needed
-        problem_type = simu.problem_type
+        field_name = simu.field
         n = mesh.num_nodes * 2
         simu._set_dofs_values(
-            problem_type,
+            field_name,
             rng.standard_normal(n) * 0.05,
             rng.standard_normal(n) * 0.5,
             rng.standard_normal(n) * 0.5,
         )
-        x = {problem_type: rng.standard_normal(n) * 0.05}
+        x = {field_name: rng.standard_normal(n) * 0.05}
         group_elem = mesh.group_elem
 
         def f_e() -> np.ndarray:
             list_contribution = integrate_terms(
-                simu, simu.get_list_term(x, problem_type), problem_type
+                simu, simu.get_list_term(x, field_name), field_name
             )
             return sum(
                 contribution.get_scaled()
@@ -227,7 +225,7 @@ def test_Hyperelastic_get_list_term(
         F_plain = f_e()
         material.eta = eta
 
-        u_t, v_t, _ = simu._get_trial_fields_at_t(problem_type, x)
+        u_t, v_t, _ = simu._get_trial_fields_at_t(field_name, x)
         kinematics = Kinematics(group_elem, u_t, MatrixType.RIGI)
         _, R_e, _ = operators.nonlinear.kelvin_voigt_damping(material, kinematics, v_t)
 
@@ -262,7 +260,7 @@ def test_Hyperelastic_get_list_term(
 
         def tangent_of(K: float | np.ndarray) -> np.ndarray:
             simu = make_hyperelastic(mesh, models.mechanics.hyperelastic.NeoHookean(K))
-            return simu._assemble_solver_system(x={simu.problem_type: u})[0].toarray()
+            return simu._assemble_solver_system(x={simu.field: u})[0].toarray()
 
         assert np.array_equal(tangent_of(np.array([3.0, 3.0])), tangent_of(3.0))
         expected = 3.0 * tangent_of(np.array([1.0, 0.0]))
@@ -333,7 +331,7 @@ def test_Hyperelastic__get_result(
                 construct_mesh(ElemType.HEXA8, num_cells=(2, 2, 1)), law()
             )
             for simu in (simu_2d, simu_3d):
-                inject_affine(simu, simu.problem_type, 10 * GRAD)
+                inject_affine(simu, simu.field, 10 * GRAD)
 
             assert np.abs(result_e(simu_2d, "Szz")).max() > 0
             assert_same_results(simu_2d, simu_3d, ("piola_kirchhoff", *STRESS_NAMES))
@@ -379,7 +377,7 @@ def test_Hyperelastic__compute_jacobian(
         coord = simu._get_function_space().coord
         u = np.zeros((coord.shape[0], 2))
         u[:, 0] = strain * coord[:, 0]
-        simu._set_dofs_values(simu.problem_type, u.ravel())
+        simu._set_dofs_values(simu.field, u.ravel())
 
         J_e = _concatenate(simu._compute_jacobian())
 

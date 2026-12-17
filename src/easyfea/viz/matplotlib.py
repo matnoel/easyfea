@@ -1148,8 +1148,8 @@ def plot_boundary_conditions(
         num_directions = len(components)
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(bc.nodes)), dtype=int)
-        bc_coord = _get_space_coord(simu, bc.problem_type, coord, deform_factor)
-        num_all_nodes = simu._get_function_space(bc.problem_type).num_nodes
+        bc_coord = _get_space_coord(simu, bc.field_name, coord, deform_factor)
+        num_all_nodes = simu._get_function_space(bc.field_name).num_nodes
         description = bc.description
 
         marker = "."
@@ -1591,7 +1591,7 @@ def plot_energy(
             simu.set_iter(iteration)
 
             if plot_sol_max:
-                list_sol_max.append(simu._get_u(simu.problem_type).max())  # type: ignore
+                list_sol_max.append(simu._get_u(simu.field).max())  # type: ignore
 
             list_dict_energy.append(simu.get_results_dict_energy())
 

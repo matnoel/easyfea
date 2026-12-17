@@ -27,7 +27,6 @@ from ...models.mechanics.elastic._laws import _Elastic
 # simu
 from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
-from ..problem._problem_type import ProblemType
 from ..time_schemes import hyperbolic
 
 
@@ -56,10 +55,10 @@ class Elastic(_Simu):
     The implemented elastic laws are available :py:mod:`here <easyfea.models.mechanics.elastic>`.
     """
 
-    U = ProblemType("displacement")
-    """the displacement problem"""
+    U = "U"
+    """the displacement field"""
 
-    problem_types = (U,)
+    fields = (U,)
     dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
     material: _Elastic = _params.ObservedParameter(_Elastic)
@@ -107,7 +106,7 @@ class Elastic(_Simu):
             nodes_field.extend(["velocity", "accel"])
         return nodes_field, elements_field
 
-    def get_field_components(self, problem_type=None) -> list[str]:
+    def get_field_components(self, field=None) -> list[str]:
         dict_unknowns = {2: ["x", "y"], 3: ["x", "y", "z"]}
         return dict_unknowns[self.mesh.dim]
 
@@ -116,23 +115,23 @@ class Elastic(_Simu):
         """Displacement vector field.\n
         2D [uxi, uyi, ...]\n
         3D [uxi, uyi, uzi, ...]"""
-        return self._get_u(self.problem_type)
+        return self._get_u(self.field)
 
     @property
     def velocity(self) -> _types.FloatArray:
         """Velocity vector field.\n
         2D [vxi, vyi, ...]\n
         3D [vxi, vyi, vzi, ...]"""
-        return self._get_v(self.problem_type)
+        return self._get_v(self.field)
 
     @property
     def accel(self) -> _types.FloatArray:
         """Acceleration vector field.\n
         2D [axi, ayi, ...]\n
         3D [axi, ayi, azi, ...]"""
-        return self._get_a(self.problem_type)
+        return self._get_a(self.field)
 
-    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
 
         stiffness = Term(
             "K",

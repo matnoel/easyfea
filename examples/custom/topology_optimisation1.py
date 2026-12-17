@@ -19,7 +19,7 @@ import numpy as np
 from easyfea import paths, terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Rectangle
 from easyfea.fem import FeArray, Field, operators, sym_grad, trace
-from easyfea.simulations import ProblemType, Term
+from easyfea.simulations import Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -118,8 +118,7 @@ if __name__ == "__main__":
         simp_scaling = FeArray.asfearray(np.reshape(p**penal, (-1, 1)))
         return simp_scaling * compute_k(u, v, mu=mu, lmbda=lmbda)
 
-    U = ProblemType("u")
-    u = Field(U, dim)
+    u = Field("U", dim)
 
     # ----------------------------------------------
     # Simulation
@@ -233,7 +232,7 @@ if __name__ == "__main__":
 
     thresh = get_thresh(p_e)
     viz.pyvista.plot(thresh, color="k").show()
-    viz.pyvista.plot(thresh, "uy").show()
+    viz.pyvista.plot(thresh, "Uy").show()
 
     if generate_movie:
 

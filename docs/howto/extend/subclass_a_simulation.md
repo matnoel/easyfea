@@ -17,12 +17,12 @@ components):
 
 ```python
 import numpy as np
-from easyfea.simulations import _Simu, ProblemType, Term, TrialValues
+from easyfea.simulations import _Simu, Term, TrialValues
 
 class MySimulation(_Simu):
 
-    U = ProblemType("my_problem")
-    problem_types = (U,)  # the first is the default, `problem_type`
+    U = "U"
+    fields = (U,)  # the first is the default, `simu.field`
     dict_dofs_values_names = {U: ("u", "v", "a")}  # see below
 
     def __init__(self, mesh, folder="", verbosity=False, thickness=1.0):
@@ -30,12 +30,12 @@ class MySimulation(_Simu):
 
     # --- problem definition ---
 
-    def get_field_components(self, problem_type=None) -> list[str]:
+    def get_field_components(self, field=None) -> list[str]:
         ...  # get_num_dofs_per_node is their number
 
     # --- physics (see below for details) ---
 
-    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
         ...
 
     # --- post-processing ---
@@ -65,15 +65,17 @@ class MySimulation(_Simu):
         ...
 ```
 
-## Declaring `problem_types` and `dict_dofs_values_names`
+## Declaring `fields` and `dict_dofs_values_names`
 
-`problem_types` lists the problems the simulation solves, the first being its default
-`problem_type`. `dict_dofs_values_names` names, for each of them, its fields in a saved
-iteration, by role: u, then v (velocity) and a (acceleration) when the simulation has
-them:
+`fields` lists the names of the fields the simulation solves for, preferably in
+capitals, the first being its default `field`. Both are abstract properties of
+{py:class}`~easyfea.simulations._Simu`: a class attribute implements them, and a
+subclass missing either cannot be instantiated. `dict_dofs_values_names` names, for each
+of them, its values in a saved iteration, by role: u, then v (velocity) and a
+(acceleration) when the simulation has them:
 
 ```python
-problem_types = (U,)
+fields = (U,)
 dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 ```
 
@@ -202,8 +204,8 @@ group and slot, unsummed:
 ```python
 from easyfea.simulations import integrate_terms
 
-x = {problem_type: simu._get_u(problem_type)}  # the trial solution to integrate at
-list_contribution = integrate_terms(simu, simu.get_list_term(x, problem_type), problem_type)
+x = {field_name: simu._get_u(field_name)}  # the trial solution to integrate at
+list_contribution = integrate_terms(simu, simu.get_list_term(x, field_name), field_name)
 K_es = [
     contribution.array
     for contribution in list_contribution
@@ -214,8 +216,8 @@ coefs = [
 ]
 ```
 
-`rows` and `cols` are both `problem_type` unless the term's `problem_types` says
-otherwise; `contribution.coef` (thickness times the term's scale) is not applied to
+`rows` and `cols` are both `field_name` unless the term's `fields` says otherwise;
+`contribution.coef` (thickness times the term's scale) is not applied to
 `contribution.array`.
 
 ```{warning}
@@ -282,7 +284,7 @@ essentially all of {py:class}`~easyfea.simulations.scalar.Heat`'s assembly:
 from easyfea.fem import operators
 from easyfea.simulations import Term
 
-def get_list_term(self, x, problem_type=None):
+def get_list_term(self, x, field=None):
     model = self.heat_model
 
     return [

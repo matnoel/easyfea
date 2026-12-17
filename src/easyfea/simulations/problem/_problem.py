@@ -18,7 +18,6 @@ from ...utilities import terminal, Tic, _types
 from ...utilities import mpi
 from ._assembly import Assembly
 from ._dof_layout import DofLayout
-from ._problem_type import ProblemType
 from ._terms import _MATRICES, Term, _get_slot_blocks, _Contribution
 from ..time_schemes import Elliptic
 from .._state import ROLES
@@ -33,14 +32,14 @@ class Problem(_Problem):
     def __init__(
         self,
         simu: "_Simu",
-        problem_types: tuple[ProblemType, ...],
+        field_names: tuple[str, ...],
         is_nonlinear: bool = False,
     ) -> None:
-        if len(set(problem_types)) < len(problem_types):
-            raise ValueError(f"A field is given twice in {problem_types}.")
+        if len(set(field_names)) < len(field_names):
+            raise ValueError(f"A field is given twice in {field_names}.")
         self.simu = simu
-        self.problem_types = problem_types
-        self.dof_layout = DofLayout(simu, problem_types)
+        self.field_names = field_names
+        self.dof_layout = DofLayout(simu, field_names)
         self.is_nonlinear = is_nonlinear
         """whether the terms read the iterate"""
         self.needs_update = True
@@ -55,7 +54,7 @@ class Problem(_Problem):
         """the end-of-step external load f_tnp1 of the last `b` built; the solve commits it, and `_Simu._get_committed_load` returns it next step as f_tn (pending until then, committed after)"""
         self.__pinned_for: _types.BoolArray | None = None
         """the free dofs the pinned ones were found for"""
-        self.__pinned: tuple[_types.IntArray, dict[ProblemType, _types.FloatArray]] = (
+        self.__pinned: tuple[_types.IntArray, dict[str, _types.FloatArray]] = (
             np.empty(0, dtype=np.int64),
             {},
         )
@@ -86,9 +85,9 @@ class Problem(_Problem):
 
     def check_monolithic(self) -> None:
         """Rejects what fields solved side by side cannot run yet; nothing for a field alone."""
-        if len(self.problem_types) == 1:
+        if len(self.field_names) == 1:
             return
-        names = ", ".join(self.problem_types)
+        names = ", ".join(self.field_names)
         if not isinstance(self.simu.time_scheme, Elliptic):
             # each block would need its own time-scheme coefficients
             raise NotImplementedError(
@@ -102,8 +101,8 @@ class Problem(_Problem):
     def __get_trial(self, x: _types.FloatArray) -> "TrialValues":
         """The trial solution of the iterate `x`: the fields views into `x`, the others committed."""
         trial = self.simu._get_committed_trial_values()
-        for problem_type, dofs in self.dof_layout.slices.items():
-            trial[problem_type] = x[dofs]
+        for field_name, dofs in self.dof_layout.slices.items():
+            trial[field_name] = x[dofs]
         return trial
 
     # ----------------------------------------------
@@ -117,7 +116,7 @@ class Problem(_Problem):
         if trial is None:
             trial = self.simu._get_committed_trial_values()
         self.needs_update = False
-        return self.simu._get_list_contribution(self.problem_types, trial)
+        return self.simu._get_list_contribution(self.field_names, trial)
 
     def get_contributions(self) -> list[_Contribution]:
         """The fields' contributions at the committed state, kept when linear."""
@@ -153,19 +152,19 @@ class Problem(_Problem):
         tic = Tic()
 
         u_tn, v_tn, a_tn = (
-            simu._state.get_dofs_values(role, self.problem_types) for role in ROLES
+            simu._state.get_dofs_values(role, self.field_names) for role in ROLES
         )
         fields = tuple(
-            problem_type if problem_type is not None and problem_type.any() else None
-            for problem_type in simu.time_scheme.evaluate_t(x, u_tn, v_tn, a_tn)
+            field_name if field_name is not None and field_name.any() else None
+            for field_name in simu.time_scheme.evaluate_t(x, u_tn, v_tn, a_tn)
         )
         f_tnp1 = self.__get_load(list_contribution)
-        f_tn = simu._get_committed_load(self.problem_types)
+        f_tn = simu._get_committed_load(self.field_names)
         load = simu.time_scheme.evaluate_load(f_tnp1 if f_tn is None else f_tn, f_tnp1)
         self._assembled_load = f_tnp1
         b = self.assembly.assemble_vector(list_contribution, load, fields)
 
-        tic.tac("Matrix", f"b ({', '.join(self.problem_types)})", simu._verbosity)
+        tic.tac("Matrix", f"b ({', '.join(self.field_names)})", simu._verbosity)
 
         return b
 
@@ -263,7 +262,7 @@ class Problem(_Problem):
                 float(condition.dofs_values[0]),
             )
             for condition in simu.list_bc_lagrange
-            if condition.problem_type in self.problem_types
+            if condition.field_name in self.field_names
         )
         return Constraints(
             known_dofs, target[known_dofs], list_lagrange_constraints, simu._resolution
@@ -276,9 +275,7 @@ class Problem(_Problem):
             self.dof_layout.concatenate_dofs(simu.get_bc_dofs_dirichlet), dtype=int
         )
         values = self.dof_layout.concatenate(simu.get_bc_values_dirichlet)
-        state = (
-            simu._state.get_dofs_values(role, self.problem_types) for role in ROLES
-        )
+        state = (simu._state.get_dofs_values(role, self.field_names) for role in ROLES)
         reached = simu.time_scheme.evaluate_tnp1(x, *state)[0][dofs]
         gap = np.abs(reached - values).max(initial=0.0)
         scale = max(np.abs(values).max(initial=0.0), np.abs(reached).max(initial=0.0))
@@ -312,21 +309,21 @@ class Problem(_Problem):
             committed = simu._get_committed_trial_values()
             term_rows = np.zeros(self.dof_layout.num_dofs, dtype=bool)
             terms = {
-                problem_type: simu.get_list_term(committed, problem_type)
-                for problem_type in self.problem_types
+                field_name: simu.get_list_term(committed, field_name)
+                for field_name in self.field_names
             }
-            matrix_rows: dict[Term, set[ProblemType]] = {}
+            matrix_rows: dict[Term, set[str]] = {}
             for term, slot, rows, _ in _get_slot_blocks(terms):
                 if slot in _MATRICES:
                     matrix_rows.setdefault(term, set()).add(rows)
-            for term, problem_types in matrix_rows.items():
-                for (group_elem,) in term._get_problem_types_groups(simu, ()):
-                    for rows in problem_types:
+            for term, field_names in matrix_rows.items():
+                for (group_elem,) in term._get_field_names_groups(simu, ()):
+                    for rows in field_names:
                         term_rows[self.assembly.get_dofs(rows, group_elem)] = True
             self.__term_rows = term_rows
         lagrange = self.dof_layout.concatenate_dofs(
-            lambda problem_type: BoundaryCondition.get_dofs(
-                problem_type,
+            lambda field_name: BoundaryCondition.get_dofs(
+                field_name,
                 self.simu.list_bc_lagrange,  # type: ignore [arg-type]
             )
         )
@@ -344,7 +341,7 @@ class Problem(_Problem):
                 self.dof_layout.concatenate_dofs(bc_dofs)
                 for bc_dofs in (simu.get_bc_dofs_neumann, simu.get_bc_dofs_dirichlet)
             ]
-            orphans = np.intersect1d(orphans, simu.get_dofs(self.problem_types))
+            orphans = np.intersect1d(orphans, simu.get_dofs(self.field_names))
             touched = np.isin(orphans, np.concatenate(conditions)).sum()
         touched = mpi.reduce_sum(int(touched), simu.mesh.comm)
         if touched > 0:
@@ -358,9 +355,9 @@ class Problem(_Problem):
 
     def __get_pinned(
         self, free: _types.BoolArray
-    ) -> tuple[_types.IntArray, dict[ProblemType, _types.FloatArray]]:
+    ) -> tuple[_types.IntArray, dict[str, _types.FloatArray]]:
         """Dofs pinning the fields left free up to a constant, and their zero-mean weights, kept until `free` changes. Collective on `mesh.comm`."""
-        if len(self.problem_types) == 1:
+        if len(self.field_names) == 1:
             return np.empty(0, dtype=np.int64), {}
         stale = self.__pinned_for is None or not np.array_equal(free, self.__pinned_for)
         if mpi.reduce_max(stale, self.simu.mesh.comm):
@@ -370,13 +367,13 @@ class Problem(_Problem):
 
     def __find_pinned(
         self, free: _types.BoolArray
-    ) -> tuple[_types.IntArray, dict[ProblemType, _types.FloatArray]]:
+    ) -> tuple[_types.IntArray, dict[str, _types.FloatArray]]:
         """DOF at global node 0 of each scalar field without a diagonal block whose constant the other fields' free equations are blind to, ``‖A_rc[free] · 1‖ ≤ ε ‖A_rc[free]‖``, and the field's zero-mean weights."""
         simu = self.simu
         committed = simu._get_committed_trial_values()
         terms = {
-            problem_type: simu.get_list_term(committed, problem_type)
-            for problem_type in self.problem_types
+            field_name: simu.get_list_term(committed, field_name)
+            for field_name in self.field_names
         }
         diagonal = {
             rows
@@ -388,11 +385,8 @@ class Problem(_Problem):
         pinned: list[int] = []
         weights = {}
         comm = simu.mesh.comm
-        for problem_type, dofs in self.dof_layout.slices.items():
-            if (
-                simu.get_num_dofs_per_node(problem_type) != 1
-                or problem_type in diagonal
-            ):
+        for field_name, dofs in self.dof_layout.slices.items():
+            if simu.get_num_dofs_per_node(field_name) != 1 or field_name in diagonal:
                 continue
             is_field = np.zeros(A.shape[0], dtype=bool)
             is_field[dofs] = True
@@ -403,16 +397,16 @@ class Problem(_Problem):
             )
             scale = mpi.reduce_sum(A_rc.multiply(A_rc).sum(), comm)
             if constant <= (1e-10) ** 2 * scale:
-                space = simu._get_function_space(problem_type)
+                space = simu._get_function_space(field_name)
                 node = space.get_dof_nodes(np.flatnonzero(space.global_nodes == 0))
                 pinned.extend(dofs.start + space.get_dofs(node, 1))
-                weights[problem_type] = self.__get_weights(problem_type)
+                weights[field_name] = self.__get_weights(field_name)
         return np.asarray(pinned, dtype=np.int64), weights
 
-    def __get_weights(self, problem_type: ProblemType) -> _types.FloatArray:
+    def __get_weights(self, field_name: str) -> _types.FloatArray:
         """``∫ N_i dΩ`` of each node of a scalar field."""
         simu = self.simu
-        space = simu._get_function_space(problem_type)
+        space = simu._get_function_space(field_name)
         weights = np.zeros(space.num_nodes)
         dim = simu.mesh.dim
         for group_elem, space_group in zip(
@@ -428,9 +422,9 @@ class Problem(_Problem):
         comm = simu.mesh.comm
         slices = self.dof_layout.slices
         _, dict_weights = self.__get_pinned(self.__get_free_mask())
-        for problem_type, weights in dict_weights.items():
-            values = x[slices[problem_type]]
-            owned = simu.get_dofs(problem_type)
+        for field_name, weights in dict_weights.items():
+            values = x[slices[field_name]]
+            owned = simu.get_dofs(field_name)
             mean = mpi.reduce_sum(
                 weights[owned] @ values[owned], comm
             ) / mpi.reduce_sum(weights[owned].sum(), comm)

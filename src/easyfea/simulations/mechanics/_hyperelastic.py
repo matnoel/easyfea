@@ -29,7 +29,6 @@ from ...solvers import Newton
 from .._simu import _Simu, TrialValues
 from ..time_schemes import hyperbolic
 from ..problem._terms import Term
-from ..problem._problem_type import ProblemType
 
 
 class Hyperelastic(_Simu):
@@ -71,10 +70,10 @@ class Hyperelastic(_Simu):
     The implemented hyperelastic laws are available :py:mod:`here <easyfea.models.mechanics.hyperelastic>` and were constructed by the :ref:`compute_hyperelastic_laws` script.
     """
 
-    U = ProblemType("displacement")
-    """the displacement problem"""
+    U = "U"
+    """the displacement field"""
 
-    problem_types = (U,)
+    fields = (U,)
     dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
     material: _Hyperelastic = _params.ObservedParameter(_Hyperelastic)
@@ -134,7 +133,7 @@ class Hyperelastic(_Simu):
     # General
     # --------------------------------------------------------------------------
 
-    def get_field_components(self, problem_type=None) -> list[str]:
+    def get_field_components(self, field=None) -> list[str]:
         dict_unknowns = {2: ["x", "y"], 3: ["x", "y", "z"]}
         return dict_unknowns[self.mesh.dim]
 
@@ -152,35 +151,34 @@ class Hyperelastic(_Simu):
     def displacement(self) -> _types.FloatArray:
         """Displacement vector field.\n
         [uxi, uyi, uzi, ...]"""
-        return self._get_u(self.problem_type)
+        return self._get_u(self.field)
 
     @property
     def velocity(self) -> _types.FloatArray:
         """Velocity vector field.\n
         2D [vxi, vyi, ...]\n
         3D [vxi, vyi, vzi, ...]"""
-        return self._get_v(self.problem_type)
+        return self._get_v(self.field)
 
     @property
     def accel(self) -> _types.FloatArray:
         """Acceleration vector field.\n
         2D [axi, ayi, ...]\n
         3D [axi, ayi, azi, ...]"""
-        return self._get_a(self.problem_type)
+        return self._get_a(self.field)
 
     # --------------------------------------------------------------------------
     # Solve
     # --------------------------------------------------------------------------
 
-    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
         r"""Terms of ``A(u)·Δu = -R(u)`` with ``A = coef_k·K + coefC·C + coef_m·M``.
 
         The elastic, active fiber and Kelvin–Voigt stresses come as one ``"KRC"`` term, on one kinematics; the mass matrix is a plain ``"M"`` whose residual :math:`-\Mrm_e \, \arm_t` :func:`~easyfea.simulations.problem._terms.integrate_terms` supplies. The ``R`` slot: these operators return the **internal** force, which reaches the right-hand side negated.
         """
-        if problem_type is None:
-            problem_type = self.problem_type
+        field_name = self._as_field_name(field)
 
-        u_t, v_t, _ = self._get_trial_fields_at_t(problem_type, x)
+        u_t, v_t, _ = self._get_trial_fields_at_t(field_name, x)
 
         terms = [Term("KRC", self.__stress, u=u_t, v_t=v_t)]
 

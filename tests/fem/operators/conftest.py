@@ -21,8 +21,8 @@ from easyfea.models.mechanics.hyperelastic import NeoHookean
 
 from tests._checks import nearest_rows, node_dofs
 
-HYPERELASTIC = simulations.mechanics.Hyperelastic.problem_type
-PRESSURE = simulations.ProblemType("pressure")
+HYPERELASTIC = simulations.mechanics.Hyperelastic.U
+PRESSURE = "P"
 FIBER = (1.0, 2.0, 2.0)
 """The fiber direction of the active stress."""
 

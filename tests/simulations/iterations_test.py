@@ -17,7 +17,7 @@ from easyfea.utilities import mpi
 
 from tests import _ranks
 
-U = simulations.mechanics.Elastic.problem_type
+U = simulations.mechanics.Elastic.U
 SIZES = _iterations.Sizes({U: 4}, {}, 2)
 
 
@@ -253,8 +253,8 @@ def test_iterations_get_rank_states(append_iteration, request, subtests):
 
             assert len(states) == mpi.SIZE
             for r, saved in enumerate(states):
-                assert saved.dict_dofs_values["u"][simu.problem_type].size > 0, r
-            own = states[mpi.RANK].dict_dofs_values["u"][simu.problem_type]
+                assert saved.dict_dofs_values["u"][simu.field].size > 0, r
+            own = states[mpi.RANK].dict_dofs_values["u"][simu.field]
             assert own.size == simu.get_num_dofs_per_node() * simu.mesh.num_nodes
 
 

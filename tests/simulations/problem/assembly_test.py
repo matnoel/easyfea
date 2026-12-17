@@ -151,7 +151,7 @@ def test_Assembly_get_dofs(elastic):
     problem = elastic._Simu__get_problem()
     group = problem.get_contributions()[0].group
 
-    dofs = problem.assembly.get_dofs(elastic.problem_type, group)
+    dofs = problem.assembly.get_dofs(elastic.field, group)
 
-    assert dofs is problem.assembly.get_dofs(elastic.problem_type, group)
+    assert dofs is problem.assembly.get_dofs(elastic.field, group)
     assert not dofs.flags.writeable

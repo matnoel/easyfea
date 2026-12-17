@@ -128,7 +128,7 @@ def test_Problem_get_contributions(elastic, heated, pinned_pressure, subtests):
 
         u = np.zeros(n)
         u[: n // 2] = 1e-2 * np.arange(n // 2)
-        pinned_pressure._set_dofs_values(problem.problem_types, u)
+        pinned_pressure._set_dofs_values(problem.field_names, u)
 
         K_moved = problem.assembly.get_operator(problem.get_contributions(), "K")
         assert abs(K_moved - K_rest).max() > 1e-6 * abs(K_rest).max()
@@ -334,7 +334,7 @@ def test_Problem_get_constraints(elastic, pinned_pressure, subtests):
         dofs = elastic.get_nodes_dofs(nodes, ["x"])
         elastic._add_bc_lagrange(
             LagrangeCondition(
-                elastic.problem_type,
+                elastic.field,
                 nodes,
                 dofs,
                 ["x"],

@@ -73,7 +73,7 @@ if __name__ == "__main__":
     # Set the parabolic algorithm for the solver
     simu.set_solver_parabolic_algorithm(alpha=0.5, dt=dt)
 
-    simu._set_dofs_values(simu.problem_type, np.ones(mesh.num_nodes) * -10)
+    simu._set_dofs_values(simu.field, np.ones(mesh.num_nodes) * -10)
 
     print()
     t = -dt  # init time

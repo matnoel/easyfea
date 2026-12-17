@@ -36,7 +36,7 @@ from ._function_space import _FunctionSpace
 
 if TYPE_CHECKING:
     from ._group_elem import _GroupElem
-    from ..simulations.problem._problem_type import ProblemType
+    from ._field import Field
 
 # others
 if TYPE_CHECKING:
@@ -69,7 +69,7 @@ class _MeshPart(NamedTuple):
     coord: _types.FloatArray
     """Their coordinates (nn, 3)."""
     groups: dict[ElemType, _GroupPart]
-    orders: dict["ProblemType", int]
+    orders: dict[str, int]
     """Order of each problem type's space not isoparametric."""
 
 
@@ -105,7 +105,7 @@ class Mesh(Observable):
         self.__has_warned_selection = False
         """`Nodes_*` already warned about the nodes the geometry misses"""
 
-        self.__dict_function_space: dict["ProblemType", _FunctionSpace] = {}
+        self.__dict_function_space: dict[str, _FunctionSpace] = {}
         """space of each problem type not isoparametric, on the complete Lagrange elements set by `_with_function_space`"""
 
         if self.__verbosity:
@@ -551,8 +551,8 @@ class Mesh(Observable):
                 group_elem.set_tag(nodes, tag, elements)
             dict_group_elem[elem_type] = group_elem
         mesh = Mesh(dict_group_elem, verbosity)
-        for problem_type, order in parts[0].orders.items():
-            mesh.__set_function_space(problem_type, order)
+        for field_name, order in parts[0].orders.items():
+            mesh.__set_function_space(field_name, order)
         return mesh
 
     @property
@@ -578,11 +578,9 @@ class Mesh(Observable):
         """Returns assembly matrix for specified num_dofs_per_node (ne, npe*num_dofs_per_node)"""
         return self.group_elem.get_assembly(num_dofs_per_node)
 
-    def _get_function_space(
-        self, problem_type: "ProblemType | None" = None
-    ) -> _FunctionSpace:
-        """Function space of ``problem_type``: the one `_with_function_space` chose, else the isoparametric one on the mesh nodes, shared by every problem type and the fields at the mesh nodes (``None``)."""
-        space = self.__dict_function_space.get(problem_type)  # type: ignore[arg-type]
+    def _get_function_space(self, field_name: str | None = None) -> _FunctionSpace:
+        """Function space of ``field_name``: the one `_with_function_space` chose, else the isoparametric one on the mesh nodes, shared by every problem type and the fields at the mesh nodes (``None``)."""
+        space = self.__dict_function_space.get(field_name)  # type: ignore[arg-type]
         return self.__get_isoparametric_space() if space is None else space
 
     @cache_computed_values
@@ -602,8 +600,8 @@ class Mesh(Observable):
             ),
         ]
 
-    def _with_function_space(self, problem_type: "ProblemType", order: int) -> "Mesh":
-        """New mesh on which ``problem_type`` lives on the complete Lagrange elements of ``order`` (TETRA4 + PRISM6, 2 → TETRA10 + PRISM18; QUAD8, 2 → QUAD9); below the geometry's order, the field integrates on the chord; geometry copied, observers and caches not. Collective on a partitioned mesh."""
+    def _with_function_space(self, field_name: str, order: int) -> "Mesh":
+        """New mesh on which ``field_name`` lives on the complete Lagrange elements of ``order`` (TETRA4 + PRISM6, 2 → TETRA10 + PRISM18; QUAD8, 2 → QUAD9); below the geometry's order, the field integrates on the chord; geometry copied, observers and caches not. Collective on a partitioned mesh."""
         # the copies start with an empty cache instead of a copy of these
         memo: dict[int, Any] = {
             id(cached_computed_values(group_elem)): {}
@@ -611,35 +609,33 @@ class Mesh(Observable):
         }
         mesh = Mesh(copy.deepcopy(self.__dict_group_elem, memo), self.__verbosity)
         mesh.__dict_function_space = copy.deepcopy(self.__dict_function_space, memo)
-        mesh.__set_function_space(problem_type, order)
+        mesh.__set_function_space(field_name, order)
         return mesh
 
-    def __set_function_space_from_data(
-        self, problem_type: "ProblemType", data: tuple
-    ) -> None:
-        """Puts ``problem_type`` on the space `_FunctionSpace._get_data` saved, in place; the mesh just loaded."""
-        self.__dict_function_space[problem_type] = _FunctionSpace._from_data(self, data)
+    def __set_function_space_from_data(self, field_name: str, data: tuple) -> None:
+        """Puts ``field_name`` on the space `_FunctionSpace._get_data` saved, in place; the mesh just loaded."""
+        self.__dict_function_space[field_name] = _FunctionSpace._from_data(self, data)
 
-    def __get_function_spaces_data(self) -> dict["ProblemType", tuple]:
+    def __get_function_spaces_data(self) -> dict[str, tuple]:
         """The data `__set_function_space_from_data` restores each non-isoparametric space from."""
         return {
-            problem_type: space._get_data()
-            for problem_type, space in self.__dict_function_space.items()
+            field_name: space._get_data()
+            for field_name, space in self.__dict_function_space.items()
         }
 
-    def __set_function_space(self, problem_type: "ProblemType", order: int) -> None:
-        """Puts ``problem_type`` on the complete Lagrange elements of ``order``, or back on the groups (iso) when they are those."""
+    def __set_function_space(self, field_name: str, order: int) -> None:
+        """Puts ``field_name`` on the complete Lagrange elements of ``order``, or back on the groups (iso) when they are those."""
         space = _FunctionSpace._create_partner_groups(self, order)
         if space is None:
-            self.__dict_function_space.pop(problem_type, None)
+            self.__dict_function_space.pop(field_name, None)
         else:
-            self.__dict_function_space[problem_type] = space
+            self.__dict_function_space[field_name] = space
 
-    def __get_orders(self) -> dict["ProblemType", int]:
+    def __get_orders(self) -> dict[str, int]:
         """Order of each problem type's space not isoparametric, from which it is rebuilt on another mesh of the same groups."""
         return {
-            problem_type: space.order
-            for problem_type, space in self.__dict_function_space.items()
+            field_name: space.order
+            for field_name, space in self.__dict_function_space.items()
         }
 
     @property
@@ -777,14 +773,17 @@ class Mesh(Observable):
 
     # Nodes recovery
 
-    def __get_selection_groups(
-        self, problem_type: "ProblemType | None"
-    ) -> list["_GroupElem"]:
-        """Main-dimension groups to select on: the geometry's, or those ``problem_type``'s space puts on them, whose nodes are the space's."""
-        if problem_type is None:
+    @staticmethod
+    def __as_field_name(field: "Field | str | None") -> str | None:
+        """The name of `field`, a `Field` or its name; None (the geometry's nodes) as given."""
+        return field if field is None or isinstance(field, str) else field.name
+
+    def __get_selection_groups(self, field_name: str | None) -> list["_GroupElem"]:
+        """Main-dimension groups to select on: the geometry's, or those ``field_name``'s space puts on them, whose nodes are the space's."""
+        if field_name is None:
             self.__warn_selection()
             return self.get_list_group_elem(self.dim)
-        return self._get_function_space(problem_type).get_list_group_elem(self.dim)
+        return self._get_function_space(field_name).get_list_group_elem(self.dim)
 
     def __warn_selection(self) -> None:
         """Warns once when a space has nodes a selection on the geometry misses."""
@@ -794,20 +793,20 @@ class Mesh(Observable):
         ):
             self.__has_warned_selection = True
             terminal.print_error(
-                "WARNING: Nodes_* selected the geometry's nodes, but a function space adds nodes to this mesh: give problem_type= to select them too, or they stay out of the selection."
+                "WARNING: Nodes_* selected the geometry's nodes, but a function space adds nodes to this mesh: give field= to select them too, or they stay out of the selection."
             )
 
     def __close_selection(
-        self, nodes: _types.IntArray, problem_type: "ProblemType | None"
+        self, nodes: _types.IntArray, field_name: str | None
     ) -> _types.IntArray:
-        """The selection on ``problem_type``'s space, closed over the lower-dimension elements it fully selects when that space adds nodes; collective then on a partitioned mesh."""
-        space = self.__dict_function_space.get(problem_type)  # type: ignore [arg-type]
+        """The selection on ``field_name``'s space, closed over the lower-dimension elements it fully selects when that space adds nodes; collective then on a partitioned mesh."""
+        space = self.__dict_function_space.get(field_name)  # type: ignore [arg-type]
         if space is None or space.num_coords <= self.num_nodes:
             return nodes
         return space._close_selection(nodes)
 
     def get_nodes_where(
-        self, func, problem_type: "ProblemType | None" = None
+        self, func, field: "Field | str | None" = None
     ) -> _types.IntArray:
         """Returns nodes that meet the specified conditions.
 
@@ -820,29 +819,31 @@ class Mesh(Observable):
             \t lambda x, y, z: (x < 40) & (x > 20) & (y<10) \n
             \t lambda x, y, z: (x == 40) | (x == 50) \n
             \t lambda x, y, z: x >= 0
-        problem_type : ProblemType, optional
-            selects the nodes of this problem type's space instead of the geometry's, with those of the edges and faces whose vertices all meet the conditions, by default None
+        field : Field or str, optional
+            selects the nodes of this field's space instead of the geometry's, with those of the edges and faces whose vertices all meet the conditions, by default None
 
         Returns
         -------
         _types.IntArray
-            nodes (of its space, with ``problem_type``) that meet the specified conditions.
+            nodes (of its space, with ``field``) that meet the specified conditions.
         """
-        list_group_elem = self.__get_selection_groups(problem_type)
+        field_name = self.__as_field_name(field)
+        list_group_elem = self.__get_selection_groups(field_name)
         if len(list_group_elem) == 1:
             nodes = list_group_elem[0].get_nodes_where(func)
-            return self.__close_selection(nodes, problem_type)
+            return self.__close_selection(nodes, field_name)
         all_nodes: set[int] = set()
         for group_elem in list_group_elem:
             all_nodes.update(group_elem.get_nodes_where(func).tolist())
         return self.__close_selection(
-            np.array(sorted(all_nodes), dtype=int), problem_type
+            np.array(sorted(all_nodes), dtype=int), field_name
         )
 
     def get_nodes_point(
-        self, *points: Point.PointALike, problem_type: "ProblemType | None" = None
+        self, *points: Point.PointALike, field: "Field | str | None" = None
     ) -> _types.IntArray:
         """Returns nodes on the point(s)."""
+        field_name = self.__as_field_name(field)
         nodes: set[int] = set()
 
         points = [
@@ -852,14 +853,15 @@ class Mesh(Observable):
         ]
 
         for point in points:
-            for group_elem in self.__get_selection_groups(problem_type):
+            for group_elem in self.__get_selection_groups(field_name):
                 nodes = nodes.union(group_elem.get_nodes_point(point))
         return np.asarray(list(nodes), dtype=int)
 
     def get_nodes_line(
-        self, *lines: "Line", problem_type: "ProblemType | None" = None
+        self, *lines: "Line", field: "Field | str | None" = None
     ) -> _types.IntArray:
         """Returns the nodes on the line(s)."""
+        field_name = self.__as_field_name(field)
         nodes: set[int] = set()
 
         lines = [
@@ -869,14 +871,15 @@ class Mesh(Observable):
         ]
 
         for line in lines:
-            for group_elem in self.__get_selection_groups(problem_type):
+            for group_elem in self.__get_selection_groups(field_name):
                 nodes = nodes.union(group_elem.get_nodes_line(line))
         return np.asarray(list(nodes), dtype=int)
 
     def get_nodes_rectangle(
-        self, *rectangles: "Rectangle", problem_type: "ProblemType | None" = None
+        self, *rectangles: "Rectangle", field: "Field | str | None" = None
     ) -> _types.IntArray:
         """Returns nodes in the rectangle(s), edges included, in each rectangle's own plane."""
+        field_name = self.__as_field_name(field)
         nodes: set[int] = set()
 
         rectangles = [
@@ -886,7 +889,7 @@ class Mesh(Observable):
         ]
 
         for rectangle in rectangles:
-            for group_elem in self.__get_selection_groups(problem_type):
+            for group_elem in self.__get_selection_groups(field_name):
                 nodes = nodes.union(group_elem.get_nodes_rectangle(rectangle))
         return np.asarray(list(nodes), dtype=int)
 
@@ -894,9 +897,10 @@ class Mesh(Observable):
         self,
         *circles: "Circle",
         only_on_edge=True,
-        problem_type: "ProblemType | None" = None,
+        field: "Field | str | None" = None,
     ) -> _types.IntArray:
         """Returns the nodes in the circle(s)."""
+        field_name = self.__as_field_name(field)
         nodes: set[int] = set()
 
         circles = [
@@ -906,18 +910,19 @@ class Mesh(Observable):
         ]
 
         for circle in circles:
-            for group_elem in self.__get_selection_groups(problem_type):
+            for group_elem in self.__get_selection_groups(field_name):
                 nodes = nodes.union(group_elem.get_nodes_circle(circle, only_on_edge))
-        return self.__close_selection(np.asarray(list(nodes), dtype=int), problem_type)
+        return self.__close_selection(np.asarray(list(nodes), dtype=int), field_name)
 
     def get_nodes_cylinder(
         self,
         *circles: "Circle",
         direction: _types.Coords = (0, 0, 1),
         only_on_edge=False,
-        problem_type: "ProblemType | None" = None,
+        field: "Field | str | None" = None,
     ) -> _types.IntArray:
         """Returns the nodes in the cylinder."""
+        field_name = self.__as_field_name(field)
         nodes: set[int] = set()
 
         circles = [
@@ -927,11 +932,11 @@ class Mesh(Observable):
         ]
 
         for circle in circles:
-            for group_elem in self.__get_selection_groups(problem_type):
+            for group_elem in self.__get_selection_groups(field_name):
                 nodes = nodes.union(
                     group_elem.get_nodes_cylinder(circle, direction, only_on_edge)
                 )
-        return self.__close_selection(np.asarray(list(nodes), dtype=int), problem_type)
+        return self.__close_selection(np.asarray(list(nodes), dtype=int), field_name)
 
     def get_elements_nodes(
         self, nodes: _types.IntArray, exclusively=True, neighbor_layer: int = 1
@@ -961,9 +966,10 @@ class Mesh(Observable):
         return elements
 
     def get_nodes_tags(
-        self, *tags: str, problem_type: "ProblemType | None" = None
+        self, *tags: str, field: "Field | str | None" = None
     ) -> _types.IntArray:
-        """Returns nodes associated with the tags, or with ``problem_type`` the nodes of its space on them."""
+        """Returns nodes associated with the tags, or with ``field`` the nodes of its space on them."""
+        field_name = self.__as_field_name(field)
         list_node: list[int] = []
 
         tags = [
@@ -973,11 +979,11 @@ class Mesh(Observable):
         ]
 
         list_group_elem = list(self.dict_group_elem.values())
-        if problem_type is None:
+        if field_name is None:
             self.__warn_selection()
         else:
             # after the geometry's, which a rank holding no node of a tag still knows
-            space = self._get_function_space(problem_type)
+            space = self._get_function_space(field_name)
             for dim in range(self.dim + 1):
                 list_group_elem.extend(space.get_list_group_elem(dim))
 
@@ -1001,7 +1007,7 @@ class Mesh(Observable):
         # make sure that that the list is unique
         nodes = np.asarray(list(set(list_node)), dtype=int)
 
-        if problem_type is None:
+        if field_name is None:
             return nodes
         return space.get_dof_nodes(nodes)
 
@@ -1103,11 +1109,12 @@ class Mesh(Observable):
         self,
         coordinates_n: _types.FloatArray,
         dofs_values: _types.FloatArray,
-        problem_type: "ProblemType | None" = None,
+        field: "Field | str | None" = None,
     ) -> _types.FloatArray:
-        """Values (Ncoordinates, dpn) at ``coordinates_n`` (Ncoordinates, 3) of the DOF vector ``dofs_values`` (nn*dpn,) of ``problem_type``'s space (None: isoparametric, (nn*dpn,)), located in the geometry, evaluated with the space's shape functions; zero rows outside the elements."""
+        """Values (Ncoordinates, dpn) at ``coordinates_n`` (Ncoordinates, 3) of the DOF vector ``dofs_values`` (nn*dpn,) of ``field``'s space (None: isoparametric, (nn*dpn,)), located in the geometry, evaluated with the space's shape functions; zero rows outside the elements."""
 
-        space = None if problem_type is None else self._get_function_space(problem_type)
+        field_name = self.__as_field_name(field)
+        space = None if field_name is None else self._get_function_space(field_name)
         nn = self.num_nodes if space is None else space.num_nodes
         assert dofs_values.size % nn == 0 and dofs_values.ndim == 1, (
             "dofs_values must be a (nn * dpn, ) array."
@@ -1538,8 +1545,8 @@ class Mesh(Observable):
             dict_group_elem[elem_type] = group_elem
 
         mesh = Mesh(dict_group_elem=dict_group_elem)
-        for problem_type, space_data in dict_spaces_data.items():
-            mesh.__set_function_space_from_data(problem_type, space_data)
+        for field_name, space_data in dict_spaces_data.items():
+            mesh.__set_function_space_from_data(field_name, space_data)
 
         return mesh
 

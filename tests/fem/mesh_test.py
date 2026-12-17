@@ -36,7 +36,7 @@ from tests.fem._checks import (
     tagged_elements,
 )
 
-ELASTIC = simulations.mechanics.Elastic.problem_type
+ELASTIC = simulations.mechanics.Elastic.U
 
 
 def test_Mesh(grid, subtests):
@@ -811,7 +811,7 @@ def test_Mesh_get_nodes_where(
             space = mesh._get_function_space(ELASTIC)
             local = space.coord[held_nodes(space)]
 
-            nodes = mesh.get_nodes_where(on_radius(0.5), problem_type=ELASTIC)
+            nodes = mesh.get_nodes_where(on_radius(0.5), field=ELASTIC)
 
             # on the circle or its chords, whose sagitta is below this
             expected = local[np.hypot(local[:, 0], local[:, 1]) > 0.5 - 0.02]
@@ -825,7 +825,7 @@ def test_Mesh_get_nodes_where(
     with subtests.test("with a problem type, a region and its mid nodes"):
         coord = square_p2._get_function_space(ELASTIC).coord
 
-        nodes = square_p2.get_nodes_where(lambda x, y, z: x <= 1, problem_type=ELASTIC)
+        nodes = square_p2.get_nodes_where(lambda x, y, z: x <= 1, field=ELASTIC)
         vertices = square_p2.get_nodes_where(lambda x, y, z: x <= 1)
 
         assert set(nodes.tolist()) == set(np.flatnonzero(coord[:, 0] <= 1).tolist())
@@ -840,7 +840,7 @@ def test_Mesh_get_nodes_where(
             return on_radius(1.0)(x, y, z) | on_radius(0.75)(x, y, z)
 
         for mesh, condition in [(ring, on_ring), (cylinder, on_radius(0.5))]:
-            nodes = mesh.get_nodes_where(condition, problem_type=ELASTIC)
+            nodes = mesh.get_nodes_where(condition, field=ELASTIC)
 
             # exactly these: no mid node inside the wall
             expected = nodes_of_elements_on(mesh, ELASTIC, condition)
@@ -850,10 +850,10 @@ def test_Mesh_get_nodes_where(
         strip = strip._with_function_space(ELASTIC, 2)
         coord = strip._get_function_space(ELASTIC).coord
         on_both = strip.get_nodes_where(
-            lambda x, y, z: (y == 0) | (y == 1), problem_type=ELASTIC
+            lambda x, y, z: (y == 0) | (y == 1), field=ELASTIC
         )
-        on_bottom = strip.get_nodes_where(lambda x, y, z: y == 0, problem_type=ELASTIC)
-        on_top = strip.get_nodes_where(lambda x, y, z: y == 1, problem_type=ELASTIC)
+        on_bottom = strip.get_nodes_where(lambda x, y, z: y == 0, field=ELASTIC)
+        on_top = strip.get_nodes_where(lambda x, y, z: y == 1, field=ELASTIC)
 
         assert np.count_nonzero(coord[on_both, 1] == 0.5) > 0
         assert np.count_nonzero(coord[on_bottom, 1] == 0.5) == 0
@@ -862,7 +862,7 @@ def test_Mesh_get_nodes_where(
         iso = construct_mesh(ElemType.TRI6, num_cells=(3, 1))
         for mesh in (iso, iso._with_function_space(ELASTIC, 1)):
             nodes = mesh.get_nodes_where(
-                lambda x, y, z: (y == 0) | (y == 1), problem_type=ELASTIC
+                lambda x, y, z: (y == 0) | (y == 1), field=ELASTIC
             )
 
             coord = mesh._get_function_space(ELASTIC).coord
@@ -873,7 +873,7 @@ def test_Mesh_get_nodes_where(
             return x == 0
 
         def warned() -> bool:
-            return "problem_type=" in capsys.readouterr().out
+            return "field=" in capsys.readouterr().out
 
         capsys.readouterr()
         mesh = construct_mesh(ElemType.TRI3, num_cells=2)._with_function_space(
@@ -887,7 +887,7 @@ def test_Mesh_get_nodes_where(
         mesh = construct_mesh(ElemType.TRI3, num_cells=2)._with_function_space(
             ELASTIC, 2
         )
-        mesh.get_nodes_where(is_left, problem_type=ELASTIC)
+        mesh.get_nodes_where(is_left, field=ELASTIC)
         assert not warned()
 
         construct_mesh(ElemType.TRI6, num_cells=2)._with_function_space(
@@ -926,7 +926,7 @@ def test_Mesh_get_nodes_circle(grid, circle, ring_p2, subtests):
     with subtests.test("with a problem type, closed over the ring's elements"):
         ring, outer, inner = ring_p2
 
-        nodes = ring.get_nodes_circle(outer, inner, problem_type=ELASTIC)
+        nodes = ring.get_nodes_circle(outer, inner, field=ELASTIC)
 
         def on_ring(x, y, z):
             return on_radius(1.0)(x, y, z) | on_radius(0.75)(x, y, z)
@@ -946,9 +946,7 @@ def test_Mesh_get_nodes_cylinder(slab, circle, cylinder_p2, subtests):
     with subtests.test("with a problem type, closed over its elements"):
         cylinder, base = cylinder_p2
 
-        nodes = cylinder.get_nodes_cylinder(
-            base, only_on_edge=True, problem_type=ELASTIC
-        )
+        nodes = cylinder.get_nodes_cylinder(base, only_on_edge=True, field=ELASTIC)
 
         expected = nodes_of_elements_on(cylinder, ELASTIC, on_radius(0.5))
         assert set(nodes.tolist()) == expected
@@ -992,7 +990,7 @@ def test_Mesh_get_nodes_tags(grid, ring_p2, construct_mesh, capsys, subtests):
             space = mesh._get_function_space(ELASTIC)
             local = space.coord[held_nodes(space)]
             for tag in ("S0", "S1", "S2", "S3", "S4", "S5"):
-                nodes = mesh.get_nodes_tags(tag, problem_type=ELASTIC)
+                nodes = mesh.get_nodes_tags(tag, field=ELASTIC)
                 # the plane the tag lies in, from every rank's nodes it holds
                 held = nodes[np.isin(nodes, held_nodes(space))]
                 coord = np.concatenate(mpi.allgather(space.coord[held], mesh.comm))
@@ -1018,11 +1016,11 @@ def test_Mesh_get_nodes_tags(grid, ring_p2, construct_mesh, capsys, subtests):
         group = mesh.get_list_group_elem(1)[0]
         partner = mesh._get_function_space(ELASTIC).get_list_group_elem(1)[0]
         for tag in group.element_tags:
-            nodes = mesh.get_nodes_tags(tag, problem_type=ELASTIC)
+            nodes = mesh.get_nodes_tags(tag, field=ELASTIC)
             expected = partner.connect[group.get_elements_tag(tag)]
             assert set(nodes.tolist()) == set(expected.ravel().tolist()), tag
         # no mid node inside the wall
-        nodes = mesh.get_nodes_tags(*group.element_tags, problem_type=ELASTIC)
+        nodes = mesh.get_nodes_tags(*group.element_tags, field=ELASTIC)
         assert set(nodes.tolist()) == set(partner.connect.ravel().tolist())
     with subtests.test("warns on the geometry of a space adding nodes"):
         mesh = construct_mesh(ElemType.TRI3, num_cells=2)._with_function_space(
@@ -1032,9 +1030,9 @@ def test_Mesh_get_nodes_tags(grid, ring_p2, construct_mesh, capsys, subtests):
 
         mesh.get_nodes_tags("L0")
 
-        assert "problem_type=" in capsys.readouterr().out
-        mesh.get_nodes_tags("L0", problem_type=ELASTIC)
-        assert "problem_type=" not in capsys.readouterr().out
+        assert "field=" in capsys.readouterr().out
+        mesh.get_nodes_tags("L0", field=ELASTIC)
+        assert "field=" not in capsys.readouterr().out
 
 
 def test_Mesh_get_elements_tags(grid, capsys, subtests):
@@ -1068,7 +1066,7 @@ def test_Mesh_set_tag(grid, square_p2, subtests):
 
         mesh.set_tag(nodes_left, "left")
 
-        nodes = mesh.get_nodes_tags("left", problem_type=ELASTIC)
+        nodes = mesh.get_nodes_tags("left", field=ELASTIC)
         assert set(nodes.tolist()) == set(np.flatnonzero(coord[:, 0] == 0).tolist())
 
 

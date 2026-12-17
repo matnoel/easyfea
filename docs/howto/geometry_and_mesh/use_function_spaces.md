@@ -29,11 +29,11 @@ leaves the displacement isoparametric, without an error.
 
 ## Select the nodes of a field
 
-On a non-isoparametric space, pass `problem_type=` to the `nodes_*` functions:
+On a non-isoparametric space, pass `field=` to the `nodes_*` functions:
 
 ```python
 U = simulations.mechanics.Elastic.U
-nodes_clamped = mesh_p2.get_nodes_where(lambda x, y, z: x == 0, problem_type=U)
+nodes_clamped = mesh_p2.get_nodes_where(lambda x, y, z: x == 0, field=U)
 simu.add_dirichlet(nodes_clamped, [0, 0], ["x", "y"])
 ```
 
@@ -54,14 +54,14 @@ prints a warning. The figures select `x <= 0.5` both ways:
 
     nodes = mesh.get_nodes_where(lambda x, y, z: x <= 0.5)
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
-    viz.matplotlib.plot_nodes(mesh_u, nodes, title="without problem_type", ax=ax)
+    viz.matplotlib.plot_nodes(mesh_u, nodes, title="without field=", ax=ax)
 
-    nodes = mesh.get_nodes_where(lambda x, y, z: x <= 0.5, problem_type=U)
+    nodes = mesh.get_nodes_where(lambda x, y, z: x <= 0.5, field=U)
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
-    viz.matplotlib.plot_nodes(mesh_u, nodes, title="with problem_type", ax=ax)
+    viz.matplotlib.plot_nodes(mesh_u, nodes, title="with field=", ax=ax)
 ```
 
-Two things to know about a selection made with `problem_type=`:
+Two things to know about a selection made with `field=`:
 
 - Its ids can go past `mesh.num_nodes`, so `mesh.coord[nodes]` raises `IndexError`. Read
   the coordinates with `mesh._get_function_space(U).coord[nodes]`.
@@ -74,9 +74,9 @@ With P2 on TRI3 an edge stays straight, so its mid-edge node lies on the chord, 
 the circle, and a test on the radius misses it. So when a space adds nodes,
 {py:meth}`~easyfea.fem.Mesh.get_nodes_where`,
 {py:meth}`~easyfea.fem.Mesh.get_nodes_circle` and
-{py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` with `problem_type=` also take every
-node of a boundary edge or face whose vertices are all selected. On a partitioned mesh
-these calls are then collective under MPI: make them on every rank.
+{py:meth}`~easyfea.fem.Mesh.get_nodes_cylinder` with `field=` also take every node of a
+boundary edge or face whose vertices are all selected. On a partitioned mesh these calls
+are then collective under MPI: make them on every rank.
 
 The figure selects the outer radius of a thick cylinder, mid-edge nodes included:
 
@@ -105,7 +105,7 @@ The figure selects the outer radius of a thick cylinder, mid-edge nodes included
 
     mesh_u = mesh._get_function_space(U).get_mesh()
     nodes = mesh.get_nodes_where(
-        lambda x, y, z: np.isclose(np.hypot(x, y), b), problem_type=U
+        lambda x, y, z: np.isclose(np.hypot(x, y), b), field=U
     )
     ax = viz.matplotlib.plot_mesh(mesh, alpha=0)
     viz.matplotlib.plot_geoms(
@@ -122,9 +122,9 @@ This rule only looks at vertices, so one call spanning two faces can take an edg
 between them: selecting the top and bottom of a strip one element thick also takes its
 end sides' mid-edge nodes
 ({ref}`see the figure <howto-select-nodes-and-elements-check-selection>`). To avoid
-this, select one face per call, or by tag: here
-`mesh.get_nodes_tags("L2", problem_type=U)` takes exactly the nodes of the outer arc.
-{py:func}`~easyfea.viz.matplotlib.plot_tags` shows that name:
+this, select one face per call, or by tag: here `mesh.get_nodes_tags("L2", field=U)`
+takes exactly the nodes of the outer arc. {py:func}`~easyfea.viz.matplotlib.plot_tags`
+shows that name:
 
 ```{eval-rst}
 .. jupyter-execute::

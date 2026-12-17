@@ -19,7 +19,6 @@ from ... import models
 # simu
 from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
-from ..problem._problem_type import ProblemType
 
 
 class Heat(_Simu):
@@ -48,10 +47,10 @@ class Heat(_Simu):
 
     """
 
-    T = ProblemType("heat")
-    """the temperature problem"""
+    T = "T"
+    """the temperature field"""
 
-    problem_types = (T,)
+    fields = (T,)
     dict_dofs_values_names = {T: ("heat", "heat_rate")}
 
     heat_model: models.scalar.Heat = _params.ObservedParameter(models.scalar.Heat)
@@ -85,7 +84,7 @@ class Heat(_Simu):
         self.heat_model = model
         super().__init__(mesh, folder, verbosity, thickness)
 
-    def get_field_components(self, problem_type=None) -> list[str]:
+    def get_field_components(self, field=None) -> list[str]:
         return ["t"]
 
     def get_results_at_nodes_and_elements(
@@ -103,15 +102,15 @@ class Heat(_Simu):
     def heat(self) -> _types.FloatArray:
         """Scalar temperature field.\n
         [ti, ....]"""
-        return self._get_u(self.problem_type)
+        return self._get_u(self.field)
 
     @property
     def heat_rate(self) -> _types.FloatArray:
         """Time derivative of the scalar temperature field.\n
         [d(ti)/dt, ....]"""
-        return self._get_v(self.problem_type)
+        return self._get_v(self.field)
 
-    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
         heat_model = self.heat_model
 
         return [

@@ -13,7 +13,6 @@ from scipy.sparse import _sparsetools
 from ...fem._function_space import _FunctionSpace
 from ...utilities import _types
 from ._dof_layout import DofLayout
-from ._problem_type import ProblemType
 from ._terms import _MATRICES, _Contribution
 
 if TYPE_CHECKING:
@@ -200,15 +199,13 @@ class Assembly:
             )
         return pieces
 
-    def get_dofs(
-        self, problem_type: ProblemType, group: "_GroupElem"
-    ) -> _types.IntArray:
-        """`problem_type`'s dofs on each element of `group`, in the problem's vector; kept."""
-        dofs_e = self.__dict_dofs_e.get((problem_type, group))
+    def get_dofs(self, field_name: str, group: "_GroupElem") -> _types.IntArray:
+        """`field_name`'s dofs on each element of `group`, in the problem's vector; kept."""
+        dofs_e = self.__dict_dofs_e.get((field_name, group))
         if dofs_e is None:
-            dofs_e = self.dof_layout.get_dofs(problem_type, group)
+            dofs_e = self.dof_layout.get_dofs(field_name, group)
             dofs_e.flags.writeable = False
-            self.__dict_dofs_e[problem_type, group] = dofs_e
+            self.__dict_dofs_e[field_name, group] = dofs_e
         return dofs_e
 
     def __assemble_vector(

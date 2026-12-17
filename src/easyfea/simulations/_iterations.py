@@ -13,7 +13,6 @@ from ..fem import ElemType
 from ..utilities import paths
 from ..utilities import mpi
 from ._state import _SimuState
-from .problem._problem_type import ProblemType
 
 
 class Entry(NamedTuple):
@@ -32,7 +31,7 @@ class Entry(NamedTuple):
 class Sizes(NamedTuple):
     """The rows a saved state holds on a mesh."""
 
-    dict_dofs_values_sizes: dict[ProblemType, int]
+    dict_dofs_values_sizes: dict[str, int]
     """The number of dof values of each problem type."""
     dict_elements_sizes: dict[ElemType, int]
     """The number of elements of each group, the rows of its internal variables."""
@@ -188,12 +187,12 @@ def __own_path(folder: str, file: str, comm) -> str:
 def __check_sizes(where: str, saved: _SimuState, sizes: Sizes) -> None:
     """Raises unless `saved` holds the rows of `sizes`."""
     for role, fields in saved.dict_dofs_values.items():
-        for problem_type, values in fields.items():
+        for field_name, values in fields.items():
             __check_rows(
                 where,
-                f"{role} of {problem_type}",
+                f"{role} of {field_name}",
                 values.size,
-                sizes.dict_dofs_values_sizes[problem_type],
+                sizes.dict_dofs_values_sizes[field_name],
             )
     for elem_type, fields in saved.dict_internals.items():
         for name, values in fields.items():

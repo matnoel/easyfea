@@ -102,7 +102,7 @@ if __name__ == "__main__":
 
         u = dic_simu.solve(img)
 
-        simu._set_dofs_values(simu.problem_type, u * img_scale)
+        simu._set_dofs_values(simu.field, u * img_scale)
         simu.save_iter()
 
         if image == images[-1]:

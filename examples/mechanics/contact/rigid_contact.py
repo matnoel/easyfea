@@ -34,9 +34,10 @@ class RigidContact(simulations.mechanics.Elastic):
         self.penalty = penalty
         self._contactMesh: Mesh = None
 
-    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
-        u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
-        return super().get_list_term(x, problem_type) + [
+    def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
+        field_name = self._as_field_name(field)
+        u_t, _, _ = self._get_trial_fields_at_t(field_name, x)
+        return super().get_list_term(x, field_name) + [
             Term("KR", self.__contact, dim=self.mesh.dim - 1, u=u_t)
         ]
 

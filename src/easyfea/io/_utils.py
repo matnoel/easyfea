@@ -11,23 +11,23 @@ import numpy as np
 
 from ..utilities import _types
 from ..fem import Mesh, _GroupElem
-from ..simulations._simu import ProblemType, _Simu
+from ..simulations._simu import _Simu
 
 
 def _get_space_coord(
     simu: "_Simu",
-    problem_type: "ProblemType",
+    field_name: str,
     coord: _types.FloatArray,
     deform_factor: float = 0.0,
 ) -> _types.FloatArray:
-    """Coordinates of every node of ``problem_type``'s space, deformed as ``coord``, the mesh's from `_init_obj`: the nodes the space adds move with ``problem_type`` when it is a displacement."""
-    space = simu._get_function_space(problem_type)
+    """Coordinates of every node of ``field_name``'s space, deformed as ``coord``, the mesh's from `_init_obj`: the nodes the space adds move with ``field_name`` when it is a displacement."""
+    space = simu._get_function_space(field_name)
     space_coord = space.coord.copy()
     nn = coord.shape[0]
     space_coord[:nn] = coord
-    dpn = simu.get_num_dofs_per_node(problem_type)
+    dpn = simu.get_num_dofs_per_node(field_name)
     if deform_factor != 0 and space_coord.shape[0] > nn and dpn == simu.mesh.dim:
-        u = space.get_node_values(simu._get_u(problem_type), dpn)
+        u = space.get_node_values(simu._get_u(field_name), dpn)
         space_coord[nn:, :dpn] += u.reshape(-1, dpn)[nn:] * np.abs(deform_factor)
     return space_coord
 

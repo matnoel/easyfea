@@ -774,15 +774,15 @@ def plot_boundary_conditions(
     colors = tab10_colors * np.ceil(len(boundary_conditions) / 10).astype(int)
 
     for bc, color in zip(boundary_conditions, colors):
-        problem_type = bc.problem_type
+        field_name = bc.field_name
         components = bc.components
         dofs = bc.dofs
         nodes = bc.nodes
         description = bc.description
         num_directions = len(components)
 
-        dpn = simu.get_num_dofs_per_node(problem_type)
-        num_dofs = simu._get_function_space(problem_type).num_nodes * dpn
+        dpn = simu.get_num_dofs_per_node(field_name)
+        num_dofs = simu._get_function_space(field_name).num_nodes * dpn
 
         # label
         components_str = str(components).replace("'", "")
@@ -790,7 +790,7 @@ def plot_boundary_conditions(
 
         # every node, those a non-isoparametric space adds included
         nodes = np.asarray(list(set(nodes)), dtype=int)
-        bc_coord = _get_space_coord(simu, problem_type, coord, deform_factor)
+        bc_coord = _get_space_coord(simu, field_name, coord, deform_factor)
 
         unknowns_rot = ["rx", "ry", "rz"]
 

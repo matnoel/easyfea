@@ -28,7 +28,7 @@ return the union.
 | {py:meth}`~easyfea.fem.Mesh.get_elements_nodes`                                              | the elements built on a set of nodes                                                                     |
 
 ```{seealso}
-A function space that adds nodes needs `problem_type=`: {ref}`howto-select-nodes-and-elements-check-selection`.
+A function space that adds nodes needs `field=`: {ref}`howto-select-nodes-and-elements-check-selection`.
 ```
 
 ## Minimal example
@@ -123,9 +123,9 @@ For per-region material parameters, use the elements of a tag: {ref}`howto-set-h
 
 ## Check a selection on a function space
 
-On a mesh whose function space adds nodes (P2 on TRI3), a selector without
-`problem_type=` returns the geometry's nodes only; the nodes the space adds stay out of
-the selection. Pass the problem type of the simulation, here
+On a mesh whose function space adds nodes (P2 on TRI3), a selector without `field=`
+returns the geometry's nodes only; the nodes the space adds stay out of the selection.
+Pass the problem type of the simulation, here
 {py:attr}`~easyfea.simulations.mechanics.Elastic.U`, to select them too. See
 {ref}`howto-use-function-spaces`.
 
@@ -147,13 +147,13 @@ sides, whose two vertices are selected. One call per face does not:
     material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
 
     simu = simulations.mechanics.Elastic(mesh_p2, material)
-    nodes = mesh_p2.get_nodes_where(lambda x, y, z: (y == 0) | (y == 1), problem_type=U)
+    nodes = mesh_p2.get_nodes_where(lambda x, y, z: (y == 0) | (y == 1), field=U)
     simu.add_dirichlet(nodes, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="one call", plot_legend=False)
 
     simu = simulations.mechanics.Elastic(mesh_p2, material)
-    nodes_bottom = mesh_p2.get_nodes_where(lambda x, y, z: y == 0, problem_type=U)
-    nodes_top = mesh_p2.get_nodes_where(lambda x, y, z: y == 1, problem_type=U)
+    nodes_bottom = mesh_p2.get_nodes_where(lambda x, y, z: y == 0, field=U)
+    nodes_top = mesh_p2.get_nodes_where(lambda x, y, z: y == 1, field=U)
     simu.add_dirichlet(nodes_bottom, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_top, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="two calls", plot_legend=False)

@@ -108,15 +108,15 @@ def test_PhaseField(
     with subtests.test("a model swap forgets the old model"):
         old = he_at1_model()
         simu = make_phasefield(bar, models.mechanics.elastic.Isotropic(), old)
-        simu.assemble("displacement")
-        simu.assemble("damage")
+        simu.assemble("U")
+        simu.assemble("D")
         assert not simu.needs_update
 
         other = he_at1_model()
         simu.phase_field_model = other
         assert simu.needs_update
-        simu.assemble("displacement")
-        simu.assemble("damage")
+        simu.assemble("U")
+        simu.assemble("D")
 
         old.Gc = 2 * old.Gc
         assert not simu.needs_update
@@ -129,9 +129,9 @@ def test_PhaseField(
             bar, models.mechanics.elastic.Isotropic(), he_at1_model()
         )
 
-        simu.assemble("displacement")
+        simu.assemble("U")
         assert simu.needs_update
-        simu.assemble("damage")
+        simu.assemble("D")
         assert not simu.needs_update
 
     d = 0.3
@@ -175,7 +175,7 @@ def test_PhaseField_get_field_components(bar_phasefield, bar, subtests):
         assert simu.get_field_components(simu.U) == ["x", "y"]
         assert simu.get_field_components(simu.D) == ["d"]
         with pytest.raises(ValueError):
-            simu.get_field_components("heat")
+            simu.get_field_components("HEAT")
 
 
 def test_PhaseField_displacement(bar_phasefield, bar, subtests):
@@ -299,9 +299,9 @@ def test_PhaseField_solve(
         )
         bourdin._set_dofs_values(bourdin.U, user.displacement)
         bourdin._set_dofs_values(bourdin.D, user.damage)
-        for problem_type in (user.U, user.D):
-            K_user = user.assemble(problem_type)[0]
-            K_bourdin = bourdin.assemble(problem_type)[0]
+        for field_name in (user.U, user.D):
+            K_user = user.assemble(field_name)[0]
+            K_bourdin = bourdin.assemble(field_name)[0]
             assert rel_error(K_user.toarray(), K_bourdin.toarray()) < 1e-12
 
 

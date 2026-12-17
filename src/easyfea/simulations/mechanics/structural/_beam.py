@@ -14,7 +14,13 @@ from ....utilities import mpi
 # fem
 if TYPE_CHECKING:
     from ....fem import Mesh
-from ....fem import MatrixType, ElemType, LagrangeCondition, FeArray, Kinematics
+from ....fem import (
+    MatrixType,
+    ElemType,
+    LagrangeCondition,
+    FeArray,
+    Kinematics,
+)
 
 # models
 from ....models.mechanics.structural.beam._beam import _BeamStructure, _Beam
@@ -25,7 +31,6 @@ from ....models.mechanics.structural.beam.timoshenko import Timoshenko
 from ..._simu import _Simu, SolverType, TrialValues
 from ..._state import ROLES
 from ...problem._terms import Term
-from ...problem._problem_type import ProblemType
 
 # rows of a beam's get_stiffness_matrix(), keyed by dim: strains, then internal forces
 _STRAINS = _BeamFormulation.STRAINS
@@ -51,10 +56,10 @@ class Beam(_Simu):
 
     # TODO: add math
 
-    U = ProblemType("displacement")
-    """the displacement and rotation problem"""
+    U = "U"
+    """the displacement and rotation field"""
 
-    problem_types = (U,)
+    fields = (U,)
     dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
     _structure: _BeamStructure = _params.ObservedParameter(_BeamStructure)
@@ -131,7 +136,7 @@ class Beam(_Simu):
         elements_field: list[str] = []
         return nodes_field, elements_field
 
-    def get_field_components(self, problem_type=None) -> list[str]:
+    def get_field_components(self, field=None) -> list[str]:
         return self._structure.get_field_components()
 
     @property
@@ -153,32 +158,33 @@ class Beam(_Simu):
         1D [uxi, ...]\n
         2D [uxi, uyi, rzi, ...]\n
         3D [uxi, uyi, uzi, rxi, ryi, rzi, ...]"""
-        return self._get_u(self.problem_type)
+        return self._get_u(self.field)
 
     def add_line_load(
         self,
         nodes: _types.IntArray,
         values: list,
         components: list[str],
-        problem_type=None,
+        field=None,
         description="",
     ) -> None:
+        field_name = self._as_field_name(field)
         if len(nodes) == 0 or len(values) == 0 or len(values) != len(components):
             return
 
-        if problem_type is None:
-            problem_type = self.problem_type
+        if field_name is None:
+            field_name = self.field
 
         if self._structure.space_dim == 1:
-            super().add_line_load(nodes, values, components, problem_type, description)
+            super().add_line_load(nodes, values, components, field_name, description)
             return
 
-        self._check_dofs(problem_type, components)
+        self._check_dofs(field_name, components)
 
         # the formulation's N in global components: Euler-Bernoulli loads couple force and moment dofs
         beam_structure = self._structure
         group_elem = self.mesh.group_elem
-        all_components = self.get_field_components(problem_type)
+        all_components = self.get_field_components(field_name)
         dpn = beam_structure.num_dofs_per_node
         matrix_type = MatrixType.BEAM
 
@@ -194,7 +200,7 @@ class Beam(_Simu):
         wj_e_q = group_elem.get_weighted_jacobian(matrix_type)[elements]
         N_e_q = self.__get_shape_functions()[elements]
         N_lag_q = group_elem.get_shape_functions(matrix_type)[:, 0, :]
-        space = self._get_function_space(problem_type)
+        space = self._get_function_space(field_name)
 
         dofs_values_u = np.zeros((ne * dpn * npe, len(components)))
         dofs_u = np.zeros_like(dofs_values_u, dtype=int)
@@ -220,7 +226,7 @@ class Beam(_Simu):
             dofs_u[:, u] = space.get_assembly(group_elem, dpn)[elements].ravel()
 
         self._add_bc_neumann(
-            problem_type,
+            field_name,
             connect.ravel(),
             dofs_values_u.ravel(),
             dofs_u.ravel(),
@@ -250,7 +256,7 @@ class Beam(_Simu):
         nodes: _types.IntArray,
         values: list,
         components: list,
-        problem_type=None,
+        field=None,
         description="",
     ):
         terminal.print_error("Surface loads cannot be applied in beam problems.")
@@ -260,7 +266,7 @@ class Beam(_Simu):
         nodes: _types.IntArray,
         values: list,
         components: list,
-        problem_type=None,
+        field=None,
         description="",
     ):
         terminal.print_error("Volumetric loads cannot be applied in beam problems.")
@@ -335,18 +341,18 @@ class Beam(_Simu):
 
         nodes = np.asarray(nodes)
 
-        problem_type = self.problem_type
-        self._check_dofs(problem_type, components)
+        field_name = self.field
+        self._check_dofs(field_name, components)
 
         tic = Tic()
 
         if nodes.size > 1:
             # For each direction, we'll apply the conditions
             for d, dir in enumerate(components):
-                dofs = self.get_nodes_dofs(nodes, [dir], problem_type)
+                dofs = self.get_nodes_dofs(nodes, [dir], field_name)
 
                 new_lagrange_bc = LagrangeCondition(
-                    problem_type,
+                    field_name,
                     nodes,
                     dofs,
                     [dir],
@@ -360,9 +366,9 @@ class Beam(_Simu):
 
         tic.tac("Boundary Conditions", "Connection", self._verbosity)
 
-        self._add_bc_display(nodes, components, description, problem_type)
+        self._add_bc_display(nodes, components, description, field_name)
 
-    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
         """One stiffness and one mass per formulation, on its beams' elements, each element with its beam's D and M."""
         structure = self._structure
         group_elem = self.mesh.group_elem
@@ -396,7 +402,7 @@ class Beam(_Simu):
 
     def get_results_available(self) -> list[str]:
         options = super().get_results_available()
-        dpn = self.get_num_dofs_per_node(self.problem_type)
+        dpn = self.get_num_dofs_per_node(self.field)
 
         if dpn == 1:
             # one dof per node: no norm nor component from the base
@@ -523,7 +529,7 @@ class Beam(_Simu):
 
     def get_results_displacement_matrix(self) -> _types.FloatArray:
         nn = self.mesh.num_nodes
-        dpn = self.get_num_dofs_per_node(self.problem_type)
+        dpn = self.get_num_dofs_per_node(self.field)
         space = self._get_function_space()
         displacement_redim = space.get_mesh_values(self.displacement, dpn)
 

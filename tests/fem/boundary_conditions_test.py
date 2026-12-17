@@ -14,11 +14,11 @@ def test_BoundaryCondition(boundary_condition, subtests):
         assert boundary_condition().description == "clamped"
     with subtests.test("needs whole nodes of dofs"):
         with pytest.raises(AssertionError):
-            BoundaryCondition("elastic", [0, 1], [0, 1, 2], ["x"], [0, 0, 0], "")
+            BoundaryCondition("ELASTIC", [0, 1], [0, 1, 2], ["x"], [0, 0, 0], "")
 
 
-def test_BoundaryCondition_problem_type(boundary_condition):
-    assert boundary_condition("heat").problem_type == "heat"
+def test_BoundaryCondition_field_name(boundary_condition):
+    assert boundary_condition("HEAT").field_name == "HEAT"
 
 
 def test_BoundaryCondition_nodes(boundary_condition):
@@ -56,36 +56,36 @@ def test_BoundaryCondition_unknowns(boundary_condition):
 
 def test_BoundaryCondition_get_num_bc(boundary_condition):
     conditions = [
-        boundary_condition("elastic"),
-        boundary_condition("heat"),
-        boundary_condition("elastic"),
+        boundary_condition("ELASTIC"),
+        boundary_condition("HEAT"),
+        boundary_condition("ELASTIC"),
     ]
 
-    assert BoundaryCondition.get_num_bc("elastic", conditions) == 2
-    assert BoundaryCondition.get_num_bc("damage", conditions) == 0
+    assert BoundaryCondition.get_num_bc("ELASTIC", conditions) == 2
+    assert BoundaryCondition.get_num_bc("DAMAGE", conditions) == 0
 
 
 def test_BoundaryCondition_get_dofs(boundary_condition):
     conditions = [
-        boundary_condition("elastic"),
-        boundary_condition("heat"),
-        boundary_condition("elastic"),
+        boundary_condition("ELASTIC"),
+        boundary_condition("HEAT"),
+        boundary_condition("ELASTIC"),
     ]
 
-    dofs = BoundaryCondition.get_dofs("elastic", conditions)
+    dofs = BoundaryCondition.get_dofs("ELASTIC", conditions)
 
     assert np.array_equal(dofs, [0, 2, 6, 8] * 2)
-    assert BoundaryCondition.get_dofs("damage", conditions).dtype == int
+    assert BoundaryCondition.get_dofs("DAMAGE", conditions).dtype == int
 
 
 def test_BoundaryCondition_get_values(boundary_condition):
     conditions = [
-        boundary_condition("elastic", 1),
-        boundary_condition("heat", 2),
-        boundary_condition("elastic", 3),
+        boundary_condition("ELASTIC", 1),
+        boundary_condition("HEAT", 2),
+        boundary_condition("ELASTIC", 3),
     ]
 
-    values = BoundaryCondition.get_values("elastic", conditions)
+    values = BoundaryCondition.get_values("ELASTIC", conditions)
 
     assert np.array_equal(values, [1] * 4 + [3] * 4)
 
@@ -111,7 +111,7 @@ def test_BoundaryCondition__get_components(subtests):
 
 def test_LagrangeCondition(subtests):
     """u0 - u1 = 0: two dofs, one value."""
-    bc = LagrangeCondition("elastic", [0, 1], [0, 2], ["x"], [0.0], [1, -1])
+    bc = LagrangeCondition("ELASTIC", [0, 1], [0, 2], ["x"], [0.0], [1, -1])
 
     with subtests.test("is a boundary condition with coefficients"):
         assert isinstance(bc, BoundaryCondition)
@@ -120,7 +120,7 @@ def test_LagrangeCondition(subtests):
 
 
 def test_LagrangeCondition_lagrange_coefs():
-    bc = LagrangeCondition("elastic", [0, 1], [0, 2], ["x"], [0.0], [1, -1])
+    bc = LagrangeCondition("ELASTIC", [0, 1], [0, 2], ["x"], [0.0], [1, -1])
 
     bc.lagrange_coefs[:] = 0
 

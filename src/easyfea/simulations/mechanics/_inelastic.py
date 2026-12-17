@@ -23,7 +23,6 @@ from ...models.mechanics.inelastic._behavior import _Behavior
 from ...solvers import Newton
 from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
-from ..problem._problem_type import ProblemType
 
 
 class Inelastic(_Simu):
@@ -32,10 +31,10 @@ class Inelastic(_Simu):
     A converged :meth:`Solve` is a step: it commits the internal variables, which the next step integrates from and :meth:`Result` reads; :meth:`save_iter` only records them.
     """
 
-    U = ProblemType("displacement")
-    """the displacement problem"""
+    U = "U"
+    """the displacement field"""
 
-    problem_types = (U,)
+    fields = (U,)
     dict_dofs_values_names = {U: ("displacement",)}
 
     material: _Behavior = _params.ObservedParameter(_Behavior)
@@ -85,9 +84,9 @@ class Inelastic(_Simu):
     @property
     def displacement(self) -> _types.FloatArray:
         """Displacement vector field, [uxi, uyi, (uzi), ...]."""
-        return self._get_u(self.problem_type)
+        return self._get_u(self.field)
 
-    def get_field_components(self, problem_type=None) -> list[str]:
+    def get_field_components(self, field=None) -> list[str]:
         return {2: ["x", "y"], 3: ["x", "y", "z"]}[self.mesh.dim]
 
     def get_results_at_nodes_and_elements(
@@ -179,7 +178,7 @@ class Inelastic(_Simu):
             for group_elem in self._get_list_group_elem()
         }
 
-    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
         """One term: the tangent ``∫BᵀC_alg B`` and the internal force ``∫Bᵀσ``."""
         u_t, _, _ = self._get_trial_fields_at_t(self.U, x)
         return [Term("KR", self.__assemble, u=u_t)]

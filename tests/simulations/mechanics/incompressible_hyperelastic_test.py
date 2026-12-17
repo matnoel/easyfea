@@ -15,7 +15,7 @@ from tests import _ranks
 from tests._checks import owned_nodes, rel_error
 from tests.simulations.mechanics._checks import inf_sup_beta, scatter, uniaxial_stretch
 
-U = simulations.mechanics.Hyperelastic.problem_type
+U = simulations.mechanics.Hyperelastic.U
 PRESSURE = simulations.mechanics.IncompressibleHyperelastic.P
 K_LAW = 1.0
 STRETCH = 1.1
@@ -350,7 +350,7 @@ def test_IncompressibleHyperelastic_get_list_term(
     with subtests.test("the pressure's equation has no term of its own"):
         simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
 
-        with pytest.raises(ValueError, match="No term fills pressure's equation"):
+        with pytest.raises(ValueError, match="No term fills P's equation"):
             simu.assemble(PRESSURE)
 
     for name, build in pair_meshes.items():
@@ -398,11 +398,9 @@ def test_IncompressibleHyperelastic_get_list_term(
 
             def loaded(mesh: Mesh):
                 simu = make_incompressible(mesh)
-                nodes_fixed = simu.mesh.get_nodes_where(
-                    lambda x, y, z: x == 0, problem_type=U
-                )
+                nodes_fixed = simu.mesh.get_nodes_where(lambda x, y, z: x == 0, field=U)
                 nodes_loaded = simu.mesh.get_nodes_where(
-                    lambda x, y, z: y == 0, problem_type=U
+                    lambda x, y, z: y == 0, field=U
                 )
                 simu.add_dirichlet(nodes_fixed, [0, 0, 0], ["x", "y", "z"])
                 load(simu, nodes_loaded)

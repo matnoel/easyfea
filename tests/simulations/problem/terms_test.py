@@ -122,19 +122,19 @@ def test_Term(
 
     with subtests.test("rejects problem types not one per slot"):
         with pytest.raises(ValueError, match="one per slot"):
-            Term("KR", stand_in_operator, problem_types=((D, U),))
+            Term("KR", stand_in_operator, fields=((D, U),))
 
     with subtests.test("rejects a pair on a vector slot"):
         with pytest.raises(ValueError, match="takes a vector"):
-            Term("R", stand_in_operator, problem_types=((D, U),))
+            Term("R", stand_in_operator, fields=((D, U),))
 
     with subtests.test("rejects a field on a non-form operator"):
         with pytest.raises(TypeError, match="form"):
             Term("K", operators.bilinear.grad_u_grad_v, u=heat.get_field())
 
-    with subtests.test("a form rejects problem types"):
-        with pytest.raises(ValueError, match="problem_types"):
-            Term("K", laplacian_form, problem_types=(U, U))
+    with subtests.test("a form rejects blocks"):
+        with pytest.raises(ValueError, match="takes no fields"):
+            Term("K", laplacian_form, fields=(U,))
 
     with subtests.test("a form rejects a positional name that is not a field"):
         with pytest.raises(TypeError, match="names a field"):
@@ -231,7 +231,7 @@ def test_Term_with_scale(
 
     with subtests.test("keeps its blocks"):
         simu = coupled_phasefield()
-        term = Term("K", coupling, problem_types=((D, U),)).with_scale(2.0)
+        term = Term("K", coupling, fields=((D, U),)).with_scale(2.0)
 
         (c,) = integrate_terms(simu, [term], D)
 
@@ -315,7 +315,7 @@ def test_Term__get_cached(heat, counted, new_recorded, mutating, subtests):
         assert len(mutating.calls) == 2
 
 
-def test_Term__get_problem_types_groups(
+def test_Term__get_field_names_groups(
     plate_with_inclusion, heat_of, incompressible, stand_in_operator, subtests
 ):
     simu = heat_of(plate_with_inclusion)
@@ -325,7 +325,7 @@ def test_Term__get_problem_types_groups(
     with subtests.test("restricts to the term group and tag"):
 
         def groups(term: Term) -> list:
-            return [group for (group,) in term._get_problem_types_groups(simu, ())]
+            return [group for (group,) in term._get_field_names_groups(simu, ())]
 
         assert groups(Term("K", stand_in_operator)) == [group_elem]
         assert groups(Term("K", stand_in_operator, dim=1)) == mesh.get_list_group_elem(
@@ -338,33 +338,33 @@ def test_Term__get_problem_types_groups(
         term = Term("K", stand_in_operator, group_elem=mesh.copy().group_elem)
 
         with pytest.raises(ValueError, match="not a group"):
-            term._get_problem_types_groups(simu, ())
+            term._get_field_names_groups(simu, ())
 
     with subtests.test("follows each group with those of its problem types"):
         group_elem = incompressible.mesh.group_elem
 
-        [(group, p_group)] = Term("K", stand_in_operator)._get_problem_types_groups(
+        [(group, p_group)] = Term("K", stand_in_operator)._get_field_names_groups(
             incompressible, (P,)
         )
         assert group is group_elem and p_group.elem_type == ElemType.QUAD4
 
         [(group, p_group)] = Term(
             "K", stand_in_operator, dim=1
-        )._get_problem_types_groups(incompressible, (P,))
+        )._get_field_names_groups(incompressible, (P,))
         assert group.elem_type == ElemType.SEG3 and p_group.elem_type == ElemType.SEG2
 
-        assert Term("K", stand_in_operator)._get_problem_types_groups(
+        assert Term("K", stand_in_operator)._get_field_names_groups(
             incompressible, ()
         ) == [(group_elem,)]
         assert (
-            Term("K", stand_in_operator, tag="missing")._get_problem_types_groups(
+            Term("K", stand_in_operator, tag="missing")._get_field_names_groups(
                 incompressible, (P,)
             )
             == []
         )
 
 
-def test_Term__get_problem_type_blocks(
+def test_Term__get_field_name_blocks(
     stand_in_operator,
     two_arrays,
     one_vector,
@@ -375,13 +375,13 @@ def test_Term__get_problem_type_blocks(
     subtests,
 ):
     with subtests.test("resolves a free slot to the integrated problem"):
-        assert Term("KR", two_arrays)._get_problem_type_blocks(U) == ((U, U), (U, U))
+        assert Term("KR", two_arrays)._get_field_name_blocks(U) == ((U, U), (U, U))
 
-        term = Term("KR", two_arrays, problem_types=((U, D), None))
-        assert term._get_problem_type_blocks(D) == ((U, D), (D, D))
+        term = Term("KR", two_arrays, fields=((U, D), None))
+        assert term._get_field_name_blocks(D) == ((U, D), (D, D))
 
-        term = Term("R", one_vector, problem_types=(D,))
-        assert term._get_problem_type_blocks(U) == ((D, D),)
+        term = Term("R", one_vector, fields=(D,))
+        assert term._get_field_name_blocks(U) == ((D, D),)
 
     with subtests.test("a form reads its block from its fields"):
         U_, P_ = incompressible.U, incompressible.P
@@ -392,14 +392,14 @@ def test_Term__get_problem_type_blocks(
             q=incompressible.get_field(P_),
         )
 
-        assert term._get_problem_type_blocks(U_) == ((P_, U_),)
+        assert term._get_field_name_blocks(U_) == ((P_, U_),)
 
     with subtests.test("a form without fields sits on the diagonal"):
-        T = heat.problem_type
+        T = heat.field
 
         term = Term("K", laplacian_form)
 
-        assert term._get_problem_type_blocks(T) == ((T, T),)
+        assert term._get_field_name_blocks(T) == ((T, T),)
 
 
 def test_Term__evaluate(plate_with_inclusion):
@@ -441,7 +441,7 @@ def test_integrate_terms(
     def integrate(slots: str, fn) -> list:
         return integrate_terms(heat, [Term(slots, fn)])
 
-    pt = heat.problem_type
+    pt = heat.field
 
     with subtests.test("rejects more slots than arrays"):
         with pytest.raises(ValueError, match="2 slot"):
@@ -540,7 +540,7 @@ def test_integrate_terms(
                 coupling(group_elem),
             )
 
-        term = Term("KRK", spanning, problem_types=((D, D), D, (D, U)))
+        term = Term("KRK", spanning, fields=((D, D), D, (D, U)))
         list_contribution = integrate_terms(simu, [term], D)
 
         assert [
@@ -557,7 +557,7 @@ def test_integrate_terms(
         )
 
     with subtests.test("places a term in the rows it declares"):
-        term = Term("K", coupling, problem_types=((D, U),))
+        term = Term("K", coupling, fields=((D, U),))
         simu = coupled_phasefield()
 
         list_contribution = integrate_terms(simu, [term], U)
@@ -575,7 +575,7 @@ def test_integrate_terms(
             return np.swapaxes(coupling(group_elem), 1, 2)
 
         with pytest.raises(ValueError, match="rows"):
-            integrate_terms(simu, [Term("K", swapped, problem_types=((D, U),))], D)
+            integrate_terms(simu, [Term("K", swapped, fields=((D, U),))], D)
 
     with subtests.test("hands a spanning term one group per field"):
         mesh_p2 = construct_mesh(ElemType.TRI3)._with_function_space(D, 2)
@@ -587,7 +587,7 @@ def test_integrate_terms(
             # P2 damage rows, P1 displacement columns
             return np.zeros((d_group.num_elements, 6, 6))
 
-        integrate_terms(simu, [Term("K", spy, problem_types=((D, U),))], D)
+        integrate_terms(simu, [Term("K", spy, fields=((D, U),))], D)
 
         space_groups = mesh_p2._get_function_space(D).get_list_group_elem()
         assert seen["groups"][0] is space_groups[0]
@@ -612,7 +612,7 @@ def test_integrate_terms(
         assert {contribution.block for contribution in contributions} == {(P_, U_)}
 
     with subtests.test("a form refuses a field that disagrees with the simulation"):
-        for field in (Field("heat", 2), Field("heat", 1, order=2)):
+        for field in (Field(heat.field, 2), Field(heat.field, 1, order=2)):
             term = Term("K", laplacian_form, u=field, v=field)
 
             with pytest.raises(ValueError, match="does not match"):

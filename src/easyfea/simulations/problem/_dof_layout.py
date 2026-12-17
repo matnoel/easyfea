@@ -11,59 +11,56 @@ import numpy as np
 from ...fem._function_space import _FunctionSpace
 from ...utilities import _types
 from ...utilities import mpi
-from ._problem_type import ProblemType
 
 if TYPE_CHECKING:
     from ...fem import _GroupElem
     from .._simu import _Simu
 
 
-def _get_field_size(simu: "_Simu", problem_type: ProblemType) -> int:
+def _get_field_size(simu: "_Simu", field_name: str) -> int:
     """Number of dofs of one problem type."""
-    return simu._get_function_space(
-        problem_type
-    ).num_nodes * simu.get_num_dofs_per_node(problem_type)
+    return simu._get_function_space(field_name).num_nodes * simu.get_num_dofs_per_node(
+        field_name
+    )
 
 
 class DofLayout:
-    """The dofs of `problem_types` end to end: sizes, slices, element dofs, owners and global ids."""
+    """The dofs of `field_names` end to end: sizes, slices, element dofs, owners and global ids."""
 
-    def __init__(self, simu: "_Simu", problem_types: tuple[ProblemType, ...]) -> None:
-        self.problem_types = problem_types
-        self.blocks: dict[ProblemType, tuple[_FunctionSpace, int, int]] = {}
-        """`{problem_type: (space, dpn, offset)}`"""
-        self.slices: dict[ProblemType, slice] = {}
+    def __init__(self, simu: "_Simu", field_names: tuple[str, ...]) -> None:
+        self.field_names = field_names
+        self.blocks: dict[str, tuple[_FunctionSpace, int, int]] = {}
+        """`{field_name: (space, dpn, offset)}`"""
+        self.slices: dict[str, slice] = {}
         offset = 0
-        for problem_type in problem_types:
-            space = simu._get_function_space(problem_type)
-            dpn = simu.get_num_dofs_per_node(problem_type)
-            self.blocks[problem_type] = (space, dpn, offset)
-            self.slices[problem_type] = slice(offset, offset + space.num_nodes * dpn)
+        for field_name in field_names:
+            space = simu._get_function_space(field_name)
+            dpn = simu.get_num_dofs_per_node(field_name)
+            self.blocks[field_name] = (space, dpn, offset)
+            self.slices[field_name] = slice(offset, offset + space.num_nodes * dpn)
             offset += space.num_nodes * dpn
         self.num_dofs = offset
         """number of dofs"""
 
-    def get_dofs(
-        self, problem_type: ProblemType, group: "_GroupElem"
-    ) -> _types.IntArray:
-        """`problem_type`'s dofs on each element of `group`, in the system's vector."""
-        space, dpn, offset = self.blocks[problem_type]
+    def get_dofs(self, field_name: str, group: "_GroupElem") -> _types.IntArray:
+        """`field_name`'s dofs on each element of `group`, in the system's vector."""
+        space, dpn, offset = self.blocks[field_name]
         return space.get_assembly(group, dpn) + offset
 
-    def concatenate(self, get: Callable[[ProblemType], np.ndarray]) -> np.ndarray:
-        """`get(problem_type)` of each problem type end to end; `get(problem_type)` itself for one alone."""
-        if len(self.problem_types) == 1:
-            return get(self.problem_types[0])
-        return np.concatenate([np.asarray(get(pt)) for pt in self.problem_types])
+    def concatenate(self, get: Callable[[str], np.ndarray]) -> np.ndarray:
+        """`get(field_name)` of each problem type end to end; `get(field_name)` itself for one alone."""
+        if len(self.field_names) == 1:
+            return get(self.field_names[0])
+        return np.concatenate([np.asarray(get(pt)) for pt in self.field_names])
 
-    def concatenate_dofs(self, get: Callable[[ProblemType], np.ndarray]) -> np.ndarray:
-        """`get(problem_type)`'s dof ids of each problem type end to end, shifted to its offset in the system."""
-        if len(self.problem_types) == 1:
-            return get(self.problem_types[0])
+    def concatenate_dofs(self, get: Callable[[str], np.ndarray]) -> np.ndarray:
+        """`get(field_name)`'s dof ids of each problem type end to end, shifted to its offset in the system."""
+        if len(self.field_names) == 1:
+            return get(self.field_names[0])
         return np.concatenate(
             [
                 np.asarray(get(pt)).astype(int) + self.blocks[pt][2]
-                for pt in self.problem_types
+                for pt in self.field_names
             ]
         )
 
@@ -91,5 +88,5 @@ class DofLayout:
         for f, (space, dpn, _) in enumerate(self.blocks.values()):
             nodes = space.global_nodes[space._dof_nodes].astype(np.int64)
             dofs = nodes[:, None] * dpn + np.arange(dpn)
-            global_ids.append((dofs * len(self.problem_types) + f).ravel())
+            global_ids.append((dofs * len(self.field_names) + f).ravel())
         return np.concatenate(global_ids)

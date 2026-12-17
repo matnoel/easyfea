@@ -11,7 +11,7 @@ import pytest
 from easyfea import ElemType, Mesh, Mesher, SolverType, models, simulations
 from easyfea.fem import Field, FeArray, operators
 from easyfea.geoms import Points
-from easyfea.simulations import ProblemType, Term, _Simu
+from easyfea.simulations import Term, _Simu
 from easyfea.simulations import _iterations
 from easyfea.simulations._state import _SimuState
 from easyfea.solvers import Backend, Newton
@@ -24,8 +24,8 @@ FlagsReassembly = Callable[[_Simu, Callable[[], None]], None]
 
 
 def _assert_change_flags_reassembly(simu: _Simu, change: Callable[[], None]) -> None:
-    for problem_type in simu.problem_types:
-        simu.assemble(problem_type)
+    for field_name in simu.fields:
+        simu.assemble(field_name)
     assert not simu.needs_update
 
     change()
@@ -43,8 +43,8 @@ def assert_change_flags_reassembly() -> FlagsReassembly:
 # The saved states of `state_test.py` and `iterations_test.py`
 # ----------------------------------------------
 
-_ELASTIC = ProblemType("elastic")
-_HEAT = ProblemType("heat")
+_ELASTIC = "ELASTIC"
+_HEAT = "HEAT"
 _SLICES = {_ELASTIC: slice(0, 6), _HEAT: slice(6, 9)}
 
 
@@ -113,7 +113,7 @@ def rank_state() -> Callable[[Mesh], _SimuState]:
 @pytest.fixture
 def iteration_state() -> Callable[..., _SimuState]:
     """`iteration_state(value=1.0, size=4)`: a state whose elastic u is `value` on `size` DOFs."""
-    U = ProblemType("displacement")
+    U = "U"
 
     def state(value: float = 1.0, size: int = 4) -> _SimuState:
         saved = _SimuState.create_initial({U: size}, {})
@@ -155,9 +155,7 @@ def elastic_of(construct_mesh) -> Callable[..., simulations.mechanics.Elastic]:
     ) -> simulations.mechanics.Elastic:
         mesh = construct_mesh(*elem_types, num_cells=num_cells)
         if order is not None:
-            mesh = mesh._with_function_space(
-                simulations.mechanics.Elastic.problem_type, order
-            )
+            mesh = mesh._with_function_space(simulations.mechanics.Elastic.U, order)
         material = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
         simu = simulations.mechanics.Elastic(
             mesh, material, thickness=thickness, folder=folder
@@ -201,7 +199,7 @@ def hyperelastic(construct_mesh) -> simulations.mechanics.Hyperelastic:
     return simu
 
 
-U, P = ProblemType("u"), ProblemType("p")
+U, P = "U", "P"
 
 
 @operators.bilinear.form
@@ -244,8 +242,8 @@ def stokes(construct_mesh) -> simulations.Custom:
 class _ThermoElastic(_Simu):
     """A user simulation declaring a heat model and an elastic material."""
 
-    U = ProblemType("thermoelastic")
-    problem_types = (U,)
+    U = "THERMOELASTIC"
+    fields = (U,)
     dict_dofs_values_names = {U: ("heat",)}
 
     material = _params.ObservedParameter(models.mechanics.elastic._Elastic)
@@ -256,10 +254,10 @@ class _ThermoElastic(_Simu):
         self.heat_model = heat_model
         super().__init__(mesh)
 
-    def get_field_components(self, problem_type=None) -> list[str]:
+    def get_field_components(self, field=None) -> list[str]:
         return ["t"]
 
-    def get_list_term(self, x, problem_type=None):
+    def get_list_term(self, x, field=None):
         return [
             Term(
                 "K",
@@ -276,14 +274,14 @@ class _ThermoElastic(_Simu):
 class _Poisson(_Simu):
     """A user simulation with no model at all."""
 
-    U = ProblemType("poisson")
-    problem_types = (U,)
+    U = "POISSON"
+    fields = (U,)
     dict_dofs_values_names = {U: ("u",)}
 
-    def get_field_components(self, problem_type=None) -> list[str]:
+    def get_field_components(self, field=None) -> list[str]:
         return ["u"]
 
-    def get_list_term(self, x, problem_type=None):
+    def get_list_term(self, x, field=None):
         return [Term("K", operators.bilinear.grad_u_grad_v, coef=1.0, is_constant=True)]
 
     def get_results_at_nodes_and_elements(self, details=False):
@@ -333,7 +331,7 @@ class _RecordingNewton:
     def __call__(
         self, problem: Problem, backend: Backend, x0: np.ndarray
     ) -> tuple[np.ndarray, list[float]]:
-        self.fields.append(problem.problem_types)
+        self.fields.append(problem.field_names)
         self.x, self.norms = self.newton(problem, backend, x0)
         return self.x, self.norms
 
@@ -348,18 +346,18 @@ def recording_newton() -> _RecordingNewton:
 def inject() -> Callable[..., _Simu]:
     """`inject(simu, scale=1.0)`: `scale` times a smooth u, 2u, 3u on every problem of `simu`, a state no solve gave."""
 
-    def smooth(simu: _Simu, problem_type: ProblemType, scale: float) -> np.ndarray:
+    def smooth(simu: _Simu, field_name: str, scale: float) -> np.ndarray:
         """`scale·(1 + x/L)` times the dof index, on every node."""
         x = simu.mesh.coord[:, 0] / simu.mesh.coord[:, 0].max()
-        dofs_per_node = simu.get_num_dofs_per_node(problem_type)
+        dofs_per_node = simu.get_num_dofs_per_node(field_name)
         return scale * np.outer(1 + x, np.arange(1, dofs_per_node + 1)).ravel()
 
     def set_state(simu: _Simu, scale: float = 1.0) -> _Simu:
-        for problem_type in simu.problem_types:
+        for field_name in simu.fields:
             u = scale * smooth(
-                simu, problem_type, 0.1 if problem_type == "damage" else 1e-3
+                simu, field_name, 0.1 if field_name == "damage" else 1e-3
             )
-            simu._set_dofs_values(problem_type, u, 2 * u, 3 * u)
+            simu._set_dofs_values(field_name, u, 2 * u, 3 * u)
         return simu
 
     return set_state
@@ -384,8 +382,8 @@ def box_simu(elastic_of):
 
     def load_vector(simu: _Simu) -> np.ndarray:
         return np.bincount(
-            simu.get_bc_dofs_neumann(simu.problem_type),
-            simu.get_bc_values_neumann(simu.problem_type),
+            simu.get_bc_dofs_neumann(simu.field),
+            simu.get_bc_values_neumann(simu.field),
             minlength=simu.displacement.size,
         )
 
@@ -395,7 +393,7 @@ def box_simu(elastic_of):
         iso = elastic_of(ElemType.TETRA10, num_cells=2)
         load(run, run.mesh.get_nodes_where(select))
         load(iso, iso.mesh.get_nodes_where(select))
-        coord = run.mesh._get_function_space(run.problem_type).get_mesh().coord
+        coord = run.mesh._get_function_space(run.field).get_mesh().coord
         dofs = node_dofs(
             nearest_rows(coord, iso.mesh.coord), run.get_num_dofs_per_node()
         )

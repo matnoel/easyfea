@@ -12,7 +12,15 @@ from ....utilities import Tic, _params, _types
 from ....utilities import mpi
 
 # fem
-from ....fem import Mesh, MatrixType, FeArray, Kinematics, operators, _GroupElem
+from ....fem import (
+    Field,
+    Mesh,
+    MatrixType,
+    FeArray,
+    Kinematics,
+    operators,
+    _GroupElem,
+)
 
 # models
 from ....models.mechanics.elastic._laws import _Elastic
@@ -26,7 +34,6 @@ from ..._utils import (
 # simu
 from ..._simu import _Simu, SolverType, TrialValues
 from ...problem._terms import Term
-from ...problem._problem_type import ProblemType
 
 
 class Irreversibility(str, Enum):
@@ -88,13 +95,13 @@ class PhaseField(_Simu):
     See section 3.1. of https://univ-eiffel.hal.science/hal-05115523 for additional mathematical details.
     """
 
-    U = ProblemType("displacement")
-    """the displacement problem"""
+    U = "U"
+    """the displacement field"""
 
-    D = ProblemType("damage")
-    """the damage problem"""
+    D = "D"
+    """the damage field"""
 
-    problem_types = (U, D)
+    fields = (U, D)
     dict_dofs_values_names = {U: ("displacement",), D: ("damage",)}
 
     material: _Elastic = _params.ObservedParameter(_Elastic)
@@ -189,19 +196,21 @@ class PhaseField(_Simu):
         elements_field = [f for f in elements_field if f in available]
         return nodes_field, elements_field
 
-    def get_field_components(self, problem_type=None) -> list[str]:
-        if problem_type == self.D:
+    def get_field_components(self, field=None) -> list[str]:
+        field_name = self._as_field_name(field)
+        if field_name == self.D:
             return ["d"]
-        elif problem_type in [self.U, None]:
+        elif field_name in [self.U, None]:
             _dict_unknowns = {2: ["x", "y"], 3: ["x", "y", "z"]}
             return _dict_unknowns[self.mesh.dim]
         else:
             raise ValueError("problem error")
 
     def get_lb_ub(
-        self, problem_type: ProblemType
+        self, field: Field | str
     ) -> tuple[_types.FloatArray, _types.FloatArray]:
-        if problem_type == self.D:
+        field_name = self._as_field_name(field)
+        if field_name == self.D:
             if self.irreversibility == Irreversibility.BOUND_CONSTRAIN:
                 lb = self.damage
                 lb[np.where(lb >= 1)] = 1 - np.finfo(float).eps
@@ -390,11 +399,12 @@ class PhaseField(_Simu):
 
     # ------------------------------------------- Elastic problem -------------------------------------------
 
-    def get_list_term(self, x: TrialValues, problem_type=None) -> list[Term]:
+    def get_list_term(self, x: TrialValues, field=None) -> list[Term]:
         """One term per problem: the damaged stiffness for the elastic problem, the damage operator for the other. The two are solved in turn, never together."""
-        if problem_type == self.U:
+        field_name = self._as_field_name(field)
+        if field_name == self.U:
             return [Term("K", self.__compute_damaged_stiffness)]
-        elif problem_type == self.D:
+        elif field_name == self.D:
             return [Term("KF", self.__compute_damage)]
         else:
             raise NotImplementedError
@@ -427,7 +437,7 @@ class PhaseField(_Simu):
     def __solve_elastic(self) -> _types.FloatArray:
         """Computes the displacement field."""
 
-        self._solve_problem_type(self.U)
+        self._solve_field_names(self.U)
 
         return self.displacement
 
@@ -526,7 +536,7 @@ class PhaseField(_Simu):
     def __solve_damage(self) -> _types.FloatArray:
         """Computes the damage field."""
 
-        self._solve_problem_type(self.D)
+        self._solve_field_names(self.D)
 
         return self.damage
 
@@ -610,7 +620,7 @@ class PhaseField(_Simu):
         tic = Tic()
 
         u = self.displacement
-        dofs = self.get_dofs(problem_type=self.U)
+        dofs = self.get_dofs(field=self.U)
         # reduced so every rank takes the same branch: compute_energy is collective
         norm2 = mpi.reduce_sum(u[dofs] @ u[dofs], self.mesh.comm)
         if norm2 == 0:
@@ -644,7 +654,7 @@ class PhaseField(_Simu):
 
         u = self.displacement
         assert u.shape == f.shape, f"f_n must be a {u.shape} array."
-        dofs = self.get_dofs(problem_type=self.U)
+        dofs = self.get_dofs(field=self.U)
         with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
             # no operator and no 1/2, so this one is a plain reduction rather than compute_energy
             psi_ext = mpi.reduce_sum(float(u[dofs] @ f[dofs]), self.mesh.comm)

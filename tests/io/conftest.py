@@ -21,7 +21,7 @@ def _pulled_bar(mesh: Mesh) -> simulations.mechanics.Elastic:
     for load in (10.0, 20.0, 30.0):
         ud = load / material.E * length
         u = bar_displacement(mesh.coord, length, ud, material.v, mesh.dim)
-        simu._set_dofs_values(simu.problem_type, u.ravel())
+        simu._set_dofs_values(simu.field, u.ravel())
         simu.save_iter()
     return simu
 
@@ -61,8 +61,8 @@ def moved_on() -> Callable[[simulations._Simu], simulations._Simu]:
     """Factory: `simu` past its last saved iteration, twice its u, v = 2u, a = 3u, unsaved."""
 
     def move(simu: simulations._Simu) -> simulations._Simu:
-        u = 2 * simu._get_u(simu.problem_type)
-        simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
+        u = 2 * simu._get_u(simu.field)
+        simu._set_dofs_values(simu.field, u, 2 * u, 3 * u)
         return simu
 
     return move
@@ -91,7 +91,7 @@ def translations() -> Callable[[Mesh], list[np.ndarray]]:
 @pytest.fixture
 def elastic_p2(construct_mesh) -> simulations.mechanics.Elastic:
     """Elastic simulation of a TRI3 mesh whose displacement space is P2: the space holds more nodes than the mesh."""
-    problem_type = simulations.mechanics.Elastic.problem_type
+    field_name = simulations.mechanics.Elastic.U
     mesh = construct_mesh(ElemType.TRI3, num_cells=(2, 1))
-    mesh = mesh._with_function_space(problem_type, 2)
+    mesh = mesh._with_function_space(field_name, 2)
     return simulations.mechanics.Elastic(mesh, models.mechanics.elastic.Isotropic())

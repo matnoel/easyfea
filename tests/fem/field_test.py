@@ -18,7 +18,6 @@ from easyfea.fem import (
     sym_grad,
     trace,
 )
-from easyfea.simulations import ProblemType
 
 from tests._checks import affine, rel_error
 from tests.fem._checks import active_shape_function
@@ -35,11 +34,11 @@ OPERATORS = {
 
 
 def test_Field(subtests):
-    U = ProblemType("u")
+    U = "U"
     field = Field(U, 2, order=2)
 
     with subtests.test("is equal by value and hashable"):
-        assert field.problem_type == U
+        assert field.name == U
         assert field.num_dofs_per_node == 2
         assert field.order == 2
         assert field == Field(U, 2, order=2)

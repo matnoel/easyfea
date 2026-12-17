@@ -634,7 +634,7 @@ def test_Inelastic__get_result(
         u = affine_u(coord, simu.mesh.dim, grad).reshape(-1, simu.mesh.dim)
         if simu.mesh.dim == 3:
             u[:, 2] = ezz * coord[:, 2]
-        simu._set_dofs_values(simu.problem_type, u.ravel())
+        simu._set_dofs_values(simu.field, u.ravel())
         simu._commit_internal_and_external_states()
 
     for plane_stress, rtol in ((False, 1e-8), (True, 1e-6)):

@@ -7,23 +7,23 @@ components at a node. Here is what an elastic simulation declares, as a sketch w
 its terms:
 
 ```python
-from easyfea.simulations import ProblemType, _Simu
+from easyfea.simulations import _Simu
 
 
 class MyElastic(_Simu):
-    U = ProblemType("displacement")
-    problem_types = (U,)
+    U = "U"
+    fields = (U,)
     dict_dofs_values_names = {U: ("displacement", "velocity", "accel")}
 
-    def get_field_components(self, problem_type=None):
+    def get_field_components(self, field=None):
         return ["x", "y", "z"][: self.mesh.dim]
 ```
 
-- `U` is the unknown, a {py:class}`~easyfea.simulations.problem.ProblemType`.
-- `problem_types` lists the unknowns. The first one is the default, so with a single
+- `U` is the name of the field, a plain `str`, preferably in capitals.
+- `fields` lists the names. The first one is the default, `simu.field`, so with a single
   unknown you never name it. With several, methods such as
-  {py:meth}`~easyfea.simulations._Simu.add_dirichlet` take `problem_type=` to say which
-  one they apply to.
+  {py:meth}`~easyfea.simulations._Simu.add_dirichlet` take `field=` to say which one
+  they apply to.
 - `dict_dofs_values_names` names the values of each unknown: the value, its rate, its
   acceleration. A static simulation only keeps the first. These are the results you read
   later, along with one result per component (`ux`, `vy`) and the norm

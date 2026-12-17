@@ -7,6 +7,7 @@
 import numpy as np
 
 from ...fem import (
+    Field,
     ElemType,
     FeArray,
     Kinematics,
@@ -18,7 +19,6 @@ from ...fem import (
 from ...models.mechanics.hyperelastic._laws import _Hyperelastic
 from ...utilities import _params, _types
 from ...solvers import Newton
-from ..problem._problem_type import ProblemType
 from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
 from .._utils import (
@@ -42,13 +42,13 @@ class IncompressibleHyperelastic(_Simu):
     The simulation works on a copy of the given mesh that carries p's space, ``simu.mesh``: node ids are the same, moves of the given mesh do not reach it. For P2 u on a linear mesh, ``mesh._with_function_space(IncompressibleHyperelastic.U, order=2)`` first.
     """
 
-    U = ProblemType("displacement")
-    """the displacement problem"""
+    U = "U"
+    """the displacement field"""
 
-    P = ProblemType("pressure")
-    """the pressure problem, on the vertices of every main-dimension element"""
+    P = "P"
+    """the pressure field, on the vertices of every main-dimension element"""
 
-    problem_types = (U, P)
+    fields = (U, P)
     dict_dofs_values_names = {U: ("displacement",), P: ("pressure",)}
 
     material: _Hyperelastic = _params.ObservedParameter(_Hyperelastic)
@@ -130,13 +130,12 @@ class IncompressibleHyperelastic(_Simu):
     # General
     # --------------------------------------------------------------------------
 
-    def _get_monolithic_problems(self) -> list[tuple[ProblemType, ...]]:
+    def _get_monolithic_problems(self) -> list[tuple[str, ...]]:
         return [(self.U, self.P)]
 
-    def get_field_components(
-        self, problem_type: ProblemType | None = None
-    ) -> list[str]:
-        if problem_type == self.P:
+    def get_field_components(self, field: Field | str | None = None) -> list[str]:
+        field_name = self._as_field_name(field)
+        if field_name == self.P:
             return ["p"]
         return ["x", "y", "z"][: self.mesh.dim]
 
@@ -165,16 +164,17 @@ class IncompressibleHyperelastic(_Simu):
         nodes: _types.IntArray,
         values: list,
         components: list[str],
-        problem_type: ProblemType | None = None,
+        field: Field | str | None = None,
         description: str = "",
     ) -> None:
-        if problem_type == self.P or "p" in components:
+        field_name = self._as_field_name(field)
+        if field_name == self.P or "p" in components:
             raise ValueError("p is computed: apply a load or a displacement.")
         super().add_dirichlet(
             nodes,
             values,
             components,
-            problem_type,
+            field_name,
             description,
         )
 
@@ -183,11 +183,12 @@ class IncompressibleHyperelastic(_Simu):
     # --------------------------------------------------------------------------
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
+        field_name = self._as_field_name(field)
         u, p = self.U, self.P
         # the constraint's term carries p's equation too
-        if problem_type == p:
+        if field_name == p:
             return []
         u_t, _, _ = self._get_trial_fields_at_t(u, x)
         p_t, _, _ = self._get_trial_fields_at_t(p, x)
@@ -198,7 +199,7 @@ class IncompressibleHyperelastic(_Simu):
                 self.__compute_mixed_incompressibility,
                 u=u_t,
                 p=p_t,
-                problem_types=(
+                fields=(
                     (u, u),
                     u,
                     (u, p),

@@ -63,11 +63,11 @@ def _get_bc_vectors(
     simu: _Simu, bc: BoundaryCondition, nodes: _types.IntArray
 ) -> tuple[_types.FloatArray, _types.FloatArray]:
     """Translation and rotation (len(nodes), 3) of ``bc`` on ``nodes``, its values summed per DOF, each scaled by its largest norm."""
-    problem_type = bc.problem_type
-    available_components = simu.get_field_components(problem_type)
+    field_name = bc.field_name
+    available_components = simu.get_field_components(field_name)
     num_dofs = simu._get_function_space(
-        problem_type
-    ).num_nodes * simu.get_num_dofs_per_node(problem_type)
+        field_name
+    ).num_nodes * simu.get_num_dofs_per_node(field_name)
     summed_values = csr_matrix(
         (bc.dofs_values, (bc.dofs, np.zeros_like(bc.dofs))), (num_dofs, 1)
     ).toarray()
@@ -76,7 +76,7 @@ def _get_bc_vectors(
     vector = np.zeros((len(nodes), 3))
     vector_rot = np.zeros((len(nodes), 3))
     for direction in bc.components:
-        lines = simu.get_nodes_dofs(nodes, [direction], problem_type)
+        lines = simu.get_nodes_dofs(nodes, [direction], field_name)
         values = np.ravel(summed_values[lines])
         if direction in unknowns_rot:
             vector_rot[:, unknowns_rot.index(direction)] = values
@@ -223,7 +223,7 @@ def _get_arrow_tails(
     if dim < 2:
         return tails
 
-    space = simu._get_function_space(bc.problem_type)
+    space = simu._get_function_space(bc.field_name)
     coord = space.coord
     is_selected = np.zeros(coord.shape[0], dtype=bool)
     is_selected[nodes] = True

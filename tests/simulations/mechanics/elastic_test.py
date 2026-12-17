@@ -24,7 +24,7 @@ from tests.simulations.mechanics._checks import (
 
 E, v = 210e3, 0.3
 UD = 1e-3
-ELASTIC = simulations.mechanics.Elastic.problem_type
+ELASTIC = simulations.mechanics.Elastic.U
 G = np.array([[1e-3, 2e-3, 0.0], [0.0, -1e-3, 3e-3], [1e-3, 0.0, 2e-3]])
 """An affine displacement u = G x for the patch tests."""
 
@@ -243,7 +243,7 @@ def test_Elastic_get_list_term(
         """Relative residual of u = G x on the DOFs off the nodes `is_boundary` selects."""
         simu = make_elastic(mesh, models.mechanics.elastic.Isotropic(E=1.0, v=0.3))
         space = mesh._get_function_space(ELASTIC)
-        nodes_boundary = mesh.get_nodes_where(is_boundary, problem_type=ELASTIC)
+        nodes_boundary = mesh.get_nodes_where(is_boundary, field=ELASTIC)
         dofs_boundary = simu.get_nodes_dofs(nodes_boundary, ["x", "y", "z"], ELASTIC)
         u = (space.get_mesh().coord @ G.T).ravel()
         K = simu.assemble()[0]
@@ -272,7 +272,7 @@ def test_Elastic_displacement(make_elastic, construct_mesh, subtests):
     with subtests.test("is the dof vector"):
         simu = make_elastic(mesh)
         u = np.linspace(0, 1, mesh.num_nodes * 2)
-        simu._set_dofs_values(simu.problem_type, u)
+        simu._set_dofs_values(simu.field, u)
 
         assert np.array_equal(simu.displacement, u)
 
@@ -283,7 +283,7 @@ def test_Elastic_velocity(make_elastic, construct_mesh, subtests):
         simu = make_elastic(mesh)
         simu.set_solver_hyperbolic_algorithm(0.1)
         u = np.linspace(0, 1, mesh.num_nodes * 2)
-        simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
+        simu._set_dofs_values(simu.field, u, 2 * u, 3 * u)
 
         assert np.array_equal(simu.velocity, 2 * u)
 
@@ -294,7 +294,7 @@ def test_Elastic_accel(make_elastic, construct_mesh, subtests):
         simu = make_elastic(mesh)
         simu.set_solver_hyperbolic_algorithm(0.1)
         u = np.linspace(0, 1, mesh.num_nodes * 2)
-        simu._set_dofs_values(simu.problem_type, u, 2 * u, 3 * u)
+        simu._set_dofs_values(simu.field, u, 2 * u, 3 * u)
 
         assert np.array_equal(simu.accel, 3 * u)
 
@@ -465,7 +465,7 @@ def test_Elastic__get_result(
 
     def affine_elastic(mesh, material):
         simu = make_elastic(mesh, material)
-        inject_affine(simu, simu.problem_type)
+        inject_affine(simu, simu.field)
         return simu
 
     cells = (2, 2)

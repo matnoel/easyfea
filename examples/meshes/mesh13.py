@@ -85,7 +85,10 @@ if __name__ == "__main__":
 
     # mesh
     mesh = contour.create_mesh_2d(
-        inclusions, elem_type, cracks, additional_surfaces=[circle6]
+        inclusions,
+        elem_type,
+        cracks,
+        additional_surfaces=[circle6],
     )
 
     # ----------------------------------------------

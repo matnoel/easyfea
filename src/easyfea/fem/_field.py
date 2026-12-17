@@ -15,19 +15,17 @@ from . import FeArray, _GroupElem, MatrixType, Mesh, trace
 from ._utils import _Order
 from ..utilities import _types
 
-if TYPE_CHECKING:
-    from ..simulations.problem._problem_type import ProblemType
-
 
 @dataclass(frozen=True)
 class Field:
-    """The unknown of a problem type: its number of components and its space order, on no group.
+    """What a simulation solves for: a field name, a number of components and a space order. It holds no values and lives on no group.
 
     ``order=None`` means the mesh's isoparametric space. Immutable, hashable and
     equal by value; a form never sees one, it receives the private per-group field.
     """
 
-    problem_type: "ProblemType"
+    name: str
+    """the name the field is referred to by and a simulation stores its data under, preferably in capitals: ``"U"``, ``"TEMPERATURE"``"""
     num_dofs_per_node: int
     order: int | None = field(default=None, kw_only=True)
 

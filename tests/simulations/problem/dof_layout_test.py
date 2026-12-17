@@ -32,7 +32,7 @@ def test_DofLayout(phasefield, elastic, subtests):
         assert layout.blocks[D][2] == 2 * Nn
 
     with subtests.test("one field covers its dofs"):
-        layout = DofLayout(elastic, (elastic.problem_type,))
+        layout = DofLayout(elastic, (elastic.field,))
 
         assert layout.num_dofs == 2 * elastic.mesh.num_nodes
 

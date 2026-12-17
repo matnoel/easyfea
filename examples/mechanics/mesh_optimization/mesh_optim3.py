@@ -97,7 +97,9 @@ if __name__ == "__main__":
         """Function used to generate the mesh."""
         if dim == 2:
             return points.create_mesh_2d(
-                inclusions, elem_type=elem_type, refine_geoms=[refine_geom]
+                inclusions,
+                elem_type=elem_type,
+                refine_geoms=[refine_geom],
             )
         return points.create_mesh_extrusion(
             inclusions,

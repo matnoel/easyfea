@@ -53,10 +53,10 @@ def test__init_obj(construct_mesh, bar_simu, subtests):
 
 def test__get_space_coord(bar_simu, elastic_p2, subtests):
     with subtests.test("an iso space is the given coord"):
-        problem_type = bar_simu.problem_type
+        field_name = bar_simu.field
         coord = bar_simu.mesh.coord + 1.0
 
-        space_coord = _get_space_coord(bar_simu, problem_type, coord, 1.0)
+        space_coord = _get_space_coord(bar_simu, field_name, coord, 1.0)
 
         assert np.allclose(space_coord[: coord.shape[0]], coord)
 
@@ -64,29 +64,29 @@ def test__get_space_coord(bar_simu, elastic_p2, subtests):
         # P2 displacement on a TRI3 mesh: the mid nodes follow `u` by |deform_factor|,
         # the geometry nodes are the given coord
         simu = elastic_p2
-        problem_type = simu.problem_type
+        field_name = simu.field
         mesh = simu.mesh
-        space = simu._get_function_space(problem_type)
+        space = simu._get_function_space(field_name)
         nn = mesh.num_nodes
         assert space.coord.shape[0] > nn
         u = np.linspace(0.0, 1.0, 2 * space.num_nodes)
-        simu._set_dofs_values(problem_type, u)
+        simu._set_dofs_values(field_name, u)
         u_nodes = u.reshape(-1, 2)
         coord = mesh.coord + 5.0
 
-        still = _get_space_coord(simu, problem_type, coord, 0.0)
+        still = _get_space_coord(simu, field_name, coord, 0.0)
         assert np.allclose(still[:nn], coord)
         assert np.allclose(still[nn:], space.coord[nn:])
 
         for factor in (2.0, -2.0):
-            moved = _get_space_coord(simu, problem_type, coord, factor)
+            moved = _get_space_coord(simu, field_name, coord, factor)
             assert np.allclose(moved[:nn], coord)
             assert np.allclose(
                 moved[nn:, :2], space.coord[nn:, :2] + 2.0 * u_nodes[nn:]
             )
             assert np.array_equal(moved[nn:, 2], space.coord[nn:, 2])
         assert np.allclose(
-            space.coord[nn:], simu._get_function_space(problem_type).coord[nn:]
+            space.coord[nn:], simu._get_function_space(field_name).coord[nn:]
         )
 
 

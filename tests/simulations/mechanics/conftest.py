@@ -131,7 +131,7 @@ def add_bar_supports() -> Callable[[_Simu], None]:
     def add(simu: _Simu) -> None:
         mesh = simu.mesh
         for unknown, plane in zip(("x", "y", "z")[: mesh.dim], planes):
-            nodes = mesh.get_nodes_where(plane, problem_type=simu.problem_type)
+            nodes = mesh.get_nodes_where(plane, field=simu.field)
             simu.add_dirichlet(nodes, [0], [unknown])
 
     return add
@@ -157,10 +157,10 @@ def inject_bar() -> Callable[..., _Simu]:
     """`inject_bar(simu, strain, lateral=v)`: the exact displacement of a bar of strain `strain` along x set as `simu`'s u, never solved; `lateral` is the contraction ratio (v in plane stress and in 3D, v / (1 - v) in plane strain)."""
 
     def inject(simu: _Simu, strain: float, lateral: float = v) -> _Simu:
-        coord = simu.mesh._get_function_space(simu.problem_type).get_mesh().coord
+        coord = simu.mesh._get_function_space(simu.field).get_mesh().coord
         length = coord[:, 0].max()
         u = bar_displacement(coord, length, strain * length, lateral, simu.mesh.dim)
-        simu._set_dofs_values(simu.problem_type, u.ravel())
+        simu._set_dofs_values(simu.field, u.ravel())
         return simu
 
     return inject
@@ -182,11 +182,11 @@ def pulled_bar(
 
 @pytest.fixture
 def inject_affine() -> Callable[..., None]:
-    """`inject_affine(simu, problem_type, grad=GRAD)`: the affine displacement of `grad` set as the `problem_type` solution of `simu`, never solved."""
+    """`inject_affine(simu, field_name, grad=GRAD)`: the affine displacement of `grad` set as the `field_name` solution of `simu`, never solved."""
 
-    def inject(simu: _Simu, problem_type, grad: np.ndarray = GRAD) -> None:
-        coord = simu.mesh._get_function_space(problem_type).get_mesh().coord
-        simu._set_dofs_values(problem_type, affine_u(coord, simu.mesh.dim, grad))
+    def inject(simu: _Simu, field_name, grad: np.ndarray = GRAD) -> None:
+        coord = simu.mesh._get_function_space(field_name).get_mesh().coord
+        simu._set_dofs_values(field_name, affine_u(coord, simu.mesh.dim, grad))
 
     return inject
 
@@ -196,11 +196,11 @@ def inject_uneven_stretch() -> Callable[[_Simu, float], None]:
     """`inject_uneven_stretch(simu, amplitude)`: ux = `amplitude`·x(1 + yz) on the space of the 3D `simu`, a state no solve gave."""
 
     def inject(simu: _Simu, amplitude: float) -> None:
-        space = simu.mesh._get_function_space(simu.problem_type)
+        space = simu.mesh._get_function_space(simu.field)
         x, y, z = space.get_mesh().coord.T
         u = np.zeros((x.size, 3))
         u[:, 0] = amplitude * x * (1 + y * z)
-        simu._set_dofs_values(simu.problem_type, u.ravel())
+        simu._set_dofs_values(simu.field, u.ravel())
 
     return inject
 
@@ -210,7 +210,7 @@ def dofs_of_iso() -> Callable[[_Simu, _Simu], np.ndarray]:
     """`dofs_of_iso(simu, iso)`: the DOFs of `iso` at the points of `simu`'s space, in `simu`'s order."""
 
     def dofs(simu: _Simu, iso: _Simu) -> np.ndarray:
-        coord = simu.mesh._get_function_space(simu.problem_type).get_mesh().coord
+        coord = simu.mesh._get_function_space(simu.field).get_mesh().coord
         rows = nearest_rows(coord, iso.mesh.coord)
         return node_dofs(rows, simu.get_num_dofs_per_node())
 
@@ -233,7 +233,7 @@ def cylinder() -> Callable[[ElemType], Mesh]:
 # Incompressible hyperelasticity: pairs, stretch and inf-sup
 # ----------------------------------------------
 
-U = simulations.mechanics.Hyperelastic.problem_type
+U = simulations.mechanics.Hyperelastic.U
 P = simulations.mechanics.IncompressibleHyperelastic.P
 STRETCH = 1.1
 
@@ -285,10 +285,10 @@ def uniaxial_bcs() -> Callable[[_Simu], None]:
     def add(simu: _Simu) -> None:
         mesh = simu.mesh
         length = mesh.coord[:, 0].max()
-        nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length, problem_type=U)
+        nodes_pulled = mesh.get_nodes_where(lambda x, y, z: x == length, field=U)
         simu.add_dirichlet(nodes_pulled, [(STRETCH - 1) * length], ["x"])
         for index, unknown in enumerate(simu.get_field_components()):
-            nodes = mesh.get_nodes_where(lambda *xyz: xyz[index] == 0, problem_type=U)
+            nodes = mesh.get_nodes_where(lambda *xyz: xyz[index] == 0, field=U)
             simu.add_dirichlet(nodes, [0], [unknown])
 
     return add
@@ -421,7 +421,7 @@ def solve_step(add_bar_supports) -> Callable[..., None]:
         else:
             if clamped:
                 nodes_clamped = mesh.get_nodes_where(
-                    lambda x, y, z: x == 0, problem_type=simu.problem_type
+                    lambda x, y, z: x == 0, field=simu.field
                 )
                 simu.add_dirichlet(
                     nodes_clamped, [0] * mesh.dim, simu.get_field_components()
@@ -430,7 +430,7 @@ def solve_step(add_bar_supports) -> Callable[..., None]:
                 add_bar_supports(simu)
             if strain is not None:
                 nodes_pulled = mesh.get_nodes_where(
-                    lambda x, y, z: x == length, problem_type=simu.problem_type
+                    lambda x, y, z: x == length, field=simu.field
                 )
                 simu.add_dirichlet(nodes_pulled, [strain * length], ["x"])
         simu.solve()
@@ -448,7 +448,7 @@ def commit_step(inject_bar, inject_affine) -> Callable[..., None]:
         if grad is None:
             inject_bar(simu, strain, lateral)
         else:
-            inject_affine(simu, simu.problem_type, grad)
+            inject_affine(simu, simu.field, grad)
         simu._commit_internal_and_external_states()
         if save:
             simu.save_iter()
@@ -534,7 +534,7 @@ def svk_bar(make_hyperelastic) -> Callable[..., simulations.mechanics.Hyperelast
         simu = make_hyperelastic(mesh, material)
         u = np.zeros((mesh.num_nodes, mesh.dim))
         u[:, 0] = strain * mesh.coord[:, 0]
-        simu._set_dofs_values(simu.problem_type, u.ravel())
+        simu._set_dofs_values(simu.field, u.ravel())
         return simu
 
     return make

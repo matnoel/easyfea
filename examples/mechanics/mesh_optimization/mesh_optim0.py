@@ -68,7 +68,9 @@ if __name__ == "__main__":
     def do_mesh(refine_geom=None) -> Mesh:
         """Function used for mesh generation"""
         return circle.create_mesh_2d(
-            inclusions, elem_type=elem_type, refine_geoms=[refine_geom]
+            inclusions,
+            elem_type=elem_type,
+            refine_geoms=[refine_geom],
         )
 
     # Construct the initial mesh

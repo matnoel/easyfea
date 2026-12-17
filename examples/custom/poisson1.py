@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 from easyfea import terminal, simulations, viz, ElemType
 from easyfea.geoms import Rectangle
 from easyfea.fem import Field, operators
-from easyfea.simulations import ProblemType, Term
+from easyfea.simulations import Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -35,9 +35,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Formulations
     # ----------------------------------------------
-
-    U = ProblemType("u")
-    u = Field(U, 1)
+    u = Field("U", 1)
 
     @operators.bilinear.form
     def bilinear_form(u: Field, v: Field):
@@ -60,7 +58,7 @@ if __name__ == "__main__":
         ],
     )
 
-    simu.add_dirichlet(nodes, [0], ["u"])
+    simu.add_dirichlet(nodes, [0], ["U"])
 
     simu.solve()
 
@@ -68,6 +66,6 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
 
-    viz.matplotlib.plot(simu, "u")
+    viz.matplotlib.plot(simu, "U")
 
     plt.show()

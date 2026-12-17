@@ -24,7 +24,6 @@ if TYPE_CHECKING:
 
     from ...fem import _GroupElem
     from .._simu import _Simu
-    from ._problem_type import ProblemType
 
     # what a checker enforces: the first positional argument is the element group, the rest are the term's kwargs
     _Operator = Callable[Concatenate[_GroupElem, ...], Any]
@@ -32,7 +31,7 @@ else:
     # Concatenate reached typing in 3.10
     _Operator = Callable[..., Any]
 
-_Block = tuple["ProblemType", "ProblemType"]
+_Block = tuple[str, str]
 """``(rows, cols)``: the problem type a contribution tests, and the one it is differentiated by."""
 
 _SLOTS = "KCMFR"
@@ -114,9 +113,9 @@ class Term:
 
     ``function`` is called as ``function(group_elem, **kwargs)``, so any operator whose first positional argument is a ``_GroupElem`` can be named directly. Anything needing per-group work — a hyperelastic state, a contact projection — is a named method of the simulation with the same shape.
 
-    ``problem_types`` places each array in a block of a system over several problem types, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
+    ``fields`` places each array in a block of a system over several problem types, one entry per slot: a ``(rows, cols)`` pair for a matrix, the rows alone for a vector, None for the integrated problem's own diagonal (the default)::
 
-        Term("KRKKR", self.__mixed_incompressibility, problem_types=((u, u), u, (u, p), (p, u), p))
+        Term("KRKKR", self.__mixed_incompressibility, fields=((u, u), u, (u, p), (p, u), p))
 
     A term spanning several problem types is handed one group per problem type, in the order its blocks name them.
 
@@ -133,7 +132,7 @@ class Term:
         tag: str | None = None,
         group_elem: "_GroupElem | None" = None,
         is_constant: bool = False,
-        problem_types: tuple["_Block | ProblemType | None", ...] | None = None,
+        fields: tuple["_Block | str | None", ...] | None = None,
         **kwargs,
     ):
         """Declares one term.
@@ -152,21 +151,21 @@ class Term:
             Restricts the term to this element group of the simulation's mesh, so a mixed mesh can carry one model per group.
         is_constant : bool, optional
             Declares the contribution independent of the solution, so it is built once and reused across Newton iterations and time steps while its arguments are unchanged. `function` must then read nothing but its arguments, so it cannot be a bound method, and `kwargs` must be arrays, scalars or tuples of scalars. Defaults to False.
-        problem_types : tuple, optional
+        fields : tuple, optional
             Block of each returned array, one entry per slot: ``(rows, cols)`` for a matrix, ``rows`` for a vector, None for the integrated problem's diagonal. Defaults to the diagonal for every slot.
         **kwargs
             Passed on to ``function`` as given; ``elements`` is added when `tag` is set.
         """
 
-        self.__set_slots(slots, problem_types)
+        self.__set_slots(slots, fields)
 
         form = function if isinstance(function, _FormOperator) else None
 
         if form is not None:
-            if problem_types is not None:
+            if fields is not None:
                 raise ValueError(
                     f"{_get_function_name(function)}: a form names its blocks from its fields, so it "
-                    "takes no problem_types."
+                    "takes no fields."
                 )
             for name in form.field_names:
                 value = kwargs.get(name, _MISSING)
@@ -239,29 +238,29 @@ class Term:
             self.__dim,
             tag,
             group_elem,
-            self.__problem_types,
+            self.__blocks,
             tuple(sorted(kwargs)),
         )
 
     def __set_slots(
         self,
         slots: str,
-        problem_types: tuple["_Block | ProblemType | None", ...] | None,
+        field_names: tuple["_Block | str | None", ...] | None,
     ) -> None:
         """Validates and sets the slots and their blocks; a None block stays the integrated problem's diagonal."""
         if not slots or not set(slots) <= set(_SLOTS):
             raise ValueError(
                 f"slots must be one or more letters of '{_SLOTS}', got {slots!r}."
             )
-        if problem_types is None:
-            problem_types = (None,) * len(slots)
-        if len(problem_types) != len(slots):
+        if field_names is None:
+            field_names = (None,) * len(slots)
+        if len(field_names) != len(slots):
             raise ValueError(
-                f"problem_types must give one per slot: {len(slots)} for {slots!r}, got "
-                f"{len(problem_types)}."
+                f"fields must give one per slot: {len(slots)} for {slots!r}, got "
+                f"{len(field_names)}."
             )
         blocks: list[_Block | None] = []
-        for slot, block in zip(slots, problem_types):
+        for slot, block in zip(slots, field_names):
             if block is not None:
                 if not isinstance(block, tuple):
                     block = (block, block)
@@ -272,7 +271,7 @@ class Term:
                     )
             blocks.append(block)
         self.__slots = tuple(slots)
-        self.__problem_types = tuple(blocks)
+        self.__blocks = tuple(blocks)
 
     def __repr__(self) -> str:
         tag = "" if self.__tag is None else f", tag={self.__tag!r}"
@@ -282,9 +281,7 @@ class Term:
             else f", group_elem={self.__group_elem.elem_type}"
         )
         blocks = (
-            ""
-            if all(b is None for b in self.__problem_types)
-            else f", problem_types={self.__problem_types}"
+            "" if all(b is None for b in self.__blocks) else f", fields={self.__blocks}"
         )
         return f"Term({''.join(self.__slots)!r}, {_get_function_name(self.__function)}{tag}{group}{blocks})"
 
@@ -309,7 +306,7 @@ class Term:
         term.__kwargs = dict(self.__kwargs)
         term.__scale = self.__scale * coef
         if slots:
-            term.__set_slots(slots, self.__problem_types)
+            term.__set_slots(slots, self.__blocks)
         return term
 
     # ----------------------------------------------
@@ -321,8 +318,8 @@ class Term:
         simu: "_Simu",
         group_elem: "_GroupElem",
         list_space_group_elem: list["_GroupElem"],
-        problem_types: tuple["ProblemType", ...] = (),
-        problem_type: "ProblemType | None" = None,
+        field_names: tuple[str, ...] = (),
+        field_name: str | None = None,
     ) -> Any:
         """Unscaled arrays of a ``constant=True`` term on one group, kept in `simu`'s cached computed values (so a mesh change drops them) and reused by any term declared the same, its Scaled copies included, while its argument values are unchanged; `space_groups` tell apart the problem types a None block resolves to."""
         kwargs = self.__kwargs
@@ -330,7 +327,7 @@ class Term:
             self.__declaration,
             group_elem,
             tuple(list_space_group_elem),
-            tuple(problem_types),
+            tuple(field_names),
         )
         cache = cached_computed_values(simu)
         saved, arrays = cache.get(key, (None, None))
@@ -340,8 +337,8 @@ class Term:
                 group_elem,
                 list_space_group_elem,
                 simu=simu,
-                problem_types=problem_types,
-                problem_type=problem_type,
+                field_names=field_names,
+                field_name=field_name,
             )
             cache[key] = (saved, arrays)
         return arrays
@@ -350,10 +347,10 @@ class Term:
     # Evaluation
     # ----------------------------------------------
 
-    def _get_problem_types_groups(
-        self, simu: "_Simu", problem_types: tuple["ProblemType", ...]
+    def _get_field_names_groups(
+        self, simu: "_Simu", field_names: tuple[str, ...]
     ) -> list[tuple["_GroupElem", ...]]:
-        """Each mesh group this term integrates over (its group, its tag), followed by the group of each of `problem_types` on its elements."""
+        """Each mesh group this term integrates over (its group, its tag), followed by the group of each of `field_names` on its elements."""
         list_group_elem = simu.mesh.get_list_group_elem(self.__dim)
         if self.__group_elem is not None and not any(
             group_elem is self.__group_elem for group_elem in list_group_elem
@@ -365,8 +362,8 @@ class Term:
             )
         # matched by position: a space has no lookup from a mesh group to its own
         lists = [
-            simu._get_function_space(problem_type).get_list_group_elem(self.__dim)
-            for problem_type in problem_types
+            simu._get_function_space(field_name).get_list_group_elem(self.__dim)
+            for field_name in field_names
         ]
         return [
             (group_elem, *list_space_group_elem)
@@ -375,32 +372,30 @@ class Term:
             and (self.__tag is None or self.__tag in group_elem.element_tags)
         ]
 
-    def _get_problem_type_blocks(
-        self, problem_type: "ProblemType"
-    ) -> tuple[_Block, ...]:
-        """``(rows, cols)`` of each slot in `problem_type`'s contributions, a vector's cols being its rows.
+    def _get_field_name_blocks(self, field_name: str) -> tuple[_Block, ...]:
+        """``(rows, cols)`` of each slot in `field_name`'s contributions, a vector's cols being its rows.
 
         A form reads them from its fields: rows from the test, columns from the
         trial; a field it was not given is the integrated problem type's.
         """
         if self.__field_names is None:
             return tuple(
-                (problem_type, problem_type) if block is None else block
-                for block in self.__problem_types
+                (field_name, field_name) if block is None else block
+                for block in self.__blocks
             )
-        dict_field_problem_type = {
+        dict_field_name = {
             name: (
-                value.problem_type
+                value.name
                 if isinstance(value := self.__kwargs.get(name), Field)
-                else problem_type
+                else field_name
             )
             for name in self.__field_names
         }
-        test = dict_field_problem_type[self.__field_names[-1]]
+        test = dict_field_name[self.__field_names[-1]]
         if len(self.__field_names) == 1:
             block: _Block = (test, test)
         else:
-            trial = dict_field_problem_type[self.__field_names[0]]
+            trial = dict_field_name[self.__field_names[0]]
             block = (test, trial)
         return tuple(block for _ in self.__slots)
 
@@ -410,26 +405,26 @@ class Term:
         list_space_group_elem: list["_GroupElem"],
         *,
         simu: "_Simu | None" = None,
-        problem_types: tuple["ProblemType", ...] = (),
-        problem_type: "ProblemType | None" = None,
+        field_names: tuple[str, ...] = (),
+        field_name: str | None = None,
     ) -> Any:
         """Calls the operator on `space_groups`, the group of each problem type on `group_elem`'s elements, with its kwargs and, when tagged, ``elements``.
 
         A form's field kwargs are resolved to private per-group fields on their
         problem type's group, checked against the simulation, a missing one
-        defaulting to `simu.get_field(problem_type)`.
+        defaulting to `simu.get_field(field_name)`.
         """
         kwargs = self.__kwargs
         if self.__field_names is not None:
             assert simu is not None, "a form needs its simulation to resolve its fields"
-            if problem_type is None:
-                problem_type = simu.problem_type
+            if field_name is None:
+                field_name = simu.field
             kwargs = self.__get_fields(
                 simu,
                 kwargs,
-                problem_types,
+                field_names,
                 list_space_group_elem,
-                problem_type,
+                field_name,
             )
         if self.__tag is not None:
             kwargs = {**kwargs, "elements": group_elem.get_elements_tag(self.__tag)}
@@ -439,25 +434,25 @@ class Term:
         self,
         simu: "_Simu",
         kwargs: dict[str, Any],
-        problem_types: tuple["ProblemType", ...],
+        field_names: tuple[str, ...],
         list_space_group_elem: list["_GroupElem"],
-        problem_type: "ProblemType",
+        field_name: str,
     ) -> dict[str, Any]:
         """`kwargs` with each of the form's field names a private per-group field, resolved and checked."""
-        dict_group = dict(zip(problem_types, list_space_group_elem))
+        dict_group = dict(zip(field_names, list_space_group_elem))
         fields: dict[str, _Field] = {}
         for name in self.__field_names or ():
             field = kwargs.get(name)
             if not isinstance(field, Field):
-                field = simu.get_field(problem_type)
-            expected = simu.get_field(field.problem_type)
+                field = simu.get_field(field_name)
+            expected = simu.get_field(field.name)
             if field != expected:
                 raise ValueError(
                     f"{self!r}: field {field} does not match the simulation's {expected}: "
                     "its num_dofs_per_node or order disagrees."
                 )
             fields[name] = _Field(
-                dict_group[field.problem_type],
+                dict_group[field.name],
                 field.num_dofs_per_node,
             )
         return {**kwargs, **fields}
@@ -466,48 +461,48 @@ class Term:
 def integrate_terms(
     simu: "_Simu",
     terms: list[Term],
-    problem_type: "ProblemType | None" = None,
+    field_name: str | None = None,
 ) -> list[_Contribution]:
     r"""Every contribution of `terms`, unsummed, in term then group then slot order; filter it by slot, block or group.
 
     Each carries :py:attr:`_Simu.thickness` times the term's scale as its ``coef``, so operators stay free of simulation-level geometry; a vector's block is ``(rows, rows)``.
     """
 
-    if problem_type is None:
-        problem_type = simu.problem_type
+    if field_name is None:
+        field_name = simu.field
 
     thickness = simu.thickness
     out: list[_Contribution] = []
 
     for term in terms:
-        blocks = term._get_problem_type_blocks(problem_type)
-        problem_types = tuple(
+        blocks = term._get_field_name_blocks(field_name)
+        field_names = tuple(
             dict.fromkeys(
-                block_problem_type for block in blocks for block_problem_type in block
+                block_field_name for block in blocks for block_field_name in block
             )
         )
         coef = thickness * term.scale
         has_residual = "R" in term.slots
 
         # operators see each problem type's own group: P2 u on TETRA4 integrates on TETRA10
-        for group_elem, *list_space_group_elem in term._get_problem_types_groups(
-            simu, problem_types
+        for group_elem, *list_space_group_elem in term._get_field_names_groups(
+            simu, field_names
         ):
             if term.is_constant:
                 arrays = term._get_cached(
                     simu,
                     group_elem,
                     list_space_group_elem,
-                    problem_types,
-                    problem_type,
+                    field_names,
+                    field_name,
                 )
             else:
                 arrays = term._evaluate(
                     group_elem,
                     list_space_group_elem,
                     simu=simu,
-                    problem_types=problem_types,
-                    problem_type=problem_type,
+                    field_names=field_names,
+                    field_name=field_name,
                 )
             if not isinstance(arrays, tuple):
                 arrays = (arrays,)
@@ -530,13 +525,13 @@ def integrate_terms(
 
 
 def _get_slot_blocks(
-    terms: dict["ProblemType", list[Term]],
-) -> Iterator[tuple[Term, str, "ProblemType", "ProblemType"]]:
+    terms: dict[str, list[Term]],
+) -> Iterator[tuple[Term, str, str, str]]:
     """`(term, slot, rows, cols)` of each array the terms declare, a vector's `cols` its rows."""
-    for problem_type, problem_type_terms in terms.items():
-        for term in problem_type_terms:
+    for field_name, field_name_terms in terms.items():
+        for term in field_name_terms:
             for slot, (rows, cols) in zip(
-                term.slots, term._get_problem_type_blocks(problem_type)
+                term.slots, term._get_field_name_blocks(field_name)
             ):
                 yield term, slot, rows, cols
 
@@ -561,9 +556,9 @@ def _check_shape(
     shape = (
         group_elem.num_elements,
         *(
-            simu._get_function_space(problem_type).get_connect(group_elem).shape[1]
-            * simu.get_num_dofs_per_node(problem_type)
-            for problem_type in (block if is_matrix else block[:1])
+            simu._get_function_space(field_name).get_connect(group_elem).shape[1]
+            * simu.get_num_dofs_per_node(field_name)
+            for field_name in (block if is_matrix else block[:1])
         ),
     )
     if np.shape(contribution) == shape:

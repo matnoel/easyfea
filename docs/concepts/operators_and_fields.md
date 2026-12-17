@@ -68,11 +68,8 @@ space). It is immutable, hashable and equal by value.
 
 ```python
 from easyfea.fem import Field
-from easyfea.simulations import ProblemType
-
-U = ProblemType("u")
-u = Field(U, num_dofs_per_node=2, order=2)   # a P2 vector unknown
-p = Field(ProblemType("p"), num_dofs_per_node=1)  # isoparametric scalar
+u = Field("U", num_dofs_per_node=2, order=2)   # a P2 vector unknown
+p = Field("P", num_dofs_per_node=1)  # isoparametric scalar
 ```
 
 A form is a plain function of its trial and test

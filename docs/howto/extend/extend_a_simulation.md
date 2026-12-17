@@ -15,8 +15,8 @@ follower pressure:
 
 ```python
 from easyfea import MatrixType, simulations
-from easyfea.simulations import ProblemType, Term, TrialValues
-from easyfea.fem import operators
+from easyfea.simulations import Term, TrialValues
+from easyfea.fem import Field, operators
 from easyfea.utilities import _params
 
 class Ventricle(simulations.mechanics.Hyperelastic):
@@ -28,14 +28,15 @@ class Ventricle(simulations.mechanics.Hyperelastic):
         self.pressure = 0.0   # a parameter has no default: reading it unset raises
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
         # `dim=2` picks the surface groups, `tag` the subset within them;
         # `is_constant=True` builds the contribution once and reuses it while its arguments are unchanged
         epi = Term("K", operators.bilinear.mass_along_normal, dim=2, tag="epi", is_constant=True)
         # the iterate, by node, at the time scheme's evaluation point
-        u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
-        return super().get_list_term(x, problem_type) + [
+        field_name = self._as_field_name(field)
+        u_t, _, _ = self._get_trial_fields_at_t(field_name, x)
+        return super().get_list_term(x, field_name) + [
             epi.with_scale(1e8),          # stiffness
             epi.with_scale(5e3, "C"),     # damping, from the same integration
             # `group_elem` and, since `tag` is set, `elements` come from the integration
@@ -78,10 +79,11 @@ class RigidContact(simulations.mechanics.Elastic):
         self.penalty = penalty
 
     def get_list_term(
-        self, x: TrialValues, problem_type: ProblemType | None = None
+        self, x: TrialValues, field: Field | str | None = None
     ) -> list[Term]:
-        u_t, _, _ = self._get_trial_fields_at_t(problem_type, x)
-        return super().get_list_term(x, problem_type) + [
+        field_name = self._as_field_name(field)
+        u_t, _, _ = self._get_trial_fields_at_t(field_name, x)
+        return super().get_list_term(x, field_name) + [
             Term("KR", self.__Contact, dim=self.mesh.dim - 1, u=u_t)
         ]
 

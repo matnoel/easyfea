@@ -18,7 +18,7 @@ import numpy as np
 from easyfea import paths, terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Rectangle
 from easyfea.fem import FeArray, Field, operators, sym_grad, trace
-from easyfea.simulations import ProblemType, Term
+from easyfea.simulations import Term
 
 if __name__ == "__main__":
     terminal.clear()
@@ -76,9 +76,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Formulations
     # ----------------------------------------------
-
-    U = ProblemType("u")
-    u = Field(U, dim)
+    u = Field("U", dim)
 
     def s(u: Field, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
@@ -141,7 +139,7 @@ if __name__ == "__main__":
     if make_movie:
         viz.pyvista.create_movie_simu(
             simu,
-            "uy",
+            "Uy",
             folder,
             "uy.gif",
             deform_factor=1,
@@ -151,6 +149,6 @@ if __name__ == "__main__":
         )
 
     simu.set_iter(0)
-    viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()
+    viz.pyvista.plot(simu, "Uy", 1, plot_mesh=True).show()
 
     plt.show()
