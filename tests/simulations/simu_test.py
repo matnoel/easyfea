@@ -104,19 +104,6 @@ def test__Simu(
         with pytest.raises(AttributeError):
             _ = simu.model
 
-    for name, new_name in (
-        ("get_terms", "get_list_term"),
-        ("dict_dof_fields", "dict_dofs_values_names"),
-        ("get_unknowns", "get_field_components"),
-        (
-            "get_results_node_fields_element_fields",
-            "get_results_at_nodes_and_elements",
-        ),
-    ):
-        with subtests.test("a subclass defining an old name raises", name=name):
-            with pytest.raises(TypeError, match=f"{name}.*{new_name}"):
-                type("Old", (simulations._Simu,), {name: None})
-
     with subtests.test("an edit of the material after a load needs an update"):
         simu.assemble()
         loaded = pickle.loads(pickle.dumps(simu))

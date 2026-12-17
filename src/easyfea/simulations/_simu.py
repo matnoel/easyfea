@@ -205,20 +205,6 @@ class _Simu(_IObserver, _params.Updatable, ABC):
 
     def __init_subclass__(cls, **kwargs) -> None:
         super().__init_subclass__(**kwargs)
-        for old, new in (
-            ("get_terms", "get_list_term"),
-            ("dict_dof_fields", "dict_dofs_values_names"),
-            ("get_unknowns", "get_field_components"),
-            (
-                "get_results_node_fields_element_fields",
-                "get_results_at_nodes_and_elements",
-            ),
-        ):
-            if old in cls.__dict__:
-                raise TypeError(
-                    f"{cls.__name__} defines {old}: it is now {new}, rename it so that "
-                    "its terms and dof values are not silently dropped."
-                )
         if "problem_types" in cls.__dict__:
             cls.problem_type = cls.problem_types[0]
 
