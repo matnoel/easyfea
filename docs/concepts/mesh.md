@@ -35,13 +35,6 @@ The {py:class}`~easyfea.fem.ElemType` families are:
 Elements are isoparametric by default: the same shape functions describe the geometry
 and the fields. A field can also use another order than the mesh.
 
-## Groups say *where*
-
-Boundary conditions, loads and results are applied to nodes or elements selected on
-these groups. A load lands on the right groups on its own: in 3D,
-{py:meth}`~easyfea.simulations._Simu.add_surface_load` integrates over every face group
-that holds the selected nodes, the {py:attr}`~easyfea.fem.ElemType.TRI6` and the {py:attr}`~easyfea.fem.ElemType.QUAD9` faces alike.
-
 ```{seealso}
 - {ref}`howto-create-mesh` and {ref}`howto-import-mesh`
 - {ref}`howto-select-nodes-and-elements` and {ref}`howto-tag-mesh`
