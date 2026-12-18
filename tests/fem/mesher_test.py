@@ -665,9 +665,11 @@ def test_Mesher_create_mesh_extrusion(reset_gmsh, subtests):
     for elem_type in ElemType.get_list_elem_type(3):
         with subtests.test("keeps the volume", elem_type=str(elem_type)):
             reset_gmsh()
-            contour = Rectangle((0, 0), (2, 1), 1 / 2)
-            inclusion = Rectangle((0.25, 0.25), (0.75, 0.75), is_filled=True)
-            refine = Circle((1.5, 0.5), 0.5, 1 / 4)
+            # fine enough that every triangle recombines: a coarse one left a prism
+            # among the hexas on Windows (PyPI gmsh)
+            contour = Rectangle((0, 0), (2, 1), 1 / 4)
+            inclusion = Rectangle((0.25, 0.25), (0.75, 0.75), 1 / 8, is_filled=True)
+            refine = Circle((1.5, 0.5), 0.5, 1 / 8)
 
             mesh = Mesher().create_mesh_extrusion(
                 contour,
