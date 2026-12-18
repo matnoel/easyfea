@@ -41,15 +41,15 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # Define points and crack geometry for the mesh
-    pt1 = Point(is_open=True, r=-10)
-    pt2 = Point(L, 0)
-    pt3 = Point(L, h)
-    pt4 = Point(h, h, r=10)
-    pt5 = Point(h, L)
-    pt6 = Point(0, L)
-    pt7 = Point(h, h)
+    p1 = Point(is_open=True, r=-10)
+    p2 = Point(L, 0)
+    p3 = Point(L, h)
+    p4 = Point(h, h, r=10)
+    p5 = Point(h, L)
+    p6 = Point(0, L)
+    p7 = Point(h, h)
 
-    contour = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / 3)
+    contour = Points([p1, p2, p3, p4, p5, p6], h / 3)
 
     if dim == 2:
         mesh = contour.create_mesh_2d([], ElemType.TRI3)

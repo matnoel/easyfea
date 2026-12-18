@@ -53,10 +53,10 @@ if __name__ == "__main__":
     elem_type = ElemType.TRI6
     mesh_size = h / 10
 
-    pt1 = geoms.Point()
-    pt2 = geoms.Point(L, 0)
-    pt3 = geoms.Point(L, h)
-    pt4 = geoms.Point(0, h)
+    p1 = geoms.Point()
+    p2 = geoms.Point(L, 0)
+    p3 = geoms.Point(L, h)
+    p4 = geoms.Point(0, h)
 
     inclusions = []
     for i in range(num_x):
@@ -71,7 +71,7 @@ if __name__ == "__main__":
 
             inclusions.append(inclusion)
 
-    points = geoms.Points([pt1, pt2, pt3, pt4], mesh_size)
+    points = geoms.Points([p1, p2, p3, p4], mesh_size)
 
     # mesh with inclusions
     mesh_inclusions = points.create_mesh_2d(inclusions, elem_type=elem_type)
@@ -79,12 +79,12 @@ if __name__ == "__main__":
     # mesh without inclusions
     mesh = points.create_mesh_2d(elem_type=elem_type)
 
-    pt_i1 = geoms.Point(-c_l, -c_h)
-    pt_i2 = geoms.Point(c_l, -c_h)
-    pt_i3 = geoms.Point(c_l, c_h)
-    pt_i4 = geoms.Point(-c_l, c_h)
+    p_i1 = geoms.Point(-c_l, -c_h)
+    p_i2 = geoms.Point(c_l, -c_h)
+    p_i3 = geoms.Point(c_l, c_h)
+    p_i4 = geoms.Point(-c_l, c_h)
 
-    points_i = geoms.Points([pt_i1, pt_i2, pt_i3, pt_i4], mesh_size / 4)
+    points_i = geoms.Points([p_i1, p_i2, p_i3, p_i4], mesh_size / 4)
 
     inclusion_rve = geoms.Rectangle(
         geoms.Point(-c_l / 2, -c_h / 2),

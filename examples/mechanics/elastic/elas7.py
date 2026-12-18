@@ -51,27 +51,27 @@ if __name__ == "__main__":
     mesh_size = 42 / 5
 
     # get the contour
-    pt1 = Point(0, 80)
-    pt2 = Point(-245, 21)
-    pt3 = Point(-245, -21)
-    pt4 = Point(0, -80)
-    pt5 = Point(114, -80)
-    pt6 = Point(114 + 13, -80 + 13)
-    pt7 = Point(114 + 13, -67 / 2)
-    pt8 = Point(114 + 13 + 25, -67 / 2)
-    pt9 = Point(114 + 13 + 25, -34 / 2)
-    pt10 = Point(114 + 13, -34 / 2, r=10)
-    pt11 = Point(114 + 13, 34 / 2, r=10)
-    pt12 = Point(114 + 13 + 25, 34 / 2)
-    pt13 = Point(114 + 13 + 25, 67 / 2)
-    pt14 = Point(114 + 13, 67 / 2)
-    pt15 = Point(114 + 13, 80 - 13)
-    pt16 = Point(114, 80)
+    p1 = Point(0, 80)
+    p2 = Point(-245, 21)
+    p3 = Point(-245, -21)
+    p4 = Point(0, -80)
+    p5 = Point(114, -80)
+    p6 = Point(114 + 13, -80 + 13)
+    p7 = Point(114 + 13, -67 / 2)
+    p8 = Point(114 + 13 + 25, -67 / 2)
+    p9 = Point(114 + 13 + 25, -34 / 2)
+    p10 = Point(114 + 13, -34 / 2, r=10)
+    p11 = Point(114 + 13, 34 / 2, r=10)
+    p12 = Point(114 + 13 + 25, 34 / 2)
+    p13 = Point(114 + 13 + 25, 67 / 2)
+    p14 = Point(114 + 13, 67 / 2)
+    p15 = Point(114 + 13, 80 - 13)
+    p16 = Point(114, 80)
 
     # fmt: off
     contour = Points([
-            pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8, pt9, pt10,
-            pt11, pt12, pt13, pt14, pt15, pt16,
+            p1, p2, p3, p4, p5, p6, p7, p8, p9, p10,
+            p11, p12, p13, p14, p15, p16,
         ],
         mesh_size,
     )

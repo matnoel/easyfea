@@ -22,14 +22,14 @@ if __name__ == "__main__":
     h = L * 0.3
     N = 8
 
-    pt1 = Point(is_open=True, r=-10)
-    pt2 = Point(x=L)
-    pt3 = Point(x=L, y=h)
-    pt4 = Point(x=h, y=h, r=10)
-    pt5 = Point(x=h, y=L)
-    pt6 = Point(y=L)
+    p1 = Point(is_open=True, r=-10)
+    p2 = Point(x=L)
+    p3 = Point(x=L, y=h)
+    p4 = Point(x=h, y=h, r=10)
+    p5 = Point(x=h, y=L)
+    p6 = Point(y=L)
 
-    contour = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / N)
+    contour = Points([p1, p2, p3, p4, p5, p6], h / N)
     viz.pyvista.plot_geoms(contour).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"

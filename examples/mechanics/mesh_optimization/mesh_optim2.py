@@ -60,23 +60,21 @@ if __name__ == "__main__":
     elem_type = ElemType.TRI3 if dim == 2 else ElemType.TETRA4
     mesh_size = h / 10
 
-    pt1 = Point()
-    pt2 = Point(e, 0)
-    pt3 = Point(e, r, r=r)
-    pt4 = Point(L - e, r, r=r)
-    pt5 = Point(L - e, 0)
-    pt6 = Point(L, 0)
+    p1 = Point()
+    p2 = Point(e, 0)
+    p3 = Point(e, r, r=r)
+    p4 = Point(L - e, r, r=r)
+    p5 = Point(L - e, 0)
+    p6 = Point(L, 0)
 
-    pt7 = Point(L, h)
-    pt8 = Point(L - e, h)
-    pt9 = Point(L - e, h - r, r=r)
-    pt10 = Point(e, h - r, r=r)
-    pt11 = Point(e, h)
-    pt12 = Point(0, h)
+    p7 = Point(L, h)
+    p8 = Point(L - e, h)
+    p9 = Point(L - e, h - r, r=r)
+    p10 = Point(e, h - r, r=r)
+    p11 = Point(e, h)
+    p12 = Point(0, h)
 
-    points = Points(
-        [pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8, pt9, pt10, pt11, pt12], mesh_size
-    )
+    points = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], mesh_size)
     inclusions = []
 
     viz.pyvista.plot_geoms(points.get_contour()).show()

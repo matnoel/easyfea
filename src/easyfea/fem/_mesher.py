@@ -1250,10 +1250,10 @@ class Mesher:
         factory = self._factory
 
         # Create points
-        pt1 = crack.p1
-        p1 = factory.addPoint(pt1.x, pt1.y, pt1.z, crack.mesh_size)
-        pt2 = crack.p2
-        p2 = factory.addPoint(pt2.x, pt2.y, pt2.z, crack.mesh_size)
+        pc1 = crack.p1
+        p1 = factory.addPoint(pc1.x, pc1.y, pc1.z, crack.mesh_size)
+        pc2 = crack.p2
+        p2 = factory.addPoint(pc2.x, pc2.y, pc2.z, crack.mesh_size)
         points = [p1, p2]
 
         # Create lines
@@ -1267,9 +1267,9 @@ class Mesher:
         if crack.is_open:
             cracks_1d = lines
             open_points = []
-            if pt1.is_open:
+            if pc1.is_open:
                 open_points.append(p1)
-            if pt2.is_open:
+            if pc2.is_open:
                 open_points.append(p2)
 
         return None, lines, points, None, cracks_1d, open_lines, open_points

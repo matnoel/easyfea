@@ -85,14 +85,14 @@ if __name__ == "__main__":
     elem_type = ElemType.TRI3 if dim == 2 else ElemType.TETRA4
     N = 2
 
-    pt1 = Point(is_open=True, r=-10)
-    pt2 = Point(x=L)
-    pt3 = Point(x=L, y=h)
-    pt4 = Point(x=h, y=h, r=10)
-    pt5 = Point(x=h, y=L)
-    pt6 = Point(y=L)
+    p1 = Point(is_open=True, r=-10)
+    p2 = Point(x=L)
+    p3 = Point(x=L, y=h)
+    p4 = Point(x=h, y=h, r=10)
+    p5 = Point(x=h, y=L)
+    p6 = Point(y=L)
 
-    points = Points([pt1, pt2, pt3, pt4, pt5, pt6], h / N)
+    points = Points([p1, p2, p3, p4, p5, p6], h / N)
 
     viz.pyvista.plot_geoms(points.get_contour()).show()
 

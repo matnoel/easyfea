@@ -61,16 +61,16 @@ if __name__ == "__main__":
     elem_type = ElemType.TRI3 if dim == 2 else ElemType.TETRA4
     mesh_size = r / 3
 
-    pt1 = Point()
-    pt2 = Point(L - h1)
-    pt3 = pt2 + [e1, -e1]
-    pt4 = Point(L, -e1)
-    pt5 = pt4 + [0, h1]
-    pt6 = Point(h1, h1 - e1)
-    pt7 = pt6 + [-e1, e1]
-    pt8 = pt1 + [0, h1]
+    p1 = Point()
+    p2 = Point(L - h1)
+    p3 = p2 + [e1, -e1]
+    p4 = Point(L, -e1)
+    p5 = p4 + [0, h1]
+    p6 = Point(h1, h1 - e1)
+    p7 = p6 + [-e1, e1]
+    p8 = p1 + [0, h1]
 
-    points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], mesh_size)
+    points = Points([p1, p2, p3, p4, p5, p6, p7, p8], mesh_size)
 
     p1 = Point(L / 2 - opening_width / 2, e2, r=r)
     p2 = Point(L / 2 - opening_width / 2 + 2 * r, e2, r=r)

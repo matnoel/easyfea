@@ -61,15 +61,15 @@ if __name__ == "__main__":
     cl2 = l0 * 2 if optim_mesh else cl1
     mesh_size = l0 / 2
 
-    pt1 = Point(0, -L / 2)
-    pt2 = Point(L, -L / 2)
-    pt3 = Point(L, L / 2)
-    pt4 = Point(0, L / 2)
-    pt5 = Point(0, e / 2)
-    pt6 = Point(t + r, e / 2, r=r)
-    pt7 = Point(t + r, -e / 2, r=r)
-    pt8 = Point(0, -e / 2)
-    points = Points([pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8], cl2)
+    p1 = Point(0, -L / 2)
+    p2 = Point(L, -L / 2)
+    p3 = Point(L, L / 2)
+    p4 = Point(0, L / 2)
+    p5 = Point(0, e / 2)
+    p6 = Point(t + r, e / 2, r=r)
+    p7 = Point(t + r, -e / 2, r=r)
+    p8 = Point(0, -e / 2)
+    points = Points([p1, p2, p3, p4, p5, p6, p7, p8], cl2)
 
     contour = points.get_contour()
 

@@ -80,26 +80,26 @@ if __name__ == "__main__":
         cl2 = cl1
         refine_domain = None
 
-    pt1 = Point()
-    pt2 = Point(L)
-    pt3 = Point(L, L)
-    pt4 = Point(0, L)
-    contour = Points([pt1, pt2, pt3, pt4], cl2)
+    p1 = Point()
+    p2 = Point(L)
+    p3 = Point(L, L)
+    p4 = Point(0, L)
+    contour = Points([p1, p2, p3, p4], cl2)
 
     if dim == 2:
-        pt_c1 = Point(0, L / 2, is_open=open_crack)
-        pt_c2 = Point(L / 2, L / 2)
-        cracks = [Line(pt_c1, pt_c2, cl1, is_open=open_crack)]
+        p_c1 = Point(0, L / 2, is_open=open_crack)
+        p_c2 = Point(L / 2, L / 2)
+        cracks = [Line(p_c1, p_c2, cl1, is_open=open_crack)]
     elif dim == 3:
         mesh_size = cl2 if optim_mesh else cl1
-        pt_c1 = Point(0, L / 2, 0, is_open=open_crack)
-        pt_c2 = Point(L / 2, L / 2, 0)
-        pt_c3 = Point(L / 2, L / 2, thickness)
-        pt_c4 = Point(0, L / 2, thickness, is_open=open_crack)
-        l1 = Line(pt_c1, pt_c2, mesh_size, open_crack)
-        l2 = Line(pt_c2, pt_c3, mesh_size, False)
-        l3 = Line(pt_c3, pt_c4, mesh_size, open_crack)
-        l4 = Line(pt_c4, pt_c1, mesh_size, open_crack)
+        p_c1 = Point(0, L / 2, 0, is_open=open_crack)
+        p_c2 = Point(L / 2, L / 2, 0)
+        p_c3 = Point(L / 2, L / 2, thickness)
+        p_c4 = Point(0, L / 2, thickness, is_open=open_crack)
+        l1 = Line(p_c1, p_c2, mesh_size, open_crack)
+        l2 = Line(p_c2, p_c3, mesh_size, False)
+        l3 = Line(p_c3, p_c4, mesh_size, open_crack)
+        l4 = Line(p_c4, p_c1, mesh_size, open_crack)
         cracks = [Contour([l1, l2, l3, l4], is_open=open_crack)]
 
     if dim == 2:

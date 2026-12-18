@@ -34,24 +34,26 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     def create_crack(
-        pt1: tuple[float, float], pt2: tuple[float, float], is_open=True
+        p1: tuple[float, float], p2: tuple[float, float], is_open=True
     ) -> Line:
         """Creates a crack from two (x, y) points."""
 
-        assert len(pt1) == 2, "Must give 2 coordinates"
-        assert len(pt2) == 2, "Must give 2 coordinates"
+        assert len(p1) == 2, "Must give 2 coordinates"
+        assert len(p2) == 2, "Must give 2 coordinates"
 
-        pt1 = Point(*pt1)
-        pt2 = Point(*pt2)
+        p1 = Point(*p1)
+        p2 = Point(*p2)
 
-        return Line(pt1, pt2, mesh_size, is_open)
+        return Line(p1, p2, mesh_size, is_open)
 
-    def create_circle(pt: tuple[float, float], diam: float, is_filled=True) -> Circle:
+    def create_circle(
+        center: tuple[float, float], diam: float, is_filled=True
+    ) -> Circle:
         """Creates a circle centered on pt (x, y); filled unless is_filled=False."""
 
-        assert len(pt) == 2, "Must give 2 coordinates"
+        assert len(center) == 2, "Must give 2 coordinates"
 
-        center = Point(*pt)
+        center = Point(*center)
 
         return Circle(center, diam, mesh_size / 2, is_filled=is_filled)
 

@@ -26,12 +26,12 @@ if __name__ == "__main__":
 
     mesh_size = width / 5
 
-    pt1 = Point(radius, 0, r=width / 3)
-    pt2 = Point(radius + width, 0, r=width / 3)
-    pt3 = Point(radius + width, height, r=-width / 3)
-    pt4 = Point(radius, height, r=-width / 3)
+    p1 = Point(radius, 0, r=width / 3)
+    p2 = Point(radius + width, 0, r=width / 3)
+    p3 = Point(radius + width, height, r=-width / 3)
+    p4 = Point(radius, height, r=-width / 3)
 
-    contour = Points([pt1, pt2, pt3, pt4], mesh_size)
+    contour = Points([p1, p2, p3, p4], mesh_size)
 
     circle1 = Circle(Point(width / 2 + radius, height * 1 / 4), width / 3, width / 10)
     circle2 = Circle(Point(width / 2 + radius, height * 3 / 4), width / 3, width / 10)
