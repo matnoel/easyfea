@@ -4,29 +4,32 @@
 # Required
 version: 2
 
-# The default pixi environment (pixi.toml), installed as in
-# https://docs.readthedocs.com/platform/stable/build-customization.html#install-dependencies-with-pixi
+# Set the OS, Python version, and other tools you might need
 build:
   os: ubuntu-26.04
   tools:
-    python: "3.14" # required with build.jobs; pixi brings its own Python
+    python: "3.14"
   apt_packages:
-    - git-lfs # libGLU comes with conda-forge's python-gmsh
+    - libglu1-mesa
+    - git-lfs
   jobs:
-    create_environment:
-      - asdf plugin add pixi
-      - asdf install pixi latest
-      - asdf global pixi latest
-    install:
-      - pixi install
-      - pixi run uv pip install -r docs/requirements.txt
-      # - pixi run uv pip install pypardiso
+    pre_install:
+      - pip install uv
+    post_install:
+      - uv pip install .[viz,io,jax]
+      - uv pip install -r docs/requirements.txt
+      # - uv pip install pypardiso
     pre_build:
       - git lfs pull
     build:
+      # 2 gallery workers on RTD: "parallel" in docs/conf.py
       html:
-        - pixi run sphinx-build -T -b html docs $READTHEDOCS_OUTPUT/html
+        - sphinx-build -T -b html docs $READTHEDOCS_OUTPUT/html
 
 # Build documentation in the "docs/" directory with Sphinx
 sphinx:
   configuration: docs/conf.py
+
+# Leave empty since we're handling installation in jobs.post_install
+python:
+  install: []
