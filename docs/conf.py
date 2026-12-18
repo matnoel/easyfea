@@ -276,7 +276,8 @@ sphinx_gallery_conf = {
     "thumbnail_size": (640, 448),
     "reset_modules": (reset_easyfea,),
     "line_numbers": True,
-    "parallel": True,
+    # True follows sphinx -j; RTD passes none, so a serial gallery that timed out: 2 workers there
+    "parallel": 2 if os.environ.get("READTHEDOCS") else True,
 }
 
 # -- jupyter-execute ---------------------------------------------------------

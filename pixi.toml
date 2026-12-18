@@ -9,7 +9,7 @@ platforms = ["linux-64", "osx-arm64", "win-64"]
 # from conda-forge: native libraries the PyPI wheels would expect from the system
 [dependencies]
 python = ">=3.10"
-pip = "*"
+uv = "*" # `uv pip install -r docs/requirements.txt` into this env
 numpy = "*"
 scipy = "*"
 
