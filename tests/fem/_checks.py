@@ -194,8 +194,8 @@ def same_measures(mesh: Mesh, other: Mesh) -> None:
 def moved(mesh: Mesh) -> Mesh:
     """A copy of `mesh` rotated twice and translated, its measures untouched."""
     copy = mesh.copy()
-    copy.rotate(45, direction=(1, 0, 0))
-    copy.rotate(45, direction=(0, 1, 0))
+    copy.rotate(45, axis=(1, 0, 0))
+    copy.rotate(45, axis=(0, 1, 0))
     copy.translate(-1, 2, 3)
     return copy
 

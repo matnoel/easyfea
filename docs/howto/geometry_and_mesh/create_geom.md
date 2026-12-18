@@ -203,7 +203,7 @@ use `copy=True` to preserve the original.
 
     contour1 = Points([(0, 0), (1, 0), (1, 1), (0, 1)]).get_contour()
     contour2 = contour1.translate(dx=2, copy=True)
-    contour3 = contour2.rotate(90, center=(0, 0), direction=(0, 0, 1), copy=True)
+    contour3 = contour2.rotate(90, point=(0, 0), axis=(0, 0, 1), copy=True)
     contour4 = contour3.mirror(point=(0, 0), n=(0, 1, 0), copy=True)
 
     ax = viz.matplotlib.plot_geoms(

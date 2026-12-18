@@ -75,7 +75,7 @@ def test_Circle_diam(subtests):
         circle = Circle((0, 0), 3, n=(1, 1, 1))
         assert circle.diam == pytest.approx(3)
 
-        circle.rotate(30, direction=(0, 1, 0))
+        circle.rotate(30, axis=(0, 1, 0))
         assert circle.diam == pytest.approx(3)
 
 
@@ -88,7 +88,7 @@ def test_Circle_n(subtests):
 
     with subtests.test("follows a rotation"):
         circle = Circle((0, 0), 1)
-        circle.rotate(-90, direction=(1, 0, 0))
+        circle.rotate(-90, axis=(1, 0, 0))
 
         assert np.allclose(circle.n, (0, 1, 0))
 

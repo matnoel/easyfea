@@ -107,7 +107,7 @@ def test__Geom_encloses(subtests, regions):
     with subtests.test("in a rotated rectangle's own axes"):
         probes = pad([(1, 0.5), (0, 0), (L, H), (3, 0.5), (1, -0.1), (1, 0.5, 1)])
         rectangle = Rectangle((0, 0), (L, H))
-        rectangle.rotate(30, center=(1, 2, 0))
+        rectangle.rotate(30, point=(1, 2, 0))
 
         is_in = rectangle.encloses(rotate(probes, 30, (1, 2, 0)))
         assert list(is_in) == [True, True, True, False, False, False]
@@ -146,7 +146,7 @@ ROTATIONS = {
         lambda c: np.stack([-c[:, 1], c[:, 0], c[:, 2]], axis=1),
     ),
     "about a shifted x axis": (
-        dict(theta=90, center=(0, 1, 0), direction=(1, 0, 0)),
+        dict(theta=90, point=(0, 1, 0), axis=(1, 0, 0)),
         lambda c: np.stack([c[:, 0], 1 - c[:, 2], c[:, 1] - 1], axis=1),
     ),
 }

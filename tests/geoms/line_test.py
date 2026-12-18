@@ -59,7 +59,7 @@ def test_Line_length(subtests):
         line = Line((1, 1), (4, 5))
         assert line.length == pytest.approx(5)
 
-        line.rotate(33, direction=(1, 2, 3))
+        line.rotate(33, axis=(1, 2, 3))
         assert line.length == pytest.approx(5)
 
 

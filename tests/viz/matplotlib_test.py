@@ -131,7 +131,7 @@ def test_plot(
 
     with subtests.test("colors an inclined 2D mesh with element values"):
         inclined = construct_mesh(ElemType.QUAD4, num_cells=(2, 1))
-        inclined.rotate(30, direction=(1, 0, 0))
+        inclined.rotate(30, axis=(1, 0, 0))
 
         ax = viz.matplotlib.plot(
             inclined, np.arange(inclined.num_elements, dtype=float), at_nodes=False
@@ -188,7 +188,7 @@ def test_plot(
 
     with subtests.test("marks the nodes of a 1D mesh lying in 3D"):
         line_mesh = construct_mesh(ElemType.SEG2, num_cells=4)
-        line_mesh.rotate(45, direction=(0, 1, 0))
+        line_mesh.rotate(45, axis=(0, 1, 0))
 
         ax = viz.matplotlib.plot(line_mesh, plot_mesh=True)
 

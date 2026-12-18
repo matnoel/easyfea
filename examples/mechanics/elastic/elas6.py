@@ -70,7 +70,7 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot_geoms(section.get_contour())
 
-    section.rotate(-90, direction=(0, 1))
+    section.rotate(-90, axis=(0, 1))
 
     # ----------------------------------------------
     # Mesh

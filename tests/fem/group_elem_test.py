@@ -445,7 +445,7 @@ def test__GroupElem_get_normals(
                             is_organised,
                             center=(1, 0.5),
                         )
-                        mesh.rotate(30, direction=(0, 0, 1))
+                        mesh.rotate(30, axis=(0, 0, 1))
                         mesh.translate(-1, 2)
 
                         assert rel_error(-enclosed_measure(mesh), mesh.area) < 1e-13
@@ -464,8 +464,8 @@ def test__GroupElem_get_normals(
                             extrude,
                             center=(1, 0.5),
                         )
-                        mesh.rotate(45, direction=(1, 0, 0))
-                        mesh.rotate(45, direction=(0, 1, 0))
+                        mesh.rotate(45, axis=(1, 0, 0))
+                        mesh.rotate(45, axis=(0, 1, 0))
                         mesh.translate(-1, 2, 3)
 
                         assert rel_error(enclosed_measure(mesh), mesh.volume) < 1e-13

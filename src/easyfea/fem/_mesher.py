@@ -833,7 +833,7 @@ class Mesher:
         self,
         surfaces: list[int],
         point: _types.Coords,
-        direction: _types.Coords,
+        axis: _types.Coords,
         angle: float = 360.0,
         elem_type: ElemType = ElemType.TETRA4,
         layers: list[int] | None = None,
@@ -846,7 +846,7 @@ class Mesher:
             gmsh surfaces
         point : _types.Coords
             point on the rotation axis
-        direction : _types.Coords
+        axis : _types.Coords
             direction of the rotation axis
         angle: float, optional
             rotation angle in deg, by default 360.0
@@ -880,7 +880,7 @@ class Mesher:
         entities = [(2, s) for s in surfaces]
 
         p0 = as_coords(point)
-        a0 = normalize(as_coords(direction))
+        a0 = normalize(as_coords(axis))
 
         # Create new entites
         revol = factory.revolve(entities, *p0, *a0, angle, layers, recombine=recombine)  # type: ignore
@@ -1790,7 +1790,7 @@ class Mesher:
         contour: GeomCompatible,
         inclusions: list[GeomCompatible],
         point: _types.Coords,
-        direction: _types.Coords,
+        axis: _types.Coords,
         angle=360,
         layers: list[int] | None = None,
         elem_type: ElemType = ElemType.TETRA4,
@@ -1812,7 +1812,7 @@ class Mesher:
             list of hollow and filled geom objects inside the domain
         point : _types.Coords
             point on the revolution axis
-        direction : _types.Coords
+        axis : _types.Coords
             direction of the revolution axis
         angle : float|int, optional
             revolution angle in [deg], by default 360
@@ -1876,7 +1876,7 @@ class Mesher:
         self._revolve(
             surfaces=surfaces,
             point=point,
-            direction=direction,
+            axis=axis,
             angle=angle,
             elem_type=elem_type,
             layers=layers,

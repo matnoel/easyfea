@@ -131,8 +131,8 @@ class Point:
     def rotate(
         self,
         theta: float,
-        center: _types.Coords = (0, 0, 0),
-        direction: _types.Coords = (0, 0, 1),
+        point: _types.Coords = (0, 0, 0),
+        axis: _types.Coords = (0, 0, 1),
         copy: bool = False,
     ) -> "Point | None":
         """Rotates the point around an axis.
@@ -141,10 +141,10 @@ class Point:
         ----------
         theta : float
             rotation angle [deg]
-        center : _types.Coords, optional
-            rotation center, by default (0,0,0)
-        direction : _types.Coords, optional
-            rotation direction, by default (0,0,1)
+        point : _types.Coords, optional
+            point on the rotation axis, by default (0,0,0)
+        axis : _types.Coords, optional
+            rotation axis, by default (0,0,1)
         copy : bool, optional
             if True, returns a new rotated point leaving the original unchanged, by default False
 
@@ -154,7 +154,7 @@ class Point:
             a new rotated point if copy=True, otherwise None
         """
         obj = self.copy() if copy else self
-        obj.__coord = rotate(obj.__coord, theta, center, direction).ravel()
+        obj.__coord = rotate(obj.__coord, theta, point, axis).ravel()
         return obj if copy else None
 
     def mirror(
@@ -374,8 +374,8 @@ def _get_rotation_matrix(vect: _types.AnyArray, theta: float) -> _types.FloatArr
 def rotate(
     coord: _types.AnyArray,
     theta: float,
-    center: _types.Coords = (0, 0, 0),
-    direction: _types.Coords = (0, 0, 1),
+    point: _types.Coords = (0, 0, 0),
+    axis: _types.Coords = (0, 0, 1),
 ) -> _types.FloatArray:
     """Rotates the coordinates arround a specified center and axis.
 
@@ -385,10 +385,10 @@ def rotate(
         coordinates to rotate (n,3)
     theta : float
         rotation angle [deg]
-    center : _types.Iterable, optional
-        rotation center, by default (0,0,0)
-    direction : _types.Iterable, optional
-        rotation direction, by default (0,0,1)
+    point : _types.Iterable, optional
+        point on the rotation axis, by default (0,0,0)
+    axis : _types.Iterable, optional
+        rotation axis, by default (0,0,1)
 
     Returns
     -------
@@ -396,17 +396,17 @@ def rotate(
         rotated coordinates
     """
 
-    center = as_coords(center)
-    direction = as_coords(direction)
+    point = as_coords(point)
+    axis = as_coords(axis)
 
     theta *= np.pi / 180
 
     # rotation matrix
-    rot_mat = _get_rotation_matrix(direction, theta)
+    rot_mat = _get_rotation_matrix(axis, theta)
 
     old_coord = np.reshape(coord, (-1, 3))
 
-    new_coord: _types.AnyArray = (old_coord - center) @ rot_mat.T + center
+    new_coord: _types.AnyArray = (old_coord - point) @ rot_mat.T + point
 
     return new_coord
 

@@ -402,8 +402,8 @@ class Mesh(Observable):
     def rotate(
         self,
         theta: float,
-        center: _types.Coords = (0, 0, 0),
-        direction: _types.Coords = (0, 0, 1),
+        point: _types.Coords = (0, 0, 0),
+        axis: _types.Coords = (0, 0, 1),
     ) -> None:
         """Rotates the mesh coordinates around an axis defined by a center and a direction.
 
@@ -411,13 +411,13 @@ class Mesh(Observable):
         ----------
         theta : float
             rotation angle [deg]
-        center : _types.Coords, optional
+        point : _types.Coords, optional
             point on the rotation axis, by default (0,0,0)
-        direction : _types.Coords, optional
+        axis : _types.Coords, optional
             unit vector defining the rotation axis, by default (0,0,1) (z-axis)
         """
         old_coord = self.coord
-        new_coord = rotate(old_coord, theta, center, direction)
+        new_coord = rotate(old_coord, theta, point, axis)
         self.coord = new_coord
 
     def mirror(

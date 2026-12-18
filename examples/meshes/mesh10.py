@@ -208,9 +208,9 @@ if __name__ == "__main__":
         for vol in vols:
             contour1, contour2, num_layers, num_elems = vol
             contour1 = contour1.copy()
-            contour1.rotate(rot, direction=(0, 1, 0))
+            contour1.rotate(rot, axis=(0, 1, 0))
             contour2 = contour2.copy()
-            contour2.rotate(rot, direction=(0, 1, 0))
+            contour2.rotate(rot, axis=(0, 1, 0))
             ents = mesher._link_contours(
                 contour1, contour2, elem_type, num_layers, num_elems
             )

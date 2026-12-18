@@ -162,7 +162,7 @@ EasyFEA meshes support in-place geometric transformations directly on the
 mesh.translate(dx=10.0, dy=0.0, dz=0.0)
 
 # Rotate by theta degrees around an axis
-mesh.rotate(theta=90, center=(0, 0, 0), direction=(0, 0, 1))  # 90° around z-axis
+mesh.rotate(theta=90, point=(0, 0, 0), axis=(0, 0, 1))  # 90° around z-axis
 
 # Symmetry with respect to a plane defined by a point and its normal
 mesh.mirror(point=(0, 0, 0), n=(1, 0, 0))  # mirror across the y-z plane

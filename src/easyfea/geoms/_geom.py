@@ -195,8 +195,8 @@ class _Geom(ABC):
     def rotate(
         self,
         theta: float,
-        center: _types.Coords = (0, 0, 0),
-        direction: _types.Coords = (0, 0, 1),
+        point: _types.Coords = (0, 0, 0),
+        axis: _types.Coords = (0, 0, 1),
         copy: bool = False,
     ) -> _Geom | None:
         """Rotates the geometry around an axis defined by a center and a direction.
@@ -205,9 +205,9 @@ class _Geom(ABC):
         ----------
         theta : float
             rotation angle [deg]
-        center : _types.Coords, optional
+        point : _types.Coords, optional
             point on the rotation axis, by default (0,0,0)
-        direction : _types.Coords, optional
+        axis : _types.Coords, optional
             unit vector defining the rotation axis, by default (0,0,1) (z-axis)
         copy : bool, optional
             if True, returns a new rotated object leaving the original unchanged, by default False
@@ -219,7 +219,7 @@ class _Geom(ABC):
         """
         obj = self.copy() if copy else self
         old_coord = obj.coord
-        new_coord = rotate(old_coord, theta, center, direction)
+        new_coord = rotate(old_coord, theta, point, axis)
         dec = new_coord - old_coord
         for p, point in enumerate(obj.points):
             point.translate(*dec[p])
@@ -414,7 +414,7 @@ class _Geom(ABC):
         self,
         inclusions: list[GeomCompatible],
         point: _types.Coords,
-        direction: _types.Coords,
+        axis: _types.Coords,
         angle=360,
         layers: list[int] | None = None,
         elem_type: ElemType = ElemType.TETRA4,
@@ -434,7 +434,7 @@ class _Geom(ABC):
             list of hollow and filled geom objects inside the domain
         point : _types.Coords
             point on the revolution axis
-        direction : _types.Coords
+        axis : _types.Coords
             direction of the revolution axis
         angle : float|int, optional
             revolution angle in [deg], by default 360
@@ -469,7 +469,7 @@ class _Geom(ABC):
             self,
             inclusions=inclusions,
             point=point,
-            direction=direction,
+            axis=axis,
             angle=angle,
             layers=layers,
             elem_type=elem_type,

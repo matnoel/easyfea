@@ -129,7 +129,7 @@ def test_Mesh_dim(grid, slab):
 
 def test_Mesh_in_dim(grid):
     tilted = grid.copy()
-    tilted.rotate(30, direction=(1, 0, 0))
+    tilted.rotate(30, axis=(1, 0, 0))
 
     assert grid.in_dim == 2
     assert tilted.in_dim == 3
