@@ -302,7 +302,7 @@ html_theme_options = {
     "icon_links": [
         {
             "name": "GitHub",
-            "url": "https://github.com/matnoel/EasyFEA",
+            "url": "https://github.com/matnoel/easyfea",
             "icon": "fa-brands fa-github",
             "type": "fontawesome",
         },
@@ -314,13 +314,13 @@ html_theme_options = {
         },
         {
             "name": "Discussions",
-            "url": "https://github.com/matnoel/EasyFEA/discussions",
+            "url": "https://github.com/matnoel/easyfea/discussions",
             "icon": "fa-solid fa-comment",
             "type": "fontawesome",
         },
         {
             "name": "Issues",
-            "url": "https://github.com/matnoel/EasyFEA/issues",
+            "url": "https://github.com/matnoel/easyfea/issues",
             "icon": "fa-solid fa-issues",
             "type": "fontawesome",
         },
