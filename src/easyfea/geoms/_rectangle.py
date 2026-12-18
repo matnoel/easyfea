@@ -17,7 +17,7 @@ _TOL = 1e-12
 
 
 class Rectangle(Contour):
-    """Rectangle class: a `Contour` of 4 `Line`s sharing their 4 corner `Point`s.
+    """Rectangle class: a `Contour` of 4 `Line` objects sharing their 4 corner `Point` objects.
 
     The corners are `p1`, `p1 + a·axis_a`, `p1 + a·axis_a + b·axis_b` and `p1 + b·axis_b`. Every transform moves the four corners, so `rotate` and `mirror` give the exact rectangle; the properties are read from the corners and follow them. For a box, extrude a rectangle.
     """
