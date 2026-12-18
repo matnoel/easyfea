@@ -57,6 +57,7 @@ if __name__ == "__main__":
     domain = Rectangle((-a / 2, -a / 2), (a / 2, a / 2), mesh_size)
     circle = Circle((0, 0), diam, mesh_size, is_filled=True)
     line = Line((0, 0), (diam / 4, 0))
+
     mesh = domain.create_mesh_2d([circle], ElemType.TRI6, cracks=[line])
 
     # Plot the model if specified

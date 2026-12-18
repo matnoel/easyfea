@@ -16,8 +16,8 @@ constant rate :math:`A(\sigma - \sigma_y)/\sigma_0`. One panel each.
 
 import numpy as np
 
-from easyfea import models, viz
-from easyfea.models.mechanics import inelastic
+from easyfea import viz
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -26,7 +26,7 @@ E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
 Hm = 2000.0  # MPa, isotropic hardening
 
-elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
+elastic_model = elastic.Isotropic(E=E, v=v)
 eps_y = sigma_y / E
 
 # hold a fixed strain and let time pass; the first sample is one step in, not at t = 0
@@ -50,7 +50,7 @@ chains = {
 ax = viz.matplotlib.init_axes()
 for label, branches in chains.items():
     law = inelastic.Maxwell(
-        elastic, g=[g for g, _ in branches], tau=[t for _, t in branches]
+        elastic_model, g=[g for g, _ in branches], tau=[t for _, t in branches]
     )
     sig = inelastic.MaterialPoint(law).run(strain={"xx": hold}, dt=dt)["stress"][:, 0]
     ax.plot(time, sig, label=label)
@@ -90,7 +90,7 @@ rate_independent = (sigma_y + Hm * eps_0) / (1 + Hm / E)
 ax = viz.matplotlib.init_axes()
 for A in (1e-3, 1e-2, 1e-1):
     law = inelastic.Norton(
-        elastic,
+        elastic_model,
         inelastic.yield_surface.VonMises(sigma_y),
         inelastic.isotropic_hardening.Linear(Hm),
         A=A,
@@ -119,7 +119,7 @@ ax.grid(alpha=0.3)
 # ----------------------------------------------
 A = 1e-2
 law = inelastic.Norton(
-    elastic,
+    elastic_model,
     inelastic.yield_surface.VonMises(sigma_y),
     A=A,
     n=1.0,

@@ -13,7 +13,7 @@ Transient heat simulation.
 # sphinx_gallery_thumbnail_number = -1
 
 from easyfea import paths, terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Circle, Rectangle, Point
+from easyfea.geoms import Circle, Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -39,13 +39,19 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    domain = Rectangle(Point(), Point(a, a), a / 4)
-    circle = Circle(Point(a / 2, a / 2), diam=a / 3, mesh_size=a / 4)
+    mesh_size = a / 4
+    domain = Rectangle((0, 0), (a, a), mesh_size)
+    circle = Circle((a / 2, a / 2), diam=a / 3, mesh_size=mesh_size)
 
     if dim == 2:
         mesh = domain.create_mesh_2d([circle], ElemType.TRI6)
     else:
-        mesh = domain.create_mesh_extrusion([circle], [0, 0, -a], [4], ElemType.PRISM18)
+        mesh = domain.create_mesh_extrusion(
+            [circle],
+            [0, 0, -a],
+            [a // mesh_size],
+            ElemType.PRISM18,
+        )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_xa = mesh.get_nodes_where(lambda x, y, z: x == a)
@@ -85,5 +91,9 @@ if __name__ == "__main__":
 
     if make_movie:
         viz.pyvista.create_movie_simu(
-            simu, result, folder, f"{result}.gif", plot_mesh=True
+            simu,
+            result,
+            folder,
+            f"{result}.gif",
+            plot_mesh=True,
         )

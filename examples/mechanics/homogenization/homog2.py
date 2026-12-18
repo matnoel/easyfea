@@ -12,6 +12,8 @@ Perform homogenization on several RVE.
 
 # sphinx_gallery_thumbnail_number = -1
 
+from enum import Enum
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -19,6 +21,13 @@ from easyfea import terminal, models, simulations, viz, ElemType
 from easyfea.geoms import Line, Point, Points
 
 from homog1 import compute_homogenized_elasticity, compute_ukl, plot_paired_nodes
+
+
+class Geom(str, Enum):
+    D666 = "D666"  # hexagon
+    D2 = "D2"  # rectanble
+    D6 = "D6"
+
 
 if __name__ == "__main__":
     terminal.clear()
@@ -30,9 +39,7 @@ if __name__ == "__main__":
     # use Periodic boundary conditions ?
     use_pbc = True
 
-    geom = "D666"  # hexagon
-    # geom = "D2"  # rectangle
-    # geom = "D6"
+    geom = Geom.D666
 
     hollow_inclusion = True
 
@@ -42,7 +49,7 @@ if __name__ == "__main__":
     N = 5
     elem_type = ElemType.TRI6
 
-    if geom == "D666":
+    if geom == Geom.D666:
         a = 1
         R = 2 * a / np.sqrt(3)
         r = R / np.sqrt(2) / 2
@@ -73,10 +80,14 @@ if __name__ == "__main__":
         p10 = Point(cos_phi * (R - r), -sin_phi * (R - r))
         p11 = Point(cos_phi * (R - r), sin_phi * (R - r))
         inclusions = [
-            Points([p6, p7, p8, p9, p10, p11], s / N, is_filled=not hollow_inclusion)
+            Points(
+                [p6, p7, p8, p9, p10, p11],
+                s / N,
+                is_filled=not hollow_inclusion,
+            )
         ]
 
-    elif geom == "D2":
+    elif geom == Geom.D2:
         a = 1  # width
         b = 1.4  # height
         e = 1 / 10  # thickness
@@ -98,7 +109,7 @@ if __name__ == "__main__":
         p7 = p3 + [-e, -e]
         inclusions = [Points([p4, p5, p6, p7], mesh_size, is_filled=hollow_inclusion)]
 
-    elif geom == "D6":
+    elif geom == Geom.D6:
         a = 1  # height
         b = 2  # width
 

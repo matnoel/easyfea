@@ -39,8 +39,8 @@ if __name__ == "__main__":
     # geom
     dim = 2
     L = 250  # mm
-    num_l0 = 50
-    ep = 100
+    num_l0 = 40
+    thickness = 100
 
     # model
     E = 2e4  # MPa
@@ -92,9 +92,14 @@ if __name__ == "__main__":
     p5 = Point(2 * L, L)
     p6 = Point(2 * L, 2 * L)
     p7 = Point(0, 2 * L)
+
     if optim_mesh:
         h = 100
-        refine_domain = Rectangle(Point(0, L - h / 3), Point(L + h / 3, L + h), h1)
+        refine_domain = Rectangle(
+            Point(0, L - h / 3),
+            Point(L + h / 3, L + h),
+            h1,
+        )
         h2 = h1 * 5
     else:
         refine_domain = None
@@ -102,20 +107,27 @@ if __name__ == "__main__":
 
     contour = Points([p1, p2, p3, p4, p5, p6, p7], h2)
 
-    circle = Circle(p5, 100)
-
+    circle = Circle(p5, 100, h1)
     if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.TRI3, refine_geoms=[refine_domain])
+        mesh = contour.create_mesh_2d(
+            [],
+            ElemType.TRI3,
+            refine_geoms=[refine_domain, circle],
+        )
     else:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, -ep], [3], ElemType.HEXA8, refine_geoms=[refine_domain]
+            [],
+            [0, 0, -thickness],
+            [3],
+            ElemType.HEXA8,
+            refine_geoms=[refine_domain, circle],
         )
 
     nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)
     nodes_load = mesh.get_nodes_where(lambda x, y, z: (y == L) & (x >= 2 * L - 30))
-    node3 = mesh.get_nodes_point(p3)
-    node4 = mesh.get_nodes_point(p4)
-    nodes_circle = mesh.get_nodes_cylinder(circle, direction=[0, 0, ep])
+    node_p3 = mesh.get_nodes_point(p3)
+    node_p4 = mesh.get_nodes_point(p4)
+    nodes_circle = mesh.get_nodes_cylinder(circle, direction=[0, 0, thickness])
     nodes_edges = mesh.get_nodes_where(lambda x, y, z: (x == 0) | (y == 0))
 
     # ----------------------------------------------
@@ -125,12 +137,18 @@ if __name__ == "__main__":
 
     pfm = phasefield.PhaseField(Gc, l0, split=split, regularization=regularization)
 
-    simu = simulations.mechanics.fracture.PhaseField(mesh, material, pfm, thickness=ep)
+    simu = simulations.mechanics.fracture.PhaseField(
+        mesh, material, pfm, thickness=thickness
+    )
 
     folder_save = paths.join(
         f"{folder}{dim}D",
         simu.get_results_name(
-            {"tol_conv": tol_conv, "num_l0": num_l0, "mesh_test": mesh_test}
+            {
+                "tol_conv": tol_conv,
+                "num_l0": num_l0,
+                "mesh_test": mesh_test,
+            }
         ),
     )
 
@@ -229,7 +247,9 @@ if __name__ == "__main__":
         def func(plotter, iter):
             simu.set_iter(iterations[iter])
             thresh = viz.pyvista._create_pv_mesh(
-                simu, "damage", deform_factor
+                simu,
+                "damage",
+                deform_factor,
             ).threshold((0, 0.8))
             viz.pyvista.plot(
                 thresh,
@@ -239,7 +259,12 @@ if __name__ == "__main__":
                 clim=(0, 1),
             )
 
-        viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.create_movie_func(
+            func,
+            iterations.size,
+            folder_save,
+            "damage.gif",
+        )
 
     if make_paraview:
         io.paraview.save_simu(simu, folder_save)

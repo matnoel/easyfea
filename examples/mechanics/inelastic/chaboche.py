@@ -16,15 +16,15 @@ intermediate one for the curvature and a linear one (:math:`\gamma = 0`) for the
 
 import numpy as np
 
-from easyfea import models, viz
-from easyfea.models.mechanics import inelastic
+from easyfea import viz
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Material
 # ----------------------------------------------
 E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
-elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
+elastic = elastic.Isotropic(E=E, v=v)
 eps_y = sigma_y / E
 
 # three components: fast knee, intermediate curvature, linear tail

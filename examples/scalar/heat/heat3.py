@@ -15,7 +15,7 @@ Transient heat simulation.
 import numpy as np
 
 from easyfea import paths, terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Rectangle, Point
+from easyfea.geoms import Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -43,7 +43,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    domain = Rectangle(Point(R), Point(R + e, h), e / 2)
+    domain = Rectangle((R, 0), (R + e, h), e / 2)
 
     # Generate the mesh based on the specified dimension
     angle = 360 * 3 / 4

@@ -36,7 +36,7 @@ if __name__ == "__main__":
 
     # time
     tmax = 0.5
-    N = 25
+    N = 40
     dt = tmax / N
     time = -dt
 
@@ -47,14 +47,11 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh_size = h / 5
+    mesh_size = h / 3
 
     if dim == 2:
-        domain = Rectangle(
-            (0, -h / 2),
-            (L, h / 2),
-            mesh_size,
-        )
+        domain = Rectangle((0, -h / 2), (L, h / 2), mesh_size)
+
         mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
         area = mesh.area - L * h
@@ -65,10 +62,11 @@ if __name__ == "__main__":
             (L, h / 2, -b / 2),
             mesh_size=mesh_size,
         )
+
         mesh = domain.create_mesh_extrusion(
             [],
             [0, 0, b],
-            [3],
+            [b // mesh_size],
             ElemType.HEXA8,
             is_organised=True,
         )
@@ -127,6 +125,7 @@ if __name__ == "__main__":
             f"{result}",
             folder,
             f"{result}.gif",
+            num_samples=20,
             deform_factor=1,
             plot_mesh=True,
         )

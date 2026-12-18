@@ -18,8 +18,9 @@ from easyfea.geoms import Circle, Rectangle
 if __name__ == "__main__":
     terminal.clear()
 
-    contour = Rectangle((0, 0), (1, 1), 1 / 10)
-    circle = Circle((1 / 2, 1 / 2), 1 / 3, 1 / 10, is_filled=False)
+    mesh_size = 1 / 10
+    contour = Rectangle((0, 0), (1, 1), mesh_size)
+    circle = Circle((1 / 2, 1 / 2), 1 / 3, mesh_size, is_filled=False)
     viz.pyvista.plot_geoms([contour, circle]).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"

@@ -29,12 +29,22 @@ from easyfea.inverse import dic
 
 
 def plot(
-    simu: simulations.mechanics.Elastic, result: str, img=None, title="", plot_mesh=True
+    simu: simulations.mechanics.Elastic,
+    result: str,
+    img=None,
+    title="",
+    plot_mesh=True,
 ):
     ax = viz.matplotlib.init_axes()
     if img is not None:
         ax.imshow(img, cmap="gray")
-    viz.matplotlib.plot(simu, result, title=title, plot_mesh=plot_mesh, ax=ax)
+    viz.matplotlib.plot(
+        simu,
+        result,
+        title=title,
+        plot_mesh=plot_mesh,
+        ax=ax,
+    )
 
 
 if __name__ == "__main__":
@@ -69,7 +79,7 @@ if __name__ == "__main__":
 
     x0, y0 = 35, 25
     x1, y1 = 423, 814
-    mesh_size = (x1 - x0) / 10
+    mesh_size = (x1 - x0) / 6
     contour = Rectangle((x0, y0), (x1, y1), mesh_size)
     viz.matplotlib.plot_geoms(contour, ax=ax)
 

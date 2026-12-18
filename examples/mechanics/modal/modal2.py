@@ -49,7 +49,7 @@ def construct_struct(L: float, e: float, t: float, mesh_size: float = 0.0) -> Me
 
     mesher._set_physical_groups()
 
-    mesher._generate_mesh(3, ElemType.TETRA10)
+    mesher._generate_mesh(3, ElemType.TETRA4)
 
     return mesher._get_mesh()
 

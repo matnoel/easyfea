@@ -45,7 +45,7 @@ if __name__ == "__main__":
     mesh = contour.create_mesh_extrusion(
         [],
         [0, 0, h],
-        [h / mesh_size],
+        [h // mesh_size],
         ElemType.HEXA8,
         is_organised=True,
     )
@@ -87,7 +87,12 @@ if __name__ == "__main__":
 
     if make_movie:
         viz.pyvista.create_movie_simu(
-            simu, result, folder, "hyperelas4.gif", deform_factor=1, plot_mesh=True
+            simu,
+            result,
+            folder,
+            "hyperelas4.gif",
+            deform_factor=1,
+            plot_mesh=True,
         )
 
     viz.pyvista.plot(simu, result, 1, plot_mesh=True).show()

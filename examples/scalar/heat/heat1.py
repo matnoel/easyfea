@@ -11,7 +11,7 @@ Static heat simulation.
 """
 
 from easyfea import terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Circle, Rectangle, Point
+from easyfea.geoms import Circle, Rectangle
 
 if __name__ == "__main__":
     terminal.clear()
@@ -27,8 +27,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    domain = Rectangle(Point(), Point(a, a), a / 4)
-    circle = Circle(Point(a / 2, a / 2), diam=a / 3, mesh_size=a / 4)
+    mesh_size = a / 4
+    domain = Rectangle((0, 0), (a, a), mesh_size)
+    circle = Circle((a / 2, a / 2), diam=a / 3, mesh_size=mesh_size)
 
     if dim == 2:
         mesh = domain.create_mesh_2d([circle], ElemType.TRI6)

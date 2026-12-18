@@ -25,9 +25,9 @@ if __name__ == "__main__":
     circle = Circle((L / 2, L / 2), L / 3, mesh_size)
     inclusions = [circle]
 
-    refine1 = Rectangle((0, L), (L, L * 0.8), mesh_size / 8)
-    refine2 = Circle(circle.center, L / 2, mesh_size / 8)
-    refine3 = Circle((0, 0), L / 2, mesh_size / 8)
+    refine1 = Rectangle((0, L), (L, L * 0.8), mesh_size / 10)
+    refine2 = Circle(circle.center, L / 2, mesh_size / 15)
+    refine3 = Circle((0, 0), L / 2, mesh_size / 20)
     refine_geoms = [refine1, refine2, refine3]
 
     viz.pyvista.plot_geoms([contour, circle, *refine_geoms]).show()
@@ -35,7 +35,7 @@ if __name__ == "__main__":
     mesh = contour.create_mesh_extrusion(
         inclusions,
         [0, 0, -L],
-        [5],
+        [L // mesh_size],
         ElemType.PRISM15,
         refine_geoms=refine_geoms,
     )

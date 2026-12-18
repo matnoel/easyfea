@@ -62,7 +62,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     # contour
-    contour = Rectangle(Point(), Point(L, L), mesh_size)
+    contour = Rectangle((0, 0), (L, L), mesh_size)
 
     # circles
     circle1 = create_circle((L / 4, L / 4), L / 10)

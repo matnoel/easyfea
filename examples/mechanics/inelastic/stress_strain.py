@@ -20,8 +20,8 @@ the definitions rather than taken from the framework, so the agreement is a chec
 import numpy as np
 from scipy.optimize import brentq
 
-from easyfea import models, viz
-from easyfea.models.mechanics import inelastic
+from easyfea import viz
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -29,7 +29,7 @@ from easyfea.models.mechanics import inelastic
 E, v = 210000.0, 0.3  # MPa
 sigma_y = 250.0  # MPa
 
-elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
+elastic_material = elastic.Isotropic(E=E, v=v)
 eps_y = sigma_y / E
 
 path = np.linspace(0.0, 30 * eps_y, 200)
@@ -76,7 +76,9 @@ ax = viz.matplotlib.init_axes()
 worst = 0.0
 for i, (label, (hardening, R)) in enumerate(hardenings.items()):
     law = inelastic.Plasticity(
-        elastic, inelastic.yield_surface.VonMises(sigma_y), hardening
+        elastic_material,
+        inelastic.yield_surface.VonMises(sigma_y),
+        hardening,
     )
     res = inelastic.MaterialPoint(law).run(strain={"xx": path})
     eps, sig = res["strain"][:, 0], res["stress"][:, 0]
@@ -125,7 +127,7 @@ surfaces = {
 ax = viz.matplotlib.init_axes()
 for label, surface in surfaces.items():
     law = inelastic.Plasticity(
-        elastic, surface, inelastic.isotropic_hardening.Voce(Q, b)
+        elastic_material, surface, inelastic.isotropic_hardening.Voce(Q, b)
     )
     res = inelastic.MaterialPoint(law).run(strain={"xx": path})
     ax.plot(res["strain"][:, 0] * 100, res["stress"][:, 0], label=label)

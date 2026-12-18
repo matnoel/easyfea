@@ -19,9 +19,9 @@ if __name__ == "__main__":
     terminal.clear()
 
     h = 180
-    N = 5
 
-    contour = Points([(0, 0), (h, 0), (0, h)], h / N)
+    mesh_size = h / 5
+    contour = Points([(0, 0), (h, 0), (0, h)], mesh_size).get_contour()
     viz.pyvista.plot_geoms(contour).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8", "QUAD9"

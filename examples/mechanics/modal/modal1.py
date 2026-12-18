@@ -35,15 +35,16 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    contour = Rectangle((0, 0), (1, 1), 1 / 10)
+    mesh_size = 1 / 10
     thickness = 1 / 10
+    contour = Rectangle((0, 0), (1, 1), mesh_size)
 
     if dim == 2:
         mesh = contour.create_mesh_2d(elem_type=ElemType.QUAD9, is_organised=True)
     else:
         mesh = contour.create_mesh_extrusion(
             extrude=[0, 0, -thickness],
-            layers=[2],
+            layers=[thickness // mesh_size],
             elem_type=ElemType.HEXA27,
             is_organised=True,
         )

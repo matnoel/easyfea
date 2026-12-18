@@ -32,7 +32,7 @@ sigma_y = 250.0  # MPa
 eps_y = sigma_y / E
 
 u_max = (eps_y * L / 2) * 3  # mm
-num_step = 20
+num_step = 10
 
 # ----------------------------------------------
 # Mesh
@@ -44,7 +44,7 @@ contour = Points(
         (L / 2, h / 2),
         (0, h / 2),
     ],
-    mesh_size=h / 15,
+    mesh_size=h / 8,
 )
 mesh = contour.create_mesh_2d([], ElemType.TRI6)
 

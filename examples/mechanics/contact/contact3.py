@@ -60,12 +60,11 @@ if __name__ == "__main__":
     if dim == 2:
         mesh = contour.create_mesh_2d([], ElemType.TRI3)
     else:
-        nz = max(1, round(thickness / mesh_size))
         mesh = contour.create_mesh_extrusion(
             [],
             [0, 0, thickness],
-            [nz],
-            ElemType.TETRA4,
+            [thickness // mesh_size],
+            ElemType.PRISM6,
         )
 
     # block
@@ -125,13 +124,23 @@ if __name__ == "__main__":
             num_colors=21,
             show_grid=True,
             plotter=plotter,
+            plot_mesh=True,
         )
         viz.pyvista.plot(block, color="gray", alpha=0.4, plotter=plotter)
         viz.pyvista.plot_elements(
-            block, color="k", dim_elem=1, linewidth=2, plotter=plotter
+            block,
+            color="k",
+            dim_elem=1,
+            linewidth=2,
+            plotter=plotter,
         )
 
-    viz.pyvista.create_movie_func(plot_iter, N, folder=folder, filename="contact.gif")
+    viz.pyvista.create_movie_func(
+        plot_iter,
+        N,
+        folder=folder,
+        filename="contact.gif",
+    )
 
     plotter = viz.pyvista._get_plotter()
     result = "uy"

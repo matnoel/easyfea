@@ -17,13 +17,7 @@ import numpy as np
 
 from easyfea import paths, terminal, models, simulations, io, viz
 from easyfea.geoms import Point, Points
-from easyfea.fem import (
-    ElemType,
-    MatrixType,
-    Mesh,
-    assemble_projector,
-    optimize_mesh,
-)
+from easyfea.fem import ElemType, MatrixType, Mesh, assemble_projector, optimize_mesh
 
 
 def zz1_error(simu: simulations.mechanics.Elastic) -> tuple[float, np.ndarray]:
@@ -122,6 +116,9 @@ if __name__ == "__main__":
     simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
     simu.rho = 8100 * 1e-9
 
+    fixed = [0.0] * dim
+    components = simu.get_field_components()
+
     def solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:
         """Solves on `mesh`; converged once the ZZ1 error is below `threshold`."""
         simu.mesh = mesh
@@ -132,12 +129,7 @@ if __name__ == "__main__":
 
         # do the simulation
         simu.reset_bc()
-        simu.add_dirichlet(
-            nodes_Fixed,
-            [0] * dim,
-            simu.get_field_components(),
-            description="Fixed",
-        )
+        simu.add_dirichlet(nodes_Fixed, fixed, components)
         simu.add_surface_load(nodes_Load, [-surf_load], ["y"])
 
         simu.solve()
@@ -155,12 +147,7 @@ if __name__ == "__main__":
     # Results
     # ----------------------------------------------
     viz.pyvista.plot_mesh(mesh).show()
-    viz.pyvista.plot(
-        simu,
-        zz1_error(simu)[1],
-        at_nodes=False,
-        num_colors=11,
-    ).show()
+    viz.pyvista.plot(simu, zz1_error(simu)[1], at_nodes=False, num_colors=11).show()
 
     if plot_proj:
         simu.set_iter(0)

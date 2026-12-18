@@ -25,12 +25,12 @@ if __name__ == "__main__":
     circle = Circle((L / 2, L / 2), L / 3, mesh_size)
     inclusions = [circle]
 
-    refine1 = Rectangle((0, L), (L, L * 0.8), mesh_size / 8)
-    refine2 = Circle(circle.center, L / 2, mesh_size / 8)
-    refine3 = Circle((0, 0), L / 2, mesh_size / 8)
+    refine1 = Rectangle((0, L), (L, L * 0.8), mesh_size / 10)
+    refine2 = Circle(circle.center, L / 2, mesh_size / 20)
+    refine3 = Circle((0, 0), L / 2, mesh_size / 25)
     refine_geoms = [refine1, refine2, refine3]
 
     viz.pyvista.plot_geoms([contour, circle, *refine_geoms]).show()
 
-    mesh = contour.create_mesh_2d(inclusions, ElemType.QUAD4, refine_geoms=refine_geoms)
+    mesh = contour.create_mesh_2d(inclusions, ElemType.TRI3, refine_geoms=refine_geoms)
     viz.pyvista.plot_mesh(mesh).show()

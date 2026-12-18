@@ -150,12 +150,13 @@ if __name__ == "__main__":
     refine_geoms = [
         Circle((0, 0), W * coef * 2, W / N)
         for coef, N in zip(
-            [0.2, 0.4],
-            [200, 100],
+            [0.1, 0.2, 0.4],
+            [200, 100, 50],
         )
     ]
 
     mesh = body.create_mesh_2d([], ElemType.TRI3, refine_geoms=refine_geoms)
+
     nodes_bottom = mesh.get_nodes_where(lambda x, y, z: y == -D)
     nodes_sym = mesh.get_nodes_where(lambda x, y, z: x == 0)
     nodes_top = mesh.get_nodes_where(lambda x, y, z: y == 0)

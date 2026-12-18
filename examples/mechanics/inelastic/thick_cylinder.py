@@ -24,7 +24,7 @@ import numpy as np
 from scipy.optimize import brentq
 
 from easyfea import paths, simulations, viz, ElemType
-from easyfea.geoms import Circle, CircleArc, Contour, Line
+from easyfea.geoms import Circle, Points, Point
 from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
@@ -68,20 +68,17 @@ def elastic_u(p):
 # ----------------------------------------------
 # Mesh
 # ----------------------------------------------
-origin = (0, 0)
-p1 = (a, 0)
-p2 = (b, 0)
-p3 = (0, b)
-p4 = (0, a)
-mesh_size = (b - a) / 16  # 16 elements through the wall
-contour = Contour(
+mesh_size = (b - a) / 8
+contour = Points(
     [
-        Line(p1, p2, mesh_size),
-        CircleArc(p2, p3, center=origin, mesh_size=mesh_size),
-        Line(p3, p4, mesh_size),
-        CircleArc(p4, p1, center=origin, mesh_size=mesh_size),
-    ]
-)
+        Point(0, 0, r=-a),
+        Point(b, 0),
+        Point(b, b, r=b),
+        Point(0, b),
+    ],
+    mesh_size,
+).get_contour()
+
 mesh = contour.create_mesh_2d([], ElemType.TRI6)
 
 nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
@@ -100,7 +97,12 @@ material = inelastic.Plasticity(
 # ----------------------------------------------
 # sqrt spacing: the increments shorten as p_lim is approached, where they must. `pressure` is
 # inserted rather than jumped to, since plasticity is path dependent and the wall is read there.
-steps = np.sort(np.append(p_lim * 0.998 * np.linspace(0, 1, 26)[1:] ** 0.5, pressure))
+steps = np.sort(
+    np.append(
+        p_lim * 0.998 * np.linspace(0, 1, 13)[1:] ** 0.5,
+        pressure,
+    )
+)
 i_pressure = int(np.flatnonzero(steps == pressure)[0])
 
 simu = simulations.mechanics.Inelastic(mesh, material)

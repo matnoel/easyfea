@@ -14,7 +14,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from easyfea import terminal, models, simulations, viz, ElemType
-from easyfea.geoms import Circle, CircleArc, Contour, Line, Point
+from easyfea.geoms import Circle, Contour, Line, Point, Points
 
 if __name__ == "__main__":
     terminal.clear()
@@ -39,21 +39,19 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh_size = e / 5 if dim == 2 else e / 3
+    mesh_size = e / 4
 
     center = Point()
     if is_symmetric:
-        p1 = Point(r, 0)
-        p2 = Point(e + r, 0)
-        p3 = Point(0, e + r)
-        p4 = Point(0, r)
-
-        line1 = Line(p1, p2, mesh_size)
-        line2 = CircleArc(p2, p3, center, mesh_size=mesh_size)
-        line3 = Line(p3, p4, mesh_size)
-        line4 = CircleArc(p4, p1, center, mesh_size=mesh_size)
-
-        contour = Contour([line1, line2, line3, line4])
+        contour = Points(
+            [
+                Point(0, 0, r=-r),
+                Point(e + r, 0),
+                Point(e + r, e + r, r=e + r),
+                Point(0, e + r),
+            ],
+            mesh_size,
+        ).get_contour()
         inclusions = []
     else:
         contour = Circle(center, (r + e) * 2, mesh_size)
@@ -95,7 +93,7 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_extrusion(
             inclusions,
             extrude,
-            [int(thickness // mesh_size)],
+            [thickness // mesh_size],
             ElemType.TETRA4,
             cracks=[crack],
         )

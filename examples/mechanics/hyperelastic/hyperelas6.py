@@ -37,17 +37,9 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh_size = (H2 - H1) / 5
+    mesh_size = (H2 - H1) / 4
 
-    contour = Points(
-        [
-            (0, 0),
-            (L, H1),
-            (L, H2),
-            (0, H1),
-        ],
-        mesh_size=mesh_size,
-    )
+    contour = Points([(0, 0), (L, H1), (L, H2), (0, H1)], mesh_size=mesh_size)
 
     # u on the QUAD9 nodes, p on their QUAD4 vertices
     mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
@@ -64,9 +56,12 @@ if __name__ == "__main__":
 
     simu = simulations.mechanics.IncompressibleHyperelastic(mesh, mat)
 
+    fixed = [0.0] * 2
+    components = simu.get_field_components()
+
     for step in range(1, num_steps + 1):
         simu.reset_bc()
-        simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
+        simu.add_dirichlet(nodes_left, fixed, components)
         simu.add_surface_load(nodes_right, [traction * step / num_steps], ["y"])
 
         simu.solve()
@@ -79,19 +74,6 @@ if __name__ == "__main__":
     print(simu)
 
     viz.pyvista.plot_boundary_conditions(simu).show()
-    viz.pyvista.plot(
-        simu,
-        "pressure",
-        1,
-        plot_mesh=True,
-        at_nodes=False,
-    ).show()
-    viz.pyvista.plot(
-        simu,
-        "J",
-        1,
-        plot_mesh=True,
-        at_nodes=True,
-        clim=(0, 1),
-    ).show()
+    viz.pyvista.plot(simu, "pressure", 1, plot_mesh=True, at_nodes=False).show()
+    viz.pyvista.plot(simu, "J", 1, plot_mesh=True, at_nodes=True, clim=(0, 1)).show()
     viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()

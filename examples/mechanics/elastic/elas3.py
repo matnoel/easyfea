@@ -42,25 +42,20 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    contour = Points(
-        [
-            (0, 0),
-            (h, 0),
-            (0, h),
-        ],
-        h / 10,
-    )
+    mesh_size = h / 5
+    contour = Points([(0, 0), (h, 0), (0, h)], mesh_size)
 
     if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.QUAD8)
+        mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
         error_area = np.abs(mesh.area - h**2 / 2) / mesh.area
         print(f"err area = {error_area:.3e}")
     elif dim == 3:
         mesh = contour.create_mesh_extrusion(
             [],
             [0, 0, -thickness],
-            [3],
+            [thickness // mesh_size],
             ElemType.HEXA20,
+            is_organised=True,
         )
         error_volume = np.abs(mesh.volume - h**2 / 2 * thickness) / mesh.volume
         print(f"error volume = {error_volume:.3e}")
@@ -93,12 +88,6 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot_mesh(simu, h / 10 / np.abs(sol.max()))
     viz.matplotlib.plot_boundary_conditions(simu)
-    viz.matplotlib.plot(
-        simu,
-        "Svm",
-        at_nodes=True,
-        coef=1 / coef,
-        num_colors=20,
-    )
+    viz.matplotlib.plot(simu, "Svm", at_nodes=True, coef=1 / coef, num_colors=20)
 
     plt.show()

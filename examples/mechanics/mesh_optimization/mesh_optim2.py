@@ -67,12 +67,13 @@ if __name__ == "__main__":
     p5 = Point(L - e, 0)
     p6 = Point(L, 0)
 
-    p7 = Point(L, h)
-    p8 = Point(L - e, h)
-    p9 = Point(L - e, h - r, r=r)
-    p10 = Point(e, h - r, r=r)
-    p11 = Point(e, h)
-    p12 = Point(0, h)
+    center = (L / 2, h / 2)
+    p7 = p6.mirror(center, (0, 1), copy=True)
+    p8 = p5.mirror(center, (0, 1), copy=True)
+    p9 = p4.mirror(center, (0, 1), copy=True)
+    p10 = p3.mirror(center, (0, 1), copy=True)
+    p11 = p2.mirror(center, (0, 1), copy=True)
+    p12 = p1.mirror(center, (0, 1), copy=True)
 
     points = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], mesh_size)
     inclusions = []
@@ -107,6 +108,9 @@ if __name__ == "__main__":
     simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
     simu.rho = 8100 * 1e-9
 
+    fixed = [0.0] * dim
+    components = simu.get_field_components()
+
     def solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:
         """Solves on `mesh`; converged once the ZZ1 error is below `threshold`."""
         simu.mesh = mesh
@@ -117,9 +121,7 @@ if __name__ == "__main__":
 
         # do the simulation
         simu.reset_bc()
-        simu.add_dirichlet(
-            nodes_Fixed, [0] * dim, simu.get_field_components(), description="Fixed"
-        )
+        simu.add_dirichlet(nodes_Fixed, fixed, components)
         simu.add_surface_load(nodes_Load, [-surf_load], ["y"])
 
         simu.solve()

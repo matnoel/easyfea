@@ -61,12 +61,12 @@ if __name__ == "__main__":
     p8 = Point(114 + 13 + 25, -67 / 2)
     p9 = Point(114 + 13 + 25, -34 / 2)
     p10 = Point(114 + 13, -34 / 2, r=10)
-    p11 = Point(114 + 13, 34 / 2, r=10)
-    p12 = Point(114 + 13 + 25, 34 / 2)
-    p13 = Point(114 + 13 + 25, 67 / 2)
-    p14 = Point(114 + 13, 67 / 2)
-    p15 = Point(114 + 13, 80 - 13)
-    p16 = Point(114, 80)
+    p11 = p10.mirror(n=(0, 1), copy=True)
+    p12 = p9.mirror(n=(0, 1), copy=True)
+    p13 = p8.mirror(n=(0, 1), copy=True)
+    p14 = p7.mirror(n=(0, 1), copy=True)
+    p15 = p6.mirror(n=(0, 1), copy=True)
+    p16 = p5.mirror(n=(0, 1), copy=True)
 
     # fmt: off
     contour = Points([
@@ -93,7 +93,7 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_extrusion(
             inclusions,
             [0, 0, thickness],
-            [4],
+            [thickness // mesh_size],
             ElemType.PRISM6,
         )
 
@@ -114,9 +114,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     material = models.mechanics.elastic.Isotropic(
-        E=210000,
-        v=0.25,
-        is_plane_strain=False,
+        E=210000, v=0.25, is_plane_strain=False
     )
 
     simu = simulations.mechanics.Elastic(mesh, material, thickness=thickness)
@@ -166,5 +164,7 @@ if __name__ == "__main__":
 
     if make_paraview:
         io.paraview.save_simu(
-            simu, folder, element_fields=["Svm", "stress", "strain", "strain_energy_e"]
+            simu,
+            folder,
+            element_fields=["Svm", "stress", "strain", "strain_energy_e"],
         )

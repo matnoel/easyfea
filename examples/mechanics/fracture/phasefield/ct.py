@@ -49,7 +49,7 @@ if __name__ == "__main__":
 
     # model
     Gc = 100
-    num_l0 = 100
+    num_l0 = 80
     l0 = L / num_l0
     split = phasefield.split.Miehe()
     regularization = phasefield.regularization.AT1()
@@ -93,7 +93,10 @@ if __name__ == "__main__":
 
     if dim == 2:
         crack = Line(
-            Point(t + r, 0, is_open=True), Point(t + r + 6, 0), cl1, is_open=True
+            Point(t + r, 0, is_open=True),
+            Point(t + r + 6, 0),
+            cl1,
+            is_open=True,
         )
 
         mesh = contour.create_mesh_2d(
@@ -149,7 +152,11 @@ if __name__ == "__main__":
     folder_save = paths.join(
         f"{folder}{dim}D",
         simu.get_results_name(
-            {"mesh_test": mesh_test, "optim_mesh": optim_mesh, "num_l0": num_l0}
+            {
+                "mesh_test": mesh_test,
+                "optim_mesh": optim_mesh,
+                "num_l0": num_l0,
+            }
         ),
     )
 

@@ -18,12 +18,7 @@ import numpy as np
 from easyfea import terminal, paths, models, simulations, io, viz
 
 from homog1 import compute_homogenized_elasticity, compute_ukl
-from homog4 import (
-    get_nodes,
-    get_paired_nodes,
-    get_strain_tensors,
-    get_volume,
-)
+from homog4 import get_nodes, get_paired_nodes, get_strain_tensors, get_volume
 
 if __name__ == "__main__":
     terminal.clear()

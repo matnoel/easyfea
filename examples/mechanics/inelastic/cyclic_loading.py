@@ -16,8 +16,8 @@ stays at :math:`2\sigma_y`.
 
 import numpy as np
 
-from easyfea import models, viz
-from easyfea.models.mechanics import inelastic
+from easyfea import viz
+from easyfea.models.mechanics import elastic, inelastic
 
 # ----------------------------------------------
 # Configuration
@@ -27,7 +27,7 @@ sigma_y = 250.0  # MPa
 C_kin = 20000.0  # MPa, kinematic modulus
 gamma = 200.0  # ArmstrongFrederick recall
 
-elastic = models.mechanics.elastic.Isotropic(E=E, v=v)
+elastic = elastic.Isotropic(E=E, v=v)
 eps_y = sigma_y / E
 
 # two and a half cycles

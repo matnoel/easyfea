@@ -28,7 +28,7 @@ if __name__ == "__main__":
     D = 30
 
     circle = Circle((0, 0), D, n=(1, 0, 0))
-    circle.mesh_size = circle.length / 20
+    circle.mesh_size = circle.length / 16
 
     mesh = circle.create_mesh_extrusion(
         [],

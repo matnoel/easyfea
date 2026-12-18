@@ -96,13 +96,7 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot(simu, "ux", num_colors=10)
     viz.matplotlib.plot(simu, "uy", num_colors=10)
-    viz.matplotlib.plot(
-        simu,
-        "Svm",
-        num_colors=10,
-        at_nodes=False,
-        plot_mesh=True,
-    )
+    viz.matplotlib.plot(simu, "Svm", num_colors=10, at_nodes=False, plot_mesh=True)
 
     print(simu)
 

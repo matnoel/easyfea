@@ -20,7 +20,6 @@ if __name__ == "__main__":
 
     L = 120
     h = L * 0.3
-    N = 8
 
     p1 = Point(is_open=True, r=-10)
     p2 = Point(x=L)
@@ -29,7 +28,8 @@ if __name__ == "__main__":
     p5 = Point(x=h, y=L)
     p6 = Point(y=L)
 
-    contour = Points([p1, p2, p3, p4, p5, p6], h / N)
+    mesh_size = h / 8
+    contour = Points([p1, p2, p3, p4, p5, p6], mesh_size).get_contour()
     viz.pyvista.plot_geoms(contour).show()
 
     # "TRI3", "TRI6", "TRI10", "TRI15", "QUAD4", "QUAD8",  "QUAD9"

@@ -31,16 +31,14 @@ if __name__ == "__main__":
     p3 = Point(radius + width, height, r=-width / 3)
     p4 = Point(radius, height, r=-width / 3)
 
-    contour = Points([p1, p2, p3, p4], mesh_size)
+    contour = Points([p1, p2, p3, p4], mesh_size).get_contour()
 
-    circle1 = Circle(Point(width / 2 + radius, height * 1 / 4), width / 3, width / 10)
-    circle2 = Circle(Point(width / 2 + radius, height * 3 / 4), width / 3, width / 10)
-    circle3 = Circle(
-        Point(width / 2 + radius, height / 2), width / 3, width / 10, False
-    )
+    circle1 = Circle((width / 2 + radius, height * 1 / 4), width / 3, width / 10)
+    circle2 = Circle((width / 2 + radius, height * 3 / 4), width / 3, width / 10)
+    circle3 = Circle((width / 2 + radius, height / 2), width / 3, width / 10, False)
     inclusions = [circle1, circle2, circle3]
 
-    axis = Line(Point(), Point(radius / 3, height))
+    axis = Line((0, 0), (radius / 3, height))
     axis.name = "rot axis"
 
     viz.pyvista.plot_geoms([contour, *inclusions, axis]).show()

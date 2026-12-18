@@ -19,8 +19,8 @@ then with the self-weight.
 from typing import NamedTuple
 
 from easyfea import models, simulations, viz, ElemType
-from easyfea.geoms import Contour, Line, Point
-from easyfea.models.mechanics import inelastic
+from easyfea.geoms import Rectangle
+from easyfea.models.mechanics import elastic, inelastic
 from easyfea.utilities import _params
 
 # ----------------------------------------------
@@ -36,15 +36,8 @@ dT = 20.0  # on top
 # ----------------------------------------------
 # Mesh
 # ----------------------------------------------
-p0, p1, p2, p3 = Point(0, 0), Point(L, 0), Point(L, H), Point(0, H)
-contour = Contour(
-    [
-        Line(p0, p1, L / 20),
-        Line(p1, p2, H / 5),
-        Line(p2, p3, L / 20),
-        Line(p3, p0, H / 5),
-    ]
-)
+contour = Rectangle((0, 0), (L, H), mesh_size=H / 2)
+
 mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
 
 nodes_sides = mesh.get_nodes_where(lambda x, y, z: (x == 0) | (x == L))
@@ -76,7 +69,7 @@ class ThermoElastic(inelastic._Behavior):
 
     def __init__(
         self,
-        elastic: models.mechanics.elastic.Isotropic,
+        elastic: elastic.Isotropic,
         alpha: float,
     ):
         super().__init__(elastic)
@@ -90,10 +83,7 @@ class ThermoElastic(inelastic._Behavior):
 
 
 # plane strain
-material = ThermoElastic(
-    models.mechanics.elastic.Isotropic(E=E, v=v),
-    alpha,
-)
+material = ThermoElastic(elastic.Isotropic(E=E, v=v), alpha)
 simu = simulations.mechanics.Inelastic(mesh, material)
 simu.set_external(T=heat.heat)
 simu.add_dirichlet(nodes_sides, [0, 0], ["x", "y"])
@@ -108,7 +98,13 @@ simu.save_iter()
 # ----------------------------------------------
 # Results
 # ----------------------------------------------
-plotter = viz.pyvista.plot(simu, "T", num_colors=11, vertical_colorbar=False)
+plotter = viz.pyvista.plot(
+    simu,
+    "T",
+    num_colors=11,
+    vertical_colorbar=False,
+    plot_mesh=True,
+)
 plotter.show()
 
 for i in range(2):

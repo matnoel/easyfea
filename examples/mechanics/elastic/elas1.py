@@ -47,9 +47,7 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    N = 3
-    mesh_size = h / N
-
+    mesh_size = h / 3
     domain = Rectangle((0, 0), (L, h), mesh_size)
 
     if dim == 2:
@@ -58,7 +56,7 @@ if __name__ == "__main__":
         mesh = domain.create_mesh_extrusion(
             [],
             [0, 0, -h],
-            [N],
+            [h // mesh_size],
             ElemType.HEXA27,
             is_organised=True,
         )
@@ -95,13 +93,7 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
     viz.matplotlib.plot_boundary_conditions(simu)
-    viz.matplotlib.plot(
-        simu,
-        "uy",
-        at_nodes=True,
-        coef=1 / coef,
-        num_colors=20,
-    )
+    viz.matplotlib.plot(simu, "uy", at_nodes=True, coef=1 / coef, num_colors=20)
     viz.matplotlib.plot(simu, "Svm", plot_mesh=True, num_colors=11)
 
     plt.show()

@@ -108,12 +108,20 @@ if __name__ == "__main__":
     pfm = phasefield.PhaseField(Gc, l0, split=split, regularization=regularization)
 
     simu = simulations.mechanics.fracture.PhaseField(
-        mesh, material, pfm, irreversibility=irreversibility, thickness=thickness
+        mesh,
+        material,
+        pfm,
+        irreversibility=irreversibility,
+        thickness=thickness,
     )
     folder_save = paths.join(
         folder,
         simu.get_results_name(
-            {"tol_conv": tol_conv, "mesh_test": mesh_test, "optim_mesh": optim_mesh}
+            {
+                "tol_conv": tol_conv,
+                "mesh_test": mesh_test,
+                "optim_mesh": optim_mesh,
+            }
         ),
     )
     terminal.print_color(folder_save, "green", end="\n")
@@ -126,7 +134,7 @@ if __name__ == "__main__":
         # ----------------------------------------------
         threshold = 0.6
         u_max = 25e-6
-        uinc0 = 8e-7 if mesh_test else 8e-8
+        uinc0 = 8e-7 * 1.5 if mesh_test else 8e-8
         uinc1 = 2e-7 if mesh_test else 2e-8
 
         config = f"""
@@ -257,7 +265,9 @@ if __name__ == "__main__":
         def func(plotter, iter):
             simu.set_iter(iterations[iter])
             thresh = viz.pyvista._create_pv_mesh(
-                simu, "damage", deform_factor
+                simu,
+                "damage",
+                deform_factor,
             ).threshold((0, 0.8))
             viz.pyvista.plot(
                 thresh,
@@ -267,7 +277,12 @@ if __name__ == "__main__":
                 clim=(0, 1),
             )
 
-        viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.create_movie_func(
+            func,
+            iterations.size,
+            folder_save,
+            "damage.gif",
+        )
 
     if do_simu:
         viz.matplotlib.plot_tic_history(folder_save, details=False)

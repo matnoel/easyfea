@@ -19,14 +19,17 @@ if __name__ == "__main__":
     terminal.clear()
 
     h = 180
-    N = 5
+    thickness = 2 * h
 
-    contour = Points([(0, 0), (h, 0), (0, h)], h / N)
+    mesh_size = h / 5
+    contour = Points([(0, 0), (h, 0), (0, h)], mesh_size).get_contour()
     viz.pyvista.plot_geoms(contour).show()
 
     # "TETRA4", "TETRA10", "PRISM6", "PRISM15", "PRISM18", "HEXA8", "HEXA20", "HEXA27"
     elem_type = ElemType.HEXA8
-    mesh = contour.create_mesh_extrusion([], [0, 0, 2 * h], [10], elem_type)
+    mesh = contour.create_mesh_extrusion(
+        [], [0, 0, thickness], [thickness // mesh_size], elem_type
+    )
     plotter = viz.pyvista.plot_mesh(mesh)
     plotter.add_title(str(mesh))
     plotter.show()

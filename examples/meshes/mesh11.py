@@ -50,8 +50,7 @@ if __name__ == "__main__":
 
     contour = Contour([l1, l2, l3, l4])
     contour2 = Rectangle(p1 - [0, H / 2], p2, is_filled=True)
-    contour3 = contour2.copy()
-    contour3.translate(dy=H + H / 2)
+    contour3 = contour2.translate(dy=H + H / 2, copy=True)
 
     surfaces = [contour2, contour3]
 

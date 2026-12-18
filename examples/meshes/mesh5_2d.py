@@ -21,24 +21,30 @@ if __name__ == "__main__":
     L = 1
     open_crack = True
 
-    contour = Rectangle(Point(), Point(L, L))
+    contour = Rectangle((0, 0), (L, L))
 
     # ----------------------------------------------
     # CRACK
     # ----------------------------------------------
 
-    crack1 = Line(Point(L / 4, L / 2), Point(3 * L / 4, L / 2), is_open=open_crack)
+    crack1 = Line((L / 4, L / 2), (3 * L / 4, L / 2), is_open=open_crack)
     crack2 = Line(
-        Point(0, L / 3, is_open=open_crack), Point(L / 2, L / 3), is_open=open_crack
+        Point(0, L / 3, is_open=open_crack),
+        Point(L / 2, L / 3),
+        is_open=open_crack,
     )
     crack3 = Line(
         Point(0, 2 * L / 3, is_open=open_crack),
         Point(L / 2, 2 * L / 3),
         is_open=open_crack,
     )
-    crack4 = Line(Point(0, 4 * L / 5), Point(L, 4 * L / 5), is_open=False)
+    crack4 = Line((0, 4 * L / 5), (L, 4 * L / 5), is_open=False)
     crack5 = Points(
-        [Point(L / 2, L / 5), Point(2 * L / 3, L / 5), Point(L, L / 10, is_open=True)],
+        [
+            Point(L / 2, L / 5),
+            Point(2 * L / 3, L / 5),
+            Point(L, L / 10, is_open=True),
+        ],
         is_open=True,
     )
 

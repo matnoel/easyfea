@@ -94,7 +94,7 @@ if __name__ == "__main__":
                     [],
                     elem_type=elem_type,
                     extrude=[0, 0, b],
-                    layers=[4],
+                    layers=[N],
                     is_organised=True,
                 )
                 volume = mesh.volume

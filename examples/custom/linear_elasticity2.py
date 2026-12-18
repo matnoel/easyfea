@@ -38,18 +38,15 @@ if __name__ == "__main__":
     h = 13
 
     # model
-    elastic = models.mechanics.elastic.Isotropic(
-        210000,
-        0.3,
-        is_plane_strain=False,
-    )
+    elastic = models.mechanics.elastic.Isotropic(210000, 0.3, is_plane_strain=False)
+
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
     mu = elastic.get_mu()
     rho = 8100 * 1e-9
 
     # load
     tmax = 0.5
-    N = 50
+    N = 40
     dt = tmax / N
     time = -dt
 
@@ -57,15 +54,16 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    contour = Rectangle((0, 0), (L, h), h / 3)
+    mesh_size = h / 3
+    contour = Rectangle((0, 0), (L, h), mesh_size)
 
     if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+        mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
     else:
         mesh = contour.create_mesh_extrusion(
             [],
             [0, 0, h],
-            [3],
+            [h // mesh_size],
             ElemType.HEXA8,
             is_organised=True,
         )
@@ -78,13 +76,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
     u = Field("U", dim)
 
-    def s(u: Field, mu, lmbda) -> FeArray:
+    def sigma(u: Field, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     @operators.bilinear.form
     def compute_k(u: Field, v: Field, *, mu, lmbda):
-        return s(u, mu, lmbda).ddot(sym_grad(v))
+        return sigma(u, mu, lmbda).ddot(sym_grad(v))
 
     @operators.bilinear.form
     def compute_m(u: Field, v: Field, *, rho):
@@ -144,7 +142,7 @@ if __name__ == "__main__":
             "uy.gif",
             deform_factor=1,
             plot_mesh=True,
-            num_samples=400,
+            num_samples=20,
             at_nodes=True,
         )
 

@@ -41,7 +41,7 @@ if __name__ == "__main__":
     mesh = contour.create_mesh_extrusion(
         [],
         [0, 0, h],
-        [h / mesh_size],
+        [h // mesh_size],
         ElemType.HEXA20,
         is_organised=True,
     )

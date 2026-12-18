@@ -15,7 +15,8 @@ Conduct full-field homogenization.
 import matplotlib.pyplot as plt
 import numpy as np
 
-from easyfea import terminal, geoms, models, simulations, viz, ElemType
+from easyfea import terminal, models, simulations, viz, ElemType
+from easyfea.geoms import Rectangle
 
 from homog1 import compute_homogenized_elasticity, compute_ukl, plot_paired_nodes
 
@@ -31,13 +32,13 @@ if __name__ == "__main__":
     # geom
     L = 120  # mm
     h = 13
-    b = 13
+    thickness = 13
 
     # inclusions
     num_x = 40  # number of inclusions following x
     num_y = 4  # number of inclusions following y
-    c_l = L / (2 * num_x)
-    c_h = h / (2 * num_y)
+    cl = L / (2 * num_x)
+    ch = h / (2 * num_y)
     is_filled = False
 
     # model
@@ -51,49 +52,38 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
     elem_type = ElemType.TRI6
-    mesh_size = h / 10
+    mesh_size = h / 5
 
-    p1 = geoms.Point()
-    p2 = geoms.Point(L, 0)
-    p3 = geoms.Point(L, h)
-    p4 = geoms.Point(0, h)
+    contour = Rectangle((0, 0), (L, h), mesh_size)
 
     inclusions = []
     for i in range(num_x):
-        x = c_l * (2 * i + 1)
+        x = cl * (2 * i + 1)
         for j in range(num_y):
-            y = c_h * (2 * j + 1)
+            y = ch * (2 * j + 1)
 
-            ptd1 = geoms.Point(x - c_l / 2, y - c_h / 2)
-            ptd2 = geoms.Point(x + c_l / 2, y + c_h / 2)
+            ptd1 = (x - cl / 2, y - ch / 2)
+            ptd2 = (x + cl / 2, y + ch / 2)
 
-            inclusion = geoms.Rectangle(ptd1, ptd2, mesh_size, is_filled)
+            inclusion = Rectangle(ptd1, ptd2, mesh_size, is_filled)
 
             inclusions.append(inclusion)
 
-    points = geoms.Points([p1, p2, p3, p4], mesh_size)
-
     # mesh with inclusions
-    mesh_inclusions = points.create_mesh_2d(inclusions, elem_type=elem_type)
+    mesh_inclusions = contour.create_mesh_2d(inclusions, elem_type=elem_type)
 
     # mesh without inclusions
-    mesh = points.create_mesh_2d(elem_type=elem_type)
+    mesh = contour.create_mesh_2d(elem_type=elem_type)
 
-    p_i1 = geoms.Point(-c_l, -c_h)
-    p_i2 = geoms.Point(c_l, -c_h)
-    p_i3 = geoms.Point(c_l, c_h)
-    p_i4 = geoms.Point(-c_l, c_h)
-
-    points_i = geoms.Points([p_i1, p_i2, p_i3, p_i4], mesh_size / 4)
-
-    inclusion_rve = geoms.Rectangle(
-        geoms.Point(-c_l / 2, -c_h / 2),
-        geoms.Point(c_l / 2, c_h / 2),
+    rve = Rectangle((-cl, -ch), (cl, ch), mesh_size / 4)
+    inclusion_rve = Rectangle(
+        (-cl / 2, -ch / 2),
+        (cl / 2, ch / 2),
         mesh_size / 4,
         is_filled,
     )
-    mesh_rve = points_i.create_mesh_2d([inclusion_rve], elem_type=elem_type)
-    area = 4 * c_l * c_h
+    mesh_rve = rve.create_mesh_2d([inclusion_rve], elem_type=elem_type)
+    area = 4 * cl * ch
 
     viz.matplotlib.plot_mesh(mesh_inclusions, title="non hom")
     viz.matplotlib.plot_mesh(mesh_rve, title="RVE")
@@ -119,9 +109,15 @@ if __name__ == "__main__":
     # Homogenization
     # ----------------------------------------------
     simu_inclusions = simulations.mechanics.Elastic(
-        mesh_inclusions, material_inclusion, thickness=b
+        mesh_inclusions,
+        material_inclusion,
+        thickness=thickness,
     )
-    simu_rve = simulations.mechanics.Elastic(mesh_rve, material_inclusion, thickness=b)
+    simu_rve = simulations.mechanics.Elastic(
+        mesh_rve,
+        material_inclusion,
+        thickness=thickness,
+    )
     simu = simulations.mechanics.Elastic(mesh, material)
 
     r2 = np.sqrt(2)
@@ -152,14 +148,14 @@ if __name__ == "__main__":
 
         simu.add_dirichlet(simu.mesh.get_nodes_tags(["L3"]), [0, 0], ["x", "y"])
         simu.add_surface_load(
-            simu.mesh.get_nodes_tags(["L1"]), [-load / (b * h)], ["y"]
+            simu.mesh.get_nodes_tags(["L1"]), [-load / (thickness * h)], ["y"]
         )
 
         simu.solve()
 
         viz.matplotlib.plot(simu, "uy", title=f"{title} uy")
 
-        nodes = simu.mesh.get_nodes_point(geoms.Point(L, 0))
+        nodes = simu.mesh.get_nodes_point((L, 0))
         print(f"{title}: dy = {np.max(simu.get_result('uy')[nodes]):.3f}")
 
     simulation(simu_inclusions, "inclusions")

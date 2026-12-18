@@ -116,12 +116,13 @@ if __name__ == "__main__":
     # Material and Simulation
     # ----------------------------------------------
     material = models.mechanics.elastic.Isotropic(
-        E=210000,
-        v=0.3,
-        is_plane_strain=False,
+        E=210000, v=0.3, is_plane_strain=False
     )
     simu = simulations.mechanics.Elastic(mesh, material, thickness=b)
     simu.rho = 8100 * 1e-9
+
+    fixed = [0.0] * dim
+    components = simu.get_field_components()
 
     def solve_on(mesh: Mesh) -> tuple[bool, np.ndarray]:
         """Solves on `mesh`; converged once the ZZ1 error is below `threshold`."""
@@ -133,12 +134,7 @@ if __name__ == "__main__":
 
         # do the simulation
         simu.reset_bc()
-        simu.add_dirichlet(
-            nodes_Fixed,
-            [0] * dim,
-            simu.get_field_components(),
-            description="Fixed",
-        )
+        simu.add_dirichlet(nodes_Fixed, fixed, components)
         simu.add_surface_load(nodes_Load, [-surf_load], ["y"])
 
         simu.solve()
@@ -156,12 +152,7 @@ if __name__ == "__main__":
     # Plot
     # ----------------------------------------------
     viz.pyvista.plot_mesh(mesh).show()
-    viz.pyvista.plot(
-        simu,
-        zz1_error(simu)[1],
-        at_nodes=False,
-        num_colors=11,
-    ).show()
+    viz.pyvista.plot(simu, zz1_error(simu)[1], at_nodes=False, num_colors=11).show()
 
     if plot_proj:
         simu.set_iter(0)
@@ -212,7 +203,10 @@ if __name__ == "__main__":
             plotter.add_title(f"ZZ1 = {zz1 * 100:.2f} %")
 
         viz.pyvista.create_movie_func(
-            func, simu.num_iterations, folder, "letterWeigher.gif"
+            func,
+            simu.num_iterations,
+            folder,
+            "letterWeigher.gif",
         )
 
     viz.matplotlib.plot_tic_history()

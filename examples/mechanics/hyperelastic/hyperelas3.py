@@ -34,7 +34,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh_size = L / 10
+    mesh_size = L / 5
 
     p1 = Point(0, 0)
     p2 = Point(L, 0)
@@ -48,13 +48,13 @@ if __name__ == "__main__":
     contour = Points([p1, p2, p3, p4, p5, p6, p7, p8], mesh_size)
 
     if dim == 2:
-        mesh = contour.create_mesh_2d([], ElemType.TRI3)
+        mesh = contour.create_mesh_2d([], ElemType.TRI6)
     else:
         mesh = contour.create_mesh_extrusion(
             [],
             [0, 0, -thickness],
-            [3],
-            ElemType.PRISM6,
+            [thickness // mesh_size],
+            ElemType.PRISM18,
         )
 
     nodes_y0 = mesh.get_nodes_where(lambda x, y, z: y == 0)

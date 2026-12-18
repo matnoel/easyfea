@@ -32,7 +32,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh_size = h / 10
+    mesh_size = h / 3
 
     contour = Rectangle((0, 0), (L, h), mesh_size)
 
@@ -42,8 +42,8 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_extrusion(
             [],
             [0, 0, h],
-            [h / mesh_size],
-            ElemType.HEXA8,
+            [h // mesh_size],
+            ElemType.HEXA27,
             is_organised=True,
         )
 

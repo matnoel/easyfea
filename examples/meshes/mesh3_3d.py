@@ -18,8 +18,9 @@ from easyfea.geoms import Circle, Rectangle
 if __name__ == "__main__":
     terminal.clear()
 
-    contour = Rectangle((0, 0), (1, 1), 1 / 10)
-    circle = Circle((1 / 2, 1 / 2), 1 / 3, 1 / 10, is_filled=False)
+    mesh_size = 1 / 10
+    contour = Rectangle((0, 0), (1, 1), mesh_size)
+    circle = Circle((1 / 2, 1 / 2), 1 / 3, mesh_size, is_filled=False)
     viz.pyvista.plot_geoms([contour, circle]).show()
 
     # "TETRA4", "TETRA10", "HEXA8", "HEXA20", "HEXA27", "PRISM6", "PRISM15", "PRISM18"
@@ -27,7 +28,7 @@ if __name__ == "__main__":
     mesh = contour.create_mesh_extrusion(
         [circle],
         [0, 0, 0.5],
-        [3],
+        [0.5 // mesh_size],
         elem_type,
         is_organised=True,
     )

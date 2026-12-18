@@ -41,7 +41,7 @@ if __name__ == "__main__":
     # Section
     # ----------------------------------------------
 
-    elem_type = ElemType.TETRA4
+    elem_type = ElemType.PRISM6
 
     def do_sym(p: Point, n: np.ndarray) -> Point:
         pc = p.copy()
@@ -60,7 +60,12 @@ if __name__ == "__main__":
     p10 = do_sym(p5, (1, 0))
     p11 = do_sym(p4, (1, 0))
     p12 = do_sym(p3, (1, 0))
-    section = Points([p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12], e / 1)
+
+    mesh_size = e / 1
+    section = Points(
+        [p1, p2, p3, p4, p5, p6, p7, p8, p9, p10, p11, p12],
+        mesh_size,
+    )
     mesh_section = section.create_mesh_2d()
 
     viz.matplotlib.plot_geoms(section.get_contour())
@@ -70,7 +75,12 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    mesh1 = section.create_mesh_extrusion([], [L / 2, 0, 0], [50], elem_type)
+    mesh1 = section.create_mesh_extrusion(
+        [],
+        [L / 2, 0, 0],
+        [L // (mesh_size * 6)],
+        elem_type,
+    )
     mesh2 = mesh1.copy()
     mesh2.translate(-L / 2)
     mesh = mesh1.merge([mesh1, mesh2])

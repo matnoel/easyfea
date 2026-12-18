@@ -27,7 +27,7 @@ if __name__ == "__main__":
 
     R = 10  # block size
     thickness = R / 3  # out-of-plane extent (3D)
-    mesh_size = R / 20 if dim == 2 else R / 8
+    mesh_size = R / 20 if dim == 2 else R / 6
 
     N = 10  # load steps
     delta = 0.1
@@ -38,11 +38,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Body
     # ----------------------------------------------
-    body = Rectangle(
-        (-R / 2, 0),
-        (R / 2, R),
-        mesh_size,
-    )
+    body = Rectangle((-R / 2, 0), (R / 2, R), mesh_size)
+
     if dim == 2:
         mesh = body.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     else:

@@ -39,7 +39,7 @@ if __name__ == "__main__":
     D = 10
     e = 20
 
-    N = 5  # divisions on every curve
+    N = 6  # divisions on every curve
     mesh_size = (np.pi / 4 * D / 2) / N  # one arc, divided N times
 
     circle = Circle((L / 2, H / 2), D, mesh_size)

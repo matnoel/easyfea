@@ -49,7 +49,8 @@ if __name__ == "__main__":
     p6 = Point(0, L)
     p7 = Point(h, h)
 
-    contour = Points([p1, p2, p3, p4, p5, p6], h / 3)
+    mesh_size = h / 3
+    contour = Points([p1, p2, p3, p4, p5, p6], mesh_size)
 
     if dim == 2:
         mesh = contour.create_mesh_2d([], ElemType.TRI3)
@@ -57,8 +58,8 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_extrusion(
             [],
             [0, 0, -h],
-            [4],
-            elem_type=ElemType.TETRA10,
+            [h // mesh_size],
+            elem_type=ElemType.PRISM6,
         )
 
     nodes_x0 = mesh.get_nodes_where(lambda x, y, z: x == 0)
@@ -84,12 +85,6 @@ if __name__ == "__main__":
 
     viz.matplotlib.plot_mesh(simu, h / 2 / np.abs(sol).max())
     viz.matplotlib.plot_boundary_conditions(simu)
-    viz.matplotlib.plot(
-        simu,
-        "Svm",
-        at_nodes=True,
-        coef=1 / coef,
-        num_colors=20,
-    )
+    viz.matplotlib.plot(simu, "Svm", at_nodes=True, coef=1 / coef, num_colors=20)
 
     plt.show()

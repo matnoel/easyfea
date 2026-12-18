@@ -42,11 +42,8 @@ if __name__ == "__main__":
     E = 210000  # MPa
     v = 0.3
 
-    elastic = models.mechanics.elastic.Isotropic(
-        E,
-        v,
-        is_plane_strain=False,
-    )
+    elastic = models.mechanics.elastic.Isotropic(E, v, is_plane_strain=False)
+
     lmbda = elastic.get_stiffness(dim)[0, 1]  # λ*, in plane stress
     mu = elastic.get_mu()
 
@@ -54,7 +51,8 @@ if __name__ == "__main__":
     # Mesh
     # ----------------------------------------------
 
-    contour = Rectangle((0, 0), (L, h), h / 3)
+    mesh_size = h / 3
+    contour = Rectangle((0, 0), (L, h), mesh_size)
 
     if dim == 2:
         mesh = contour.create_mesh_2d([], ElemType.QUAD9, is_organised=True)
@@ -62,7 +60,7 @@ if __name__ == "__main__":
         mesh = contour.create_mesh_extrusion(
             [],
             [0, 0, h],
-            [3],
+            [h // mesh_size],
             ElemType.HEXA27,
             is_organised=True,
         )
@@ -75,13 +73,13 @@ if __name__ == "__main__":
     # ----------------------------------------------
     u = Field("U", dim)
 
-    def sig(u, mu, lmbda) -> FeArray:
+    def sigma(u, mu, lmbda) -> FeArray:
         eps = sym_grad(u)
         return 2 * mu * eps + lmbda * trace(eps) * np.eye(dim)
 
     @operators.bilinear.form
     def compute_k(u: Field, v: Field, *, mu, lmbda):
-        return sig(u, mu, lmbda).ddot(sym_grad(v))
+        return sigma(u, mu, lmbda).ddot(sym_grad(v))
 
     # ----------------------------------------------
     # Simulations
@@ -105,7 +103,7 @@ if __name__ == "__main__":
     viz.matplotlib.plot(simu, "Uy", 10, plot_mesh=True)
 
     def von_mises_stress(u: Field):
-        stress = sig(u, mu, lmbda)
+        stress = sigma(u, mu, lmbda)
         if dim == 2:
             xx = stress[..., 0, 0]
             yy = stress[..., 1, 1]

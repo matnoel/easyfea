@@ -84,26 +84,31 @@ if __name__ == "__main__":
     contour = Points([p1, p2, p3, p4], cl2)
 
     if dim == 2:
-        p_c1 = Point(0, L / 2, is_open=open_crack)
-        p_c2 = Point(L / 2, L / 2)
-        cracks = [Line(p_c1, p_c2, cl1, is_open=open_crack)]
+        pc1 = Point(0, L / 2, is_open=open_crack)
+        pc2 = Point(L / 2, L / 2)
+        cracks = [Line(pc1, pc2, cl1, is_open=open_crack)]
     elif dim == 3:
         mesh_size = cl2 if optim_mesh else cl1
-        p_c1 = Point(0, L / 2, 0, is_open=open_crack)
-        p_c2 = Point(L / 2, L / 2, 0)
-        p_c3 = Point(L / 2, L / 2, thickness)
-        p_c4 = Point(0, L / 2, thickness, is_open=open_crack)
-        l1 = Line(p_c1, p_c2, mesh_size, open_crack)
-        l2 = Line(p_c2, p_c3, mesh_size, False)
-        l3 = Line(p_c3, p_c4, mesh_size, open_crack)
-        l4 = Line(p_c4, p_c1, mesh_size, open_crack)
+        pc1 = Point(0, L / 2, 0, is_open=open_crack)
+        pc2 = Point(L / 2, L / 2, 0)
+        pc3 = Point(L / 2, L / 2, thickness)
+        pc4 = Point(0, L / 2, thickness, is_open=open_crack)
+        l1 = Line(pc1, pc2, mesh_size, open_crack)
+        l2 = Line(pc2, pc3, mesh_size, False)
+        l3 = Line(pc3, pc4, mesh_size, open_crack)
+        l4 = Line(pc4, pc1, mesh_size, open_crack)
         cracks = [Contour([l1, l2, l3, l4])]
 
     if dim == 2:
         mesh = contour.create_mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
     elif dim == 3:
         mesh = contour.create_mesh_extrusion(
-            [], [0, 0, thickness], [3], ElemType.TETRA4, cracks, [refine_domain]
+            [],
+            [0, 0, thickness],
+            [3],
+            ElemType.TETRA4,
+            cracks,
+            [refine_domain],
         )
 
     # Nodes
@@ -131,7 +136,11 @@ if __name__ == "__main__":
     )
 
     simu = simulations.mechanics.fracture.PhaseField(
-        mesh, material, pfm, irreversibility=irreversibility, thickness=thickness
+        mesh,
+        material,
+        pfm,
+        irreversibility=irreversibility,
+        thickness=thickness,
     )
 
     folder_save = paths.join(
@@ -147,8 +156,8 @@ if __name__ == "__main__":
         # ----------------------------------------------
         uinc0 = 1e-7 if mesh_test else 1e-8
         num_increments = 40 if mesh_test else 400
-        uinc1 = 1e-8 if mesh_test else 1e-9
-        N1 = 400 if mesh_test else 4000
+        uinc1 = 2e-8 if mesh_test else 1e-9
+        N1 = 200 if mesh_test else 4000
         threshold = uinc0 * num_increments
         dep0 = threshold
         dep1 = dep0 + uinc1 * N1
@@ -259,7 +268,12 @@ if __name__ == "__main__":
                 clim=(0, 1),
             )
 
-        viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
+        viz.pyvista.create_movie_func(
+            func,
+            iterations.size,
+            folder_save,
+            "damage.gif",
+        )
 
     Tic.get_summary()
 

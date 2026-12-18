@@ -44,7 +44,7 @@ if __name__ == "__main__":
     mesh = contour.create_mesh_extrusion(
         [],
         [0, 0, h],
-        [h / mesh_size],
+        [h // mesh_size],
         ElemType.HEXA27,
         is_organised=True,
     )
@@ -60,7 +60,9 @@ if __name__ == "__main__":
     mat = models.mechanics.hyperelastic.NeoHookean(K=mu / 2)
 
     simu = simulations.mechanics.IncompressibleHyperelastic(mesh, mat)
-    components = ["x", "y", "z"]
+
+    fixed = [0.0] * 3
+    components = simu.get_field_components()
 
     for step in range(1, num_steps + 1):
         simu.reset_bc()
@@ -77,12 +79,6 @@ if __name__ == "__main__":
     print(simu)
 
     viz.pyvista.plot_boundary_conditions(simu).show()
-    viz.pyvista.plot(
-        simu,
-        simu.get_result("J") - 1,
-        1,
-        plot_mesh=True,
-        colorbar_title="J - 1",
-    ).show()
+    viz.pyvista.plot(simu, "J", 1, plot_mesh=True, at_nodes=True, clim=(0, 1)).show()
     viz.pyvista.plot(simu, "pressure", 1, plot_mesh=True).show()
     viz.pyvista.plot(simu, "uy", 1, plot_mesh=True).show()
