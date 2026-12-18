@@ -228,7 +228,11 @@ if __name__ == "__main__":
                 simu, "damage", deform_factor
             ).threshold((0, 0.8))
             viz.pyvista.plot(
-                thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
+                thresh,
+                "damage",
+                plot_mesh=True,
+                plotter=plotter,
+                clim=(0, 1),
             )
 
         viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")
