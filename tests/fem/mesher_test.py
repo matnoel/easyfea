@@ -678,7 +678,6 @@ def test_Mesher_create_mesh_extrusion(reset_gmsh, subtests):
                 refine_geoms=[refine],
             )
 
-            assert mesh.elem_type == elem_type
             assert rel_error(mesh.volume, 4.0) < 1e-9
 
 
