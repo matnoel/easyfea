@@ -4,13 +4,10 @@
 # https://www.sphinx-doc.org/en/master/usage/configuration.html
 
 import os
-import re
 import string
 import subprocess
 import inspect
 import sys
-
-from bs4 import BeautifulSoup
 
 # No matplotlib window while building: set before anything imports pyplot, and in the
 # environment so the gallery's parallel workers inherit it (they never run this file).
@@ -22,12 +19,17 @@ matplotlib.use("Agg")
 
 import pyvista  # noqa: E402
 import easyfea  # noqa: E402
-from easyfea.geoms import _init_geoms_n_instance  # noqa: E402
 from pyvista.plotting.utilities.sphinx_gallery import DynamicScraper  # noqa: E402
 import trame_pyvista  # noqa: E402, F401  # raises on a trame-vtk/VTK mismatch, which the gallery would otherwise hide by going static
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "gallery"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "_ext"))
 import gltf_gallery  # noqa: E402
+from examples_gallery import (  # noqa: E402
+    file_name_sort_key,
+    reset_easyfea,
+    subsection_sort_key,
+)
 
 # -- Project information -----------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#project-information
@@ -50,6 +52,7 @@ extensions = [
     # plots and gallery
     "jupyter_sphinx",
     "sphinx_gallery.gen_gallery",
+    "examples_gallery",  # docs/_ext
     "sphinx_design",
     "pyvista.ext.plot_directive",
     "pyvista.ext.viewer_directive",
@@ -199,47 +202,6 @@ os.environ["EASYFEA_BUILDING_GALLERY"] = "true"
 os.environ["PYVISTA_OFF_SCREEN"] = "true"
 os.environ["PYVISTA_PLOT_THEME"] = "document"
 
-
-def natural_sort_key(s):
-    """Split string into integers and letters for natural sorting."""
-    return [
-        int(text) if text.isdigit() else text.lower() for text in re.split(r"(\d+)", s)
-    ]
-
-
-def file_name_sort_key(filename):
-    base = os.path.basename(filename)
-    return natural_sort_key(base)
-
-
-# Subsections ordered by increasing difficulty within each gallery (folder-name
-# rank, shared across levels: root galleries, mechanics leaves, then beam/phasefield).
-_ORDER = (
-    "meshes mechanics elastic structural modal mesh_optimization homogenization "
-    "hyperelastic contact inelastic fracture cardiac scalar inverse custom "
-    "machine_learning heat dic beam phasefield"
-)
-_SUBSECTION_RANK = {name: rank for rank, name in enumerate(_ORDER.split())}
-
-
-def subsection_sort_key(path):
-    base = os.path.basename(os.path.normpath(path))
-    return (_SUBSECTION_RANK.get(base, len(_SUBSECTION_RANK)), base)
-
-
-class ResetEasyFEA:
-    """Reset EasyFEA module to default settings.\n
-    Adapted from PyVista (doc/source/conf.py)."""
-
-    def __call__(self, gallery_conf, fname):
-        _init_geoms_n_instance()
-        easyfea.Tic.clear()
-
-    def __repr__(self):
-        return "ResetEasyFEA"
-
-
-reset_easyfea = ResetEasyFEA()
 
 gltf_gallery.prepare()
 
@@ -470,68 +432,7 @@ def _generate_nested_autosummary(app):
         process_generate_options(app)
 
 
-def _toctree_under_title(app, docname, source):
-    """Let the left nav nest the gallery pages.
-
-    sphinx-gallery gives every heading of a parent page the same level, and writes the
-    toctree of its sub-pages after the last one: the theme only follows the first
-    section, so the sub-pages vanish from the nav. Move the toctree under the title."""
-    if not (docname.startswith("examples/") and docname.endswith("/index")):
-        return
-    text = source[0]
-    match = re.search(r"^\.\. toctree::\n(?:[ \t]+.*\n|\n)*", text, re.M)
-    title = re.search(r"^.+\n=+\n", text, re.M)
-    if match and title and title.end() < match.start():
-        block = match.group(0)
-        text = text[: match.start()] + text[match.end() :]
-        source[0] = text[: title.end()] + "\n" + block + text[title.end() :]
-
-
-def _hide_scripts_from_nav(app, pagename, templatename, context, doctree):
-    """Scripts stay in the toctree (their page keeps the section nav) but are not
-    listed in the left nav: a gallery page shows their thumbnails."""
-    generate = context.get("generate_toctree_html")
-    if generate is None or not pagename.startswith("examples/"):
-        return
-
-    def generate_without_scripts(*args, **kwargs):
-        html = generate(*args, **kwargs)
-        soup = BeautifulSoup(str(html), "html.parser")
-        for link in soup.select("li > a.reference"):
-            if link.decomposed:  # inside an entry already removed
-                continue
-            href = link["href"]  # the current page links to itself with "#"
-            if not href.startswith("#") and not href.endswith("index.html"):
-                link.find_parent("li").decompose()
-        for details in soup.select("li.has-children > details"):
-            if not details.find("li"):  # only scripts below: no toggle left
-                li = details.find_parent("li")
-                li["class"] = [c for c in li["class"] if c != "has-children"]
-                details.decompose()
-        return str(soup)
-
-    context["generate_toctree_html"] = generate_without_scripts
-
-
-def _github_source_link(app, docname, source):
-    """Link each example page to its script on GitHub, below the download link."""
-    if not docname.startswith("examples/"):
-        return
-    pattern = (
-        r"(    \.\. container:: sphx-glr-download sphx-glr-download-python\n\n.*\n)"
-    )
-    url = f"https://github.com/matnoel/EasyFEA/blob/{_GITHUB_REF}/{docname}.py"
-    link = (
-        "\n    .. container:: sphx-glr-download sphx-glr-download-github\n\n"
-        f"      `View source on GitHub <{url}>`_\n"
-    )
-    source[0] = re.sub(pattern, lambda m: m.group(1) + link, source[0], count=1)
-
-
 def setup(app):
     app.connect("builder-inited", _generate_nested_autosummary, priority=900)
     app.connect("builder-inited", _unset_mpl_backend)
     app.connect("autodoc-skip-member", skip_member_handler)
-    app.connect("source-read", _toctree_under_title)
-    app.connect("source-read", _github_source_link)
-    app.connect("html-page-context", _hide_scripts_from_nav, priority=900)
