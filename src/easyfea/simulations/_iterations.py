@@ -9,8 +9,10 @@ import os
 import pickle
 from typing import Any, Callable, NamedTuple
 
+import numpy as np
+
 from ..fem import ElemType
-from ..utilities import paths
+from ..utilities import paths, _types
 from ..utilities import mpi
 from ._state import _SimuState
 
@@ -37,6 +39,16 @@ class Sizes(NamedTuple):
     """The number of elements of each group, the rows of its internal variables."""
     nodes: int
     """The external variables."""
+
+
+def get_sampled(num_iterations: int, num_samples: int) -> _types.IntArray:
+    """At most `num_samples` of `num_iterations` saved iterations, evenly spread, the first and last included."""
+    return np.linspace(
+        0,
+        num_iterations - 1,
+        min(num_iterations, num_samples),
+        dtype=int,
+    )
 
 
 def append(

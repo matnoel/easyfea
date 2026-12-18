@@ -32,13 +32,6 @@ def _get_space_coord(
     return space_coord
 
 
-def _get_sampled_iterations(num_iterations: int, num_samples: int) -> _types.IntArray:
-    """At most `num_samples` of `num_iterations` saved iterations, evenly spread, the first and last included."""
-    return np.linspace(
-        0, num_iterations - 1, min(num_iterations, num_samples), dtype=int
-    )
-
-
 def _check_gathered(simu: _Simu, name: str) -> None:
     """Raises unless ``simu`` holds the whole mesh: run by rank 0 alone, ``name`` would hang on the collectives of a partitioned simulation's results."""
     if not simu.is_gathered:

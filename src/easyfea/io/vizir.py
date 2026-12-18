@@ -16,7 +16,7 @@ from ..utilities import mpi
 from ..fem._group_elem import GroupElemFactory
 from ..fem._utils import ElemType
 from . import medit
-from ._utils import _check_gathered, _get_sampled_iterations
+from ._utils import _check_gathered
 
 from ..geoms._utils import (
     _get_bary_centric_coordinates_in_triangle,
@@ -532,11 +532,6 @@ def save_simu(
     if len(types) != len(results):
         raise ValueError("types must give one solution type per result.")
 
-    # sample the results
-    num_iterations = simu.num_iterations
-    if num_samples is None:
-        num_samples = num_iterations
-
     # init sols files and make checks
     for result, type in zip(results, types):
         with open(
@@ -547,7 +542,7 @@ def save_simu(
         assert type in SOLUTION_TYPES
 
     with simu._iter_visit():
-        for i in _get_sampled_iterations(num_iterations, num_samples):
+        for i in simu._get_sampled_iterations(num_samples):
             # Update simulation iteration
             simu.set_iter(i)
 

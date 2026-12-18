@@ -925,6 +925,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         """Number of saved iterations."""
         return len(self.__list_results)
 
+    def _get_sampled_iterations(
+        self, num_samples: int | None = None
+    ) -> _types.IntArray:
+        """The saved iterations to show or export: at most `num_samples`, evenly spread, the first and last included; every one when None."""
+        num_iterations = self.num_iterations
+        if num_samples is None:
+            num_samples = num_iterations
+        return _iterations.get_sampled(num_iterations, num_samples)
+
     def _get_u(self, field_names: str | tuple[str, ...]) -> _types.FloatArray:
         """A copy of the dof values of `field_names`, end to end."""
         return self.__state.get_dofs_values("u", field_names)

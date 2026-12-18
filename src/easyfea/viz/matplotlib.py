@@ -13,13 +13,8 @@ import re
 
 from ..utilities import paths, terminal, Tic, _types
 from ..utilities import mpi
-from ..io._utils import (
-    _check_gathered,
-    _init_obj,
-    _get_values,
-    _get_space_coord,
-    _get_sampled_iterations,
-)
+from ..simulations import _iterations
+from ..io._utils import _check_gathered, _init_obj, _get_values, _get_space_coord
 from ._utils import tab10_colors as tab10_colors  # public
 from ._utils import tab20_colors as tab20_colors  # public
 from ._utils import (
@@ -1578,7 +1573,7 @@ def plot_energy(
         ecart = np.abs(num_iterations - len(load))
         if ecart != 0:
             num_iterations -= ecart
-    iterations = _get_sampled_iterations(num_iterations, num_samples)
+    iterations = _iterations.get_sampled(num_iterations, num_samples)
 
     list_dict_energy: list[dict[str, float]] = []
     times = []
@@ -1872,7 +1867,7 @@ def create_movie_simu(
     _check_gathered(simu, "create_movie_simu")
 
     num_iterations = simu.num_iterations
-    iterations = _get_sampled_iterations(num_iterations, num_samples)
+    iterations = simu._get_sampled_iterations(num_samples)
 
     ax = init_axes(in_dim)
     fig = ax.figure

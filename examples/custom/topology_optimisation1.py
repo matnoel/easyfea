@@ -235,8 +235,10 @@ if __name__ == "__main__":
     viz.pyvista.plot(thresh, "Uy").show()
 
     if generate_movie:
+        iterations = simu._get_sampled_iterations(20)
 
-        def func(plotter: viz.pyvista.pv.Plotter, iter):
+        def func(plotter: viz.pyvista.pv.Plotter, i):
+            iter = iterations[i]
             simu.set_iter(iter)
             thresh = get_thresh(list_p_e[iter])
             plotter.add_title(
@@ -244,4 +246,4 @@ if __name__ == "__main__":
             )
             viz.pyvista.plot(thresh, color="k", plotter=plotter)
 
-        viz.pyvista.create_movie_func(func, len(list_compliance), folder, "optim.gif")
+        viz.pyvista.create_movie_func(func, iterations.size, folder, "optim.gif")

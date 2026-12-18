@@ -21,6 +21,15 @@ U = simulations.mechanics.Elastic.U
 SIZES = _iterations.Sizes({U: 4}, {}, 2)
 
 
+def test_iterations_get_sampled(subtests):
+    with subtests.test("spreads evenly with both ends"):
+        assert np.array_equal(_iterations.get_sampled(10, 4), [0, 3, 6, 9])
+
+    with subtests.test("keeps every iteration when few"):
+        assert np.array_equal(_iterations.get_sampled(3, 10), [0, 1, 2])
+        assert np.array_equal(_iterations.get_sampled(1, 5), [0])
+
+
 def test_iterations_append(iteration_state, append_iteration, tmp_path, subtests):
     with subtests.test("in memory keeps a state and its scalars"):
         entries = []

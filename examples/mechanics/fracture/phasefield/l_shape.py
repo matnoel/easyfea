@@ -224,8 +224,7 @@ if __name__ == "__main__":
         simu.set_iter(-1)
         deform_factor = L * 0.05 / simu.get_result("displacement_norm").max()
 
-        num_iterations = simu.num_iterations
-        iterations = np.arange(0, num_iterations, num_iterations // 20)
+        iterations = simu._get_sampled_iterations(20)
 
         def func(plotter, iter):
             simu.set_iter(iterations[iter])
@@ -233,7 +232,11 @@ if __name__ == "__main__":
                 simu, "damage", deform_factor
             ).threshold((0, 0.8))
             viz.pyvista.plot(
-                thresh, "damage", plot_mesh=True, plotter=plotter, clim=(0, 1)
+                thresh,
+                "damage",
+                plot_mesh=True,
+                plotter=plotter,
+                clim=(0, 1),
             )
 
         viz.pyvista.create_movie_func(func, iterations.size, folder_save, "damage.gif")

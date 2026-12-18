@@ -16,7 +16,7 @@ from ..utilities import mpi
 from ..utilities import _types
 from ..fem._kelvin_mandel import VTK_ORDER
 from ._vtk import DICT_EASYFEA_TO_VTK_INDEXES, DICT_ELEMTYPE_TO_VTK
-from ._utils import _init_obj, _get_sampled_iterations
+from ._utils import _init_obj
 
 if TYPE_CHECKING:
     from ..simulations._simu import _Simu
@@ -78,9 +78,8 @@ def save_simu(
             "and corrupted fields."
         )
 
-    num_iterations = simu.num_iterations
-    num_samples = np.min([num_iterations, num_samples])
-    iterations = _get_sampled_iterations(num_iterations, num_samples)
+    iterations = simu._get_sampled_iterations(num_samples)
+    num_samples = iterations.size
 
     folder = paths.join(folder, "Paraview")
 

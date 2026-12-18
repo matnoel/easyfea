@@ -9,24 +9,9 @@ import numpy as np
 import pytest
 
 from easyfea import ElemType
-from easyfea.io._utils import (
-    _check_gathered,
-    _get_space_coord,
-    _get_values,
-    _init_obj,
-    _get_sampled_iterations,
-)
+from easyfea.io._utils import _check_gathered, _get_space_coord, _get_values, _init_obj
 from easyfea.utilities import mpi
 from tests import _ranks
-
-
-def test__get_sampled_iterations(subtests):
-    with subtests.test("spreads evenly with both ends"):
-        assert np.array_equal(_get_sampled_iterations(10, 4), [0, 3, 6, 9])
-
-    with subtests.test("keeps every iteration when few"):
-        assert np.array_equal(_get_sampled_iterations(3, 10), [0, 1, 2])
-        assert np.array_equal(_get_sampled_iterations(1, 5), [0])
 
 
 def test__init_obj(construct_mesh, bar_simu, subtests):

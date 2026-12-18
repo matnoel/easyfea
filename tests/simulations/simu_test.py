@@ -897,6 +897,21 @@ def test__Simu_num_iterations(simu, subtests):
         assert simu.num_iterations == 3
 
 
+def test__Simu__get_sampled_iterations(simu, subtests):
+    with subtests.test("no saved iteration, no sample"):
+        assert simu._get_sampled_iterations().size == 0
+
+    for _ in range(5):
+        simu.save_iter()
+
+    with subtests.test("every saved iteration by default"):
+        assert np.array_equal(simu._get_sampled_iterations(), [0, 1, 2, 3, 4])
+
+    with subtests.test("at most num_samples, the first and last included"):
+        assert np.array_equal(simu._get_sampled_iterations(3), [0, 2, 4])
+        assert np.array_equal(simu._get_sampled_iterations(10), [0, 1, 2, 3, 4])
+
+
 @pytest.mark.mpi(serial=True)
 def test__Simu_save(simu, inject, tmp_path, request, subtests):
     if mpi.SIZE > 1:

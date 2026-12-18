@@ -18,7 +18,6 @@ from ..io._utils import (
     _init_obj,
     _get_values,
     _get_space_coord,
-    _get_sampled_iterations,
 )
 from ..io.pyvista import _get_pyvista_cell, easyfea_to_pyvista
 from ._utils import (
@@ -1173,7 +1172,7 @@ def create_movie_simu(
     _check_gathered(simu, "create_movie_simu")
 
     num_iterations = simu.num_iterations
-    iterations = _get_sampled_iterations(num_iterations, num_samples)
+    iterations = simu._get_sampled_iterations(num_samples)
 
     def do_anim(plotter, i):
         simu.set_iter(iterations[i])

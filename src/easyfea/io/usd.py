@@ -12,7 +12,7 @@ import numpy as np
 
 from ..utilities._requires import create_requires_decorator
 from ..utilities import mpi
-from ._utils import _check_gathered, _init_obj, _get_sampled_iterations
+from ._utils import _check_gathered, _init_obj
 from ._colors import _get_colors_for_values, _save_colorbar
 from .pyvista import reconstruct_surface as _reconstruct_surface
 from .gltf import _get_list_nodes_values
@@ -90,8 +90,7 @@ def save_simu(
     if not updated_mesh:
         static_mesh = _reconstruct_surface(mesh) if reconstruct_surface else mesh
 
-    num_iterations = simu.num_iterations
-    iterations = _get_sampled_iterations(num_iterations, num_samples)
+    iterations = simu._get_sampled_iterations(num_samples)
 
     for result in results:
         # init list
