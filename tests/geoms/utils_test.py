@@ -409,3 +409,11 @@ def test_fillet(subtests):
         A, B, C = fillet(p0, p1, p2, -1)
 
         assert np.allclose([A, B, C], [(1, 0, 0), (0, 1, 0), (0, 0, 0)])
+
+    for r in [2, -2]:
+        with subtests.test("ends exactly on a neighbour it reaches", r=r):
+            """tan(pi / 4) is not 1 in floating point: A and B would miss p1 and p2 by ~1e-14."""
+            p0, p1, p2 = np.array([[2.0, 2, 0], [2, 0, 0], [0, 2, 0]])
+            A, B, _ = fillet(p0, p1, p2, r)
+
+            assert np.array_equal(A, p1) and np.array_equal(B, p2)

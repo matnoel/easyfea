@@ -60,6 +60,16 @@ def test_Points_get_contour(subtests, square):
             probes = [(1.2, 1.2), (1.5, 1.5), (1.9, 1.9)]
             assert contour.encloses(probes).tolist() == enclosed
 
+    with subtests.test("a fillet spanning whole edges ends on the corners"):
+        """A quarter ring: its edges on the axes stay exactly on them."""
+        a, b = 1.0, 2.0
+        points = [Point(0, 0, r=-a), Point(b, 0), Point(b, b, r=b), Point(0, b)]
+        contour = Points(points).get_contour()
+
+        outer = contour.geoms[2]
+        assert isinstance(outer, CircleArc)
+        assert np.array_equal(outer.coord[[0, -1], :2], [(b, 0), (0, b)])
+
     with subtests.test("is a named copy"):
         points = square(r=0.5)
         contour = points.get_contour()

@@ -653,6 +653,13 @@ def fillet(
         B = compute_jacobian_matrix(j, n) @ np.array([d, 0, 0]) + p0
         C = p0
 
+    # a fillet reaching a neighbour ends exactly on it: round-off (tan(pi/4) != 1) would
+    # leave a ~1e-14 gap that gmsh merges, moving the edge off the neighbour's coordinates
+    if np.allclose(A, p1):
+        A = np.asarray(p1, dtype=float)
+    if np.allclose(B, p2):
+        B = np.asarray(p2, dtype=float)
+
     return A, B, C
 
 
