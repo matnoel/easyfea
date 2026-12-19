@@ -75,7 +75,7 @@ def test__ensight_to_pyvista(construct_mesh, main_group, tmp_path, subtests):
             multi_block.get_block(i).n_cells for i in range(multi_block.n_blocks)
         )
         assert num_cells < sum(
-            group_elem.num_elements for group_elem in mesh.dict_group_elem.values()
+            group_elem.num_elements for group_elem in mesh._get_all_list_group_elem()
         )
 
 

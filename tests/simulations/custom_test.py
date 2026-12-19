@@ -316,7 +316,7 @@ def test_Custom_get_list_term(custom, construct_mesh, subtests):
 
     with subtests.test("holds a group_elem term that integrates one group"):
         mixed = construct_mesh(ElemType.QUAD4, ElemType.TRI3)
-        tri = mixed.dict_group_elem[ElemType.TRI3]
+        tri = mixed.get_group_elem(ElemType.TRI3)
         term = Term("F", unit, group_elem=tri)
         simu = custom(mixed, [Field("U", 1)], [term])
 

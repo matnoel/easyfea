@@ -135,7 +135,7 @@ def test_iterations_get_local(
         with subtests.test("reads back the state saved on the rank mesh"):
             sizes = _iterations.Sizes(
                 {U: simu.get_num_dofs_per_node(U) * mesh.num_nodes},
-                {g.elem_type: g.num_elements for g in mesh.dict_group_elem.values()},
+                {g.elem_type: g.num_elements for g in mesh._get_all_list_group_elem()},
                 mesh.num_nodes,
             )
 

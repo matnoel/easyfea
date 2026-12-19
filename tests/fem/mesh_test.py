@@ -60,7 +60,7 @@ def test_Mesh(grid, subtests):
             Mesh([tri, twin])
 
     with subtests.test("built from a list behaves like from a dict"):
-        from_list = Mesh(list(grid.dict_group_elem.values()))
+        from_list = Mesh(list(grid._get_all_list_group_elem()))
         assert from_list.num_elements == grid.num_elements
         assert from_list.num_nodes == grid.num_nodes
         assert from_list.group_elem is grid.group_elem
@@ -76,7 +76,7 @@ def test_Mesh(grid, subtests):
         with subtests.test(
             "str partitioned prints the whole mesh, this rank in parentheses"
         ):
-            node_owners = next(iter(grid.dict_group_elem.values()))._node_owners
+            node_owners = next(iter(grid._get_all_list_group_elem()))._node_owners
             owned = int(np.count_nonzero(node_owners == mpi.RANK))
             total = grid.comm.allreduce(owned)
             assert total > grid.num_nodes or mpi.SIZE == 1
@@ -120,11 +120,11 @@ def test_Mesh_get_group_elem(grid, subtests):
 
 def test_Mesh__get_all_list_group_elem(grid, mixed, subtests):
     with subtests.test("every dimension, in storage order"):
-        assert [
+        assert {
             group_elem.elem_type for group_elem in grid._get_all_list_group_elem()
-        ] == list(grid.dict_group_elem)
+        } == {ElemType.POINT, ElemType.SEG2, ElemType.QUAD4}
     with subtests.test("the groups of a mixed mesh"):
-        assert len(mixed._get_all_list_group_elem()) == len(mixed.dict_group_elem)
+        assert len(mixed._get_all_list_group_elem()) == 4
 
 
 def test_Mesh_dict_group_elem(grid):
@@ -268,7 +268,7 @@ def test_Mesh_merge(construct_mesh, subtests):
 
         for mesh_i, nodes in zip([left, tris], mapping):
             group_elem = mesh_i.group_elem
-            merged_group = merged.dict_group_elem[group_elem.elem_type]
+            merged_group = merged.get_group_elem(group_elem.elem_type)
             assert merged_group.element_tags == ["S0"]
             np.testing.assert_array_equal(
                 merged_group.get_elements_tag("S0"), np.arange(group_elem.num_elements)
@@ -281,8 +281,8 @@ def test_Mesh_merge(construct_mesh, subtests):
         merged = Mesh.merge([mesh, mesh])
 
         for elem_type in [ElemType.POINT, ElemType.SEG2, ElemType.QUAD4]:
-            group_elem = mesh.dict_group_elem[elem_type]
-            merged_group = merged.dict_group_elem[elem_type]
+            group_elem = mesh.get_group_elem(elem_type)
+            merged_group = merged.get_group_elem(elem_type)
             assert merged_group.element_tags == group_elem.element_tags
             assert tagged_elements(merged_group) == tagged_elements(group_elem)
 
@@ -410,7 +410,8 @@ def test_Mesh__get_owned_part(grid, subtests):
         assert np.array_equal(part.nodes, grid.global_nodes)
         assert np.array_equal(part.coord, grid.coord)
     with subtests.test("owns every element in serial"):
-        for elem_type, group_elem in grid.dict_group_elem.items():
+        for group_elem in grid._get_all_list_group_elem():
+            elem_type = group_elem.elem_type
             group = part.groups[elem_type]
             assert np.array_equal(
                 np.sort(group.elements), np.arange(group_elem.num_elements)
@@ -423,14 +424,15 @@ def test_Mesh__get_assembled(grid, mixed, subtests):
             rebuilt = Mesh._get_assembled([mesh._get_owned_part()])
 
             assert np.array_equal(rebuilt.coord, mesh.coord)
-            for elem_type, group_elem in mesh.dict_group_elem.items():
-                other = rebuilt.dict_group_elem[elem_type]
+            for group_elem in mesh._get_all_list_group_elem():
+                elem_type = group_elem.elem_type
+                other = rebuilt.get_group_elem(elem_type)
                 assert np.array_equal(other.connect, group_elem.connect)
                 assert other.node_tags == group_elem.node_tags
 
 
 def test_Mesh_verbosity(grid, capsys):
-    mesh = Mesh(grid.dict_group_elem, verbosity=True)
+    mesh = Mesh(grid._get_all_list_group_elem(), verbosity=True)
 
     assert mesh.verbosity and not grid.verbosity
     assert "elem_type: QUAD4" in capsys.readouterr().out
@@ -481,7 +483,7 @@ def test_Mesh__get_function_space(tets_under_prisms, elastic_on, subtests):
                     assert sampled.shape == integrated.shape
                     assert rel_error(sampled, integrated) < 1e-14
         mesh_p2 = mesh._with_function_space(ELASTIC, 2)
-        tetra = mesh_p2.dict_group_elem[ElemType.TETRA4]
+        tetra = mesh_p2.get_group_elem(ElemType.TETRA4)
         space = mesh_p2._get_function_space(ELASTIC)
         partner = next(
             group_elem
@@ -630,7 +632,7 @@ def test_Mesh__with_function_space(
             space = mesh_pk._get_function_space(ELASTIC)
             partners = {
                 group_elem.elem_type.topology: group_elem
-                for group_elem in raised.dict_group_elem.values()
+                for group_elem in raised._get_all_list_group_elem()
             }
 
             points, places = [], []
@@ -673,7 +675,7 @@ def test_Mesh__with_function_space(
             space = mesh_pk._get_function_space(ELASTIC)
 
             assert space.num_nodes == nn, name
-            for group_elem in mesh_pk.dict_group_elem.values():
+            for group_elem in mesh_pk._get_all_list_group_elem():
                 connect = space.get_connect(group_elem)
                 n = min(connect.shape[1], group_elem.num_nodes_per_element)
                 assert np.array_equal(connect[:, :n], group_elem.connect[:, :n]), name
@@ -763,7 +765,7 @@ def test_Mesh_is_partitioned(grid, construct_mesh, subtests):
                 )
             )
             assert np.array_equal(np.sort(nodes), np.arange(nodes.size))
-            for group_elem in mesh.dict_group_elem.values():
+            for group_elem in mesh._get_all_list_group_elem():
                 owned = group_elem._global_elements[owned_elements(group_elem)]
                 elements = np.sort(np.concatenate(mpi.allgather(owned, mesh.comm)))
                 assert np.array_equal(elements, np.arange(elements.size))
@@ -1249,8 +1251,8 @@ def test_Mesh_save(grid, tmp_path, subtests):
         assert path == str(tmp_path / "grid.pickle")
         assert np.array_equal(loaded.coord, grid.coord)
         for elem_type in [ElemType.POINT, ElemType.SEG2, ElemType.QUAD4]:
-            group_elem = grid.dict_group_elem[elem_type]
-            loaded_group = loaded.dict_group_elem[elem_type]
+            group_elem = grid.get_group_elem(elem_type)
+            loaded_group = loaded.get_group_elem(elem_type)
             assert np.array_equal(loaded_group.connect, group_elem.connect)
             assert loaded_group.node_tags == group_elem.node_tags
     with subtests.test("gathered, saves the whole mesh"):
@@ -1272,7 +1274,9 @@ def test_Mesh__get_data(grid, tetra_p2, subtests):
     with subtests.test("holds each group's connect, partition and tags"):
         groups, spaces = grid._get_data()
 
-        assert set(groups) == set(grid.dict_group_elem)
+        assert set(groups) == {
+            group_elem.elem_type for group_elem in grid._get_all_list_group_elem()
+        }
         (connect, coord), partition, tags = groups[ElemType.QUAD4]
         assert np.array_equal(connect, grid.group_elem.connect)
         assert np.array_equal(coord, grid.coord)
@@ -1306,8 +1310,9 @@ def test_Mesh__from_data(grid, tetra_p2, construct_mesh, tmp_path, subtests):
             rebuilt = Mesh._from_data(mesh._get_data())
 
             assert np.array_equal(rebuilt.coord, mesh.coord)
-            for elem_type, group_elem in mesh.dict_group_elem.items():
-                other = rebuilt.dict_group_elem[elem_type]
+            for group_elem in mesh._get_all_list_group_elem():
+                elem_type = group_elem.elem_type
+                other = rebuilt.get_group_elem(elem_type)
                 assert np.array_equal(other.connect, group_elem.connect)
                 assert other.node_tags == group_elem.node_tags
             if mesh is tetra_p2:

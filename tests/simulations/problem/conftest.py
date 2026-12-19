@@ -264,7 +264,7 @@ def elastic_with_orphans(construct_mesh) -> _MixedElastic:
     """Elastic on a QUAD4 square beside a TRI3 one whose only stiffness term is the QUAD4's: the 2 nodes of the triangles' far side (x = 2) are in no element of a term, so 4 orphan dofs."""
     mesh = construct_mesh(ElemType.QUAD4, ElemType.TRI3)
     material = models.mechanics.elastic.Isotropic(E=210000.0, v=0.3)
-    return _MixedElastic(mesh, {mesh.dict_group_elem[ElemType.QUAD4]: material})
+    return _MixedElastic(mesh, {mesh.get_group_elem(ElemType.QUAD4): material})
 
 
 @pytest.fixture

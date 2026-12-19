@@ -109,7 +109,7 @@ def test__get_bc_vectors(grid_simu, grid, subtests):
 
 def test__get_outward_face_normals(grid, inner_face, subtests):
     with subtests.test("point away from the element holding them"):
-        sides = grid.dict_group_elem[ElemType.SEG2]
+        sides = grid.get_group_elem(ElemType.SEG2)
 
         normals = _utils._get_outward_face_normals(sides, [grid.group_elem], grid.coord)
 
@@ -155,7 +155,7 @@ def test__get_tag_name_positions(grid, subtests):
         )
 
     with subtests.test("of a line is the spot nearest its mean"):
-        lines = grid.dict_group_elem[ElemType.SEG2]
+        lines = grid.get_group_elem(ElemType.SEG2)
 
         positions = _utils._get_tag_name_positions(grid, lines, grid.coord)
 
