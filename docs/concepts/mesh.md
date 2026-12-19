@@ -3,8 +3,9 @@
 # Mesh
 
 A mesh in {py:class}`~easyfea.fem.Mesh` is a list of
-{py:class}`~easyfea.fem._GroupElem`, one per element type (it refuses two groups of
-one type), and stores only that.
+{py:class}`~easyfea.fem._GroupElem`, one per element type
+({py:class}`~easyfea.fem.ElemType`; it refuses two groups of one type), and stores
+only that.
 
 ```{seealso}
 - {ref}`howto-create-mesh`
@@ -59,9 +60,3 @@ and the fields. A field can also live on a space of another order than the mesh.
 {py:meth}`~easyfea.fem.Mesh._with_function_space` returns a new mesh on which that
 field uses the complete Lagrange elements of the chosen order, while the geometry
 stays on the mesh groups.
-
-## Element types
-
-{py:class}`~easyfea.fem.ElemType` lists POINT, SEG2, SEG3, SEG4, SEG5, TRI3, TRI6,
-TRI10, TRI15, QUAD4, QUAD8, QUAD9, TETRA4, TETRA10, HEXA8, HEXA20, HEXA27, PRISM6,
-PRISM15 and PRISM18.
