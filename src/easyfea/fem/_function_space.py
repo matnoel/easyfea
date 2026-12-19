@@ -329,7 +329,7 @@ class _FunctionSpace:
             groups[elem_type] = GroupElemFactory.create(
                 elem_type, connect[np.sort(first)], coord
             )
-        return Mesh(groups)
+        return Mesh(list(groups.values()))
 
     def __get_rows(self, nodes: _types.IntArray) -> _types.IntArray:
         """Position of each node id in the node list."""

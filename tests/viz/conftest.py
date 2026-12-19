@@ -153,7 +153,7 @@ def untagged() -> Callable[[Mesh], Mesh]:
         rebuilt = GroupElemFactory.create(
             group_elem.elem_type, group_elem.connect, group_elem.coord
         )
-        return Mesh({rebuilt.elem_type: rebuilt})
+        return Mesh([rebuilt])
 
     return rebuild
 
@@ -178,7 +178,7 @@ def tetra_on_prism() -> Mesh:
         ElemType.PRISM6, np.array([[0, 1, 2, 3, 4, 5]]), coord
     )
     tetra = GroupElemFactory.create(ElemType.TETRA4, np.array([[3, 4, 5, 6]]), coord)
-    return Mesh({ElemType.PRISM6: prism, ElemType.TETRA4: tetra})
+    return Mesh([prism, tetra])
 
 
 @pytest.fixture

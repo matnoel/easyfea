@@ -73,7 +73,7 @@ def main_group() -> Callable[[Mesh], Mesh]:
     """Factory: the mesh's main group alone, without its boundary groups."""
 
     def only_main(mesh: Mesh) -> Mesh:
-        return Mesh({mesh.elem_type: mesh.group_elem})
+        return Mesh([mesh.group_elem])
 
     return only_main
 

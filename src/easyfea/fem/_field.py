@@ -112,7 +112,7 @@ class _FieldOnGroupElem:
             return self.__mesh
         except AttributeError:
             group_elem = self.group_elem
-            self.__mesh = Mesh({group_elem.elem_type: group_elem})
+            self.__mesh = Mesh([group_elem])
             return self.__mesh
 
     @property

@@ -72,23 +72,16 @@ class _MeshPart(NamedTuple):
 class Mesh(Observable):
     """Mesh class that contains several _GroupElem instances."""
 
-    def __init__(
-        self,
-        list_group_elem: list["_GroupElem"] | dict[ElemType, "_GroupElem"],
-        verbosity=False,
-    ):
+    def __init__(self, list_group_elem: list["_GroupElem"], verbosity=False):
         """Creates the mesh.
 
         Parameters
         ----------
         list_group_elem : list[_GroupElem]
-            element groups; a dict of them (transition) is also accepted
+            element groups, one per element type
         verbosity : bool, optional
             the mesh can write in the terminal, by default True
         """
-        if isinstance(list_group_elem, dict):
-            list_group_elem = list(list_group_elem.values())
-
         assert len(list_group_elem) > 0, "list_group_elem is empty."
         # all groups must share the same global node numbering (one common nn)
         assert len({group_elem.num_nodes for group_elem in list_group_elem}) == 1, (
@@ -188,13 +181,6 @@ class Mesh(Observable):
     def _list_group_elem(self) -> list["_GroupElem"]:
         """Every element group of the mesh, whatever its dimension, in storage order (a copy)."""
         return list(self.__list_group_elem)
-
-    @property
-    def dict_group_elem(self) -> dict[ElemType, "_GroupElem"]:
-        """dictionary containing all the element groups in the mesh, rebuilt from the list"""
-        return {
-            group_elem.elem_type: group_elem for group_elem in self.__list_group_elem
-        }
 
     @staticmethod
     def __get_single_group_elem(

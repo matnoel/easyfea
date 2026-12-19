@@ -45,10 +45,10 @@ def test_Mesh(grid, subtests):
 
     with subtests.test("holds at least one group"):
         with pytest.raises(AssertionError):
-            Mesh({})
+            Mesh([])
     with subtests.test("needs groups sharing their coordinates"):
         with pytest.raises(AssertionError):
-            Mesh({ElemType.QUAD4: grid.group_elem, ElemType.SEG2: other})
+            Mesh([grid.group_elem, other])
     with subtests.test("refuses two groups of one element type"):
         tri = GroupElemFactory.create(
             ElemType.TRI3, np.array([[0, 1, 2]]), np.zeros((3, 3))
@@ -59,8 +59,8 @@ def test_Mesh(grid, subtests):
         with pytest.raises(ValueError, match="TRI3"):
             Mesh([tri, twin])
 
-    with subtests.test("built from a list behaves like from a dict"):
-        from_list = Mesh(list(grid._list_group_elem))
+    with subtests.test("built from its own list behaves like the mesh"):
+        from_list = Mesh(grid._list_group_elem)
         assert from_list.num_elements == grid.num_elements
         assert from_list.num_nodes == grid.num_nodes
         assert from_list.group_elem is grid.group_elem
@@ -127,10 +127,6 @@ def test_Mesh__list_group_elem(grid, mixed, subtests):
         }
     with subtests.test("the groups of a mixed mesh"):
         assert len(mixed._list_group_elem) == 4
-
-
-def test_Mesh_dict_group_elem(grid):
-    assert set(grid.dict_group_elem) == {ElemType.POINT, ElemType.SEG2, ElemType.QUAD4}
 
 
 def test_Mesh_group_elem(grid, mixed, subtests):
@@ -816,7 +812,7 @@ def test_Mesh_length(grid, subtests):
             ElemType.POINT, np.array([[0]]), np.zeros((1, 3))
         )
 
-        assert Mesh({ElemType.POINT: point}).length is None
+        assert Mesh([point]).length is None
 
 
 def test_Mesh_area(boxes, grid, subtests):
@@ -827,7 +823,7 @@ def test_Mesh_area(boxes, grid, subtests):
 
             assert rel_error(moved(mesh).area, expected) < 1e-10
     with subtests.test("None without a surface"):
-        edges = Mesh({ElemType.SEG2: grid.get_list_group_elem(1)[0]})
+        edges = Mesh([grid.get_list_group_elem(1)[0]])
 
         assert edges.area is None
 
@@ -1065,7 +1061,7 @@ def test_Mesh_get_nodes_tags(grid, ring_p2, construct_mesh, capsys, subtests):
             ElemType.SEG2, np.array([[0, 1]]), np.zeros((2, 3))
         )
 
-        nodes = Mesh({ElemType.SEG2: group_elem}).get_nodes_tags("L0")
+        nodes = Mesh([group_elem]).get_nodes_tags("L0")
 
         assert nodes.size == 0 and "no tags" in capsys.readouterr().out
     with subtests.test("with a field, every node of the tagged elements"):
@@ -1102,7 +1098,7 @@ def test_Mesh_get_elements_tags(grid, capsys, subtests):
             ElemType.SEG2, np.array([[0, 1]]), np.zeros((2, 3))
         )
 
-        assert Mesh({ElemType.SEG2: group_elem}).get_elements_tags("L0").size == 0
+        assert Mesh([group_elem]).get_elements_tags("L0").size == 0
         assert "no tags" in capsys.readouterr().out
 
 

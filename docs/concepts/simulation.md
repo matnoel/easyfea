@@ -77,7 +77,7 @@ matrix. {ref}`howto-choose-an-operator` lists the operators.
         ]
     )
     group_elem = GroupElemFactory.create(ElemType.QUAD4, connect, coord)
-    mesh = Mesh({ElemType.QUAD4: group_elem})
+    mesh = Mesh([group_elem])
 
     ax = viz.matplotlib.plot_mesh(mesh)
     viz.matplotlib.plot_nodes(mesh, show_id=True, ax=ax)

@@ -271,7 +271,7 @@ def test__GroupElem__set_partition(segments, partitioned, subtests):
         group_elem = partitioned()
 
         assert np.array_equal(owned_elements(group_elem), [0, 2, 3])
-        mesh = Mesh({ElemType.SEG2: group_elem})
+        mesh = Mesh([group_elem])
         assert mesh.length == pytest.approx(1101)
     with subtests.test("locks the node arrays"):
         group_elem = partitioned()

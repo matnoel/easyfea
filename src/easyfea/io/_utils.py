@@ -84,7 +84,7 @@ def _(obj: Mesh, deform_factor: float = 0.0):
 @_init_obj.register
 def _(obj: _GroupElem, deform_factor: float = 0.0):
     simu = None
-    mesh = Mesh({obj.elem_type: obj})
+    mesh = Mesh([obj])
     coord = mesh.coord
     in_dim = mesh.in_dim
     return simu, mesh, coord, in_dim

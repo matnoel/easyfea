@@ -100,7 +100,7 @@ def test_IncompressibleHyperelastic(
         )
 
         with pytest.raises(ValueError, match="1D"):
-            make_incompressible(Mesh({ElemType.SEG3: group_elem}))
+            make_incompressible(Mesh([group_elem]))
 
     mesh_p2 = square(ElemType.TRI3)._with_function_space(U, 2)
     for name, mesh in (

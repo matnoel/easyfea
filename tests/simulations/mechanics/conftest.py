@@ -248,7 +248,7 @@ def _kuhn_cube(layers: int) -> Mesh:
             tet = np.cumsum([np.array(cell), *axes], axis=0) @ [n * n, n, 1]
             connect.append(tet if np.linalg.det(axes) > 0 else tet[[0, 1, 3, 2]])
     group_elem = GroupElemFactory.create(ElemType.TETRA4, np.array(connect), coord)
-    return Mesh({ElemType.TETRA4: group_elem})
+    return Mesh([group_elem])
 
 
 @pytest.fixture
