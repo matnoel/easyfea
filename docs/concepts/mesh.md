@@ -21,8 +21,7 @@ groups it is made of.
 
 ## Element groups
 
-The dict holds one {py:class}`~easyfea.fem._GroupElem` per element type, in every
-dimension: a 3D mesh also carries its faces, its edges and its points. A mesh can mix
+The dict holds one {py:class}`~easyfea.fem._GroupElem` per element type. A mesh can mix
 element types, for example triangles and quadrangles in 2D, or tetrahedra, hexahedra
 and prisms in 3D. Each type is its own group.
 
@@ -30,6 +29,15 @@ One group holds the coordinates of its own nodes, its connectivity, its node tag
 element tags and its partition data. Partition data is present only on a mesh split
 between ranks: the global id and owner rank of each element and each node, and the
 rank of the group.
+
+The mesh stores nothing itself. It accesses the data of its groups through its own
+properties and methods. `mesh.coord` gives the node coordinates. `mesh.connect` gives
+the connectivity of the main group. `mesh.nodes`, `mesh.num_nodes` and
+`mesh.num_elements` give the mesh nodes and their counts.
+`mesh.get_list_group_elem(dim)` gives the groups of one dimension.
+`mesh.get_nodes_where` selects nodes by a condition on their coordinates.
+`mesh.get_nodes_tags` and `mesh.get_elements_tags` select nodes and elements by tag.
+`mesh.dict_group_elem` gives the dict itself.
 
 ## Where the groups come from
 
