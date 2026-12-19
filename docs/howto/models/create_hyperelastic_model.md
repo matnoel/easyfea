@@ -13,29 +13,15 @@ its stress and its tangent. The laws live in {py:mod}`easyfea.models.mechanics.h
 - {ref}`howto-use-function-spaces`
 ```
 
-The core example solves a plate pulled on its right edge, with a Neo-Hookean law. The
-left edge is fixed.
+The core example creates a Neo-Hookean law and prints its shear coefficient.
 
 ```{eval-rst}
 .. jupyter-execute::
 
-    from easyfea import ElemType, models, simulations
-    from easyfea.geoms import Rectangle
+    from easyfea import models
 
-    mesh = Rectangle((0, 0), (1, 0.2), 0.1).create_mesh_2d(
-        [], ElemType.QUAD4, is_organised=True
-    )
-
-    material = models.mechanics.hyperelastic.NeoHookean(K=80)
-    simu = simulations.mechanics.Hyperelastic(mesh, material)
-
-    nodes_left = mesh.get_nodes_where(lambda x, y, z: x == 0)
-    nodes_right = mesh.get_nodes_where(lambda x, y, z: x == 1)
-    simu.add_dirichlet(nodes_left, [0, 0], ["x", "y"])
-    simu.add_surface_load(nodes_right, [20], ["x"])
-    _ = simu.solve()
-
-    print(f"max ux: {simu.get_result('ux').max():.4f}")
+    mat = models.mechanics.hyperelastic.NeoHookean(K=80)
+    print(mat)
 ```
 
 ## Symbols and invariants

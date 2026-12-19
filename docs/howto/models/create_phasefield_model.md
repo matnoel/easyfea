@@ -2,40 +2,31 @@
 
 # Create a phase-field model
 
-A phase-field model stores the fracture parameters of a phase-field simulation. It lives
-in {py:mod}`easyfea.models.mechanics.fracture.phasefield`.
+A phase-field model stores the fracture parameters of a phase-field damage model. It
+lives in {py:mod}`easyfea.models.mechanics.fracture.phasefield`.
 
 ```{seealso}
 - {ref}`concepts-model`
 - {ref}`howto-choose-a-model`
 - {ref}`howto-create-elastic-model`
-- {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`
 ```
 
-The core example builds the model with the Bourdin split and the AT2 regularization. The
-elastic law goes to the simulation with the model.
+The core example builds the model with the Bourdin split and the AT2 regularization,
+then prints it. Its diffusion term $k$ is $7.0 \times 10^{-4}$ J/m.
 
 ```{eval-rst}
 .. jupyter-execute::
 
-    from easyfea import ElemType, models, simulations
-    from easyfea.geoms import Rectangle
     from easyfea.models.mechanics.fracture import phasefield
 
-    mesh = Rectangle((0, 0), (1, 0.2), 0.1).create_mesh_2d(
-        [], ElemType.QUAD4, is_organised=True
-    )
-
-    mat_elas = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
     pfm = phasefield.PhaseField(
         Gc=0.07,
         l0=0.01,
         split=phasefield.split.Bourdin(),
         regularization=phasefield.regularization.AT2(),
     )
-    simu = simulations.mechanics.fracture.PhaseField(mesh, mat_elas, pfm)
 
-    print(f"k = {pfm.k:.1e} J/m")
+    print(pfm)
 ```
 
 ## Energy
@@ -99,10 +90,9 @@ terms in the compressive part.
 
 ## Elastic law
 
-The elastic law is not part of the phase-field model. The simulation holds it, with the
-model, as in the core example. Any of the elastic laws of
-{ref}`howto-create-elastic-model` works, as long as the split accepts it: the split
-checks the law when the simulation is built.
+The elastic law is not part of the phase-field model, which holds the split and the
+regularization only. Any of the elastic laws of {ref}`howto-create-elastic-model` works,
+as long as the split accepts it.
 
 ```{warning}
 {py:class}`~easyfea.models.mechanics.fracture.phasefield.split.Amor`, {py:class}`~easyfea.models.mechanics.fracture.phasefield.split.Miehe` and {py:class}`~easyfea.models.mechanics.fracture.phasefield.split.MieheStress` raise a `TypeError` for any law other than `Isotropic`.

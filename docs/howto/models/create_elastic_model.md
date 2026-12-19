@@ -32,19 +32,8 @@ C_{11} & C_{12} & C_{13} & C_{14} & C_{15} & C_{16} \\
 \end{pmatrix}
 $$
 
-The core example is an isotropic steel-like law. `get_stiffness(3)` returns its 3D
-$\Crm$:
-
-```{eval-rst}
-.. jupyter-execute::
-
-    import numpy as np
-
-    from easyfea import models
-
-    mat = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
-    print(np.round(mat.get_stiffness(3)))
-```
+Each law below prints `get_stiffness(3)`, its 3D $\Crm$ in the global frame, rounded,
+for its example values.
 
 ## Frames
 
@@ -79,15 +68,40 @@ the simulation, `simulations.mechanics.Elastic(mesh, mat, thickness=h)`.
 
 Use it when the material has the same stiffness in every direction, as most metals do.
 
-Define $\lambda = \dfrac{E\,v}{(1 + v)(1 - 2v)}$ and $\mu = \dfrac{E}{2(1 + v)}$. Then:
+Its example values are $E = 210\,000$ and $v = 0.3$. Define the Lamé coefficients first:
 
 $$
-C_{11} = C_{22} = C_{33} = \lambda + 2\mu, \quad
-C_{12} = C_{13} = C_{23} = \lambda, \quad
-C_{44} = C_{55} = C_{66} = 2\mu
+\lambda = \dfrac{E\,v}{(1 + v)(1 - 2v)} = 121\,154, \qquad
+\mu = \dfrac{E}{2(1 + v)} = 80\,769
 $$
 
-The other entries are zero.
+Then the entries, in Kelvin-Mandel notation:
+
+$$
+C_{11} = C_{22} = C_{33} = \lambda + 2\mu = 282\,692
+$$
+
+$$
+C_{12} = C_{13} = C_{23} = \lambda = 121\,154
+$$
+
+$$
+C_{44} = C_{55} = C_{66} = 2\mu = 161\,538
+$$
+
+The shear entries carry $2\mu = (\sqrt{2})^2 \mu$, the Kelvin-Mandel factor. The other
+entries are zero.
+
+```{eval-rst}
+.. jupyter-execute::
+
+    import numpy as np
+
+    from easyfea import models
+
+    mat = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
+    print(np.round(mat.get_stiffness(3)))
+```
 
 ```python
 from easyfea import models
@@ -103,25 +117,49 @@ strain on a 2D mesh, `False` the plane stress.
 Use it when the material has one isotropic plane (T, R) and one longitudinal direction L,
 as a unidirectional fibre composite does.
 
-Define $k_t = \dfrac{E_l E_t}{2(1 - v_t) E_l - 4 v_l^2 E_t}$ and
-$G_t = \dfrac{E_t}{2(1 + v_t)}$. Then:
+Its example values are $E_l = 12\,000$, $E_t = 800$, $G_l = 500$, $v_l = 0.3$ and
+$v_t = 0.4$. Define the intermediate coefficients first:
 
 $$
-C_{11} = E_l + 4 v_l^2 k_t, \quad
-C_{12} = C_{13} = 2 k_t v_l, \quad
-C_{22} = C_{33} = k_t + G_t, \quad
-C_{23} = k_t - G_t, \quad
-C_{44} = 2 G_t, \quad
-C_{55} = C_{66} = 2 G_l
+G_t = \dfrac{E_t}{2(1 + v_t)}
 $$
 
-```python
-from easyfea import models
+$$
+k_t = \dfrac{E_l E_t}{2(1 - v_t) E_l - 4 v_l^2 E_t}
+$$
 
-mat = models.mechanics.elastic.TransverselyIsotropic(
-    El=12000, Et=800, Gl=500, vl=0.3, vt=0.4,
-    axis_l=(1, 0, 0), axis_t=(0, 1, 0),
-)
+Then the entries, in Kelvin-Mandel notation:
+
+$$
+C_{11} = E_l + 4 v_l^2 k_t
+$$
+
+$$
+C_{12} = C_{13} = 2 k_t v_l
+$$
+
+$$
+C_{22} = C_{33} = k_t + G_t, \qquad C_{23} = k_t - G_t
+$$
+
+$$
+C_{44} = 2 G_t, \qquad C_{55} = C_{66} = 2 G_l
+$$
+
+The shear entries carry the Kelvin-Mandel factor 2.
+
+```{eval-rst}
+.. jupyter-execute::
+
+    import numpy as np
+
+    from easyfea import models
+
+    mat = models.mechanics.elastic.TransverselyIsotropic(
+        El=12000, Et=800, Gl=500, vl=0.3, vt=0.4,
+        axis_l=(1, 0, 0), axis_t=(0, 1, 0),
+    )
+    print(np.round(mat.get_stiffness(3)))
 ```
 
 `El`, `Et` and `Gl` are positive, `vl` is in $]-1, 0.5[$ and `vt` is in $]-1, 1[$.
@@ -131,33 +169,60 @@ mat = models.mechanics.elastic.TransverselyIsotropic(
 Use it when the material has three perpendicular planes of symmetry, as a rolled metal
 sheet does.
 
-Define $\Delta = -E_1 E_2 + E_1 E_3 v_{23}^2 + E_2^2 v_{12}^2 + 2 E_2 E_3 v_{12} v_{13} v_{23} + E_2 E_3 v_{13}^2$. Then:
+Its example values are $E_1 = 12\,000$, $E_2 = 800$, $E_3 = 500$, $G_{23} = 200$,
+$G_{13} = 300$, $G_{12} = 400$, $v_{23} = 0.3$, $v_{13} = 0.25$ and $v_{12} = 0.4$. Define
+the determinant first:
 
 $$
-C_{11} = \dfrac{E_1^2 (E_3 v_{23}^2 - E_2)}{\Delta}, \quad
-C_{22} = \dfrac{E_2^2 (E_3 v_{13}^2 - E_1)}{\Delta}, \quad
+\Delta = -E_1 E_2 + E_1 E_3 v_{23}^2 + E_2^2 v_{12}^2 + 2 E_2 E_3 v_{12} v_{13} v_{23} + E_2 E_3 v_{13}^2
+$$
+
+Then the entries, in Kelvin-Mandel notation:
+
+$$
+C_{11} = \dfrac{E_1^2 (E_3 v_{23}^2 - E_2)}{\Delta}
+$$
+
+$$
+C_{22} = \dfrac{E_2^2 (E_3 v_{13}^2 - E_1)}{\Delta}
+$$
+
+$$
 C_{33} = \dfrac{E_2 E_3 (E_2 v_{12}^2 - E_1)}{\Delta}
 $$
 
 $$
-C_{12} = -\dfrac{E_1 E_2 (E_2 v_{12} + E_3 v_{13} v_{23})}{\Delta}, \quad
-C_{13} = -\dfrac{E_1 E_2 E_3 (v_{12} v_{23} + v_{13})}{\Delta}, \quad
+C_{12} = -\dfrac{E_1 E_2 (E_2 v_{12} + E_3 v_{13} v_{23})}{\Delta}
+$$
+
+$$
+C_{13} = -\dfrac{E_1 E_2 E_3 (v_{12} v_{23} + v_{13})}{\Delta}
+$$
+
+$$
 C_{23} = -\dfrac{E_2 E_3 (E_1 v_{23} + E_2 v_{12} v_{13})}{\Delta}
 $$
 
 $$
-C_{44} = 2 G_{23}, \quad C_{55} = 2 G_{13}, \quad C_{66} = 2 G_{12}
+C_{44} = 2 G_{23}, \qquad C_{55} = 2 G_{13}, \qquad C_{66} = 2 G_{12}
 $$
 
-```python
-from easyfea import models
+The shear entries carry the Kelvin-Mandel factor 2.
 
-mat = models.mechanics.elastic.Orthotropic(
-    E1=12000, E2=800, E3=500,
-    G23=200, G13=300, G12=400,
-    v23=0.3, v13=0.25, v12=0.4,
-    axis_1=(1, 0, 0), axis_2=(0, 1, 0),
-)
+```{eval-rst}
+.. jupyter-execute::
+
+    import numpy as np
+
+    from easyfea import models
+
+    mat = models.mechanics.elastic.Orthotropic(
+        E1=12000, E2=800, E3=500,
+        G23=200, G13=300, G12=400,
+        v23=0.3, v13=0.25, v12=0.4,
+        axis_1=(1, 0, 0), axis_2=(0, 1, 0),
+    )
+    print(np.round(mat.get_stiffness(3)))
 ```
 
 The moduli are positive and each Poisson ratio is in $]-1, 0.5[$. The ratios must also
@@ -169,12 +234,39 @@ $|v_{12}| < \sqrt{E_1/E_2}$; a `ValueError` is raised when C is computed otherwi
 Use it for any other linear elastic law, such as a C measured or computed elsewhere. Give
 C in the global frame: a (6, 6), or a (3, 3) in plane strain only.
 
-```python
-import numpy as np
-from easyfea import models
+The example is a cubic material, with $c_{11} = 168\,400$, $c_{12} = 121\,400$ and
+$c_{44} = 75\,400$. Its entries are:
 
-C = np.eye(6) * 210000  # example, replace with your matrix in Kelvin-Mandel notation
-mat = models.mechanics.elastic.Anisotropic(C, use_voigt_notation=False)
+$$
+C_{11} = C_{22} = C_{33} = c_{11}, \qquad C_{12} = C_{13} = C_{23} = c_{12}
+$$
+
+$$
+C_{44} = C_{55} = C_{66} = 2 c_{44}
+$$
+
+The shear entries carry the Kelvin-Mandel factor 2.
+
+```{eval-rst}
+.. jupyter-execute::
+
+    import numpy as np
+
+    from easyfea import models
+
+    c11, c12, c44 = 168400, 121400, 75400
+    C = np.array(
+        [
+            [c11, c12, c12, 0, 0, 0],
+            [c12, c11, c12, 0, 0, 0],
+            [c12, c12, c11, 0, 0, 0],
+            [0, 0, 0, 2 * c44, 0, 0],
+            [0, 0, 0, 0, 2 * c44, 0],
+            [0, 0, 0, 0, 0, 2 * c44],
+        ]
+    )
+    mat = models.mechanics.elastic.Anisotropic(C, use_voigt_notation=False)
+    print(np.round(mat.get_stiffness(3)))
 ```
 
 `C` must be symmetric. `use_voigt_notation=True` reads it in Voigt notation instead. The
