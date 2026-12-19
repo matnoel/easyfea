@@ -4,6 +4,11 @@
 
 Subclass a behavior to write your own material law.
 
+```{seealso}
+- {ref}`easyfea-examples-inelasticity`
+- {py:mod}`easyfea.models.mechanics.inelastic`, the shipped behaviors
+```
+
 Subclass {py:class}`~easyfea.models.mechanics.inelastic._Behavior` and write the
 material at **one 3D point**, in `jax.numpy`:
 
@@ -101,8 +106,3 @@ a saved one. The kernel is compiled on the first step, which takes about a secon
 The displacement can use another order than the mesh (see
 {ref}`howto-use-function-spaces`): the internal variables then live at the quadrature
 points of the displacement's elements.
-
-```{seealso}
-- {ref}`easyfea-examples-inelasticity`
-- {py:mod}`easyfea.models.mechanics.inelastic`, the shipped behaviors
-```

@@ -5,6 +5,12 @@
 Set how a {py:class}`~easyfea.simulations._Simu` iterates on a nonlinear problem, and
 when it decides it has converged.
 
+```{seealso}
+- {ref}`howto-choose-a-solver` for the linear solve inside each iteration
+- {ref}`howto-choose-a-time-scheme` for dynamics
+- {ref}`howto-create-hyperelastic-model` for the material
+```
+
 {py:class}`~easyfea.simulations.mechanics.Hyperelastic`,
 {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` and
 {py:class}`~easyfea.simulations.mechanics.Inelastic` already come with a strategy, so
@@ -31,6 +37,8 @@ Its options are keyword arguments:
   $\xrm$.
 - `max_iter` (default `50`): iterations before giving up.
 - `verbosity` (default `True`): print the relative norm at each iteration.
+
+To write a strategy of your own, see {ref}`howto-create-a-nonlinear-strategy`.
 
 The defaults are those of PETSc's nonlinear solver (SNES): with `abs_tol` off, every
 criterion is a ratio, so a default {py:class}`~easyfea.solvers.Newton` stops at the same
@@ -130,10 +138,4 @@ partial solution is returned.
 - **{py:class}`~easyfea.solvers.NotConvergedError` is an `AssertionError`.** An `except AssertionError` around a solve catches it, and anything else asserting.
 - **The simulation's `verbosity` does not silence Newton.** Pass `Newton(verbosity=False)`.
 - **A strategy needs a time scheme that solves for $\urm$.** One whose unknown $\xrm$ is the velocity or the acceleration raises an `AssertionError`.
-```
-
-```{seealso}
-- {ref}`howto-choose-a-solver` for the linear solve inside each iteration
-- {ref}`howto-choose-a-time-scheme` for dynamics
-- {ref}`howto-create-hyperelastic-model` for the material
 ```

@@ -2,8 +2,14 @@
 
 # Choose a solver
 
-`SolverType` selects the backend that solves Ax=b in a {py:class}`~easyfea.simulations._Simu`.
-Read it and set it with {py:attr}`~easyfea.simulations._Simu.solver`.
+{py:class}`~easyfea.solvers.SolverType` selects the backend that solves Ax=b in a
+{py:class}`~easyfea.simulations._Simu`. Read it and set it with
+{py:attr}`~easyfea.simulations._Simu.solver`.
+
+```{seealso}
+- {ref}`howto-run-with-mpi` to run on several processes
+- {ref}`howto-create-heat-model` for a scalar problem
+```
 
 The default is picked when the simulation is created, so most scripts need no change.
 
@@ -54,9 +60,4 @@ ______________________________________________________________________
 - **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls back to `SCIPY`; nothing warns. Print `simu.solver` to see what you got.
 - **MPI requires PETSC.** Under MPI, `petsc4py` is required (the constructor raises `ModuleNotFoundError` without it) and setting any other solver raises `ValueError`.
 - **An unknown solver does not raise.** `simu.solver = "FOO"` prints a red message and leaves the previous solver in place.
-```
-
-```{seealso}
-- {ref}`howto-run-with-mpi` to run on several processes
-- {ref}`howto-create-heat-model` for a scalar problem
 ```

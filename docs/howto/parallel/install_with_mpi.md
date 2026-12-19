@@ -4,6 +4,10 @@
 
 Install `petsc4py` (with `mpi4py` and an MPI) so that EasyFEA can run in parallel.
 
+```{seealso}
+- {doc}`run_with_mpi`
+```
+
 ## With pixi (recommended)
 
 [pixi](https://pixi.sh) installs prebuilt `petsc` (MUMPS and SuperLU_DIST included),
@@ -75,8 +79,4 @@ Install a single MPI. The wheels [`mpich`](https://pypi.org/project/mpich/) and 
 ```bash
 python -c "from petsc4py import PETSc; print(PETSc.Sys.getVersion())"
 python -c "from petsc4py import PETSc; print([(p, PETSc.Sys.hasExternalPackage(p)) for p in ('mumps', 'superlu_dist')])"
-```
-
-```{seealso}
-- {doc}`run_with_mpi`
 ```

@@ -5,6 +5,12 @@
 Pick the nodes or elements of a region, to apply boundary conditions, load cases or
 per-region material parameters.
 
+```{seealso}
+- {ref}`howto-select-nodes-and-elements-check-selection`: a function space that adds nodes needs `field=`
+- {ref}`howto-set-heterogeneous-parameters`: per-region material parameters, from the elements of a tag
+- {ref}`howto-add-boundary-conditions`: apply the selection as a condition
+```
+
 ```{admonition} Prerequisites
 - A mesh: {ref}`howto-create-mesh` or {ref}`howto-import-mesh`.
 - For tags: {ref}`howto-tag-mesh`.
@@ -26,10 +32,6 @@ return the union.
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_where`                                                 | the nodes where a condition on the coordinates holds                                                     |
 | {py:meth}`~easyfea.fem.Mesh.get_nodes_tags` / {py:meth}`~easyfea.fem.Mesh.get_elements_tags` | the nodes or elements of one or several tags                                                             |
 | {py:meth}`~easyfea.fem.Mesh.get_elements_nodes`                                              | the elements built on a set of nodes                                                                     |
-
-```{seealso}
-A function space that adds nodes needs `field=`: {ref}`howto-select-nodes-and-elements-check-selection`.
-```
 
 ## Minimal example
 
@@ -90,10 +92,6 @@ are those of the mesh's highest dimension.
 .. jupyter-execute::
 
     print(mesh.get_nodes_tags("L0", "L1").size, mesh.get_elements_tags("S0").size)
-```
-
-```{seealso}
-For per-region material parameters, use the elements of a tag: {ref}`howto-set-heterogeneous-parameters`.
 ```
 
 ## Elements from nodes
@@ -157,10 +155,6 @@ sides, whose two vertices are selected. One call per face does not:
     simu.add_dirichlet(nodes_bottom, [0, 0], ["x", "y"])
     simu.add_dirichlet(nodes_top, [0, 0], ["x", "y"])
     viz.matplotlib.plot_boundary_conditions(simu, title="two calls", plot_legend=False)
-```
-
-```{seealso}
-Apply the selection as a condition: {ref}`howto-add-boundary-conditions`.
 ```
 
 ## Pitfalls

@@ -4,6 +4,10 @@
 
 An inelastic model adds plasticity or viscoelasticity to an elastic model, in {py:mod}`easyfea.models.mechanics.inelastic`.
 
+```{seealso}
+- {ref}`howto-create-my-inelastic-behavior`
+```
+
 An inelastic model is a {py:class}`~easyfea.models.mechanics.inelastic._Behavior`,
 driven by {py:class}`~easyfea.simulations.mechanics.Inelastic`, and relies on
 [JAX](https://docs.jax.dev), an optional dependency: `pip install easyfea[jax]`. It
@@ -29,7 +33,3 @@ mat = inelastic.Maxwell(
 
 {py:class}`~easyfea.models.mechanics.inelastic.Norton` and
 {py:class}`~easyfea.models.mechanics.inelastic.Chaboche` follow the same pattern.
-
-```{seealso}
-- {ref}`howto-create-my-inelastic-behavior`
-```

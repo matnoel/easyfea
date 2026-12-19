@@ -5,6 +5,12 @@
 Pick the model that holds the material parameters of your problem, and find the page
 that builds it.
 
+```{seealso}
+- Any parameter can vary in space, with one value per element or per quadrature point: {ref}`howto-set-heterogeneous-parameters`.
+- {ref}`howto-choose-a-simulation` to build the simulation from a mesh and a model
+- {ref}`howto-add-boundary-conditions` to load and fix it
+```
+
 A model is given to the constructor of the simulation, and each simulation class accepts
 one model family:
 
@@ -120,17 +126,8 @@ ______________________________________________________________________
 
 ______________________________________________________________________
 
-```{seealso}
-Any parameter can vary in space, with one value per element or per quadrature point: {ref}`howto-set-heterogeneous-parameters`.
-```
-
 ## Pitfalls
 
 ```{warning}
 - **A model of the wrong family raises `TypeError`.** {py:class}`~easyfea.simulations.mechanics.Elastic` given a {py:class}`~easyfea.models.mechanics.hyperelastic.NeoHookean`, {py:class}`~easyfea.simulations.mechanics.Hyperelastic` given an {py:class}`~easyfea.models.mechanics.elastic.Isotropic`, {py:class}`~easyfea.simulations.mechanics.Inelastic` given an elastic model and {py:class}`~easyfea.simulations.scalar.Heat` (simulation) given an elastic model all fail in the constructor, for example `'material' must be a _Elastic, got NeoHookean`.
-```
-
-```{seealso}
-- {ref}`howto-choose-a-simulation` to build the simulation from a mesh and a model
-- {ref}`howto-add-boundary-conditions` to load and fix it
 ```
