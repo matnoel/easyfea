@@ -2,8 +2,8 @@
 
 # Model
 
-A model in `easyfea.models` is a class that stores parameters and the functions using
-them.
+A model in {py:mod}`easyfea.models` is a class that stores parameters and the functions
+using them.
 
 ```{seealso}
 - {ref}`howto-choose-a-model`

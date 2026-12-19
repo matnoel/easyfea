@@ -2,12 +2,12 @@
 
 # Simulation
 
-A simulation in `easyfea.simulations` stores a mesh and models and declares its terms:
-their contributions to $\Krm \urm + \Crm \vrm + \Mrm \arm = \Frm$, for a linear or a
-nonlinear problem. It builds one system $\Arm \xrm = \brm$ with the current boundary
-conditions and solves it with a solver backend. {py:class}`~easyfea.simulations._Simu`
-stores what is needed to apply boundary condition values, read mesh data, solve, and
-save iterations.
+A simulation in {py:mod}`easyfea.simulations` stores a mesh and models and declares its
+terms: their contributions to $\Krm \urm + \Crm \vrm + \Mrm \arm = \Frm$, for a linear
+or a nonlinear problem. It builds one system $\Arm \xrm = \brm$ with the current
+boundary conditions and solves it with a solver backend.
+{py:class}`~easyfea.simulations._Simu` stores what is needed to apply boundary condition
+values, read mesh data, solve, and save iterations.
 
 ```{seealso}
 - {ref}`howto-choose-a-simulation`
