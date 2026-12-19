@@ -53,8 +53,8 @@ Install with `pip install easyfea`, see {doc}`beginners_guide/install`.
 rules):
 
 - `PascalCase` for classes (`Mesh`, `Elastic`) and `snake_case` for everything else:
-  modules and packages (`easyfea.fem`, `viz.pyvista`), functions, methods, properties,
-  arguments and variables.
+  modules and packages ({py:mod}`easyfea.fem`, `viz.pyvista`), functions, methods,
+  properties, arguments and variables.
 - Methods are verbs (`compute_`, `assemble_`, `add_`, `save_`, `plot_`). A quantity that
   takes arguments is `get_` followed by words, never a symbol:
   `get_strain_matrix(matrix_type)`, not `get_b`.

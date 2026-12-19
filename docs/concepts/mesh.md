@@ -50,9 +50,9 @@ elements by tag.
 ## Where the groups come from
 
 Gmsh gives only the coordinates and the connectivity of each group. EasyFEA builds the
-groups from that, and sets their tags. The readers in `easyfea.io` do the same from data
-read from a file: the groups are built from the coordinates and connectivity in the
-file.
+groups from that, and sets their tags. The readers in {py:mod}`easyfea.io` do the same
+from data read from a file: the groups are built from the coordinates and connectivity
+in the file.
 
 ## Function spaces
 

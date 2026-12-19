@@ -4,7 +4,8 @@
 
 A parallel run in EasyFEA is the same script with the mesh split between ranks.
 {py:class}`~easyfea.fem.Mesher` builds the partition when the mesh is created under MPI,
-each rank keeps its piece, and the solvers in `easyfea.solvers` solve on the owned rows.
+each rank keeps its piece, and the solvers in {py:mod}`easyfea.solvers` solve on the
+owned rows.
 
 ```{seealso}
 - {ref}`howto-run-with-mpi`
