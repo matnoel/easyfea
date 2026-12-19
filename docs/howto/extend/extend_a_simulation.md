@@ -129,13 +129,15 @@ centre, so the inflating pressure enters the term with a minus sign.
     error = abs(a - a_exact) / a_exact
     print(f"Relative error on the inner radius: {error:.3e}")
 
-    plotter = viz.pyvista.plot(simu, "displacement_norm", deform_factor=1.0)
-    viz.pyvista.plot_boundary_conditions(simu, deform_factor=1.0, plotter=plotter)
+    plotter = viz.pyvista.plot(mesh, color="gray", alpha=0.3)
+    viz.pyvista.plot(
+        simu, "displacement_norm", deform_factor=1.0, plot_mesh=True, plotter=plotter
+    )
     plotter.show(jupyter_backend="static")
 ```
 
-The plot shows the deformed sphere, coloured by the norm of the displacement after the last
-step, with its boundary conditions.
+The plot shows the reference octant as a transparent gray solid and the deformed octant,
+coloured by the norm of the displacement after the last step.
 
 ______________________________________________________________________
 
