@@ -6,6 +6,11 @@ Save a solved simulation to a folder and load it back, without solving it again.
 {py:meth}`~easyfea.simulations._Simu.save` writes it, and
 {py:func}`~easyfea.simulations.load_simu` reads it back.
 
+```{seealso}
+- {ref}`howto-iterate-a-simulation` to save each step of a simulation
+- {ref}`howto-export-results` to export results for ParaView, glTF or USD
+```
+
 ```python
 from easyfea import simulations
 
@@ -13,11 +18,6 @@ simu.save("path/to/folder/")  # simu is a solved simulation
 
 simu = simulations.load_simu("path/to/folder/")
 print(simu)
-```
-
-```{seealso}
-- {ref}`howto-iterate-a-simulation` to save each step of a simulation
-- {ref}`howto-export-results` to export results for ParaView, glTF or USD
 ```
 
 ______________________________________________________________________
