@@ -16,7 +16,7 @@ print(simu)
 ```
 
 ```{seealso}
-- {ref}`howto-save-iterations` to save each step of a simulation
+- {ref}`howto-iterate-a-simulation` to save each step of a simulation
 - {ref}`howto-export-results` to export results for ParaView, glTF or USD
 ```
 
@@ -31,7 +31,7 @@ ______________________________________________________________________
   the `additional_infos` you pass to `save`.
 - `Meshes/mesh{i}.pickle`: one file per mesh of the simulation.
 - `Results/results{N}.pickle`: one file per saved iteration. They are written when the
-  simulation has a folder, see {ref}`howto-save-iterations`. Without a folder, the
+  simulation has a folder, see {ref}`howto-iterate-a-simulation`. Without a folder, the
   iterations stay inside `simulation.pickle`.
 
 `save` sets {py:attr}`~easyfea.simulations._Simu.folder` to the folder and returns the

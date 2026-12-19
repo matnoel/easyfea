@@ -43,6 +43,7 @@ These guides address specific tasks that arise when working with EasyFEA.
 
     simulations/choose_a_simulation
     simulations/add_boundary_conditions
+    simulations/iterate_a_simulation
     simulations/choose_a_solver
     simulations/choose_a_time_scheme
     simulations/choose_a_nonlinear_strategy
@@ -54,7 +55,6 @@ These guides address specific tasks that arise when working with EasyFEA.
     :caption: Results
 
     results/get_results
-    results/save_iterations
     results/plot_results
     results/animate_results
     results/export_results
