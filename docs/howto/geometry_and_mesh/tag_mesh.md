@@ -4,6 +4,12 @@
 
 Name node and element sets of a mesh and use them to apply boundary conditions.
 
+```{seealso}
+- {ref}`howto-add-boundary-conditions`
+- {ref}`howto-create-mesh`
+- {ref}`howto-import-mesh`
+```
+
 Tags are named node and element sets attached to the mesh. They correspond to physical
 groups defined in the meshing tool (Gmsh, Medit, …). Once a mesh is imported with its
 physical groups, tags are the most reliable way to identify boundaries without

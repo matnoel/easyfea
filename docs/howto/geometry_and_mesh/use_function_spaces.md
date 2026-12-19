@@ -4,6 +4,12 @@
 
 Use a different field order than the mesh's elements (non-isoparametric fields).
 
+```{seealso}
+- {ref}`howto-add-boundary-conditions`
+- {ref}`howto-create-mesh`
+- {ref}`howto-import-mesh`
+```
+
 By default a field uses the mesh's elements: it is isoparametric.
 {py:meth}`~easyfea.fem.Mesh._with_function_space` returns a new mesh on which one field uses the complete
 Lagrange elements of another order, on the same geometry. "P2 on TRI3" below means a
