@@ -64,6 +64,7 @@ These guides address specific tasks that arise when working with EasyFEA.
     :caption: Extend EasyFEA
 
     extend/create_a_custom_simulation
+    extend/choose_an_operator
     extend/extend_a_simulation
     extend/subclass_a_simulation
 ```
