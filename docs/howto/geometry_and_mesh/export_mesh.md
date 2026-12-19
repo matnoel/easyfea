@@ -2,8 +2,9 @@
 
 # Export a mesh
 
-Export a mesh to write an EasyFEA {py:class}`~easyfea.fem.Mesh` to a file of another tool.
-Each {py:mod}`easyfea.io` module has a `save_mesh(mesh, folder, name)` function, and {py:func}`easyfea.io.pyvista.easyfea_to_pyvista` gives a PyVista grid.
+Export a mesh to write an EasyFEA {py:class}`~easyfea.fem.Mesh` to a file of another
+tool. Each {py:mod}`easyfea.io` module has a `save_mesh(mesh, folder, name)` function,
+and {py:func}`easyfea.io.pyvista.easyfea_to_pyvista` gives a PyVista grid.
 
 ```{seealso}
 - {ref}`Import a mesh <howto-import-mesh>`, the reverse operation
@@ -23,12 +24,14 @@ io.gmsh.save_mesh(mesh, folder="output", name="mesh")
 
 ## Other formats
 
-`io.medit.save_mesh` writes a Medit `.mesh` file and `io.ensight.save_mesh` an Ensight `.geo` file, with the same arguments.
-`io.gltf.save_mesh` and `io.usd.save_mesh` take the same arguments too.
+`io.medit.save_mesh` writes a Medit `.mesh` file and `io.ensight.save_mesh` an Ensight
+`.geo` file, with the same arguments. `io.gltf.save_mesh` and `io.usd.save_mesh` take
+the same arguments too.
 
 ## To PyVista
 
-`io.pyvista.easyfea_to_pyvista` returns a PyVista `UnstructuredGrid` for plotting or further processing in PyVista.
+`io.pyvista.easyfea_to_pyvista` returns a PyVista `UnstructuredGrid` for plotting or
+further processing in PyVista.
 
 ```python
 from easyfea import io

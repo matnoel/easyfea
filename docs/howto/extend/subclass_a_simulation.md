@@ -2,10 +2,10 @@
 
 # Subclass `_Simu`
 
-Subclass {py:class}`~easyfea.simulations._Simu` (in {py:mod}`easyfea.simulations`) when a
-simulation needs its own class, for example when the assembly cannot be written as a weak
-form given to {py:class}`~easyfea.simulations.Custom`. You declare its fields and its terms,
-and `_Simu` assembles and solves the system.
+Subclass {py:class}`~easyfea.simulations._Simu` (in {py:mod}`easyfea.simulations`) when
+a simulation needs its own class, for example when the assembly cannot be written as a
+weak form given to {py:class}`~easyfea.simulations.Custom`. You declare its fields and
+its terms, and `_Simu` assembles and solves the system.
 
 ```{seealso}
 - {ref}`howto-create-a-custom-simulation`
@@ -18,8 +18,8 @@ ______________________________________________________________________
 ## The same Poisson
 
 The example is the Poisson problem of {ref}`howto-create-a-custom-simulation`, the same
-problem and the same mesh, with the weak form written there. Here the terms are returned by
-`get_list_term` instead of given to `Custom`.
+problem and the same mesh, with the weak form written there. Here the terms are returned
+by `get_list_term` instead of given to `Custom`.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -73,8 +73,9 @@ problem and the same mesh, with the weak form written there. Here the terms are 
     viz.matplotlib.plot(simu, "U", plot_mesh=True)
 ```
 
-It is the Poisson problem of {ref}`howto-create-a-custom-simulation`, so it prints the same
-relative error as the `Custom` example on the same mesh. The plot shows the solution `U` with {py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>`.
+It is the Poisson problem of {ref}`howto-create-a-custom-simulation`, so it prints the
+same relative error as the `Custom` example on the same mesh. The plot shows the
+solution `U` with {py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>`.
 
 `Heat` has the same shape with one term more, a `C` term
 `Term("C", operators.bilinear.uv, coef=self.rho * model.c, num_dofs_per_node=1)` for its
@@ -138,14 +139,14 @@ class MySimulation(_Simu):
         ...
 ```
 
-`fields` and `dict_dofs_values_names` are abstract properties of `_Simu`. A class attribute
-implements them, and a subclass missing either cannot be instantiated. `fields` lists the
-names of the fields the simulation solves for. `dict_dofs_values_names` names, for each
-field, its values in a saved iteration, by role: u, then v and a when the simulation has
-them.
+`fields` and `dict_dofs_values_names` are abstract properties of `_Simu`. A class
+attribute implements them, and a subclass missing either cannot be instantiated.
+`fields` lists the names of the fields the simulation solves for.
+`dict_dofs_values_names` names, for each field, its values in a saved iteration, by
+role: u, then v and a when the simulation has them.
 
-`get_list_term` is the only method where you provide physics specific data. It returns the
-list of {py:class}`~easyfea.simulations.problem.Term` objects, one per contribution to
-$\Krm \urm + \Crm \vrm + \Mrm \arm = \Frm$, at the trial solution `x`. `_Simu` assembles
-those contributions, applies the boundary conditions and solves the system. The slot
-letters and the operators are in {ref}`howto-choose-an-operator`.
+`get_list_term` is the only method where you provide physics specific data. It returns
+the list of {py:class}`~easyfea.simulations.problem.Term` objects, one per contribution
+to $\Krm \urm + \Crm \vrm + \Mrm \arm = \Frm$, at the trial solution `x`. `_Simu`
+assembles those contributions, applies the boundary conditions and solves the system.
+The slot letters and the operators are in {ref}`howto-choose-an-operator`.

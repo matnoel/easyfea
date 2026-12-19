@@ -2,7 +2,10 @@
 
 # Create a nonlinear strategy
 
-A nonlinear strategy is any callable that solves a problem of a {py:class}`~easyfea.simulations._Simu` from a starting guess. It is given to {py:meth}`~easyfea.simulations._Simu.set_solver_nonlinear_strategy`, and {py:class}`~easyfea.solvers.Newton` is the one EasyFEA ships.
+A nonlinear strategy is any callable that solves a problem of a
+{py:class}`~easyfea.simulations._Simu` from a starting guess. It is given to
+{py:meth}`~easyfea.simulations._Simu.set_solver_nonlinear_strategy`, and
+{py:class}`~easyfea.solvers.Newton` is the one EasyFEA ships.
 
 ```{seealso}
 - {ref}`howto-choose-a-nonlinear-strategy` to set a strategy and tune Newton
@@ -13,7 +16,10 @@ ______________________________________________________________________
 
 ## Core example
 
-A damped Newton step takes a fraction $\omega$ of each correction: $\xrm \leftarrow \xrm + \omega \, \Delta \xrm$. The class below solves the hyperelastic plate of {ref}`howto-choose-a-nonlinear-strategy` and prints the norm of $\brm(\xrm)$ at each iteration:
+A damped Newton step takes a fraction $\omega$ of each correction:
+$\xrm \leftarrow \xrm + \omega \, \Delta \xrm$. The class below solves the hyperelastic
+plate of {ref}`howto-choose-a-nonlinear-strategy` and prints the norm of $\brm(\xrm)$ at
+each iteration:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -63,22 +69,31 @@ ______________________________________________________________________
 
 ## What a strategy receives and returns
 
-A strategy is called as `strategy(problem, backend, x0)`. It returns `(x, norms)`: the solution and the norm of $\brm(\xrm)$ at each iteration. The simulation records those norms with the iteration.
+A strategy is called as `strategy(problem, backend, x0)`. It returns `(x, norms)`: the
+solution and the norm of $\brm(\xrm)$ at each iteration. The simulation records those
+norms with the iteration.
 
 - `problem.assemble_system(x)` returns $\Arm(\xrm)$ and $\brm(\xrm)$ at the guess.
 - `problem.get_constraints(x)` returns the boundary conditions at the guess.
-- `problem.system.solve(A, b, x, constraints, backend, comm)` solves for $\Delta \xrm$ and returns it with the norm of $\brm(\xrm)$ over the owned dofs. Here `comm` is `problem.comm`.
+- `problem.system.solve(A, b, x, constraints, backend, comm)` solves for $\Delta \xrm$
+  and returns it with the norm of $\brm(\xrm)$ over the owned dofs. Here `comm` is
+  `problem.comm`.
 
 ______________________________________________________________________
 
 ## Stop and raise
 
-The strategy decides when it has converged. The example stops when the norm falls under `rel_tol` times the first one. It raises {py:class}`~easyfea.solvers.NotConvergedError` when `max_iter` runs out, as {py:class}`~easyfea.solvers.Newton` does.
+The strategy decides when it has converged. The example stops when the norm falls under
+`rel_tol` times the first one. It raises {py:class}`~easyfea.solvers.NotConvergedError`
+when `max_iter` runs out, as {py:class}`~easyfea.solvers.Newton` does.
 
 ______________________________________________________________________
 
 ## Next step: a line search
 
-A line search would choose $\omega$ at each iteration instead of fixing it. EasyFEA does not ship one.
+A line search would choose $\omega$ at each iteration instead of fixing it. EasyFEA does
+not ship one.
 
-With $\omega = 0.9$ the norm falls by $1 - \omega = 0.1$ per iteration from the third iteration on, so the damping costs iterations. With $\omega = 1$ the same loop is Newton and takes 5 iterations on this plate.
+With $\omega = 0.9$ the norm falls by $1 - \omega = 0.1$ per iteration from the third
+iteration on, so the damping costs iterations. With $\omega = 1$ the same loop is Newton
+and takes 5 iterations on this plate.

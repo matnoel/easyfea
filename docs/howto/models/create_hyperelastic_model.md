@@ -2,8 +2,9 @@
 
 # Create a hyperelastic model
 
-A hyperelastic model stores the parameters of a hyperelastic law and gives its energy $W$,
-its stress and its tangent. The laws live in {py:mod}`easyfea.models.mechanics.hyperelastic`.
+A hyperelastic model stores the parameters of a hyperelastic law and gives its energy
+$W$, its stress and its tangent. The laws live in
+{py:mod}`easyfea.models.mechanics.hyperelastic`.
 
 ```{seealso}
 - {ref}`concepts-model`
@@ -26,9 +27,9 @@ The core example creates a Neo-Hookean law and prints its shear coefficient.
 
 ## Symbols and invariants
 
-The law gives the strain energy $W(\boldsymbol{e})$ per unit reference volume, as a function
-of the Green-Lagrange strain $\boldsymbol{e}$. With the right Cauchy-Green tensor
-$\boldsymbol{C} = \boldsymbol{I} + 2\boldsymbol{e}$, the chain rule gives:
+The law gives the strain energy $W(\boldsymbol{e})$ per unit reference volume, as a
+function of the Green-Lagrange strain $\boldsymbol{e}$. With the right Cauchy-Green
+tensor $\boldsymbol{C} = \boldsymbol{I} + 2\boldsymbol{e}$, the chain rule gives:
 
 $$
 \boldsymbol{\Sigma} = \dfrac{\partial W}{\partial \boldsymbol{e}} = 2\,\dfrac{\partial W}{\partial \boldsymbol{C}},
@@ -47,8 +48,8 @@ I_2 = \dfrac{1}{2}\left[(\operatorname{tr} \boldsymbol{C})^2 - \operatorname{tr}
 I_3 = \det \boldsymbol{C}
 $$
 
-and, for two fibre directions $\boldsymbol{T}_1$ and $\boldsymbol{T}_2$ (unit vectors, normalised
-by the law):
+and, for two fibre directions $\boldsymbol{T}_1$ and $\boldsymbol{T}_2$ (unit vectors,
+normalised by the law):
 
 $$
 I_4 = \boldsymbol{T}_1 \cdot \boldsymbol{C}\boldsymbol{T}_1, \quad
@@ -56,7 +57,8 @@ I_6 = \boldsymbol{T}_2 \cdot \boldsymbol{C}\boldsymbol{T}_2, \quad
 I_8 = \boldsymbol{T}_1 \cdot \boldsymbol{C}\boldsymbol{T}_2
 $$
 
-The reduced invariants are $J_1 = I_1 I_3^{-1/3}$, $J_2 = I_2 I_3^{-2/3}$ and $J = \sqrt{I_3}$.
+The reduced invariants are $J_1 = I_1 I_3^{-1/3}$, $J_2 = I_2 I_3^{-2/3}$ and
+$J = \sqrt{I_3}$.
 
 ## {py:class}`~easyfea.models.mechanics.hyperelastic.NeoHookean`
 
@@ -166,8 +168,8 @@ mat = models.mechanics.hyperelastic.HolzapfelOgden(
 ## {py:class}`~easyfea.models.mechanics.hyperelastic.AutoDiff`
 
 Use it for a potential the library does not ship. Write only $W(\boldsymbol{C})$ with
-`jax.numpy`: the stress and the tangent come from `jax`, with the chain rule above applied
-once. Needs `pip install easyfea[jax]`.
+`jax.numpy`: the stress and the tangent come from `jax`, with the chain rule above
+applied once. Needs `pip install easyfea[jax]`.
 
 A Neo-Hookean potential, which matches the law above:
 
@@ -204,9 +206,10 @@ mat = models.mechanics.hyperelastic.AutoDiff(
 )
 ```
 
-The `aux` arguments are the fields `W` takes after $\boldsymbol{C}$. `in_axes` says which
-of them vary per point. The library example `examples/mechanics/hyperelastic/auto_diff_potential.py`
-checks each shipped law against its hand-written derivatives.
+The `aux` arguments are the fields `W` takes after $\boldsymbol{C}$. `in_axes` says
+which of them vary per point. The library example
+`examples/mechanics/hyperelastic/auto_diff_potential.py` checks each shipped law against
+its hand-written derivatives.
 
 (simulations-incompressible)=
 
@@ -251,7 +254,8 @@ simu.add_surface_load(nodes_right, [0.01], ["y"])
 _ = simu.solve()
 ```
 
-{py:meth}`~easyfea.fem.Mesh._with_function_space` is an advanced method: use with caution.
+{py:meth}`~easyfea.fem.Mesh._with_function_space` is an advanced method: use with
+caution.
 
 ```{warning}
 - A law with a non-zero bulk term is refused, because it locks against the pressure:

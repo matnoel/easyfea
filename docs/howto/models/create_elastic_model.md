@@ -117,8 +117,8 @@ strain on a 2D mesh, `False` the plane stress.
 
 ## {py:class}`~easyfea.models.mechanics.elastic.TransverselyIsotropic`
 
-Use it when the material has one isotropic plane (T, R) and one longitudinal direction L,
-as a unidirectional fibre composite does.
+Use it when the material has one isotropic plane (T, R) and one longitudinal direction
+L, as a unidirectional fibre composite does.
 
 Its example values are $E_l = 12\,000$, $E_t = 800$, $G_l = 500$, $v_l = 0.3$ and
 $v_t = 0.4$. Define the intermediate coefficients first:
@@ -173,8 +173,8 @@ Use it when the material has three perpendicular planes of symmetry, as a rolled
 sheet does.
 
 Its example values are $E_1 = 12\,000$, $E_2 = 800$, $E_3 = 500$, $G_{23} = 200$,
-$G_{13} = 300$, $G_{12} = 400$, $v_{23} = 0.3$, $v_{13} = 0.25$ and $v_{12} = 0.4$. Define
-the determinant first:
+$G_{13} = 300$, $G_{12} = 400$, $v_{23} = 0.3$, $v_{13} = 0.25$ and $v_{12} = 0.4$.
+Define the determinant first:
 
 $$
 \Delta = -E_1 E_2 + E_1 E_3 v_{23}^2 + E_2^2 v_{12}^2 + 2 E_2 E_3 v_{12} v_{13} v_{23} + E_2 E_3 v_{13}^2
@@ -234,8 +234,8 @@ $|v_{12}| < \sqrt{E_1/E_2}$; a `ValueError` is raised when C is computed otherwi
 
 ## {py:class}`~easyfea.models.mechanics.elastic.Anisotropic`
 
-Use it for any other linear elastic law, such as a C measured or computed elsewhere. Give
-C in the global frame: a (6, 6), or a (3, 3) in plane strain only.
+Use it for any other linear elastic law, such as a C measured or computed elsewhere.
+Give C in the global frame: a (6, 6), or a (3, 3) in plane strain only.
 
 The example is a cubic material, with $c_{11} = 168\,400$, $c_{12} = 121\,400$ and
 $c_{44} = 75\,400$. Its entries are:

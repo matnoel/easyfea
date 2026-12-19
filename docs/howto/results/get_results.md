@@ -2,7 +2,9 @@
 
 # Get simulation results
 
-Read a result of a solved simulation as a NumPy array with {py:meth}`~easyfea.simulations._Simu.get_result`. The names it accepts come from {py:meth}`~easyfea.simulations._Simu.get_results_available`.
+Read a result of a solved simulation as a NumPy array with
+{py:meth}`~easyfea.simulations._Simu.get_result`. The names it accepts come from
+{py:meth}`~easyfea.simulations._Simu.get_results_available`.
 
 ```{seealso}
 - {ref}`howto-iterate-a-simulation` to read a saved step with `iter=`
@@ -14,7 +16,8 @@ ______________________________________________________________________
 
 ## Read a result
 
-Here a clamped plate gets a load on its right edge. The unknown name is caught to show the error, then the result names and two fields are read:
+Here a clamped plate gets a load on its right edge. The unknown name is caught to show
+the error, then the result names and two fields are read:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -48,13 +51,17 @@ Here a clamped plate gets a load on its right edge. The unknown name is caught t
     print(svm)
 ```
 
-`uy` has one value per node. `at_nodes=False` returns one value per element, which is how `Svm` is read here.
+`uy` has one value per node. `at_nodes=False` returns one value per element, which is
+how `Svm` is read here.
 
 ______________________________________________________________________
 
 ## Components in 2D
 
-In 2D, strains and stresses are 6-component states: `Szz`, `Ezz`, `Svm`, `Evm` and the whole tensors (`xx, yy, zz, yz, xz, xy`) include the out-of-plane part. Where the model leaves zz undefined (a 2D-only stiffness under plane strain, some phase-field splits), zz, vm and the whole tensor are not offered.
+In 2D, strains and stresses are 6-component states: `Szz`, `Ezz`, `Svm`, `Evm` and the
+whole tensors (`xx, yy, zz, yz, xz, xy`) include the out-of-plane part. Where the model
+leaves zz undefined (a 2D-only stiffness under plane strain, some phase-field splits),
+zz, vm and the whole tensor are not offered.
 
 ______________________________________________________________________
 

@@ -11,8 +11,8 @@ its models as declared attributes, and a user's own PDE is a `simulations.Custom
 the last API renames in (#80) of the release in the same pass. A script coming from 8.1
 applies the PEP 8 section first; the names below are the ones that section produces.
 
-- **Breaking:** a rotation axis is `(point, axis)`: `rotate(theta, center, direction)` is
-  `rotate(theta, point, axis)` on `Point`, geometries and `Mesh`, and
+- **Breaking:** a rotation axis is `(point, axis)`: `rotate(theta, center, direction)`
+  is `rotate(theta, point, axis)` on `Point`, geometries and `Mesh`, and
   `create_mesh_revolution(inclusions, point, direction, …)` takes `axis`. A plane stays
   `(point, n)` (`mirror`), and `translate(dx, dy, dz)` is unchanged.
 - **Breaking:** the flat class paths move to their physics tree, with no alias:

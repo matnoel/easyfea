@@ -2,10 +2,10 @@
 
 # Extend an existing simulation
 
-Extend a built in simulation in {py:mod}`easyfea.simulations` by subclassing it and adding
-{py:class}`~easyfea.simulations.problem.Term` objects to `get_list_term`. The list is rebuilt
-at every assembly, so a value that changes between steps is a parameter of the subclass and
-is read there.
+Extend a built in simulation in {py:mod}`easyfea.simulations` by subclassing it and
+adding {py:class}`~easyfea.simulations.problem.Term` objects to `get_list_term`. The
+list is rebuilt at every assembly, so a value that changes between steps is a parameter
+of the subclass and is read there.
 
 ```{seealso}
 - {ref}`howto-choose-an-operator`
@@ -18,16 +18,16 @@ ______________________________________________________________________
 ## An inflated sphere octant
 
 The example inflates a thick hollow sphere with an internal pressure. Only one octant is
-meshed. It is symmetric on the three coordinate planes, so the normal displacement is zero
-on each plane. The outer surface is free.
+meshed. It is symmetric on the three coordinate planes, so the normal displacement is
+zero on each plane. The outer surface is free.
 
 The material is neo Hookean and incompressible. At $J = 1$, `NeoHookean(K=mu/2)` has the
 energy $W = \frac{\mu}{2}(I_1 - 3)$, with no bulk term. The pressure field of
 {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` enforces $J = 1$.
 
-Let $r_i$ and $r_o$ be the inner and outer radii in the reference sphere, and $a$ the inner
-radius after inflation. Incompressibility gives the deformed radius at a reference radius
-$R$,
+Let $r_i$ and $r_o$ be the inner and outer radii in the reference sphere, and $a$ the
+inner radius after inflation. Incompressibility gives the deformed radius at a reference
+radius $R$,
 
 $$
 r = \left(R^3 + a^3 - r_i^3\right)^{1/3}.
@@ -42,10 +42,10 @@ $$
 
 The subclass adds this pressure as a follower load on the inner surface. A write to the
 `pressure` parameter marks the matrices outdated. The list of terms is rebuilt at every
-assembly, so the new value is read there. The mesh is TETRA10 for the displacement, so its
-faces are TRI6. `following_pressure` is called on those `dim=2` groups, restricted to the
-elements tagged `inner`. The stored inner faces point out of the material, toward the
-centre, so the inflating pressure enters the term with a minus sign.
+assembly, so the new value is read there. The mesh is TETRA10 for the displacement, so
+its faces are TRI6. `following_pressure` is called on those `dim=2` groups, restricted
+to the elements tagged `inner`. The stored inner faces point out of the material, toward
+the centre, so the inflating pressure enters the term with a minus sign.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -148,8 +148,9 @@ same way, on top of {py:class}`~easyfea.simulations.mechanics.Hyperelastic`. It 
 {ref}`easyfea-examples-cardiacelastodynamics`.
 
 Some arguments depend on the element group. `RigidContact`, in
-{ref}`easyfea-examples-contact`, extends {py:class}`~easyfea.simulations.mechanics.Elastic`
-with penalty contact. Its term names a method `(group_elem, u)` instead of an operator,
-because the gap and the normal are computed from the quadrature points of the group it is
-called with. The method then returns the arrays of
-{py:func}`~easyfea.fem.operators.nonlinear.penalty_contact` for that group.
+{ref}`easyfea-examples-contact`, extends
+{py:class}`~easyfea.simulations.mechanics.Elastic` with penalty contact. Its term names
+a method `(group_elem, u)` instead of an operator, because the gap and the normal are
+computed from the quadrature points of the group it is called with. The method then
+returns the arrays of {py:func}`~easyfea.fem.operators.nonlinear.penalty_contact` for
+that group.

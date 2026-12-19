@@ -11,7 +11,9 @@ Meshes are produced by {py:class}`~easyfea.fem.Mesher` (which wraps
 - {ref}`What a mesh is <concepts-mesh>`
 ```
 
-The domain comes from a geometric object, see {ref}`Create a geometric object <howto-create-geom>`, where `mesh_size` sets the local element size.
+The domain comes from a geometric object, see
+{ref}`Create a geometric object <howto-create-geom>`, where `mesh_size` sets the local
+element size.
 
 ______________________________________________________________________
 
@@ -40,8 +42,8 @@ optional inclusions (holes, filled regions), cracks, and local refinement.
     viz.matplotlib.plot_tags(mesh, use_color_cycler=True)
 ```
 
-{py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` names the surface and lines of the mesh,
-which can then {ref}`select nodes <howto-tag-mesh>`.
+{py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` names the surface
+and lines of the mesh, which can then {ref}`select nodes <howto-tag-mesh>`.
 
 ### Rectangle with a circular hole
 

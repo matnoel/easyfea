@@ -11,9 +11,9 @@ Use a different field order than the mesh's elements (non-isoparametric fields).
 ```
 
 By default a field uses the mesh's elements: it is isoparametric.
-{py:meth}`~easyfea.fem.Mesh._with_function_space` returns a new mesh on which one field uses the complete
-Lagrange elements of another order, on the same geometry. "P2 on TRI3" below means a
-quadratic field on a linear mesh, "P1 on TRI6" the opposite.
+{py:meth}`~easyfea.fem.Mesh._with_function_space` returns a new mesh on which one field
+uses the complete Lagrange elements of another order, on the same geometry. "P2 on TRI3"
+below means a quadratic field on a linear mesh, "P1 on TRI6" the opposite.
 
 ```python
 from easyfea import ElemType, models, simulations
@@ -129,8 +129,8 @@ between them: selecting the top and bottom of a strip one element thick also tak
 end sides' mid-edge nodes
 ({ref}`see the figure <howto-select-nodes-and-elements-check-selection>`). To avoid
 this, select one face per call, or by tag: here `mesh.get_nodes_tags("L2", field=U)`
-takes exactly the nodes of the outer arc. {py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>`
-shows that name:
+takes exactly the nodes of the outer arc.
+{py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` shows that name:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -138,7 +138,8 @@ shows that name:
     viz.matplotlib.plot_tags(mesh, use_color_cycler=True)
 ```
 
-Check what was picked with {py:func}`viz.matplotlib.plot_boundary_conditions <easyfea.viz.matplotlib.plot_boundary_conditions>`,
+Check what was picked with
+{py:func}`viz.matplotlib.plot_boundary_conditions <easyfea.viz.matplotlib.plot_boundary_conditions>`,
 which draws every selected node.
 
 The geometry does not change, which sets the limits on a curved boundary:

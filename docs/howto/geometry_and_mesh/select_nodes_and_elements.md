@@ -128,11 +128,12 @@ select them too. See {ref}`howto-use-function-spaces`.
 
 To check what a selection picked, apply it as a condition and draw it with
 {py:func}`viz.matplotlib.plot_boundary_conditions <easyfea.viz.matplotlib.plot_boundary_conditions>`,
-or {py:func}`viz.pyvista.plot_boundary_conditions <easyfea.viz.pyvista.plot_boundary_conditions>`
-for an interactive 3D view: it
-draws every selected node, those a space adds included. On a strip one element thick,
-selecting the top and the bottom in one call also takes the mid-edge nodes of the end
-sides, whose two vertices are selected. One call per face does not:
+or
+{py:func}`viz.pyvista.plot_boundary_conditions <easyfea.viz.pyvista.plot_boundary_conditions>`
+for an interactive 3D view: it draws every selected node, those a space adds included.
+On a strip one element thick, selecting the top and the bottom in one call also takes
+the mid-edge nodes of the end sides, whose two vertices are selected. One call per face
+does not:
 
 ```{eval-rst}
 .. jupyter-execute::

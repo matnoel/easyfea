@@ -2,15 +2,17 @@
 
 # Merge meshes
 
-Merge meshes to combine several {py:class}`~easyfea.fem.Mesh` objects into one, with the static method {py:meth}`~easyfea.fem.Mesh.merge`.
-Coincident nodes are merged, so parts that share an edge become one conforming mesh.
+Merge meshes to combine several {py:class}`~easyfea.fem.Mesh` objects into one, with the
+static method {py:meth}`~easyfea.fem.Mesh.merge`. Coincident nodes are merged, so parts
+that share an edge become one conforming mesh.
 
 ```{seealso}
 - {ref}`Apply geometric operations <howto-apply-geometric-operations>` to place each part before merging
 - {ref}`Create a mesh <howto-create-mesh>`
 ```
 
-Here a second rectangle is rotated and moved so that it sits on top of the first and shares its edge.
+Here a second rectangle is rotated and moved so that it sits on top of the first and
+shares its edge.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -43,7 +45,8 @@ merged = Mesh.merge([part_1, part_2], construct_unique_elements=False)
 
 ## Node mapping
 
-`return_mapping=True` also returns, for each input mesh, the index of each of its nodes in the merged mesh.
+`return_mapping=True` also returns, for each input mesh, the index of each of its nodes
+in the merged mesh.
 
 ```python
 merged, mapping = Mesh.merge([part_1, part_2], return_mapping=True)

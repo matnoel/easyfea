@@ -2,7 +2,8 @@
 
 # Create an inelastic model
 
-An inelastic model adds plasticity or viscoelasticity to an elastic model, in {py:mod}`easyfea.models.mechanics.inelastic`.
+An inelastic model adds plasticity or viscoelasticity to an elastic model, in
+{py:mod}`easyfea.models.mechanics.inelastic`.
 
 ```{seealso}
 - {ref}`howto-create-my-inelastic-behavior`

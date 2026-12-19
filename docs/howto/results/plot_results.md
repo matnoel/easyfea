@@ -2,7 +2,11 @@
 
 # Plot results
 
-Plot a result field on the mesh with {py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>` or {py:func}`viz.pyvista.plot <easyfea.viz.pyvista.plot>`, and animate it. The two viewers are {py:mod}`~easyfea.viz.matplotlib` and {py:mod}`~easyfea.viz.pyvista`, and they share their function names.
+Plot a result field on the mesh with
+{py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>` or
+{py:func}`viz.pyvista.plot <easyfea.viz.pyvista.plot>`, and animate it. The two viewers
+are {py:mod}`~easyfea.viz.matplotlib` and {py:mod}`~easyfea.viz.pyvista`, and they share
+their function names.
 
 ```{seealso}
 - {ref}`howto-get-results` to read the values a plot shows
@@ -14,7 +18,8 @@ ______________________________________________________________________
 
 ## Plot a field on a mesh alone
 
-A viewer takes a mesh as `obj`, so no simulation is needed. Pass a NumPy array as `result`: here a function of the node coordinates is drawn on a mesh:
+A viewer takes a mesh as `obj`, so no simulation is needed. Pass a NumPy array as
+`result`: here a function of the node coordinates is drawn on a mesh:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -33,7 +38,11 @@ A viewer takes a mesh as `obj`, so no simulation is needed. Pass a NumPy array a
     viz.matplotlib.plot(mesh, field)
 ```
 
-`result` takes one value per node, shape `(nn,)`, or one value per element, shape `(ne,)`. `at_nodes` says which one it is: element values are converted to nodal values by default, and with `at_nodes=False` nodal values are averaged on each element. An array of shape `(ne, nq)`, one value per quadrature point, is averaged over its points. Any other size raises an exception, and a name such as `"uy"` needs a simulation.
+`result` takes one value per node, shape `(nn,)`, or one value per element, shape
+`(ne,)`. `at_nodes` says which one it is: element values are converted to nodal values
+by default, and with `at_nodes=False` nodal values are averaged on each element. An
+array of shape `(ne, nq)`, one value per quadrature point, is averaged over its points.
+Any other size raises an exception, and a name such as `"uy"` needs a simulation.
 
 PyVista takes the same mesh and array:
 
@@ -69,9 +78,17 @@ Here the same clamped plate is plotted with its vertical displacement:
     viz.matplotlib.plot(simu, "uy", deform_factor=1)
 ```
 
-The viewers take the same options for the field, the colors, the style and the annotations. `result` picks the field, `coef` scales it, and `at_nodes=False` plots element values. `cmap`, `num_colors`, `clim`, `colorbar_title`, `plot_colorbar` and `vertical_colorbar` set the colorbar. `color`, `edgecolor`, `linewidth`, `alpha`, `plot_mesh`, `plot_nodes` and `node_size` set the style. `title`, `label`, `show_grid` and `bounds` annotate and frame the figure.
+The viewers take the same options for the field, the colors, the style and the
+annotations. `result` picks the field, `coef` scales it, and `at_nodes=False` plots
+element values. `cmap`, `num_colors`, `clim`, `colorbar_title`, `plot_colorbar` and
+`vertical_colorbar` set the colorbar. `color`, `edgecolor`, `linewidth`, `alpha`,
+`plot_mesh`, `plot_nodes` and `node_size` set the style. `title`, `label`, `show_grid`
+and `bounds` annotate and frame the figure.
 
-Each viewer also takes its own options. matplotlib takes `ax` to draw in an existing axes, and `folder` and `filename` to save the figure. PyVista takes `plotter` to draw in an existing scene, and `camera_position`, `clip_axis`, `clip_center`, `style` and `scalar_bar_kwargs`.
+Each viewer also takes its own options. matplotlib takes `ax` to draw in an existing
+axes, and `folder` and `filename` to save the figure. PyVista takes `plotter` to draw in
+an existing scene, and `camera_position`, `clip_axis`, `clip_center`, `style` and
+`scalar_bar_kwargs`.
 
 ```{warning}
 - **Use `linewidth`, not `lw`.** EasyFEA raises a `ValueError` on the matplotlib spelling.
@@ -103,7 +120,8 @@ ______________________________________________________________________
 
 ## Save a figure
 
-{py:func}`viz.matplotlib.save_fig <easyfea.viz.matplotlib.save_fig>` saves the current figure as a PDF. `extension` changes the format:
+{py:func}`viz.matplotlib.save_fig <easyfea.viz.matplotlib.save_fig>` saves the current
+figure as a PDF. `extension` changes the format:
 
 ```python
 viz.matplotlib.save_fig(folder, "my_figure")
@@ -113,7 +131,8 @@ ______________________________________________________________________
 
 ## Interactive 3D view (PyVista)
 
-{py:mod}`~easyfea.viz.pyvista` opens an interactive window with [PyVista](https://pyvista.org):
+{py:mod}`~easyfea.viz.pyvista` opens an interactive window with
+[PyVista](https://pyvista.org):
 
 ```python
 viz.pyvista.plot(simu, "uy")
@@ -127,19 +146,30 @@ ______________________________________________________________________
 
 ## Animate a result
 
-{py:func}`viz.matplotlib.create_movie_simu <easyfea.viz.matplotlib.create_movie_simu>` draws a result at each saved iteration and writes a GIF or a movie to `folder`. `num_samples` caps the number of frames, 200 by default. The PyVista function has the same arguments:
+{py:func}`viz.matplotlib.create_movie_simu <easyfea.viz.matplotlib.create_movie_simu>`
+draws a result at each saved iteration and writes a GIF or a movie to `folder`.
+`num_samples` caps the number of frames, 200 by default. The PyVista function has the
+same arguments:
 
 ```python
 viz.matplotlib.create_movie_simu(simu, "uy", folder=folder, filename="animation.gif")
 viz.pyvista.create_movie_simu(simu, "uy", folder=folder, filename="animation.gif")
 ```
 
-For your own frames, {py:func}`viz.matplotlib.create_movie_func <easyfea.viz.matplotlib.create_movie_func>` and {py:func}`viz.pyvista.create_movie_func <easyfea.viz.pyvista.create_movie_func>` call your function once per frame with the frame index `i`. They differ in what the function gets:
+For your own frames,
+{py:func}`viz.matplotlib.create_movie_func <easyfea.viz.matplotlib.create_movie_func>`
+and {py:func}`viz.pyvista.create_movie_func <easyfea.viz.pyvista.create_movie_func>`
+call your function once per frame with the frame index `i`. They differ in what the
+function gets:
 
-- matplotlib calls `func(fig, i)`. The figure is not cleared between frames, so the function clears it. `dpi` (200 by default) and `show` are also arguments.
-- PyVista calls `func(plotter, i)`. EasyFEA clears the plotter before each frame and keeps the view of the first frame for the others.
+- matplotlib calls `func(fig, i)`. The figure is not cleared between frames, so the
+  function clears it. `dpi` (200 by default) and `show` are also arguments.
+- PyVista calls `func(plotter, i)`. EasyFEA clears the plotter before each frame and
+  keeps the view of the first frame for the others.
 
-The frames are the saved iterations. `simu._get_sampled_iterations(20)` is a protected helper: it returns at most 20 saved iterations, evenly spread, the first and last included.
+The frames are the saved iterations. `simu._get_sampled_iterations(20)` is a protected
+helper: it returns at most 20 saved iterations, evenly spread, the first and last
+included.
 
 ```python
 iterations = simu._get_sampled_iterations(20)
@@ -160,4 +190,5 @@ def func(plotter, i):
 viz.pyvista.create_movie_func(func, iterations.size, folder, "animation.gif")
 ```
 
-`examples/mechanics/elastic/elas7.py` animates a result, and `examples/mechanics/contact/contact1.py` animates its own frames.
+`examples/mechanics/elastic/elas7.py` animates a result, and
+`examples/mechanics/contact/contact1.py` animates its own frames.

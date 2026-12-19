@@ -29,12 +29,14 @@ Start from a plate with a hole:
     material = models.mechanics.elastic.Isotropic(2)
 ```
 
-{py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` draws the tags of a
-mesh with their names, as does {py:func}`viz.pyvista.plot_tags <easyfea.viz.pyvista.plot_tags>`. A mesh built from a geometry names
-its points, lines, surfaces and volumes `P0`, `L0`, `S0`, `V0`, and so on; an imported
-mesh keeps the names of its physical groups. By default it names the mesh's two highest
-dimensions: surfaces and lines in 2D, volumes and surfaces in 3D. `dim_elems` picks
-others, and the lines are always drawn. In 3D everything is see-through.
+{py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` draws the tags of
+a mesh with their names, as does
+{py:func}`viz.pyvista.plot_tags <easyfea.viz.pyvista.plot_tags>`. A mesh built from a
+geometry names its points, lines, surfaces and volumes `P0`, `L0`, `S0`, `V0`, and so
+on; an imported mesh keeps the names of its physical groups. By default it names the
+mesh's two highest dimensions: surfaces and lines in 2D, volumes and surfaces in 3D.
+`dim_elems` picks others, and the lines are always drawn. In 3D everything is
+see-through.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -84,8 +86,8 @@ non-isoparametric space, `field=` returns the field's nodes on them.
 ## Assign a custom tag
 
 {py:meth}`~easyfea.fem.Mesh.set_tag` names the elements a selection holds, here the
-upper half of the left side, and {py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` then draws
-it:
+upper half of the left side, and
+{py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` then draws it:
 
 ```{eval-rst}
 .. jupyter-execute::

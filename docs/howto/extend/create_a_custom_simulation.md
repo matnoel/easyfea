@@ -25,8 +25,9 @@ $$
 $$
 
 The exact solution is $u = \sin(\pi x)\sin(\pi y) / (2\pi^2)$. It is the same problem as
-`examples/custom/poisson2.py` in {ref}`easyfea-examples-custom`, on a coarser mesh here. The weak form multiplies
-by a test function $v$ that vanishes on $\partial\Omega$ and integrates by parts:
+`examples/custom/poisson2.py` in {ref}`easyfea-examples-custom`, on a coarser mesh here.
+The weak form multiplies by a test function $v$ that vanishes on $\partial\Omega$ and
+integrates by parts:
 
 $$
 \int_\Omega \nabla u \cdot \nabla v \, \mathrm{d}\Omega
@@ -89,7 +90,8 @@ called with and passes it to `v`.
     viz.matplotlib.plot(simu, "U", plot_mesh=True)
 ```
 
-The plot shows the solution `U` with {py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>`.
+The plot shows the solution `U` with
+{py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>`.
 
 ______________________________________________________________________
 
@@ -195,4 +197,3 @@ from easyfea.fem import Field
 u = Field("U", num_dofs_per_node=2, order=2)  # a P2 vector unknown
 p = Field("P", num_dofs_per_node=1)  # isoparametric scalar
 ```
-

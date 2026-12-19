@@ -2,8 +2,9 @@
 
 # Apply geometric operations
 
-Apply geometric operations to move a {py:class}`~easyfea.fem.Mesh` or a geometric object with `translate`, `rotate` and `mirror`.
-The methods are on {py:class}`~easyfea.fem.Mesh` and on {py:class}`~easyfea.geoms._Geom`.
+Apply geometric operations to move a {py:class}`~easyfea.fem.Mesh` or a geometric object
+with `translate`, `rotate` and `mirror`. The methods are on
+{py:class}`~easyfea.fem.Mesh` and on {py:class}`~easyfea.geoms._Geom`.
 
 ```{seealso}
 - {ref}`Create a mesh <howto-create-mesh>`
@@ -40,7 +41,8 @@ mesh.translate(dx=1.0, dy=-0.5)
 
 ## Rotate
 
-`rotate(theta, point, axis)` turns the mesh by `theta` degrees around the line through `point` along `axis`.
+`rotate(theta, point, axis)` turns the mesh by `theta` degrees around the line through
+`point` along `axis`.
 
 ```python
 mesh.rotate(theta=90, point=(0, 0, 0), axis=(0, 0, 1))
@@ -56,8 +58,9 @@ mesh.mirror(point=(0, 0, 0), n=(1, 0, 0))
 
 ## On a geometric object
 
-The same three methods work on a {py:class}`~easyfea.geoms.Rectangle`, a {py:class}`~easyfea.geoms.Circle` or another geometric object.
-Their `copy` argument keeps the original and returns the new object.
+The same three methods work on a {py:class}`~easyfea.geoms.Rectangle`, a
+{py:class}`~easyfea.geoms.Circle` or another geometric object. Their `copy` argument
+keeps the original and returns the new object.
 
 ```python
 from easyfea.geoms import Rectangle

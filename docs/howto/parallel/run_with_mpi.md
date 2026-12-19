@@ -4,7 +4,8 @@
 
 Run an EasyFEA script on several MPI ranks: every simulation of
 {py:mod}`easyfea.simulations` runs in parallel with the script unchanged. It uses
-[`mpi4py`](https://mpi4py.readthedocs.io) and [`petsc4py`](https://petsc4py.readthedocs.io).
+[`mpi4py`](https://mpi4py.readthedocs.io) and
+[`petsc4py`](https://petsc4py.readthedocs.io).
 
 ```{seealso}
 - {ref}`concepts-parallel` for how a parallel run splits the mesh and the system
@@ -85,8 +86,8 @@ recomputed on demand by {py:meth}`~easyfea.simulations._Simu.get_result`.
 Each rank writes its own mesh to `Rank{r}/Meshes/mesh{k}.pickle` when it becomes
 current, and an iteration names the mesh it was solved on. Reading an iteration back
 ({py:meth}`~easyfea.simulations._Simu.set_iter`, `get_result(..., iter=i)`) needs the
-same number of ranks that saved it. Serially, a run saved over N ranks is assembled
-into the whole from its N rank meshes; on another rank count it raises.
+same number of ranks that saved it. Serially, a run saved over N ranks is assembled into
+the whole from its N rank meshes; on another rank count it raises.
 
 Editing the mesh with a folder set, once iterations are saved on it, starts a new mesh
 index: earlier iterations keep the mesh they were solved on. Without a folder, an edit
@@ -109,10 +110,10 @@ Iteration results will then be saved in `path/to/folder/Rank{r}/Results` as
 ### Save and load a simulation under MPI
 
 {py:meth}`~easyfea.simulations._Simu.save` writes one pickle file per rank
-(`path/to/folder/Rank{r}/simulation.pickle`), with the iterations kept in memory.
-Under `mpirun` on as many ranks, {py:func}`~easyfea.simulations.load_simu` gives each
-rank its partition back, so a run resumes where it was saved; on another rank count it
-raises. Serially, it reads every `Rank{r}/` folder and returns the whole simulation:
+(`path/to/folder/Rank{r}/simulation.pickle`), with the iterations kept in memory. Under
+`mpirun` on as many ranks, {py:func}`~easyfea.simulations.load_simu` gives each rank its
+partition back, so a run resumes where it was saved; on another rank count it raises.
+Serially, it reads every `Rank{r}/` folder and returns the whole simulation:
 `get_result`, {py:meth}`~easyfea.simulations._Simu.set_iter`, Matplotlib and PyVista
 work on the whole mesh, e.g. on a laptop after a cluster run.
 

@@ -39,9 +39,9 @@ path of `simulation.pickle`.
 
 ## Load a simulation
 
-{py:func}`~easyfea.simulations.load_simu` reads `simulation.pickle` from the folder. Pass
-`filename` to load a simulation saved under another name. Its `folder` is set to the
-folder it was loaded from.
+{py:func}`~easyfea.simulations.load_simu` reads `simulation.pickle` from the folder.
+Pass `filename` to load a simulation saved under another name. Its `folder` is set to
+the folder it was loaded from.
 
 ## Save and load under MPI
 

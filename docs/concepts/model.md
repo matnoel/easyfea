@@ -14,8 +14,8 @@ them.
 
 A model is optional for a simulation. {py:class}`~easyfea.simulations.Custom` holds
 none: it takes fields and terms only. A simulation can hold several models:
-{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` holds an elastic
-material and a phase-field model. {py:class}`~easyfea.simulations.mechanics.structural.Beam`
+{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` holds an elastic material
+and a phase-field model. {py:class}`~easyfea.simulations.mechanics.structural.Beam`
 takes one beam or a list of beams.
 
 A simulation calls the model's functions at the integration points of each element
@@ -46,8 +46,8 @@ the simulation outdated, and the next solve rebuilds its system.
 ## Checked parameters
 
 A parameter is checked when written, before the new value is stored. For
-{py:class}`~easyfea.models.mechanics.elastic.Isotropic`, `E` must be at least 0 and
-`v` must lie in ]-1, 0.5[. Both writes below are refused.
+{py:class}`~easyfea.models.mechanics.elastic.Isotropic`, `E` must be at least 0 and `v`
+must lie in \]-1, 0.5\[. Both writes below are refused.
 
 ```python
 material.E = -1
@@ -60,13 +60,13 @@ The simulation observes its models. Writing a parameter marks the model outdated
 warns the simulation, which drops its contributions and its matrix A. The next solve
 rebuilds A and b from the current parameters. A linear simulation keeps its
 contributions, A and b until then: it does not recompute them at each solve. Call
-{py:meth}`~easyfea.simulations._Simu.request_update` to mark them outdated yourself,
-for example after changing data the simulation does not observe.
+{py:meth}`~easyfea.simulations._Simu.request_update` to mark them outdated yourself, for
+example after changing data the simulation does not observe.
 
 ## Changing a parameter in a loop
 
-Changing a parameter and solving again is enough to evaluate a new value. This sketch
-is not executed.
+Changing a parameter and solving again is enough to evaluate a new value. This sketch is
+not executed.
 
 ```python
 def cost_function(E):
