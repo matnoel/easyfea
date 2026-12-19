@@ -2,113 +2,64 @@
 
 # Import a mesh
 
-A **mesh** can be loaded from an external file instead of being generated from geometry.
-All import paths return a {py:class}`~easyfea.fem.Mesh` that can be used directly in any
-simulation ({py:class}`~easyfea.simulations._Simu`). Import utilities are available in
-the {py:class}`~easyfea.fem.Mesher` class and in {py:mod}`easyfea.io`, one module per
-format.
+Import a mesh to load a {py:class}`~easyfea.fem.Mesh` from a file or a PyVista grid instead of creating one with {py:class}`~easyfea.fem.Mesher`.
+The loaders live in {py:class}`~easyfea.fem.Mesher` and in {py:mod}`easyfea.io`, one module per format.
 
-When a mesh file contains **physical groups** (named regions, boundaries), EasyFEA
-preserves them as **tags**. Tags are the primary way to identify node and element sets
-to apply boundary conditions — see {ref}`howto-tag-mesh`.
+```{seealso}
+- {ref}`Create a mesh <howto-create-mesh>`
+- {ref}`Export a mesh <howto-export-mesh>`
+- {ref}`Tag a mesh <howto-tag-mesh>` to name the nodes and elements of an imported mesh
+```
 
-```{note}
-A mesh currently supports **only one element group of dimension `mesh.dim`**
-— the dominant volumetric (or surface) elements. Mixing element types at the
-same dimension (e.g. `TETRA4` and `HEXA8` in the same 3D mesh) is not
-supported. Lower-dimension groups (boundary faces, edges) can coexist and are
-used for tags and Neumann conditions. Lifting this restriction would require
-non-trivial changes to the simulation assembly layer.
+Each imported mesh is an ordinary `Mesh`, so it works in any simulation ({py:class}`~easyfea.simulations._Simu`).
+
+```python
+from easyfea import io
+
+mesh = io.gmsh.load_mesh("path/to/mesh.msh")
 ```
 
 ______________________________________________________________________
 
-## From a Gmsh `.msh` file
+## From a CAD file
 
-Use {py:meth}`~easyfea.fem.Mesher.create_mesh_from_file` to load an existing Gmsh mesh
-file:
+{py:meth}`~easyfea.fem.Mesher.create_mesh_from_part` meshes a `.stp` or `.igs` file directly.
+It only makes triangles (`TRI3`) in 2D and tetrahedra (`TETRA4`) in 3D.
 
 ```python
-from easyfea import viz, ElemType
 from easyfea.fem import Mesher
 
 mesher = Mesher()
-mesh = mesher.create_mesh_from_file("path/to/mesh.msh")
-```
-
-The `coef` argument scales node coordinates — useful to convert units (e.g. `m` to
-`mm`):
-
-```python
-mesh = mesher.create_mesh_from_file("path/to/mesh.msh", coef=1000.0)
-```
-
-Set `set_physical_groups_from_entities=True` to automatically create physical groups
-from the Gmsh entities, which lets you retrieve node sets by tag afterwards:
-
-```python
-mesh = mesher.create_mesh_from_file("path/to/mesh.msh", set_physical_groups_from_entities=True)
-```
-
-After importing, use {py:func}`easyfea.viz.matplotlib.plot_tags` or
-{py:func}`easyfea.viz.pyvista.plot_tags` to visualize the available tags on the mesh:
-
-```python
-viz.matplotlib.plot_tags(mesh)
-```
-
-______________________________________________________________________
-
-## From a CAD file (`.stp` / `.igs`)
-
-Use {py:meth}`~easyfea.fem.Mesher.create_mesh_from_part` to mesh a STEP or IGES file
-directly:
-
-```python
 mesh = mesher.create_mesh_from_part("part.stp", dim=3, mesh_size=5.0)
 ```
 
-Only triangular (`TRI*`) or tetrahedral (`TETRA*`) elements are supported for CAD
-import. Use `refine_geoms` to locally refine the mesh: a
-{py:class}`~easyfea.geoms.Rectangle` refines only its own plane, so refine a volume with
-a `.pos` file of target sizes at points, written by
-{py:meth}`~easyfea.fem.Mesher.create_pos_file`:
+`refine_geoms` refines the mesh locally. It takes a {py:class}`~easyfea.geoms.Rectangle`, a {py:class}`~easyfea.geoms.Circle` or the path of a `.pos` file of target sizes, written by {py:meth}`~easyfea.fem.Mesher.create_pos_file`.
+A rotated `Rectangle` is refused.
 
 ```python
+import numpy as np
+
 sizes = mesher.create_pos_file(coord, np.full(len(coord), 1.0), folder)
 mesh = mesher.create_mesh_from_part("part.stp", dim=3, mesh_size=5.0, refine_geoms=[sizes])
 ```
 
 ______________________________________________________________________
 
-## From a meshio-compatible format
+## From a Gmsh, Medit or Ensight file
 
-```{note}
-The meshio-based formats ({py:mod}`~easyfea.io.gmsh`, {py:mod}`~easyfea.io.medit`) require the `io` optional dependency:
+{py:func}`io.gmsh.load_mesh <easyfea.io.gmsh.load_mesh>`, {py:func}`io.medit.load_mesh <easyfea.io.medit.load_mesh>` and {py:func}`io.ensight.load_mesh <easyfea.io.ensight.load_mesh>` load their format.
+The `io` modules need the `io` extra (`pip install easyfea[io]`).
 
-~~~bash
-pip install easyfea[io]
-~~~
-```
+To load a Gmsh file from the Gmsh API instead, use {py:meth}`~easyfea.fem.Mesher.create_mesh_from_file`.
+Its `coef` scales the node coordinates, for example from metres to millimetres. `set_physical_groups_from_entities` makes a physical group from each Gmsh entity.
 
-Each format module has a `load_mesh` function:
-
-```python
-from easyfea import io
-
-# From a Medit .mesh file
-mesh = io.medit.load_mesh("path/to/mesh.mesh")
-
-# From a Gmsh .msh file (alternative to Mesher.create_mesh_from_file)
-mesh = io.gmsh.load_mesh("path/to/mesh.msh")
-```
+After loading, {py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` shows the available tags.
 
 ______________________________________________________________________
 
 ## From PyVista
 
-Use {py:func}`~easyfea.io.pyvista.pyvista_to_easyfea` to convert a PyVista
-`UnstructuredGrid` or `MultiBlock`:
+{py:func}`~easyfea.io.pyvista.pyvista_to_easyfea` converts a PyVista `UnstructuredGrid` or `MultiBlock`.
 
 ```python
 import pyvista as pv
@@ -120,67 +71,18 @@ mesh = io.pyvista.pyvista_to_easyfea(pv_mesh)
 
 ______________________________________________________________________
 
-## From an Ensight file
+## From a format `io` does not read
+
+A format that `io` does not read can go through meshio.
+Read it with `meshio.read`, then convert with the protected helper `easyfea.io._meshio._meshio_to_easyfea`.
+The helpers are not exported, so they can change between versions.
 
 ```python
-from easyfea import io
+import meshio
+from easyfea.io._meshio import _meshio_to_easyfea
 
-mesh = io.ensight.load_mesh("path/to/mesh.geo")
+meshio_mesh = meshio.read("path/to/mesh.vtu")
+mesh = _meshio_to_easyfea(meshio_mesh)
 ```
 
-______________________________________________________________________
-
-## Export a mesh
-
-EasyFEA meshes can also be exported to external formats for use in other tools:
-
-```python
-from easyfea import io
-
-# To Gmsh .msh
-io.gmsh.save_mesh(mesh, folder="output/", name="mesh")
-
-# To Medit .mesh
-io.medit.save_mesh(mesh, folder="output/", name="mesh")
-
-# To Ensight .geo
-io.ensight.save_mesh(mesh, folder="output/", name="mesh")
-
-# To PyVista UnstructuredGrid
-pv_mesh = io.pyvista.easyfea_to_pyvista(mesh)
-```
-
-______________________________________________________________________
-
-## Geometric operations
-
-EasyFEA meshes support in-place geometric transformations directly on the
-{py:class}`~easyfea.fem.Mesh` object:
-
-```python
-# Translate by (dx, dy, dz)
-mesh.translate(dx=10.0, dy=0.0, dz=0.0)
-
-# Rotate by theta degrees around an axis
-mesh.rotate(theta=90, point=(0, 0, 0), axis=(0, 0, 1))  # 90° around z-axis
-
-# Symmetry with respect to a plane defined by a point and its normal
-mesh.mirror(point=(0, 0, 0), n=(1, 0, 0))  # mirror across the y-z plane
-```
-
-All three operations modify the mesh **in place** and update every element group
-consistently. They are useful when composing assemblies: transform individual parts
-before merging them.
-
-______________________________________________________________________
-
-## Merge meshes
-
-To combine several meshes into one (e.g. assemblies with multiple parts):
-
-```python
-merged = Mesh.merge([mesh1, mesh2, mesh3])
-```
-
-Set `construct_unique_elements=False` to skip deduplication of shared elements if the
-meshes are already conforming.
+The reverse helper is `easyfea.io._meshio._easyfea_to_meshio`, which returns a meshio mesh.

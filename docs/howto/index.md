@@ -10,8 +10,11 @@ These guides address specific tasks that arise when working with EasyFEA.
     :caption: Geometry and mesh
 
     geometry_and_mesh/create_geom
+    geometry_and_mesh/apply_geometric_operations
     geometry_and_mesh/create_mesh
     geometry_and_mesh/import_mesh
+    geometry_and_mesh/export_mesh
+    geometry_and_mesh/merge_meshes
     geometry_and_mesh/tag_mesh
     geometry_and_mesh/use_function_spaces
     geometry_and_mesh/select_nodes_and_elements
