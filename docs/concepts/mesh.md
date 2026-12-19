@@ -21,7 +21,7 @@ groups it is made of.
 
 ## Element groups
 
-The dict holds one {py:class}`~easyfea.fem._GroupElem` per element type. A mesh can mix
+The mesh holds a list of {py:class}`~easyfea.fem._GroupElem`, one per element type. A mesh can mix
 element types, for example triangles and quadrangles in 2D, or tetrahedra, hexahedra
 and prisms in 3D. Each type is its own group.
 
@@ -38,7 +38,7 @@ the main group. {py:attr}`mesh.nodes <easyfea.fem.Mesh.nodes>`,
 {py:attr}`mesh.num_elements <easyfea.fem.Mesh.num_elements>` give the mesh nodes and
 their counts. {py:meth}`mesh.get_list_group_elem <easyfea.fem.Mesh.get_list_group_elem>`
 gives the groups of one dimension, and
-{py:attr}`mesh.dict_group_elem <easyfea.fem.Mesh.dict_group_elem>` gives the dict itself.
+{py:meth}`mesh.get_group_elem <easyfea.fem.Mesh.get_group_elem>` the group of one element type.
 {py:meth}`mesh.get_nodes_where <easyfea.fem.Mesh.get_nodes_where>` selects nodes by a
 condition on their coordinates. {py:meth}`mesh.get_nodes_tags <easyfea.fem.Mesh.get_nodes_tags>`
 and {py:meth}`mesh.get_elements_tags <easyfea.fem.Mesh.get_elements_tags>` select nodes and

@@ -18,14 +18,17 @@ mesh = domain.create_mesh_extrusion(
 
 angle = np.radians(20)
 step = 1.35 * L * np.array([np.cos(angle), np.sin(angle), 0])
-list_group_elem = sorted(mesh.dict_group_elem.values(), key=lambda group: -group.dim)
+list_group_elem = sorted(
+    [group for dim in range(mesh.dim + 1) for group in mesh.get_list_group_elem(dim)],
+    key=lambda group: -group.dim,
+)
 plotter = None
 for i, group in enumerate(list_group_elem):
     color = viz.pyvista.tab10_colors[i]
     copy = mesh.copy()
     copy.translate(*(step * i))
     plotter = viz.pyvista.plot(
-        copy.dict_group_elem[group.elem_type],
+        copy.get_group_elem(group.elem_type),
         color=color,
         plot_mesh=True,
         edgecolor="k",

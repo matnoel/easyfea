@@ -337,7 +337,7 @@ def get_biventricular_mesh(
 
     if plot_tags:
         # loop used to construct tag_converter
-        for group_elem in mesh.dict_group_elem.values():
+        for group_elem in mesh._list_group_elem:
             elem_tags = group_elem.element_tags
             print(elem_tags)
             for tag in elem_tags:

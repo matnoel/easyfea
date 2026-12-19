@@ -12,10 +12,11 @@ from easyfea.fem import Mesher
 from easyfea.geoms import Rectangle
 
 mesher = Mesher()
+elem_type = ElemType.QUAD4
 mesher._create_surfaces(Rectangle((0, 0), (1, 1), 0.5))
-mesher._organize_all_surfaces(ElemType.QUAD4, True, 0.5)
+mesher._organize_all_surfaces(elem_type, True, 0.5)
 mesher._set_physical_groups()
-mesher._generate_mesh(2, ElemType.QUAD4)
+mesher._generate_mesh(2, elem_type)
 pieces = mesher._get_meshes(2)
 
 rank_colors = ["#1f77b4", "#ff7f0e"]
@@ -24,7 +25,7 @@ rank_colors = ["#1f77b4", "#ff7f0e"]
 coord_of = {}
 elements = {}
 for piece in pieces:
-    group = piece.dict_group_elem[ElemType.QUAD4]
+    group = piece.get_group_elem(elem_type)
     for global_node, coord in zip(piece.global_nodes, piece.coord):
         coord_of[int(global_node)] = coord[:2]
     connect_global = group._global_nodes[group.connect]
@@ -35,7 +36,7 @@ for piece in pieces:
 
 fig, list_ax = plt.subplots(1, 2, figsize=(8, 3.8), sharex=True, sharey=True)
 for rank, (piece, ax) in enumerate(zip(pieces, list_ax)):
-    group = piece.dict_group_elem[ElemType.QUAD4]
+    group = piece.get_group_elem(elem_type)
     held_elements = {
         int(global_element): int(owner)
         for global_element, owner in zip(group._global_elements, group._element_owners)
