@@ -61,7 +61,7 @@ def test__easyfea_to_meshio(construct_mesh, subtests):
             assert DICT_MESHIO_TO_ELEMTYPE[name] == elem_type
 
 
-def test__meshio_to_easyfea(construct_mesh):
+def test__meshio_to_easyfea(construct_mesh, subtests):
     mesh = construct_mesh(ElemType.QUAD4, num_cells=(2, 1))
 
     back = _meshio_to_easyfea(_easyfea_to_meshio(mesh))
@@ -70,6 +70,24 @@ def test__meshio_to_easyfea(construct_mesh):
     assert back.num_elements == mesh.num_elements
     assert back.elem_type == mesh.elem_type
     assert np.allclose(back.coord, mesh.coord)
+
+    with subtests.test("merges several blocks of one type into one group"):
+        import meshio
+
+        points = np.array([[0, 0], [1, 0], [0, 1], [1, 1], [2, 0], [2, 1]], dtype=float)
+        blocks = [
+            np.array([[0, 1, 2], [1, 3, 2]]),
+            np.array([[1, 4, 5]]),
+            np.array([[3, 5, 4], [0, 2, 1]]),
+        ]
+        meshio_mesh = meshio.Mesh(points, [("triangle", block) for block in blocks])
+
+        merged = _meshio_to_easyfea(meshio_mesh)
+
+        assert len(merged._list_group_elem) == 1
+        group = merged.get_group_elem(ElemType.TRI3)
+        assert merged.num_elements == sum(len(block) for block in blocks)
+        assert np.array_equal(group.connect, np.vstack(blocks))
 
 
 def test__get_dict_tags(construct_mesh):
