@@ -50,6 +50,12 @@ def test_Mesh(grid, subtests):
         with pytest.raises(AssertionError):
             Mesh({ElemType.QUAD4: grid.group_elem, ElemType.SEG2: other})
 
+    with subtests.test("built from a list behaves like from a dict"):
+        from_list = Mesh(list(grid.dict_group_elem.values()))
+        assert from_list.num_elements == grid.num_elements
+        assert from_list.num_nodes == grid.num_nodes
+        assert from_list.group_elem is grid.group_elem
+
     text = str(grid)
 
     with subtests.test("str names the counts"):
@@ -88,6 +94,19 @@ def test_Mesh_get_list_group_elem(grid, mixed, subtests):
         assert grid.get_list_group_elem(3) == []
     with subtests.test("one group per type of a mixed mesh"):
         assert len(mixed.get_list_group_elem()) == 2
+    with subtests.test("takes no elem_type"):
+        with pytest.raises(TypeError):
+            grid.get_list_group_elem(elem_type=ElemType.SEG2)
+
+
+def test_Mesh_get_group_elem(grid, subtests):
+    with subtests.test("the line group of a 2D mesh"):
+        assert grid.get_group_elem(ElemType.SEG2).elem_type is ElemType.SEG2
+    with subtests.test("the main group"):
+        assert grid.get_group_elem(ElemType.QUAD4) is grid.group_elem
+    with subtests.test("no group of that type"):
+        with pytest.raises(ValueError, match="no group"):
+            grid.get_group_elem(ElemType.TRI3)
 
 
 def test_Mesh_dict_group_elem(grid):

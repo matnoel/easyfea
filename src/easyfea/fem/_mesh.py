@@ -44,10 +44,6 @@ if TYPE_CHECKING:
 from ..geoms import Point, rotate, mirror, normalize, compute_angle_between
 
 
-class AmbiguousGroupError(Exception):
-    """Raised when a single-group accessor (group_elem, connect, ne, npe, elem_type) is used on a mesh that has several element groups of the same dimension. Iterate mesh.get_list_group_elem(dim) instead."""
-
-
 class _GroupPart(NamedTuple):
     """A rank's owned share of a group, in global ids."""
 
@@ -76,27 +72,33 @@ class _MeshPart(NamedTuple):
 class Mesh(Observable):
     """Mesh class that contains several _GroupElem instances."""
 
-    def __init__(self, dict_group_elem: dict[ElemType, "_GroupElem"], verbosity=False):
+    def __init__(
+        self,
+        list_group_elem: list["_GroupElem"] | dict[ElemType, "_GroupElem"],
+        verbosity=False,
+    ):
         """Creates the mesh.
 
         Parameters
         ----------
-        dict_group_elem : dict[ElemType, _GroupElem]
-            dictionary of element group
+        list_group_elem : list[_GroupElem]
+            element groups; a dict of them (transition) is also accepted
         verbosity : bool, optional
             the mesh can write in the terminal, by default True
         """
+        if isinstance(list_group_elem, dict):
+            list_group_elem = list(list_group_elem.values())
 
-        assert len(dict_group_elem) > 0, "dict_group_elem is empty."
+        assert len(list_group_elem) > 0, "list_group_elem is empty."
         # all groups must share the same global node numbering (one common nn)
-        assert (
-            len({group_elem.num_nodes for group_elem in dict_group_elem.values()}) == 1
-        ), "All element groups must share the same coordinates (common nn)."
-        self.__dict_group_elem = dict_group_elem
+        assert len({group_elem.num_nodes for group_elem in list_group_elem}) == 1, (
+            "All element groups must share the same coordinates (common nn)."
+        )
+        self.__list_group_elem = list(list_group_elem)
 
         self.__dim = -1
         # Set the default element group.
-        for group_elem in dict_group_elem.values():
+        for group_elem in list_group_elem:
             self.__dim = max(self.__dim, group_elem.dim)
 
         self.__verbosity = verbosity
@@ -136,7 +138,7 @@ class Mesh(Observable):
                 )
                 for group_elem in list_group_elem
             ]
-            node_owners = next(iter(self.__dict_group_elem.values()))._node_owners
+            node_owners = next(iter(self.__list_group_elem))._node_owners
             owned_n = mpi.sum_owned(np.ones(num_nodes), node_owners, rank, self.comm)
             ne_text = "+".join(
                 f"{int(n_all)} ({n_loc} on rank {rank})"
@@ -167,9 +169,7 @@ class Mesh(Observable):
             dim = self.__dim
 
         list_group_elem = [
-            group_elem
-            for group_elem in self.__dict_group_elem.values()
-            if group_elem.dim == dim
+            group_elem for group_elem in self.__list_group_elem if group_elem.dim == dim
         ]
         list_group_elem.reverse()  # stable order (consumers index into this list)
 
@@ -177,19 +177,51 @@ class Mesh(Observable):
 
     @property
     def dict_group_elem(self) -> dict[ElemType, "_GroupElem"]:
-        """dictionary containing all the element groups in the mesh"""
-        return self.__dict_group_elem
+        """dictionary containing all the element groups in the mesh, rebuilt from the list"""
+        return {
+            group_elem.elem_type: group_elem for group_elem in self.__list_group_elem
+        }
+
+    @staticmethod
+    def __get_single_group_elem(
+        list_group_elem: list["_GroupElem"], what: str
+    ) -> "_GroupElem":
+        """The only group of ``list_group_elem``; ``what`` names the lookup for the error."""
+        if len(list_group_elem) == 0:
+            raise ValueError(f"Mesh has no group {what}.")
+        if len(list_group_elem) > 1:
+            raise ValueError(
+                f"Mesh has several groups {what}; "
+                "iterate mesh.get_list_group_elem() instead."
+            )
+        return list_group_elem[0]
 
     @property
     def group_elem(self) -> "_GroupElem":
         """main group element"""
-        list_group_elem = self.get_list_group_elem(self.dim)
-        if len(list_group_elem) > 1:
-            raise AmbiguousGroupError(
-                f"Mesh has several groups of dimension {self.dim}; "
-                "iterate mesh.get_list_group_elem(dim) instead."
-            )
-        return list_group_elem[0]
+        return Mesh.__get_single_group_elem(
+            self.get_list_group_elem(self.dim), f"of dimension {self.dim}"
+        )
+
+    def get_group_elem(self, elem_type: ElemType) -> "_GroupElem":
+        """Returns the only element group of ``elem_type``, whatever its dimension.
+
+        Parameters
+        ----------
+        elem_type : ElemType
+            the element type to look up
+
+        Returns
+        -------
+        _GroupElem
+            the group of that element type
+        """
+        list_group_elem = [
+            group_elem
+            for group_elem in self.__list_group_elem
+            if group_elem.elem_type is elem_type
+        ]
+        return Mesh.__get_single_group_elem(list_group_elem, f"of type {elem_type}")
 
     @property
     def elem_type(self) -> ElemType:
@@ -450,7 +482,7 @@ class Mesh(Observable):
     @property
     def global_nodes(self) -> _types.IntArray:
         """Global id of each node (nn,), sorted, read-only; `arange(nn)` when the mesh was never partitioned. `values[mesh.global_nodes]` reads a whole-mesh nodal file (fibres, contractility) on the rank's nodes."""
-        global_nodes = next(iter(self.__dict_group_elem.values()))._global_nodes
+        global_nodes = next(iter(self.__list_group_elem))._global_nodes
         if global_nodes is None:
             global_nodes = np.arange(self.num_nodes)
             global_nodes.flags.writeable = False
@@ -490,7 +522,7 @@ class Mesh(Observable):
         """The elements this rank owns and the nodes it holds, in global ids, from which `_get_assembled` builds the whole mesh."""
         global_nodes = self.global_nodes
         groups = {}
-        for elem_type, group_elem in self.__dict_group_elem.items():
+        for elem_type, group_elem in self.dict_group_elem.items():
             owned = np.zeros(group_elem.num_elements, dtype=bool)
             owned[mpi._get_owned(group_elem._element_owners, group_elem.rank)] = True
             global_elements = group_elem._global_elements
@@ -605,9 +637,9 @@ class Mesh(Observable):
         # the copies start with an empty cache instead of a copy of these
         memo: dict[int, Any] = {
             id(cached_computed_values(group_elem)): {}
-            for group_elem in self.__dict_group_elem.values()
+            for group_elem in self.__list_group_elem
         }
-        mesh = Mesh(copy.deepcopy(self.__dict_group_elem, memo), self.__verbosity)
+        mesh = Mesh(copy.deepcopy(self.__list_group_elem, memo), self.__verbosity)
         mesh.__dict_function_space = copy.deepcopy(self.__dict_function_space, memo)
         mesh.__set_function_space(field_name, order)
         return mesh
@@ -641,11 +673,11 @@ class Mesh(Observable):
     @property
     def is_partitioned(self) -> bool:
         """Whether the ranks share this mesh; False when this rank holds it whole (serial, gathered)."""
-        return next(iter(self.__dict_group_elem.values())).is_partitioned
+        return next(iter(self.__list_group_elem)).is_partitioned
 
     @is_partitioned.setter
     def is_partitioned(self, value: bool) -> None:
-        list_group_elem = list(self.__dict_group_elem.values())
+        list_group_elem = list(self.__list_group_elem)
         for space in self.__dict_function_space.values():
             list_group_elem += [
                 group_elem
@@ -1039,7 +1071,7 @@ class Mesh(Observable):
 
     def set_tag(self, nodes: _types.IntArray, tag: str):
         """Set a tag on the nodes and elements belonging to each group of elements in the mesh."""
-        for group_elem in self.__dict_group_elem.values():
+        for group_elem in self.__list_group_elem:
             if group_elem.dim == 0:
                 continue
             group_elem.set_tag(nodes, tag)
@@ -1265,7 +1297,7 @@ class Mesh(Observable):
         if not do_mean:
             # segment lengths have a different number of columns per element type
             if len(list_group_elem) > 1:
-                raise AmbiguousGroupError(
+                raise ValueError(
                     "get_mesh_size(do_mean=False) returns ragged per-element segment "
                     "lengths; iterate mesh.get_list_group_elem(dim) instead."
                 )
@@ -1483,7 +1515,7 @@ class Mesh(Observable):
             if mesh is None:
                 return
         elif mesh.is_partitioned:
-            rank = next(iter(mesh.__dict_group_elem.values())).rank
+            rank = next(iter(mesh.__list_group_elem)).rank
             folder = paths.join(folder, f"Rank{rank}")
 
         path_mesh = paths.join(folder, f"{filename}.pickle", mkdir=True)
@@ -1544,7 +1576,7 @@ class Mesh(Observable):
 
             dict_group_elem[elem_type] = group_elem
 
-        mesh = Mesh(dict_group_elem=dict_group_elem)
+        mesh = Mesh(list(dict_group_elem.values()))
         for field_name, space_data in dict_spaces_data.items():
             mesh.__set_function_space_from_data(field_name, space_data)
 
