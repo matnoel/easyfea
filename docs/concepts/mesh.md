@@ -2,8 +2,9 @@
 
 # Mesh
 
-A mesh in {py:class}`~easyfea.fem.Mesh` is a `{ElemType: _GroupElem}` dict and stores
-only that.
+A mesh in {py:class}`~easyfea.fem.Mesh` is a list of
+{py:class}`~easyfea.fem._GroupElem`, one per element type (it refuses two groups of
+one type), and stores only that.
 
 ```{seealso}
 - {ref}`howto-create-mesh`
@@ -21,9 +22,9 @@ groups it is made of.
 
 ## Element groups
 
-The mesh holds a list of {py:class}`~easyfea.fem._GroupElem`, one per element type. A mesh can mix
-element types, for example triangles and quadrangles in 2D, or tetrahedra, hexahedra
-and prisms in 3D. Each type is its own group.
+The mesh holds a list of {py:class}`~easyfea.fem._GroupElem`, one per element type. A
+mesh can mix element types, for example triangles and quadrangles in 2D, or tetrahedra,
+hexahedra and prisms in 3D. Each type is its own group.
 
 One group holds the coordinates of its own nodes, its connectivity, its node tags, its
 element tags and its partition data. Partition data is present only on a mesh split
