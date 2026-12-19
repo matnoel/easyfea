@@ -31,17 +31,17 @@ problem adds $\Crm$, a dynamic one adds $\Mrm$.
 
 A simulation lists the terms that fill this equation in
 {py:meth}`~easyfea.simulations._Simu.get_list_term`. Each term names an operator and the
-slot, `K`, `C`, `M` or `F`, its array belongs to. For each group of elements, the operator
-returns local arrays. The simulation integrates the terms, scatters each local array into
-the global system at the dofs of its elements, and sums the contributions of the groups
-and of the terms.
+slot, `K`, `C`, `M` or `F`, its array belongs to. For each group of elements, the
+operator returns local arrays. The simulation integrates the terms, scatters each local
+array into the global system at the dofs of its elements, and sums the contributions of
+the groups and of the terms.
 
 Models and operators answer per group. A coefficient or a model response at the
 integration points has the shape `(ne, nq, ...)`: one entry per element and per
 quadrature point. An operator integrates over the element and returns one block per
-element. The local algebra is NumPy and `FeArray` per element. Assembly scatter-adds each
-block at its dofs, `(ne, npe*dpn)` in node major order, into the sparse global matrix.
-{ref}`fem-operators` lists the operators.
+element. The local algebra is NumPy and `FeArray` per element. Assembly scatter-adds
+each block at its dofs, `(ne, npe*dpn)` in node major order, into the sparse global
+matrix. {ref}`howto-choose-an-operator` lists the operators.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -99,8 +99,8 @@ elements, `npe = 4` nodes per element and `dpn = 1`. The assembled matrix is spa
 ### One system per step
 
 Each step solves for one unknown $\xrm$, chosen by the time scheme: the new $\urm$ for
-most schemes, the new $\arm$ for the explicit one. The scheme also chooses the evaluation
-time $t$ of the step, at which the equation is written:
+most schemes, the new $\arm$ for the explicit one. The scheme also chooses the
+evaluation time $t$ of the step, at which the equation is written:
 
 $$
 \Krm \, \urm_t + \Crm \, \vrm_t + \Mrm \, \arm_t = \Frm_t

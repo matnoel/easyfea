@@ -166,8 +166,8 @@ by {py:class}`~easyfea.simulations._Simu` internally.
 - {ref}`concepts-simulation`
 ```
 
-A `Term` names one {ref}`operator <fem-operators>` and, with a string of slot letters,
-where each array it returns belongs — one letter per array:
+A `Term` names one {ref}`operator <howto-choose-an-operator>` and, with a string of slot
+letters, where each array it returns belongs — one letter per array:
 
 | Letter | Goes to | Meaning                                        |
 | ------ | ------- | ---------------------------------------------- |
@@ -321,7 +321,7 @@ supplied.
 Reach for an existing operator first — the catalogue of
 {py:mod}`~easyfea.fem.operators.bilinear`,
 {py:mod}`~easyfea.fem.operators.linear` and
-{py:mod}`~easyfea.fem.operators.nonlinear` forms is in {ref}`fem-operators`.
+{py:mod}`~easyfea.fem.operators.nonlinear` forms is in {ref}`howto-choose-an-operator`.
 Write the quadrature by hand only for a form the module does not cover, and
 prefer adding it there over inlining it in a simulation, so the next
 simulation needing it gets it too.

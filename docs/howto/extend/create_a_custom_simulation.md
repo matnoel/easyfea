@@ -1,93 +1,203 @@
 (howto-create-a-custom-simulation)=
 
-# Create a custom simulation
+# Create a `Custom` simulation
 
-A **simulation** drives the full assembly–solve–store pipeline for a given physics.
-Every simulation inherits from {py:class}`~easyfea.simulations._Simu` and is accessible
-in the {py:mod}`easyfea.simulations` namespace.
+{py:class}`~easyfea.simulations.Custom` (in {py:mod}`easyfea.simulations`) solves a
+problem you write yourself from declared fields and terms. You give it a mesh, the
+{py:class}`~easyfea.fem.Field` objects to solve for, and one
+{py:class}`~easyfea.simulations.problem.Term` per contribution to
+$\Krm \urm + \Crm \vrm + \Mrm \arm = \Frm$.
 
-```{tip}
-**Most users will never need this guide.** EasyFEA ships with ready-to-use
-simulation classes that cover the vast majority of common problems:
-
-| Class | Physics |
-|---|---|
-| {py:class}`~easyfea.simulations.mechanics.Elastic` | Linear elasticity (static, dynamic, contact) |
-| {py:class}`~easyfea.simulations.scalar.Heat` | Heat conduction (static, transient) |
-| {py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` | Phase-field brittle fracture |
-| {py:class}`~easyfea.simulations.mechanics.structural.Beam` | Euler–Bernoulli and Timoshenko beams |
-| {py:class}`~easyfea.simulations.mechanics.Hyperelastic` | Hyperelasticity (static, dynamic) |
-| {py:class}`~easyfea.simulations.mechanics.IncompressibleHyperelastic` | Perfectly incompressible hyperelasticity, `[u \| p]` (static) |
-
-If your physics is not listed above, consider
-[opening an issue](https://github.com/matnoel/EasyFEA/issues) to propose it
-before writing custom code — new physics contributions are very welcome.
+```{seealso}
+- {ref}`howto-choose-an-operator`
+- {ref}`concepts-simulation`
+- {ref}`easyfea-examples-custom`
 ```
 
-For problems outside the built-in classes, EasyFEA provides three extension points, from
-easiest to most flexible:
+______________________________________________________________________
 
-1. **{py:class}`~easyfea.simulations.Custom`** — define any PDE in variational form with
-   a few lines of Python. Covers scalar problems (Poisson), vector problems
-   (elasticity), and transient or non-linear problems. No FEM assembly knowledge
-   required.
-2. **Extend an existing simulation** — when a built-in class already covers most of your
-   physics and you only need to add extra terms (a boundary contribution, a penalty, a
-   coupling), subclass it and compose them into
-   {py:meth}`~easyfea.simulations._Simu.get_list_term`. See
-   {ref}`howto-extend-a-simulation`.
-3. **Subclass {py:class}`~easyfea.simulations._Simu`** — provides full control over the
-   assembly at the element level for problems that are difficult to model in
-   {py:class}`~easyfea.simulations.Custom`, or to improve performance. Knowledge of
-   finite element methods is required.
+## The problem
 
-EasyFEA supports multi-physics problems such as phase-field fracture simulations, which
-couple an elastic sub-problem with a damage sub-problem via a staggered algorithm: each
-sub-problem is solved in turn with the other held fixed, and the two are iterated to
-convergence within each load step. This pattern is already implemented in
-{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField`. Monolithic
-coupling—assembling all physics into a single global system—is not currently
-implemented, but there is no fundamental limitation preventing it.
+Poisson on the unit square, with a sine load and zero on the boundary:
 
-```{note}
-{py:class}`~easyfea.simulations.Custom` is still evolving. Contributions
-are welcome to extend its capabilities — in particular, support for contact
-mechanics and elastoplastic simulations would benefit greatly from community
-involvement. See the
-[Contributing Guide](https://github.com/matnoel/EasyFEA/blob/main/CONTRIBUTING.md)
-if you would like to help.
+$$
+-\Delta u = \sin(\pi x)\sin(\pi y) \quad \text{in } \Omega, \qquad u = 0 \quad \text{on } \partial\Omega.
+$$
+
+The exact solution is $u = \sin(\pi x)\sin(\pi y) / (2\pi^2)$. The weak form multiplies
+by a test function $v$ that vanishes on $\partial\Omega$ and integrates by parts:
+
+$$
+\int_\Omega \nabla u \cdot \nabla v \, \mathrm{d}\Omega
+= \int_\Omega \sin(\pi x)\sin(\pi y) \, v \, \mathrm{d}\Omega
+\qquad \forall v.
+$$
+
+A bilinear form $a(u, v)$ gives the stiffness matrix $\Krm$. A linear form $\ell(v)$
+gives the load vector $\Frm$. Assembly integrates both over the elements.
+
+______________________________________________________________________
+
+## With existing operators
+
+{py:mod}`easyfea.fem.operators` already contains this diffusion and load. Name them in a
+`Term`, with the slot letter of the array each returns. `linear.v` takes the load $f$ at
+the quadrature points of each group, so a small function computes $f$ on the group it is
+called with and passes it to `v`.
+
+```{eval-rst}
+.. jupyter-execute::
+
+    import numpy as np
+
+    from easyfea import ElemType, simulations
+    from easyfea.fem import Field, MatrixType, operators
+    from easyfea.geoms import Rectangle
+    from easyfea.simulations import Term
+
+    mesh = Rectangle((0, 0), (1, 1), mesh_size=1 / 4).create_mesh_2d(
+        [], ElemType.TRI6, is_organised=True
+    )
+    boundary = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
+    u = Field("U", 1)
+
+
+    def source(group_elem):
+        coords = group_elem.get_quadrature_coordinates(MatrixType.MASS)
+        x, y = coords[..., 0], coords[..., 1]
+        f = np.sin(np.pi * x) * np.sin(np.pi * y)
+        return operators.linear.v(group_elem, f)
+
+
+    simu = simulations.Custom(
+        mesh,
+        [u],
+        [
+            Term("K", operators.bilinear.grad_u_grad_v),
+            Term("F", source),
+        ],
+    )
+    simu.add_dirichlet(boundary, [0], ["U"])
+    simu.solve()
+
+    x, y, _ = mesh.coord.T
+    u_exact = np.sin(np.pi * x) * np.sin(np.pi * y) / (2 * np.pi**2)
+    error = np.linalg.norm(u_exact - simu.get_result("U")) / np.linalg.norm(u_exact)
+    print(f"Relative error with operators: {error:.3e}")
 ```
 
-## The weak form approach
+______________________________________________________________________
 
-A weak form is defined by:
+## With forms
 
-- a **bilinear form** $a(u, v)$ that produces the stiffness matrix $\Krm$,
-- a **linear form** $\ell(v)$ that produces the load vector $\Frm$.
+The same problem with the form decorators. A form is a plain function of its trial and
+test fields, or of its test field only. It receives the private field on a group elem,
+so `u.grad` and `v` are element arrays at the quadrature points and no loop over
+elements is needed.
 
-EasyFEA assembles $\Krm$ and $\Frm$ automatically from these forms using quadrature over
-the mesh elements.
+```{eval-rst}
+.. jupyter-execute::
 
-### Available operators
+    import numpy as np
 
-A form receives the private field on a group elem of each unknown; declare the unknowns
-themselves with {py:class}`~easyfea.fem.Field`. The following operators act on the field
-a form receives and return {py:class}`~easyfea.fem.FeArray` tensors:
+    from easyfea import ElemType, simulations
+    from easyfea.fem import Field, operators
+    from easyfea.geoms import Rectangle
+    from easyfea.simulations import Term
 
-| Operator            | Description                                                               |
-| ------------------- | ------------------------------------------------------------------------- |
-| `u.grad`            | Gradient $\nabla u$ — shape `(ne, nq, dpn, dim)`                          |
-| `sym_grad(u)`       | Symmetric gradient $\frac{1}{2}(\nabla u + \nabla u^\top)$                |
-| `trace(A)`          | Trace of a square `FeArray`                                               |
-| `transpose(A)`      | Transpose of a `FeArray`                                                  |
-| `det(A)`            | Determinant of a square `FeArray`                                         |
-| `inv(A)`            | Inverse of a square `FeArray`                                             |
-| `tensor_prod(a, b)` | Tensor (outer) product $a \otimes b$                                      |
-| `norm(a)`           | Euclidean norm                                                            |
-| `A.dot(B)`          | Contracted product (inner product for vectors, matrix–vector for tensors) |
-| `A.ddot(B)`         | Double contraction $A : B$ — used for stress–strain products              |
+    mesh = Rectangle((0, 0), (1, 1), mesh_size=1 / 4).create_mesh_2d(
+        [], ElemType.TRI6, is_organised=True
+    )
+    boundary = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
+    u = Field("U", 1)
 
-All operators act element- and quadrature-point-wise over arrays of shape
-`(ne, nq, ...)`, so **no Python loops are needed** over elements or integration points.
 
-All weak-form-based simulations are available in {ref}`easyfea-examples-custom`.
+    @operators.bilinear.form
+    def bilinear_form(u: Field, v: Field):
+        return u.grad.dot(v.grad)
+
+
+    @operators.linear.form
+    def linear_form(v: Field):
+        x, y, _ = v.get_coords()
+        f = np.sin(np.pi * x) * np.sin(np.pi * y)
+        return f * v
+
+
+    simu = simulations.Custom(
+        mesh,
+        [u],
+        [Term("K", bilinear_form), Term("F", linear_form)],
+    )
+    simu.add_dirichlet(boundary, [0], ["U"])
+    simu.solve()
+
+    x, y, _ = mesh.coord.T
+    u_exact = np.sin(np.pi * x) * np.sin(np.pi * y) / (2 * np.pi**2)
+    error = np.linalg.norm(u_exact - simu.get_result("U")) / np.linalg.norm(u_exact)
+    print(f"Relative error with forms: {error:.3e}")
+```
+
+Both variants print the same relative error on this coarse mesh.
+
+______________________________________________________________________
+
+## Fields
+
+A {py:class}`~easyfea.fem.Field` is what a simulation solves for: its name, its number
+of components per node and, optionally, its space order. `order=None` means the mesh
+isoparametric space. A `Field` holds no values. It is immutable, hashable and equal by
+value.
+
+```python
+from easyfea.fem import Field
+
+u = Field("U", num_dofs_per_node=2, order=2)  # a P2 vector unknown
+p = Field("P", num_dofs_per_node=1)  # isoparametric scalar
+```
+
+______________________________________________________________________
+
+## Operators and forms
+
+Reach for an existing operator first. {ref}`howto-choose-an-operator` lists them with
+the slot letters each returns.
+
+| Operator                                                 | Slot            | Integrates                                                            |
+| -------------------------------------------------------- | --------------- | --------------------------------------------------------------------- |
+| {py:func}`~easyfea.fem.operators.bilinear.grad_u_grad_v` | `K`             | $\int_\Omega c \, \nabla u \cdot \nabla v \, \mathrm{d}\Omega$        |
+| {py:func}`~easyfea.fem.operators.bilinear.uv`            | `K`, `C` or `M` | $\int_\Omega c \, u \, v \, \mathrm{d}\Omega$                         |
+| {py:func}`~easyfea.fem.operators.linear.v`               | `F`             | $\int_\Omega \mathbf{f} \cdot v \, \mathrm{d}\Omega$                  |
+| {py:func}`~easyfea.fem.operators.linear.internal_force`  | `R`             | $\int_\Omega \mathbf{B}^\top \boldsymbol{\sigma} \, \mathrm{d}\Omega$ |
+
+Write a form when no operator covers your term. A bilinear form is a function of its
+trial and test fields, decorated with {py:func}`~easyfea.fem.operators.bilinear.form`. A
+linear form is a function of its test field only, decorated with
+{py:func}`~easyfea.fem.operators.linear.form`. Every other parameter is a keyword only
+coefficient.
+
+```python
+from easyfea.fem import Field
+from easyfea.fem.operators import bilinear, linear
+
+
+@bilinear.form
+def viscous(u: Field, v: Field, *, mu):
+    return mu * u.grad.ddot(v.grad)
+
+
+@linear.form
+def load(v: Field, *, f):
+    return f.dot(v)
+```
+
+Annotate the parameters with `Field`. Your editor then completes the per group API the
+form runs on: `grad`, `div`, `dot`, `ddot`, `get_coords` and `interpolate`. At runtime
+the form receives the private field on a group elem, not the `Field` you declared.
+
+On that private field, `u.grad` is $\nabla u$, {py:func}`~easyfea.fem.sym_grad` is
+$\tfrac12(\nabla u + \nabla u^\top)$, and `dot`, `ddot`, `trace`, `transpose`, `det`,
+`inv`, `tensor_prod` and `norm` are the usual `FeArray` operations. All of them act
+element and quadrature point wise, on arrays of shape `(ne, nq, ...)`.
+
+More weak form simulations are in {ref}`easyfea-examples-custom`.

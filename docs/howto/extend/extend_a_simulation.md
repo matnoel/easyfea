@@ -59,7 +59,7 @@ for t in times:
 
 ```{seealso}
 Ready-made operators live in {py:mod}`easyfea.fem.operators` (`Bilinear`, `Linear`,
-`NonLinear`): {ref}`fem-operators`.
+`NonLinear`): {ref}`howto-choose-an-operator`.
 ```
 
 The contact example extends {py:class}`~easyfea.simulations.mechanics.Elastic` the same
