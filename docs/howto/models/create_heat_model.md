@@ -2,7 +2,7 @@
 
 # Create a heat model
 
-Define the conductivity and heat capacity of a thermal problem.
+A {py:class}`~easyfea.models.scalar.Heat` model stores the conductivity and heat capacity of a thermal problem, in {py:mod}`easyfea.models.scalar`.
 
 A {py:class}`~easyfea.models.scalar.Heat` model is defined by conductivity `k` and, for
 transient problems, heat capacity `c`:

@@ -2,7 +2,7 @@
 
 # Create an inelastic model
 
-Pick an inelastic behavior built on an elastic model.
+An inelastic model adds plasticity or viscoelasticity to an elastic model, in {py:mod}`easyfea.models.mechanics.inelastic`.
 
 An inelastic model is a {py:class}`~easyfea.models.mechanics.inelastic._Behavior`,
 driven by {py:class}`~easyfea.simulations.mechanics.Inelastic`, and relies on
