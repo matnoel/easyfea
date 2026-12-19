@@ -2,78 +2,29 @@
 
 # Export results
 
-Export results to ParaView, Vizir, glTF or USD.
+Write the results of a simulation to files for ParaView, Vizir, glTF, USD or Gmsh. Each format is a module of {py:mod}`easyfea.io`, and each module has its own `save_simu(simu, folder)`.
+
+```{seealso}
+- {ref}`howto-plot-results` to draw results on screen
+- {ref}`howto-save-and-reload-simu` to save the whole simulation
+- {ref}`howto-export-mesh` to export a mesh without results
+- {ref}`howto-run-with-mpi` for a ParaView export across MPI ranks
+```
+
+______________________________________________________________________
 
 ## Export to ParaView
 
-{py:func}`~easyfea.io.paraview.save_simu` generates a `.pvd` timeline and `.vtu` files
-that ParaView reads directly:
+{py:func}`io.paraview.save_simu <easyfea.io.paraview.save_simu>` writes a `.pvd` timeline and `.vtu` files. It returns the path of the `.pvd` file, which you open in ParaView to browse the timeline. `results` names the fields to write, and `num_samples` caps the number of iterations: EasyFEA takes that many equally spaced snapshots from the saved iterations.
 
 ```python
 from easyfea import io
 
-io.paraview.save_simu(simu, folder_save, num_samples=200)
-```
-
-`num_samples` is the maximum number of iterations exported: EasyFEA selects up to
-`num_samples` equally-spaced snapshots from the full iteration history. Open the
-resulting `Paraview/simulation.pvd` file in ParaView to browse the timeline.
-
-```{seealso}
-Parallel ParaView export across MPI ranks: {ref}`howto-run-with-mpi`.
+pvd_path = io.paraview.save_simu(simu, folder, num_samples=200, results=["uy", "Svm"])
 ```
 
 ______________________________________________________________________
 
-## Export to Vizir
+## Other formats
 
-{py:func}`~easyfea.io.vizir.save_simu` exports results to the
-[Vizir](https://pyamg.saclay.inria.fr/vizir4.html) format, a high-order FEM
-visualization tool developed by INRIA:
-
-```python
-from easyfea import io
-
-command = io.vizir.save_simu(simu, folder_save, results=["uy", "Svm"], types=[1, 1])
-print(command)  # prints the vizir command to run for visualization
-```
-
-______________________________________________________________________
-
-## Export to glTF (web / interactive gallery)
-
-{py:func}`~easyfea.io.gltf.save_simu` exports results as a
-[glTF](https://www.khronos.org/gltf/) file for use in web-based 3D viewers. This is the
-format used to generate the interactive {doc}`../../gallery/index` — each model
-displayed there was exported with this function.
-
-```python
-from easyfea import io
-
-io.gltf.save_simu(simu, folder_save, results=["uy", "Svm"])
-```
-
-To export a mesh without simulation results, use {py:func}`~easyfea.io.gltf.save_mesh`.
-It also accepts optional displacement matrices and nodal value arrays for custom
-animations:
-
-```python
-io.gltf.save_mesh(mesh, folder_save)
-```
-
-______________________________________________________________________
-
-## Export to USD (Pixar Universal Scene Description)
-
-{py:func}`~easyfea.io.usd.save_simu` exports to the [USD](https://openusd.org) format,
-compatible with Omniverse, USD Composer, and other DCC tools:
-
-```python
-from easyfea import io
-
-io.usd.save_simu(simu, folder_save, results=["uy", "Svm"])
-```
-
-```{seealso}
-- [Save and reload a simulation](save_and_reload_simu.md)
-```
+{py:func}`io.vizir.save_simu <easyfea.io.vizir.save_simu>` writes the [Vizir](https://pyamg.saclay.inria.fr/vizir4.html) files and returns the command that displays them, {py:func}`io.gltf.save_simu <easyfea.io.gltf.save_simu>` and {py:func}`io.usd.save_simu <easyfea.io.usd.save_simu>` write glTF and USD for web and 3D tools (the {doc}`../../gallery/index` is made with glTF), and {py:func}`io.gmsh.save_simu <easyfea.io.gmsh.save_simu>` writes Gmsh files.

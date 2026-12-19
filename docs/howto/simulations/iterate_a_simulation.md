@@ -8,7 +8,7 @@ Run a simulation step by step, save each step, and go back to any saved one. The
 - {ref}`howto-add-boundary-conditions` to set the conditions of each step
 - {ref}`howto-get-results` to read a saved step with `iter=`
 - {ref}`howto-save-and-reload-simu` to save the whole simulation
-- {ref}`howto-animate-results` to draw one frame per saved step
+- {ref}`howto-plot-results` to animate the saved steps
 ```
 
 ______________________________________________________________________

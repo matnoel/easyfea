@@ -57,7 +57,6 @@ These guides address specific tasks that arise when working with EasyFEA.
 
     results/get_results
     results/plot_results
-    results/animate_results
     results/export_results
     results/save_and_reload_simu
 ```
