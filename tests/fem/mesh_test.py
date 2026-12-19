@@ -49,6 +49,15 @@ def test_Mesh(grid, subtests):
     with subtests.test("needs groups sharing their coordinates"):
         with pytest.raises(AssertionError):
             Mesh({ElemType.QUAD4: grid.group_elem, ElemType.SEG2: other})
+    with subtests.test("refuses two groups of one element type"):
+        tri = GroupElemFactory.create(
+            ElemType.TRI3, np.array([[0, 1, 2]]), np.zeros((3, 3))
+        )
+        twin = GroupElemFactory.create(
+            ElemType.TRI3, np.array([[0, 1, 2]]), np.zeros((3, 3))
+        )
+        with pytest.raises(ValueError, match="TRI3"):
+            Mesh([tri, twin])
 
     with subtests.test("built from a list behaves like from a dict"):
         from_list = Mesh(list(grid.dict_group_elem.values()))

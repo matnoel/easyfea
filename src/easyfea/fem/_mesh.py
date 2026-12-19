@@ -94,6 +94,15 @@ class Mesh(Observable):
         assert len({group_elem.num_nodes for group_elem in list_group_elem}) == 1, (
             "All element groups must share the same coordinates (common nn)."
         )
+        for group_elem in list_group_elem:
+            num_same_type = sum(
+                other.elem_type is group_elem.elem_type for other in list_group_elem
+            )
+            if num_same_type > 1:
+                raise ValueError(
+                    f"Mesh has several groups of type {group_elem.elem_type}; "
+                    "a mesh holds one group per element type."
+                )
         self.__list_group_elem = list(list_group_elem)
 
         self.__dim = -1
@@ -186,22 +195,21 @@ class Mesh(Observable):
     def __get_single_group_elem(
         list_group_elem: list["_GroupElem"], what: str
     ) -> "_GroupElem":
-        """The only group of ``list_group_elem``; ``what`` names the lookup for the error."""
+        """The only group of ``list_group_elem``; ``what`` names the lookup for the error. A mesh holds one group per element type, so a lookup by type matches at most one."""
         if len(list_group_elem) == 0:
             raise ValueError(f"Mesh has no group {what}.")
-        if len(list_group_elem) > 1:
-            raise ValueError(
-                f"Mesh has several groups {what}; "
-                "iterate mesh.get_list_group_elem() instead."
-            )
         return list_group_elem[0]
 
     @property
     def group_elem(self) -> "_GroupElem":
         """main group element"""
-        return Mesh.__get_single_group_elem(
-            self.get_list_group_elem(self.dim), f"of dimension {self.dim}"
-        )
+        list_group_elem = self.get_list_group_elem(self.dim)
+        if len(list_group_elem) > 1:
+            raise ValueError(
+                f"Mesh has several groups of dimension {self.dim}; "
+                "iterate mesh.get_list_group_elem(dim) instead."
+            )
+        return Mesh.__get_single_group_elem(list_group_elem, f"of dimension {self.dim}")
 
     def get_group_elem(self, elem_type: ElemType) -> "_GroupElem":
         """Returns the only element group of ``elem_type``, whatever its dimension.
