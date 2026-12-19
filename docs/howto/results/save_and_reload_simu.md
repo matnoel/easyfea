@@ -9,9 +9,9 @@ Save a solved simulation to a folder and load it back, without solving it again.
 ```python
 from easyfea import simulations
 
-simu.save("saved_simu")  # simu is a solved simulation
+simu.save("path/to/folder/")  # simu is a solved simulation
 
-simu = simulations.load_simu("saved_simu")
+simu = simulations.load_simu("path/to/folder/")
 print(simu)
 ```
 
