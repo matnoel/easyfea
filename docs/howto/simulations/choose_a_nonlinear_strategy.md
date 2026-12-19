@@ -30,12 +30,11 @@ Its options are keyword arguments:
 - `inc_tol` (default `1e-8`): tolerance on the norm of $\Delta \xrm$ over the norm of
   $\xrm$.
 - `max_iter` (default `50`): iterations before giving up.
+- `verbosity` (default `True`): print the relative norm at each iteration.
 
 The defaults are those of PETSc's nonlinear solver (SNES): with `abs_tol` off, every
 criterion is a ratio, so a default {py:class}`~easyfea.solvers.Newton` stops at the same
 accuracy whatever the units.
-
-- `verbosity` (default `True`): print the relative norm at each iteration.
 
 The three tolerances must lie in `]0, 1[`. The nonlinear simulations take the tolerances
 and `max_iter` in their constructor and build the {py:class}`~easyfea.solvers.Newton`
@@ -62,7 +61,8 @@ ______________________________________________________________________
     from easyfea.geoms import Rectangle
     from easyfea.solvers import Newton
 
-    domain = Rectangle((0, 0), (2, 1), mesh_size=0.25)
+    mesh_size = 0.25
+    domain = Rectangle((0, 0), (2, 1), mesh_size=mesh_size)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.mechanics.hyperelastic.NeoHookean(K=1000.0)
     simu = simulations.mechanics.Hyperelastic(mesh, material)

@@ -2,18 +2,14 @@
 
 # Choose a solver
 
-Choose the linear solver of a {py:class}`~easyfea.simulations._Simu` when the default is
-too slow, runs out of memory, or fails on your problem.
+`SolverType` selects the backend that solves Ax=b in a {py:class}`~easyfea.simulations._Simu`.
+Read it and set it with {py:attr}`~easyfea.simulations._Simu.solver`.
 
-The default solver is picked when the simulation is created, so most scripts need no
-change.
+The default is picked when the simulation is created, so most scripts need no change.
 
 ______________________________________________________________________
 
 ## Read and set the solver
-
-{py:attr}`~easyfea.simulations._Simu.solver` returns the
-{py:class}`~easyfea.solvers.SolverType` in use, and setting it replaces the solver:
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -21,12 +17,13 @@ ______________________________________________________________________
     from easyfea import ElemType, SolverType, models, simulations
     from easyfea.geoms import Rectangle
 
-    domain = Rectangle((0, 0), (2, 1), mesh_size=0.25)
+    mesh_size = 0.25
+    domain = Rectangle((0, 0), (2, 1), mesh_size=mesh_size)
     mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
     material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
     simu = simulations.mechanics.Elastic(mesh, material)
 
-    print(simu.solver)          # the default of this environment
+    print(simu.solver)
     simu.solver = SolverType.CG
     print(simu.solver)
 ```
@@ -35,45 +32,28 @@ The default is chosen in the constructor: `PETSC` under MPI, else `PYPARDISO` if
 `pypardiso` imports, else `PETSC` if `petsc4py` imports, else `SCIPY`. A string such as
 `"CG"` is accepted too.
 
-With `PETSC`, the options of the solver (`ksp_type`, `pc_type`, factorization package)
-are set by the protected method
-{py:meth}`~easyfea.simulations._Simu._set_solver_petsc4py_options`, to be used with
-caution. {ref}`howto-run-with-mpi-tune-solver` shows how, and {ref}`howto-run-with-mpi`
-how to run on several processes.
-
 ______________________________________________________________________
 
 ## Variants
 
-The members of {py:class}`~easyfea.solvers.SolverType`:
+The members of {py:class}`~easyfea.solvers.SolverType` are:
 
-- `PYPARDISO`: use when `pypardiso` is installed and you want the fastest serial direct
-  solve.
-- `SCIPY`: use when nothing else is installed; always available, serial, direct.
-- `PETSC`: use for MPI, for iterative solves on large meshes, or to pick the
-  factorization package.
-- `CG`: use for a symmetric positive definite matrix, with scipy only.
-- `GMRES`, `LGMRES`, `BICG`: use for a non-symmetric matrix, with scipy only.
-- `LSQ_LINEAR`: bounded least squares, used internally by the phase-field
-  `BOUND_CONSTRAIN` irreversibility; you do not set it yourself.
+- `PYPARDISO`: the fastest serial direct solve, when `pypardiso` is installed.
+- `SCIPY`: a serial direct solve, always available.
+- `PETSC`: MPI runs, iterative solves on large meshes, or a choice of factorization
+  package.
 
-PETSc takes a `(ksp_type, pc_type, solver_type)` triple. Its default is `cg` + `gamg`
-for a scalar problem (heat) and, for a vector or coupled one, the first available direct
-LU among `mumps`, `superlu` (serial) or `superlu_dist` (MPI), then PETSc's own LU
-(serial) or `cg` + `gamg` (MPI). The public route is to set `simu.solver` and keep the
-default triple; to override it, see the protected method above.
+The other members (`CG`, `BICG`, `GMRES`, `LGMRES`) are iterative scipy solvers, listed
+in the {py:class}`~easyfea.solvers.SolverType` API reference.
 
 ______________________________________________________________________
 
 ## Pitfalls
 
 ```{warning}
-- **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls back to `SCIPY`; nothing warns. Print {py:attr}`~easyfea.simulations._Simu.solver` to see what you got.
-- **Under MPI**, `petsc4py` is required (the constructor raises `ModuleNotFoundError` without it) and setting any other solver raises `ValueError`.
-- **Setting an unknown solver does not raise.** `simu.solver = "FOO"` prints a red message and leaves the previous solver in place.
-- **Saddle points need a direct solver.** With Lagrange constraints (for example beam connections) or a zero on the diagonal, an iterative solver raises `ValueError`.
-- **PETSc LU is `preonly`.** `pc_type="lu"` or `"cholesky"` with another `ksp_type` raises `ValueError`, as does a `solver_type` or `pc_type="hypre"` the PETSc build lacks.
-- **Bounds and Newton do not mix.** A problem with solver bounds (phase-field `BOUND_CONSTRAIN`) cannot use a nonlinear strategy.
+- **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls back to `SCIPY`; nothing warns. Print `simu.solver` to see what you got.
+- **MPI requires PETSC.** Under MPI, `petsc4py` is required (the constructor raises `ModuleNotFoundError` without it) and setting any other solver raises `ValueError`.
+- **An unknown solver does not raise.** `simu.solver = "FOO"` prints a red message and leaves the previous solver in place.
 ```
 
 ```{seealso}

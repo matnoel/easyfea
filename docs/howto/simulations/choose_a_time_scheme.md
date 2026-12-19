@@ -15,11 +15,12 @@ ______________________________________________________________________
 
 ## Elliptic, parabolic, hyperbolic
 
-| Problem    | System                                              | Set with                                                              |
-| ---------- | --------------------------------------------------- | --------------------------------------------------------------------- |
-| Elliptic   | $\Krm \, \urm = \Frm$                               | {py:meth}`~easyfea.simulations._Simu.set_solver_elliptic_algorithm`   |
-| Parabolic  | $\Krm \, \urm + \Crm \, \vrm = \Frm$                | {py:meth}`~easyfea.simulations._Simu.set_solver_parabolic_algorithm`  |
-| Hyperbolic | $\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm$ | {py:meth}`~easyfea.simulations._Simu.set_solver_hyperbolic_algorithm` |
+- Elliptic, $\Krm \, \urm = \Frm$, set with
+  {py:meth}`~easyfea.simulations._Simu.set_solver_elliptic_algorithm`.
+- Parabolic, $\Krm \, \urm + \Crm \, \vrm = \Frm$, set with
+  {py:meth}`~easyfea.simulations._Simu.set_solver_parabolic_algorithm`.
+- Hyperbolic, $\Krm \, \urm + \Crm \, \vrm + \Mrm \, \arm = \Frm$, set with
+  {py:meth}`~easyfea.simulations._Simu.set_solver_hyperbolic_algorithm`.
 
 Once a parabolic or hyperbolic scheme is set, each
 {py:meth}`~easyfea.simulations._Simu.solve` advances the simulation by one step `dt`;
@@ -42,8 +43,7 @@ ______________________________________________________________________
 ## Hyperbolic schemes
 
 {py:meth}`~easyfea.simulations._Simu.set_solver_hyperbolic_algorithm` takes a class of
-{py:mod}`easyfea.simulations.time_schemes.hyperbolic`, imported with
-`from easyfea.simulations import time_schemes`:
+{py:mod}`easyfea.simulations.time_schemes.hyperbolic`:
 
 - {py:class}`~easyfea.simulations.time_schemes.hyperbolic.Newmark`: the default, average
   acceleration, second order; `beta` must be positive.
