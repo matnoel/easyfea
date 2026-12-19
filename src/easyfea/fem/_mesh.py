@@ -191,8 +191,6 @@ class Mesh(Observable):
                 f"Mesh has several groups of dimension {self.dim}; "
                 "iterate mesh.get_list_group_elem(dim) instead."
             )
-        if len(list_group_elem) == 0:
-            raise ValueError(f"Mesh has no group of dimension {self.dim}.")
         return list_group_elem[0]
 
     def get_group_elem(self, elem_type: ElemType) -> "_GroupElem":
