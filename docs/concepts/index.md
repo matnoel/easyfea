@@ -12,5 +12,6 @@ maxdepth: 1
 mesh
 model
 simulation
+parallel
 operators_and_fields
 ```
