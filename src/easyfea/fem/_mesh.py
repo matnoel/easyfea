@@ -155,7 +155,7 @@ class Mesh(Observable):
         return text
 
     def get_list_group_elem(self, dim=None) -> list["_GroupElem"]:
-        """Returns the list of mesh element groups.
+        """Returns the list of mesh element groups of one dimension, in storage order (the order of `_list_group_elem`).
 
         Parameters
         ----------
@@ -165,17 +165,15 @@ class Mesh(Observable):
         Returns
         -------
         list[_GroupElem]
-            A list of _GroupElem objects with the specified dimension.
+            A new list of the _GroupElem objects with the specified dimension.
         """
         if dim is None:
             dim = self.__dim
 
-        list_group_elem = [
+        # storage order, the same as the function spaces' lists (consumers zip them)
+        return [
             group_elem for group_elem in self.__list_group_elem if group_elem.dim == dim
         ]
-        list_group_elem.reverse()  # stable order (consumers index into this list)
-
-        return list_group_elem
 
     @property
     def _list_group_elem(self) -> list["_GroupElem"]:

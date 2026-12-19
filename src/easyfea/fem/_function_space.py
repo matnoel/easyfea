@@ -159,14 +159,12 @@ class _FunctionSpace:
                 partner.coord = coord
 
     def get_list_group_elem(self, dim: int | None = None) -> list["_GroupElem"]:
-        """Groups this space puts on the mesh's groups of dimension ``dim`` (the main one by default), in the order of `Mesh.get_list_group_elem`: the group itself when isoparametric, whose nodes are node ids."""
+        """Groups this space puts on the mesh's groups of dimension ``dim`` (the main one by default), in storage order, as `Mesh.get_list_group_elem`: the group itself when isoparametric, whose nodes are node ids."""
         groups = self.__dict_partner
         if dim is None:
             dim = max(group_elem.dim for group_elem in groups)
         return [
-            partner
-            for group_elem, partner in reversed(groups.items())
-            if group_elem.dim == dim
+            partner for group_elem, partner in groups.items() if group_elem.dim == dim
         ]
 
     @staticmethod
