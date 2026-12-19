@@ -52,18 +52,23 @@ centre, so the inflating pressure enters the term with a minus sign.
 
     import numpy as np
 
-    from easyfea import ElemType, MatrixType, models, simulations
+    from easyfea import ElemType, MatrixType, models, simulations, viz
     from easyfea.fem import Field, operators
     from easyfea.geoms import CircleArc, Contour, Line, Point
     from easyfea.simulations import Term, TrialValues
     from easyfea.utilities import _params
 
     r_in, r_out, mu = 1.0, 2.0, 1.0
+    mesh_size = 0.6
 
-    outer = CircleArc(Point(r_out, 0), Point(0, r_out), center=Point(0, 0), mesh_size=0.6)
-    left = Line(Point(0, r_out), Point(0, r_in), mesh_size=0.6)
-    inner = CircleArc(Point(0, r_in), Point(r_in, 0), center=Point(0, 0), mesh_size=0.6)
-    bottom = Line(Point(r_in, 0), Point(r_out, 0), mesh_size=0.6)
+    outer = CircleArc(
+        Point(r_out, 0), Point(0, r_out), center=Point(0, 0), mesh_size=mesh_size
+    )
+    left = Line(Point(0, r_out), Point(0, r_in), mesh_size=mesh_size)
+    inner = CircleArc(
+        Point(0, r_in), Point(r_in, 0), center=Point(0, 0), mesh_size=mesh_size
+    )
+    bottom = Line(Point(r_in, 0), Point(r_out, 0), mesh_size=mesh_size)
     profile = Contour([outer, left, inner, bottom], is_filled=True)
 
     mesh = profile.create_mesh_revolution(
@@ -108,16 +113,14 @@ centre, so the inflating pressure enters the term with a minus sign.
 
 
     material = models.mechanics.hyperelastic.NeoHookean(K=mu / 2)
+    nodes_x0 = mesh.get_nodes_where(lambda x, y, z: np.isclose(x, 0.0))
+    nodes_y0 = mesh.get_nodes_where(lambda x, y, z: np.isclose(y, 0.0))
+    nodes_z0 = mesh.get_nodes_where(lambda x, y, z: np.isclose(z, 0.0))
+
     simu = InflatedSphere(mesh, material)
-    simu.add_dirichlet(
-        mesh.get_nodes_where(lambda x, y, z: np.isclose(x, 0.0)), [0.0], ["x"]
-    )
-    simu.add_dirichlet(
-        mesh.get_nodes_where(lambda x, y, z: np.isclose(y, 0.0)), [0.0], ["y"]
-    )
-    simu.add_dirichlet(
-        mesh.get_nodes_where(lambda x, y, z: np.isclose(z, 0.0)), [0.0], ["z"]
-    )
+    simu.add_dirichlet(nodes_x0, [0.0], ["x"])
+    simu.add_dirichlet(nodes_y0, [0.0], ["y"])
+    simu.add_dirichlet(nodes_z0, [0.0], ["z"])
 
     a_exact = 1.2
     p_exact = exact_pressure(a_exact)
@@ -129,7 +132,13 @@ centre, so the inflating pressure enters the term with a minus sign.
     a = np.linalg.norm(deformed[inner_nodes], axis=1).mean()
     error = abs(a - a_exact) / a_exact
     print(f"Relative error on the inner radius: {error:.3e}")
+
+    viz.matplotlib.plot_boundary_conditions(simu, title="symmetry planes")
+    viz.matplotlib.plot(simu, "displacement_norm", plot_mesh=True)
 ```
+
+The first plot shows the three symmetry planes, the second the norm of the displacement
+after the last step.
 
 ______________________________________________________________________
 

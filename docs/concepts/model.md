@@ -10,6 +10,14 @@ them.
 - {ref}`howto-set-heterogeneous-parameters`
 ```
 
+## Optional, and possibly several
+
+A model is optional for a simulation. {py:class}`~easyfea.simulations.Custom` holds
+none: it takes fields and terms only. A simulation can hold several models:
+{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` holds an elastic
+material and a phase-field model. {py:class}`~easyfea.simulations.mechanics.structural.Beam`
+takes one beam or a list of beams.
+
 A simulation calls the model's functions at the integration points of each element
 group. For one {py:class}`~easyfea.models.mechanics.elastic.Isotropic` model in an
 {py:class}`~easyfea.simulations.mechanics.Elastic` simulation, a parameter write marks
@@ -21,7 +29,9 @@ the simulation outdated, and the next solve rebuilds its system.
     from easyfea import geoms, models, simulations
 
     material = models.mechanics.elastic.Isotropic(E=210000, v=0.3)
-    mesh = geoms.Rectangle((0, 0), (1, 1)).create_mesh_2d([], is_organised=True)
+    mesh_size = 1 / 4
+    rect = geoms.Rectangle((0, 0), (1, 1), mesh_size=mesh_size)
+    mesh = rect.create_mesh_2d([], is_organised=True)
     simu = simulations.mechanics.Elastic(mesh, material)
     simu.add_dirichlet(
         mesh.get_nodes_where(lambda x, y, z: x == 0), [0, 0], ["x", "y"]
@@ -32,14 +42,6 @@ the simulation outdated, and the next solve rebuilds its system.
     material.E = 100000
     print("needs update after material.E =", material.E, ":", simu.needs_update)
 ```
-
-## Optional, and possibly several
-
-A model is optional for a simulation. {py:class}`~easyfea.simulations.Custom` holds
-none: it takes fields and terms only. A simulation can hold several models:
-{py:class}`~easyfea.simulations.mechanics.fracture.PhaseField` holds an elastic
-material and a phase-field model. {py:class}`~easyfea.simulations.mechanics.structural.Beam`
-takes one beam or a list of beams.
 
 ## Checked parameters
 

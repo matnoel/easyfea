@@ -17,23 +17,23 @@ ______________________________________________________________________
 
 ## The same Poisson
 
-The example is the Poisson problem of {ref}`howto-create-a-custom-simulation`, with the weak
-form written there. Here the terms are returned by `get_list_term` instead of given to
-`Custom`.
+The example is the Poisson problem of {ref}`howto-create-a-custom-simulation`, the same
+problem and the same mesh, with the weak form written there. Here the terms are returned by
+`get_list_term` instead of given to `Custom`.
 
 ```{eval-rst}
 .. jupyter-execute::
 
     import numpy as np
 
-    from easyfea import ElemType
+    from easyfea import ElemType, viz
     from easyfea.fem import MatrixType, operators
     from easyfea.geoms import Rectangle
     from easyfea.simulations import _Simu, Term, TrialValues
 
 
-    def source(group_elem):
-        coords = group_elem.get_quadrature_coordinates(MatrixType.MASS)
+    def source(group_elem, matrix_type=MatrixType.MASS):
+        coords = group_elem.get_quadrature_coordinates(matrix_type)
         x, y = coords[..., 0], coords[..., 1]
         f = np.sin(np.pi * x) * np.sin(np.pi * y)
         return operators.linear.v(group_elem, f)
@@ -57,9 +57,9 @@ form written there. Here the terms are returned by `get_list_term` instead of gi
             return ["U"], []
 
 
-    mesh = Rectangle((0, 0), (1, 1), mesh_size=1 / 4).create_mesh_2d(
-        [], ElemType.TRI6, is_organised=True
-    )
+    mesh_size = 1 / 2**6
+    rect = Rectangle((0, 0), (1, 1), mesh_size=mesh_size)
+    mesh = rect.create_mesh_2d([], ElemType.TRI6, is_organised=True)
     boundary = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     simu = Poisson(mesh)
     simu.add_dirichlet(boundary, [0], ["U"])
@@ -69,9 +69,12 @@ form written there. Here the terms are returned by `get_list_term` instead of gi
     u_exact = np.sin(np.pi * x) * np.sin(np.pi * y) / (2 * np.pi**2)
     error = np.linalg.norm(u_exact - simu.get_result("U")) / np.linalg.norm(u_exact)
     print(f"Relative error: {error:.3e}")
+
+    viz.matplotlib.plot(simu, "U", plot_mesh=True)
 ```
 
-It prints the same relative error as the `Custom` example on the same coarse mesh.
+It is the Poisson problem of {ref}`howto-create-a-custom-simulation`, so it prints the same
+relative error as the `Custom` example on the same mesh. The plot shows the solution `U`.
 
 `Heat` has the same shape with one term more, a `C` term
 `Term("C", operators.bilinear.uv, coef=self.rho * model.c, num_dofs_per_node=1)` for its

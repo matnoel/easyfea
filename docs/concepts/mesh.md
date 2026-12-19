@@ -30,14 +30,19 @@ element tags and its partition data. Partition data is present only on a mesh sp
 between ranks: the global id and owner rank of each element and each node, and the
 rank of the group.
 
-The mesh stores nothing itself. It accesses the data of its groups through its own
-properties and methods. `mesh.coord` gives the node coordinates. `mesh.connect` gives
-the connectivity of the main group. `mesh.nodes`, `mesh.num_nodes` and
-`mesh.num_elements` give the mesh nodes and their counts.
-`mesh.get_list_group_elem(dim)` gives the groups of one dimension.
-`mesh.get_nodes_where` selects nodes by a condition on their coordinates.
-`mesh.get_nodes_tags` and `mesh.get_elements_tags` select nodes and elements by tag.
-`mesh.dict_group_elem` gives the dict itself.
+The mesh stores nothing itself. It reaches the data of its groups through its own
+properties and methods. {py:attr}`mesh.coord <easyfea.fem.Mesh.coord>` gives the node
+coordinates, and {py:attr}`mesh.connect <easyfea.fem.Mesh.connect>` the connectivity of
+the main group. {py:attr}`mesh.nodes <easyfea.fem.Mesh.nodes>`,
+{py:attr}`mesh.num_nodes <easyfea.fem.Mesh.num_nodes>` and
+{py:attr}`mesh.num_elements <easyfea.fem.Mesh.num_elements>` give the mesh nodes and
+their counts. {py:meth}`mesh.get_list_group_elem <easyfea.fem.Mesh.get_list_group_elem>`
+gives the groups of one dimension, and
+{py:attr}`mesh.dict_group_elem <easyfea.fem.Mesh.dict_group_elem>` gives the dict itself.
+{py:meth}`mesh.get_nodes_where <easyfea.fem.Mesh.get_nodes_where>` selects nodes by a
+condition on their coordinates. {py:meth}`mesh.get_nodes_tags <easyfea.fem.Mesh.get_nodes_tags>`
+and {py:meth}`mesh.get_elements_tags <easyfea.fem.Mesh.get_elements_tags>` select nodes and
+elements by tag.
 
 ## Where the groups come from
 

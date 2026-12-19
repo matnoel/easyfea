@@ -49,8 +49,8 @@ matrix. {ref}`howto-choose-an-operator` lists the operators.
     import numpy as np
     import scipy.sparse as sp
 
-    from easyfea import ElemType
-    from easyfea.fem import GroupElemFactory
+    from easyfea import ElemType, viz
+    from easyfea.fem import GroupElemFactory, Mesh
     from easyfea.fem.operators import bilinear
 
     # Nodes 0 to 8. Read by rows from the top, the numbering is
@@ -77,24 +77,31 @@ matrix. {ref}`howto-choose-an-operator` lists the operators.
         ]
     )
     group_elem = GroupElemFactory.create(ElemType.QUAD4, connect, coord)
+    mesh = Mesh({ElemType.QUAD4: group_elem})
 
-    # The Laplacian of one scalar dof per node: dpn = 1.
+    ax = viz.matplotlib.plot_mesh(mesh)
+    viz.matplotlib.plot_nodes(mesh, show_id=True, ax=ax)
+
+    ne = group_elem.num_elements
+    npe = group_elem.num_nodes_per_element
+    dpn = 1  # one scalar dof per node
+
+    # The Laplacian: the local stiffness of each element.
     K_e = bilinear.grad_u_grad_v(group_elem)
     print("local stiffness:", K_e.shape)
 
-    rows = np.repeat(connect, 4, axis=1).ravel()
-    cols = np.tile(connect, (1, 4)).ravel()
+    # Scatter-add each block at its dofs, node major.
+    rows = np.repeat(connect, npe * dpn, axis=1).ravel()
+    cols = np.tile(connect, (1, npe * dpn)).ravel()
     A = sp.coo_matrix((K_e.ravel(), (rows, cols)), shape=(9, 9)).tocsr()
     print("assembled A:", A.shape)
     print(np.round(A.toarray(), 3))
-    print("pattern:")
-    for row in np.where(A.toarray() != 0, "x", "."):
-        print(" ".join(row))
 ```
 
-The local stiffness has shape `(4, 4, 4)`: `(ne, npe*dpn, npe*dpn)` with `ne = 4`
-elements, `npe = 4` nodes per element and `dpn = 1`. The assembled matrix is sparse
-`(9, 9)`: two dofs couple only if an element holds both nodes.
+The plot shows the mesh of the block with its node numbers. The local stiffness has
+shape `(ne, npe*dpn, npe*dpn)`: here `ne` elements, `npe` nodes per element and `dpn`
+dof per node, so `(4, 4, 4)`. The assembled matrix is sparse `(9, 9)`: two dofs couple
+only if an element holds both nodes.
 
 ### One system per step
 

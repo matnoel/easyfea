@@ -24,7 +24,8 @@ $$
 -\Delta u = \sin(\pi x)\sin(\pi y) \quad \text{in } \Omega, \qquad u = 0 \quad \text{on } \partial\Omega.
 $$
 
-The exact solution is $u = \sin(\pi x)\sin(\pi y) / (2\pi^2)$. The weak form multiplies
+The exact solution is $u = \sin(\pi x)\sin(\pi y) / (2\pi^2)$. It is the same problem as
+`examples/custom/poisson2.py` in {ref}`easyfea-examples-custom`, on a finer mesh here. The weak form multiplies
 by a test function $v$ that vanishes on $\partial\Omega$ and integrates by parts:
 
 $$
@@ -55,15 +56,15 @@ called with and passes it to `v`.
     from easyfea.geoms import Rectangle
     from easyfea.simulations import Term
 
-    mesh = Rectangle((0, 0), (1, 1), mesh_size=1 / 4).create_mesh_2d(
-        [], ElemType.TRI6, is_organised=True
-    )
+    mesh_size = 1 / 2**6
+    rect = Rectangle((0, 0), (1, 1), mesh_size=mesh_size)
+    mesh = rect.create_mesh_2d([], ElemType.TRI6, is_organised=True)
     boundary = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     u = Field("U", 1)
 
 
-    def source(group_elem):
-        coords = group_elem.get_quadrature_coordinates(MatrixType.MASS)
+    def source(group_elem, matrix_type=MatrixType.MASS):
+        coords = group_elem.get_quadrature_coordinates(matrix_type)
         x, y = coords[..., 0], coords[..., 1]
         f = np.sin(np.pi * x) * np.sin(np.pi * y)
         return operators.linear.v(group_elem, f)
@@ -105,9 +106,9 @@ elements is needed.
     from easyfea.geoms import Rectangle
     from easyfea.simulations import Term
 
-    mesh = Rectangle((0, 0), (1, 1), mesh_size=1 / 4).create_mesh_2d(
-        [], ElemType.TRI6, is_organised=True
-    )
+    mesh_size = 1 / 2**6
+    rect = Rectangle((0, 0), (1, 1), mesh_size=mesh_size)
+    mesh = rect.create_mesh_2d([], ElemType.TRI6, is_organised=True)
     boundary = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     u = Field("U", 1)
 
@@ -138,27 +139,7 @@ elements is needed.
     print(f"Relative error with forms: {error:.3e}")
 ```
 
-Both variants print the same relative error on this coarse mesh.
-
-______________________________________________________________________
-
-## Fields
-
-A {py:class}`~easyfea.fem.Field` is what a simulation solves for: its name, its number
-of components per node and, optionally, its space order. `order=None` means the mesh
-isoparametric space. A `Field` holds no values. It is immutable, hashable and equal by
-value.
-
-```python
-from easyfea.fem import Field
-
-u = Field("U", num_dofs_per_node=2, order=2)  # a P2 vector unknown
-p = Field("P", num_dofs_per_node=1)  # isoparametric scalar
-```
-
-______________________________________________________________________
-
-## Operators and forms
+Both variants print the same relative error on this mesh.
 
 Reach for an existing operator first. {ref}`howto-choose-an-operator` lists them with
 the slot letters each returns.
@@ -201,3 +182,20 @@ $\tfrac12(\nabla u + \nabla u^\top)$, and `dot`, `ddot`, `trace`, `transpose`, `
 element and quadrature point wise, on arrays of shape `(ne, nq, ...)`.
 
 More weak form simulations are in {ref}`easyfea-examples-custom`.
+
+______________________________________________________________________
+
+## Fields
+
+A {py:class}`~easyfea.fem.Field` is what a simulation solves for: its name, its number
+of components per node and, optionally, its space order. `order=None` means the mesh
+isoparametric space. A `Field` holds no values. It is immutable, hashable and equal by
+value.
+
+```python
+from easyfea.fem import Field
+
+u = Field("U", num_dofs_per_node=2, order=2)  # a P2 vector unknown
+p = Field("P", num_dofs_per_node=1)  # isoparametric scalar
+```
+
