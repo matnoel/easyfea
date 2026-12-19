@@ -163,7 +163,7 @@ they produce, {py:class}`~easyfea.simulations._Simu` automatically:
 by {py:class}`~easyfea.simulations._Simu` internally.
 
 ```{seealso}
-- {ref}`howto-pipeline`
+- {ref}`concepts-simulation`
 ```
 
 A `Term` names one {ref}`operator <fem-operators>` and, with a string of slot letters,
@@ -225,7 +225,7 @@ A **non-linear** problem needs no special handling here: put the tangent in `K`
 and the internal force in `R`, and the residual follows. See
 [`Hyperelastic.get_list_term`](https://github.com/matnoel/EasyFEA/blob/main/src/easyfea/simulations/mechanics/_hyperelastic.py)
 for a worked finite-deformation example,
-{ref}`howto-pipeline-nonlinear-operators` for how the tangent and damping terms
+{ref}`concepts-simulation-nonlinear` for how the tangent and damping terms
 are weighted into the time scheme, and
 {ref}`easyfea-examples-hyperelasticity` for the corresponding examples.
 ```
@@ -340,5 +340,5 @@ is simpler and should be preferred.
 ```
 
 ```{seealso}
-- {ref}`howto-pipeline`
+- {ref}`concepts-simulation`
 ```

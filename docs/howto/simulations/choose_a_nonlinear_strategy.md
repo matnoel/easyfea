@@ -81,7 +81,7 @@ ______________________________________________________________________
 ## Read the convergence
 
 Each iteration solves for the correction $\Delta \xrm$ and adds it to the guess
-($\xrm \leftarrow \xrm + \Delta \xrm$), as {ref}`howto-pipeline-nonlinear-operators`
+($\xrm \leftarrow \xrm + \Delta \xrm$), as {ref}`concepts-simulation-nonlinear`
 describes:
 
 $$\Arm(\xrm) \, \Delta \xrm = \brm(\xrm)$$

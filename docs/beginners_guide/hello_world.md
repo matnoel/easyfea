@@ -110,7 +110,7 @@ ______________________________________________________________________
 | Apply loads and constraints              | {ref}`howto-add-boundary-conditions` |
 | Import an external mesh file             | {ref}`howto-import-mesh`             |
 | Visualize and export results             | {ref}`howto-get-results`             |
-| Understand what happens inside `solve()` | {ref}`howto-pipeline`                |
+| Understand what happens inside `solve()` | {ref}`concepts-simulation`                |
 
 For the full list of available simulations and API details, see the
 {doc}`examples </examples/index>` and {doc}`API reference </api/easyfea>`.

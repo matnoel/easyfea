@@ -11,7 +11,6 @@ maxdepth: 1
 ---
 mesh
 model
-system
-fields
+simulation
 operators_and_fields
 ```
