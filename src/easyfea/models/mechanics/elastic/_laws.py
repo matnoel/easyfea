@@ -256,7 +256,7 @@ class Isotropic(_Elastic):
         E : float|np.ndarray, optional
             Young's modulus
         v : float|np.ndarray, optional
-            Poisson's ratio ]-1;0.5]
+            Poisson's ratio ]-1, 0.5[
         is_plane_strain : bool, optional
             plane strain (εzz = 0) if True, plane stress (σzz = 0) otherwise, ignored in 3D, by default True
         """
