@@ -469,26 +469,26 @@ def test_Mesh__get_function_space(tets_under_prisms, elastic_on, subtests):
         for order in (1, 2):
             mesh_pk = mesh._with_function_space(ELASTIC, order)
             space = mesh_pk._get_function_space(ELASTIC)
-            for group_elem, partner in zip(
+            for group_elem, space_group in zip(
                 mesh_pk.get_list_group_elem(3), space.get_list_group_elem(3)
             ):
                 for matrix_type in (MatrixType.RIGI, MatrixType.MASS):
-                    rule = space.get_rule(partner, matrix_type)
+                    rule = space.get_rule(space_group, matrix_type)
 
                     sampled = group_elem.get_quadrature_coordinates(rule)
-                    integrated = partner.get_quadrature_coordinates(matrix_type)
+                    integrated = space_group.get_quadrature_coordinates(matrix_type)
 
                     assert sampled.shape == integrated.shape
                     assert rel_error(sampled, integrated) < 1e-14
         mesh_p2 = mesh._with_function_space(ELASTIC, 2)
         tetra = mesh_p2.get_group_elem(ElemType.TETRA4)
         space = mesh_p2._get_function_space(ELASTIC)
-        partner = next(
+        space_group = next(
             group_elem
             for group_elem in space.get_list_group_elem(3)
             if group_elem.elem_type == ElemType.TETRA10
         )
-        rule = space.get_rule(partner, MatrixType.RIGI)
+        rule = space.get_rule(space_group, MatrixType.RIGI)
         assert tetra.get_quadrature(rule).num_quadrature_points == 4
     with subtests.test("simulations on one mesh share its space"):
         mesh_p2 = mesh._with_function_space(ELASTIC, 2)
@@ -586,7 +586,7 @@ def test_Mesh__with_function_space(
         )
         simu.request_update()
         assert simu.mesh is mesh and (simu.assemble()[0] != K).nnz == 0
-    with subtests.test("is the complete partner of each group"):
+    with subtests.test("is the complete space_group of each group"):
         # its points are those of the mesh of that order, one at each place in every element: one per node, interface edge and face included
         cases = {
             "TETRA4+PRISM6": (
@@ -628,7 +628,7 @@ def test_Mesh__with_function_space(
         for name, (mesh, raised, order) in cases.items():
             mesh_pk = mesh._with_function_space(ELASTIC, order)
             space = mesh_pk._get_function_space(ELASTIC)
-            partners = {
+            space_groups = {
                 group_elem.elem_type.topology: group_elem
                 for group_elem in raised._list_group_elem
             }
@@ -637,11 +637,11 @@ def test_Mesh__with_function_space(
             for group_elem in mesh_pk.get_list_group_elem():
                 if group_elem.dim == 0:
                     continue
-                partner = partners[group_elem.elem_type.topology]
+                space_group = space_groups[group_elem.elem_type.topology]
                 connect = space.get_connect(group_elem)
-                assert connect.shape == partner.connect.shape, name
-                # where each point sits: the geometry's map at the partner's reference nodes
-                xi = partner.get_local_coords()
+                assert connect.shape == space_group.connect.shape, name
+                # where each point sits: the geometry's map at the space group's reference nodes
+                xi = space_group.get_local_coords()
                 N = group_elem._eval_functions(group_elem._get_shape_functions(), xi)[
                     :, 0
                 ]
@@ -658,7 +658,7 @@ def test_Mesh__with_function_space(
                 == raised.num_nodes
             ), name
     with subtests.test("keeps the geometry nodes it holds"):
-        # a partner node at a geometry node's place is that node: QUAD8, 2 appends the centres only; TETRA10, 1 keeps the vertices only
+        # a space-group node at a geometry node's place is that node: QUAD8, 2 appends the centres only; TETRA10, 1 keeps the vertices only
         quad8 = construct_mesh(ElemType.QUAD8, num_cells=2)
         cases = {
             "QUAD8, 2": (quad8, 2, quad8.num_nodes + quad8.num_elements),
@@ -1067,14 +1067,14 @@ def test_Mesh_get_nodes_tags(grid, ring_p2, construct_mesh, capsys, subtests):
     with subtests.test("with a field, every node of the tagged elements"):
         mesh, _, _ = ring_p2
         group = mesh.get_list_group_elem(1)[0]
-        partner = mesh._get_function_space(ELASTIC).get_list_group_elem(1)[0]
+        space_group = mesh._get_function_space(ELASTIC).get_list_group_elem(1)[0]
         for tag in group.element_tags:
             nodes = mesh.get_nodes_tags(tag, field=ELASTIC)
-            expected = partner.connect[group.get_elements_tag(tag)]
+            expected = space_group.connect[group.get_elements_tag(tag)]
             assert set(nodes.tolist()) == set(expected.ravel().tolist()), tag
         # no mid node inside the wall
         nodes = mesh.get_nodes_tags(*group.element_tags, field=ELASTIC)
-        assert set(nodes.tolist()) == set(partner.connect.ravel().tolist())
+        assert set(nodes.tolist()) == set(space_group.connect.ravel().tolist())
     with subtests.test("warns on the geometry of a space adding nodes"):
         mesh = construct_mesh(ElemType.TRI3, num_cells=2)._with_function_space(
             ELASTIC, 2

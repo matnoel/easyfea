@@ -79,10 +79,10 @@ def test__FunctionSpace_get_mesh(construct_mesh):
     mesh = construct_mesh(ElemType.TETRA4, num_cells=2)
     space = mesh._with_function_space(ELASTIC, 2)._get_function_space(ELASTIC)
 
-    partner = space.get_mesh()
+    space_mesh = space.get_mesh()
 
-    assert partner.elem_type == ElemType.TETRA10
-    assert partner.num_nodes == space.num_nodes, "numbered as the rows"
+    assert space_mesh.elem_type == ElemType.TETRA10
+    assert space_mesh.num_nodes == space.num_nodes, "numbered as the rows"
 
 
 def test__FunctionSpace_get_mesh_values(construct_mesh):

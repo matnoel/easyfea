@@ -238,10 +238,10 @@ def nodes_of_elements_on(mesh: Mesh, field_name, condition: Callable) -> set[int
     """Every node, in the space of `field_name`, of the elements one dimension below the mesh whose vertices all meet `condition`."""
     space = mesh._get_function_space(field_name)
     nodes: set[int] = set()
-    for partner in space.get_list_group_elem(mesh.dim - 1):
-        vertices = space.coord[partner.connect[:, : partner.num_vertices]]
+    for space_group in space.get_list_group_elem(mesh.dim - 1):
+        vertices = space.coord[space_group.connect[:, : space_group.num_vertices]]
         is_on = condition(*vertices.transpose(2, 0, 1)).all(axis=1)
-        nodes.update(partner.connect[is_on].ravel().tolist())
+        nodes.update(space_group.connect[is_on].ravel().tolist())
     return nodes
 
 

@@ -98,10 +98,10 @@ class Beam(_Simu):
         )
         structure = _BeamStructure(list_beam)
 
-        partners = mesh._get_function_space(self.U).get_list_group_elem()
+        space_groups = mesh._get_function_space(self.U).get_list_group_elem()
         if any(
-            partner is not group_elem
-            for group_elem, partner in zip(mesh.get_list_group_elem(), partners)
+            space_group is not group_elem
+            for group_elem, space_group in zip(mesh.get_list_group_elem(), space_groups)
         ):
             raise ValueError(
                 "A beam formulation interpolates on the mesh's elements: use an isoparametric space."

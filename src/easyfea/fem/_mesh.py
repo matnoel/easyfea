@@ -34,6 +34,7 @@ from ..utilities._cache import cache_computed_values, cached_computed_values
 # fem
 from ._utils import ElemType, MatrixType
 from ._function_space import _FunctionSpace
+from ._space_groups import create_space_groups
 
 if TYPE_CHECKING:
     from ._group_elem import _GroupElem
@@ -647,11 +648,15 @@ class Mesh(Observable):
 
     def __set_function_space(self, field_name: str, order: int) -> None:
         """Puts ``field_name`` on the complete Lagrange elements of ``order``, or back on the groups (iso) when they are those."""
-        space = _FunctionSpace._create_partner_groups(self, order)
-        if space is None:
+        space_groups = create_space_groups(self, order)
+        if space_groups is None:
             self.__dict_function_space.pop(field_name, None)
-        else:
-            self.__dict_function_space[field_name] = space
+            return
+        dof_nodes = _FunctionSpace._get_dof_nodes(space_groups, self.num_nodes)
+        space = _FunctionSpace(dof_nodes, space_groups)
+        space._update_coord()
+        space._update_tags()
+        self.__dict_function_space[field_name] = space
 
     def __get_orders(self) -> dict[str, int]:
         """Order of each field's space not isoparametric, from which it is rebuilt on another mesh of the same groups."""
@@ -1152,10 +1157,10 @@ class Mesh(Observable):
 
         # Several element groups can share the main dimension (e.g. QUAD4 + TRI3); a query coordinate is interpolated with the first group whose element contains it.
         list_group_elem = self.get_list_group_elem(self.dim)
-        partners = (
+        space_groups = (
             list_group_elem if space is None else space.get_list_group_elem(self.dim)
         )
-        for group_elem, partner in zip(list_group_elem, partners):
+        for group_elem, space_group in zip(list_group_elem, space_groups):
             # element and ξ of each coordinate by the geometry mapping (nn,), (nn, dim)
             elements_n, coord_in_elem_n = group_elem._get_containing_elements(
                 coordinates_n
@@ -1167,7 +1172,7 @@ class Mesh(Observable):
             found_elements = elements_n[mask]
 
             # the node rows of the detected elements on the space's group (m, npe)
-            rows = partner.connect[found_elements]
+            rows = space_group.connect[found_elements]
             if space is not None:
                 rows = space.get_dofs(rows, 1).reshape(rows.shape)
 
@@ -1175,8 +1180,8 @@ class Mesh(Observable):
             dofs_values_n = values[rows]
 
             # get the evaluated shape functions as a (m, npe) array
-            evaluated_shape_functions = partner._eval_functions(
-                partner._get_shape_functions(), coord_in_elem_n[mask]
+            evaluated_shape_functions = space_group._eval_functions(
+                space_group._get_shape_functions(), coord_in_elem_n[mask]
             )[:, 0]
 
             interpolated_values_n[mask_idx] = (

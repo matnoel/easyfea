@@ -230,7 +230,7 @@ def test_Elastic_get_list_term(
 
         K, K_iso = simu.assemble()[0], iso.assemble()[0][dofs][:, dofs]
 
-        # the partner TETRA4 group integrates as the TETRA4 mesh does
+        # the TETRA4 space group integrates as the TETRA4 mesh does
         assert np.array_equal(K.toarray(), K_iso.toarray())
 
     def on_box(x, y, z):
