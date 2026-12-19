@@ -54,21 +54,17 @@ centre, so the inflating pressure enters the term with a minus sign.
 
     from easyfea import ElemType, MatrixType, models, simulations, viz
     from easyfea.fem import Field, operators
-    from easyfea.geoms import CircleArc, Contour, Line, Point
+    from easyfea.geoms import CircleArc, Contour, Line
     from easyfea.simulations import Term, TrialValues
     from easyfea.utilities import _params
 
     r_in, r_out, mu = 1.0, 2.0, 1.0
     mesh_size = 0.6
 
-    outer = CircleArc(
-        Point(r_out, 0), Point(0, r_out), center=Point(0, 0), mesh_size=mesh_size
-    )
-    left = Line(Point(0, r_out), Point(0, r_in), mesh_size=mesh_size)
-    inner = CircleArc(
-        Point(0, r_in), Point(r_in, 0), center=Point(0, 0), mesh_size=mesh_size
-    )
-    bottom = Line(Point(r_in, 0), Point(r_out, 0), mesh_size=mesh_size)
+    outer = CircleArc((r_out, 0), (0, r_out), center=(0, 0), mesh_size=mesh_size)
+    left = Line((0, r_out), (0, r_in), mesh_size=mesh_size)
+    inner = CircleArc((0, r_in), (r_in, 0), center=(0, 0), mesh_size=mesh_size)
+    bottom = Line((r_in, 0), (r_out, 0), mesh_size=mesh_size)
     profile = Contour([outer, left, inner, bottom], is_filled=True)
 
     mesh = profile.create_mesh_revolution(
@@ -133,12 +129,13 @@ centre, so the inflating pressure enters the term with a minus sign.
     error = abs(a - a_exact) / a_exact
     print(f"Relative error on the inner radius: {error:.3e}")
 
-    viz.matplotlib.plot_boundary_conditions(simu, title="symmetry planes")
-    viz.matplotlib.plot(simu, "displacement_norm", plot_mesh=True)
+    plotter = viz.pyvista.plot(simu, "displacement_norm", deform_factor=1.0)
+    viz.pyvista.plot_boundary_conditions(simu, deform_factor=1.0, plotter=plotter)
+    plotter.show(jupyter_backend="static")
 ```
 
-The first plot shows the three symmetry planes, the second the norm of the displacement
-after the last step.
+The plot shows the deformed sphere, coloured by the norm of the displacement after the last
+step, with its boundary conditions.
 
 ______________________________________________________________________
 

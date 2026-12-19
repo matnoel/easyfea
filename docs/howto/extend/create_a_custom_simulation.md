@@ -25,7 +25,7 @@ $$
 $$
 
 The exact solution is $u = \sin(\pi x)\sin(\pi y) / (2\pi^2)$. It is the same problem as
-`examples/custom/poisson2.py` in {ref}`easyfea-examples-custom`, on a finer mesh here. The weak form multiplies
+`examples/custom/poisson2.py` in {ref}`easyfea-examples-custom`, on a coarser mesh here. The weak form multiplies
 by a test function $v$ that vanishes on $\partial\Omega$ and integrates by parts:
 
 $$
@@ -51,14 +51,14 @@ called with and passes it to `v`.
 
     import numpy as np
 
-    from easyfea import ElemType, simulations
+    from easyfea import ElemType, simulations, viz
     from easyfea.fem import Field, MatrixType, operators
     from easyfea.geoms import Rectangle
     from easyfea.simulations import Term
 
-    mesh_size = 1 / 2**6
+    mesh_size = 1 / 4
     rect = Rectangle((0, 0), (1, 1), mesh_size=mesh_size)
-    mesh = rect.create_mesh_2d([], ElemType.TRI6, is_organised=True)
+    mesh = rect.create_mesh_2d([], ElemType.TRI10, is_organised=True)
     boundary = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     u = Field("U", 1)
 
@@ -85,7 +85,11 @@ called with and passes it to `v`.
     u_exact = np.sin(np.pi * x) * np.sin(np.pi * y) / (2 * np.pi**2)
     error = np.linalg.norm(u_exact - simu.get_result("U")) / np.linalg.norm(u_exact)
     print(f"Relative error with operators: {error:.3e}")
+
+    viz.matplotlib.plot(simu, "U", plot_mesh=True)
 ```
+
+The plot shows the solution `U` with {py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>`.
 
 ______________________________________________________________________
 
@@ -106,9 +110,9 @@ elements is needed.
     from easyfea.geoms import Rectangle
     from easyfea.simulations import Term
 
-    mesh_size = 1 / 2**6
+    mesh_size = 1 / 4
     rect = Rectangle((0, 0), (1, 1), mesh_size=mesh_size)
-    mesh = rect.create_mesh_2d([], ElemType.TRI6, is_organised=True)
+    mesh = rect.create_mesh_2d([], ElemType.TRI10, is_organised=True)
     boundary = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     u = Field("U", 1)
 
@@ -143,13 +147,6 @@ Both variants print the same relative error on this mesh.
 
 Reach for an existing operator first. {ref}`howto-choose-an-operator` lists them with
 the slot letters each returns.
-
-| Operator                                                 | Slot            | Integrates                                                            |
-| -------------------------------------------------------- | --------------- | --------------------------------------------------------------------- |
-| {py:func}`~easyfea.fem.operators.bilinear.grad_u_grad_v` | `K`             | $\int_\Omega c \, \nabla u \cdot \nabla v \, \mathrm{d}\Omega$        |
-| {py:func}`~easyfea.fem.operators.bilinear.uv`            | `K`, `C` or `M` | $\int_\Omega c \, u \, v \, \mathrm{d}\Omega$                         |
-| {py:func}`~easyfea.fem.operators.linear.v`               | `F`             | $\int_\Omega \mathbf{f} \cdot v \, \mathrm{d}\Omega$                  |
-| {py:func}`~easyfea.fem.operators.linear.internal_force`  | `R`             | $\int_\Omega \mathbf{B}^\top \boldsymbol{\sigma} \, \mathrm{d}\Omega$ |
 
 Write a form when no operator covers your term. A bilinear form is a function of its
 trial and test fields, decorated with {py:func}`~easyfea.fem.operators.bilinear.form`. A

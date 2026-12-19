@@ -57,9 +57,9 @@ problem and the same mesh, with the weak form written there. Here the terms are 
             return ["U"], []
 
 
-    mesh_size = 1 / 2**6
+    mesh_size = 1 / 4
     rect = Rectangle((0, 0), (1, 1), mesh_size=mesh_size)
-    mesh = rect.create_mesh_2d([], ElemType.TRI6, is_organised=True)
+    mesh = rect.create_mesh_2d([], ElemType.TRI10, is_organised=True)
     boundary = mesh.get_nodes_tags(["L0", "L1", "L2", "L3"])
     simu = Poisson(mesh)
     simu.add_dirichlet(boundary, [0], ["U"])
@@ -74,7 +74,7 @@ problem and the same mesh, with the weak form written there. Here the terms are 
 ```
 
 It is the Poisson problem of {ref}`howto-create-a-custom-simulation`, so it prints the same
-relative error as the `Custom` example on the same mesh. The plot shows the solution `U`.
+relative error as the `Custom` example on the same mesh. The plot shows the solution `U` with {py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>`.
 
 `Heat` has the same shape with one term more, a `C` term
 `Term("C", operators.bilinear.uv, coef=self.rho * model.c, num_dofs_per_node=1)` for its
