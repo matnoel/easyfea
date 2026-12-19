@@ -94,7 +94,7 @@ simu.add_surface_load(nodes_right, [0.01], ["y"])
 _ = simu.solve()
 ```
 
-`Mesh._with_function_space` is an advanced method: use with caution.
+{py:meth}`~easyfea.fem.Mesh._with_function_space` is an advanced method: use with caution.
 
 ```{warning}
 - A law with a non-zero bulk term is refused, because it locks against the pressure:

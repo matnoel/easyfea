@@ -7,39 +7,18 @@ Meshes are produced by {py:class}`~easyfea.fem.Mesher` (which wraps
 [Gmsh](https://gmsh.info/)) and are accessible in the {py:mod}`easyfea.fem` module.
 
 ```{seealso}
-To import an existing mesh file instead of creating one from scratch:
-{ref}`howto-import-mesh`.
-```
-
-```{seealso}
+- {ref}`Import a mesh <howto-import-mesh>` to load a mesh file instead of creating one
 - {ref}`What a mesh is <concepts-mesh>`
 ```
 
-______________________________________________________________________
-
-## Geometry objects
-
-Mesh generation relies on manipulating the geometric objects listed below, which are
-available in the {py:mod}`easyfea.geoms` namespace:
-
-| Class                                | Description                                                     |
-| ------------------------------------ | --------------------------------------------------------------- |
-| {py:class}`~easyfea.geoms.Point`     | Single point; optional fillet radius `r`                        |
-| {py:class}`~easyfea.geoms.Line`      | Straight segment between two points                             |
-| {py:class}`~easyfea.geoms.Circle`    | Full circle defined by center and diameter                      |
-| {py:class}`~easyfea.geoms.CircleArc` | Circular arc (from radius, center, or on-circle point)          |
-| {py:class}`~easyfea.geoms.Points`    | Closed polygon / spline from a list of points                   |
-| {py:class}`~easyfea.geoms.Contour`   | Closed loop assembled from `Line`, `CircleArc`, and/or `Points` |
-| {py:class}`~easyfea.geoms.Rectangle` | Rectangle: a `Contour` of 4 lines, from two corners or its axes |
-
-`mesh_size` on any geometry object sets the local target element size.
+The domain comes from a geometric object, see {ref}`Create a geometric object <howto-create-geom>`, where `mesh_size` sets the local element size.
 
 ______________________________________________________________________
 
 ```{tip}
-All examples below use `viz.matplotlib` for inline output.
-For interactive 3D visualization, replace `viz.matplotlib.plot_mesh(mesh)` with
-`viz.pyvista.plot_mesh(mesh)` — see {ref}`howto-get-results`.
+All examples below use {py:mod}`~easyfea.viz.matplotlib` for inline output.
+For an interactive 3D view, use {py:func}`viz.pyvista.plot_mesh <easyfea.viz.pyvista.plot_mesh>`
+instead of {py:func}`viz.matplotlib.plot_mesh <easyfea.viz.matplotlib.plot_mesh>`, see {ref}`howto-get-results`.
 ```
 
 ## 2D mesh
@@ -61,7 +40,7 @@ optional inclusions (holes, filled regions), cracks, and local refinement.
     viz.matplotlib.plot_tags(mesh, use_color_cycler=True)
 ```
 
-{py:func}`~easyfea.viz.matplotlib.plot_tags` names the surface and lines of the mesh,
+{py:func}`viz.matplotlib.plot_tags <easyfea.viz.matplotlib.plot_tags>` names the surface and lines of the mesh,
 which can then {ref}`select nodes <howto-tag-mesh>`.
 
 ### Rectangle with a circular hole
