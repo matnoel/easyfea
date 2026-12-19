@@ -12,6 +12,37 @@ Plot a result field on the mesh with {py:func}`viz.matplotlib.plot <easyfea.viz.
 
 ______________________________________________________________________
 
+## Plot a field on a mesh alone
+
+A viewer takes a mesh as `obj`, so no simulation is needed. Pass a NumPy array as `result`: here a function of the node coordinates is drawn on a mesh:
+
+```{eval-rst}
+.. jupyter-execute::
+
+    import numpy as np
+    from easyfea import ElemType, viz
+    from easyfea.geoms import Rectangle
+
+    mesh_size = 1 / 8
+    domain = Rectangle((0, 0), (2, 1), mesh_size=mesh_size)
+    mesh = domain.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
+
+    x, y, _ = mesh.coord.T
+    field = np.sin(np.pi * x) * np.cos(np.pi * y)
+
+    viz.matplotlib.plot(mesh, field)
+```
+
+`result` takes one value per node, shape `(nn,)`, or one value per element, shape `(ne,)`. `at_nodes` says which one it is: element values are converted to nodal values by default, and with `at_nodes=False` nodal values are averaged on each element. An array of shape `(ne, nq)`, one value per quadrature point, is averaged over its points. Any other size raises an exception, and a name such as `"uy"` needs a simulation.
+
+PyVista takes the same mesh and array:
+
+```python
+viz.pyvista.plot(mesh, field)
+```
+
+______________________________________________________________________
+
 ## Plot a field
 
 Here the same clamped plate is plotted with its vertical displacement:
