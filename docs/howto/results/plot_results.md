@@ -139,10 +139,10 @@ For your own frames, {py:func}`viz.matplotlib.create_movie_func <easyfea.viz.mat
 - matplotlib calls `func(fig, i)`. The figure is not cleared between frames, so the function clears it. `dpi` (200 by default) and `show` are also arguments.
 - PyVista calls `func(plotter, i)`. EasyFEA clears the plotter before each frame and keeps the view of the first frame for the others.
 
-```python
-import numpy as np
+The frames are the saved iterations. `simu._get_sampled_iterations(20)` is a protected helper: it returns at most 20 saved iterations, evenly spread, the first and last included.
 
-iterations = np.arange(0, simu.num_iterations, max(1, simu.num_iterations // 20))
+```python
+iterations = simu._get_sampled_iterations(20)
 
 def func(fig, i):
     simu.set_iter(iterations[i])
