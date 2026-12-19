@@ -25,10 +25,10 @@ class _FunctionSpace:
     def __init__(
         self,
         nodes: _types.IntArray,
-        dict_group_elem: dict["_GroupElem", "_GroupElem"],
+        dict_partner: dict["_GroupElem", "_GroupElem"],
     ):
         """Over ``nodes``, the sorted ids carrying a DOF, on the group mapped to each mesh group (whose connect holds the node ids), the group itself when isoparametric."""
-        self.__dict_group_elem = dict_group_elem
+        self.__dict_partner = dict_partner
         self.__num_nodes = nodes.size
         self.__rows: _types.IntArray | None = None
         self.__exchange: mpi.Exchange | None = None
@@ -51,7 +51,7 @@ class _FunctionSpace:
     @property
     def num_coords(self) -> int:
         """number of node ids, the mesh nodes then the nodes this space adds; above ``nn`` when some carry no DOF"""
-        return max(group.num_nodes for group in self.__dict_group_elem.values())
+        return max(group.num_nodes for group in self.__dict_partner.values())
 
     @property
     def _dof_nodes(self) -> _types.IntArray:
@@ -72,7 +72,7 @@ class _FunctionSpace:
     def _get_exchange(self) -> mpi.Exchange | None:
         """mpi.Exchange of the DOF rows (nn,), None unless partitioned; the node exchange of the groups when every node carries a DOF. Collective on a partitioned mesh."""
         group = self.__get_partition_group()
-        if not _FunctionSpace.__is_partitioned(self.__dict_group_elem):
+        if not _FunctionSpace.__is_partitioned(self.__dict_partner):
             return None
         if self.__rows is None and self.num_nodes == self.num_coords:
             return group._get_node_exchange()
@@ -96,7 +96,7 @@ class _FunctionSpace:
 
     def __get_partition_group(self) -> "_GroupElem":
         """A group holding the space's node partition: a partner's, else the geometry's (iso)."""
-        groups = self.__dict_group_elem
+        groups = self.__dict_partner
         return next(
             (
                 partner
@@ -124,12 +124,12 @@ class _FunctionSpace:
     @property
     def order(self) -> int:
         """highest order of the groups the field lives on, from which `Mesh._with_function_space` rebuilds it"""
-        return max(group.order for group in self.__dict_group_elem.values())
+        return max(group.order for group in self.__dict_partner.values())
 
     @property
     def coord(self) -> _types.FloatArray:
         """node coordinates (nn + added nodes, 3), indexed by node id: the mesh nodes, then the added nodes"""
-        groups = self.__dict_group_elem
+        groups = self.__dict_partner
         coord = np.zeros((self.num_coords, 3))
         for group_elem in [*groups, *groups.values()]:
             coord[group_elem.nodes] = group_elem.coord
@@ -137,7 +137,7 @@ class _FunctionSpace:
 
     def _update_coord(self) -> None:
         """Moves the added nodes with the geometry, from each group's own mapping (curved for TRI6 → 3); the numbering stays."""
-        groups = self.__dict_group_elem
+        groups = self.__dict_partner
         # this rank's mesh nodes (num_coords, 3), and which rows they fill (num_coords,)
         coord = np.zeros((self.num_coords, 3))
         known = np.zeros(coord.shape[0], dtype=bool)
@@ -160,7 +160,7 @@ class _FunctionSpace:
 
     def get_list_group_elem(self, dim: int | None = None) -> list["_GroupElem"]:
         """Groups this space puts on the mesh's groups of dimension ``dim`` (the main one by default), in the order of `Mesh.get_list_group_elem`: the group itself when isoparametric, whose nodes are node ids."""
-        groups = self.__dict_group_elem
+        groups = self.__dict_partner
         if dim is None:
             dim = max(group_elem.dim for group_elem in groups)
         return [
@@ -182,7 +182,7 @@ class _FunctionSpace:
 
     def get_connect(self, group_elem: "_GroupElem") -> _types.IntArray:
         """Node ids of each element (ne, npe), in the layout of the group's element in this space."""
-        return self.__dict_group_elem[group_elem].connect
+        return self.__dict_partner[group_elem].connect
 
     def get_dof_nodes(self, ids: _types.IntArray) -> _types.IntArray:
         """The ``ids`` carrying a DOF, in their order (TETRA10 mid nodes under P1 skipped)."""
@@ -195,7 +195,7 @@ class _FunctionSpace:
 
     def _close_selection(self, nodes: _types.IntArray) -> _types.IntArray:
         """``nodes``, then the nodes of every lower-dimension element whose vertices the selection of all ranks holds (the chord midpoint a test on a curved face misses); collective on a partitioned mesh."""
-        groups = self.__dict_group_elem
+        groups = self.__dict_partner
         main_dim = max(group_elem.dim for group_elem in groups)
         partitioned = _FunctionSpace.__is_partitioned(groups)
         nodes = nodes.astype(np.int64)
@@ -225,7 +225,7 @@ class _FunctionSpace:
         """Tags each partner like its group: the tagged nodes and every node of the tagged elements it holds, gathered since a rank can hold a node through a cell without the face it sits on; collective on a partitioned mesh."""
         groups = {
             group_elem: partner
-            for group_elem, partner in self.__dict_group_elem.items()
+            for group_elem, partner in self.__dict_partner.items()
             if group_elem.dim > 0
         }
         # this rank's nodes of each tag
@@ -264,7 +264,7 @@ class _FunctionSpace:
         self, dofs_values: _types.FloatArray, dpn: int
     ) -> _types.FloatArray:
         """Values (mesh.num_nodes, dpn) at the mesh nodes of the DOF vector ``dofs_values`` (nn*dpn,): the reshape when isoparametric, else per group the values at its nodes or, super-parametric, lifted by the space's shape functions; zero rows at the nodes no main-dimension element covers."""
-        groups = self.__dict_group_elem
+        groups = self.__dict_partner
         # the values of each node (nn, dpn)
         values = np.asarray(dofs_values).reshape(-1, dpn)
         if all(partner is group_elem for group_elem, partner in groups.items()):
@@ -318,7 +318,7 @@ class _FunctionSpace:
             coord = coord[np.flatnonzero(self.__rows >= 0)]
         # the partner connects in rows, by element type (ne, npe)
         connects: dict[ElemType, list[_types.IntArray]] = {}
-        for partner in self.__dict_group_elem.values():
+        for partner in self.__dict_partner.values():
             rows = self.__get_rows(partner.connect)
             connects.setdefault(partner.elem_type, []).append(rows)
         # one group per type: those of one type joined (SEG3 of a QUAD9 and SEG2 -> SEG3 of a TRI3), a cell both hold kept once, in order
@@ -374,7 +374,7 @@ class _FunctionSpace:
         nn_global = int(mpi.reduce_max(int(global_nodes.max(initial=-1)), comm)) + 1
 
         # owner rank of each mesh node (nn,), from the partition
-        first = next(iter(mesh.dict_group_elem.values()))
+        first = mesh._get_all_list_group_elem()[0]
         rank = first.rank
         owner = first._node_owners
         if owner is None:
@@ -388,7 +388,7 @@ class _FunctionSpace:
         # support size -> one tuple per group: (its partner connect, the partner columns of that size (nCol,), their rows (ne*nCol, size), whether this rank owns them (ne, nCol))
         by_size: dict[int, list[tuple]] = {}
 
-        for group_elem in mesh.dict_group_elem.values():
+        for group_elem in mesh._get_all_list_group_elem():
             if group_elem.dim == 0:
                 partners[group_elem] = group_elem
                 continue
@@ -562,7 +562,7 @@ class _FunctionSpace:
                     partner._dict_elements_tags,
                 )
             )
-            for group_elem, partner in self.__dict_group_elem.items()
+            for group_elem, partner in self.__dict_partner.items()
         }
 
     @staticmethod
@@ -575,7 +575,8 @@ class _FunctionSpace:
 
         num_coords, dict_data = data
         partners: dict["_GroupElem", "_GroupElem"] = {}
-        for elem_type, group_elem in mesh.dict_group_elem.items():
+        for group_elem in mesh._get_all_list_group_elem():
+            elem_type = group_elem.elem_type
             partner_data = dict_data[elem_type]
             if partner_data is None:
                 partners[group_elem] = group_elem

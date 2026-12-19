@@ -118,6 +118,15 @@ def test_Mesh_get_group_elem(grid, subtests):
             grid.get_group_elem(ElemType.TRI3)
 
 
+def test_Mesh__get_all_list_group_elem(grid, mixed, subtests):
+    with subtests.test("every dimension, in storage order"):
+        assert [
+            group_elem.elem_type for group_elem in grid._get_all_list_group_elem()
+        ] == list(grid.dict_group_elem)
+    with subtests.test("the groups of a mixed mesh"):
+        assert len(mixed._get_all_list_group_elem()) == len(mixed.dict_group_elem)
+
+
 def test_Mesh_dict_group_elem(grid):
     assert set(grid.dict_group_elem) == {ElemType.POINT, ElemType.SEG2, ElemType.QUAD4}
 

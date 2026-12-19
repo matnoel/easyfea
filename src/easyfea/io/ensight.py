@@ -257,7 +257,7 @@ def load_mesh(path: str) -> Mesh:
             index += 1
 
     # create groups of elements
-    dict_group_elem: dict[ElemType, _GroupElem] = {}
+    dict_group_by_type: dict[ElemType, _GroupElem] = {}
     for ensight, dict_data in dict_ensight_type_data.items():
         elem_type = DICT_ENSIGHT_TO_ELEMTYPE[ensight]
 
@@ -283,10 +283,10 @@ def load_mesh(path: str) -> Mesh:
             group_elem.set_tag(np.asarray(nodes, dtype=int), tag)
 
         # add group of elements
-        dict_group_elem[elem_type] = group_elem
+        dict_group_by_type[elem_type] = group_elem
 
     # create the mesh
-    mesh = Mesh(dict_group_elem)
+    mesh = Mesh(list(dict_group_by_type.values()))
 
     return mesh
 
@@ -330,7 +330,7 @@ def save_mesh(
     # get tags with group_elem and elements
     dict_tags = {
         tag: (group_elem, group_elem.get_elements_tag(tag))
-        for group_elem in mesh.dict_group_elem.values()
+        for group_elem in mesh._get_all_list_group_elem()
         for tag in group_elem.element_tags
     }
 

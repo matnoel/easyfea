@@ -2370,10 +2370,10 @@ class Mesher:
             held.append(np.union1d(idx_r, ghost_idx))
         return element_owner, held
 
-    def __get_dict_group_elems(
+    def __get_list_partition_groups(
         self, num_processes: int, coef: float
-    ) -> list[dict[ElemType, "_GroupElem"]]:
-        """Builds one `{elem_type: _GroupElem}` dict per partition from the current gmsh model.
+    ) -> list[list["_GroupElem"]]:
+        """Builds one list of `_GroupElem` per partition from the current gmsh model.
 
         Works straight from the gmsh model — the global `Mesh` is never assembled, which is what keeps the partitioned path memory-bounded. `num_processes == 1` returns the unpartitioned mesh as a single-item list.
 
@@ -2445,8 +2445,8 @@ class Mesher:
                 rank_nodes.append(np.unique(np.concatenate(connects)))
             rank_owners = [node_owner[nodes] for nodes in rank_nodes]
 
-        list_dict_group_elem: list[dict[ElemType, _GroupElem]] = [
-            {} for _ in range(num_processes)
+        list_partition_groups: list[list[_GroupElem]] = [
+            [] for _ in range(num_processes)
         ]
 
         for gmsh_id in element_types:
@@ -2499,17 +2499,17 @@ class Mesher:
                     else:
                         group_elem.set_tag(nodes_group, name)
 
-            for dict_group_elem, group_elem in zip(
-                list_dict_group_elem, list_group_elem
+            for partition_groups, group_elem in zip(
+                list_partition_groups, list_group_elem
             ):
-                dict_group_elem[group_elem.elem_type] = group_elem
+                partition_groups.append(group_elem)
 
             elem_type = GroupElemFactory.get_elem_infos(gmsh_id)[0]
             tic.tac("Mesh", f"Create {elem_type}", self.__verbosity)
 
         tic.tac("Mesh", "Construct mesh object", self.__verbosity)
 
-        return list_dict_group_elem
+        return list_partition_groups
 
     def _get_mesh(self, coef: float = 1.0) -> Mesh:
         """Creates the mesh object from the created gmsh mesh.
@@ -2520,23 +2520,23 @@ class Mesher:
         use_mpi = mpi.CAN_USE_MPI and mpi.SIZE > 1
 
         if mpi.RANK == 0:
-            list_dict_group_elem = self.__get_dict_group_elems(
+            list_partition_groups = self.__get_list_partition_groups(
                 mpi.SIZE if use_mpi else 1, coef
             )
         else:
-            list_dict_group_elem = None
+            list_partition_groups = None
 
         gmsh.finalize()
 
         if use_mpi:
             # scatter requires one item per rank, hence num_processes == mpi.SIZE above
-            dict_group_elem = mpi.scatter(list_dict_group_elem, mpi.COMM)
-            for group_elem in dict_group_elem.values():
+            list_group_elem = mpi.scatter(list_partition_groups, mpi.COMM)
+            for group_elem in list_group_elem:
                 group_elem.is_partitioned = True
         else:
-            dict_group_elem = list_dict_group_elem[0]  # type: ignore[index]
+            list_group_elem = list_partition_groups[0]  # type: ignore[index]
 
-        mesh = Mesh(dict_group_elem, self.__verbosity)
+        mesh = Mesh(list_group_elem, self.__verbosity)
 
         return mesh
 
@@ -2560,11 +2560,11 @@ class Mesher:
 
         assert num_processes >= 1, "num_processes must be greater than or equal to 1."
 
-        list_dict_group_elem = self.__get_dict_group_elems(num_processes, coef)
+        list_partition_groups = self.__get_list_partition_groups(num_processes, coef)
 
         gmsh.finalize()
 
         return [
-            Mesh(dict_group_elem, self.__verbosity)
-            for dict_group_elem in list_dict_group_elem
+            Mesh(list_group_elem, self.__verbosity)
+            for list_group_elem in list_partition_groups
         ]

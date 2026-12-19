@@ -83,11 +83,11 @@ def reconstruct_surface(mesh: Mesh) -> Mesh:
     ]
 
     # contstruct the new group of elements from the existing ones
-    new_dict_group_elem: dict[ElemType, _GroupElem] = {
-        elem_type: group_elem
-        for elem_type, group_elem in mesh.dict_group_elem.items()
+    list_group_elem_kept: list[_GroupElem] = [
+        group_elem
+        for group_elem in mesh._get_all_list_group_elem()
         if group_elem.dim != 2
-    }
+    ]
 
     # create new elements 2d elements
     for elem_type in dict.fromkeys(elem_types):
@@ -104,10 +104,10 @@ def reconstruct_surface(mesh: Mesh) -> Mesh:
 
         # create the new group of elements
         new_group_elem = GroupElemFactory.create(elem_type, connect, coordinates)
-        new_dict_group_elem[elem_type] = new_group_elem
+        list_group_elem_kept.append(new_group_elem)
 
     # create the new mesh
-    new_mesh = Mesh(new_dict_group_elem)
+    new_mesh = Mesh(list_group_elem_kept)
 
     return new_mesh
 
@@ -183,7 +183,7 @@ def easyfea_to_pyvista(
     # use_all_elements -> every group (all dimensions); otherwise only the groups of the main dimension.
     # The latter follows get_list_group_elem(mesh.dim) order so the cells stay aligned with the element ordering of any per-element field (mesh.num_elements concatenation order).
     if use_all_elements:
-        list_group_elem = list(mesh.dict_group_elem.values())
+        list_group_elem = mesh._get_all_list_group_elem()
     else:
         list_group_elem = mesh.get_list_group_elem(mesh.dim)
 
@@ -259,7 +259,7 @@ def pyvista_to_easyfea(py_vista_mesh: pv.UnstructuredGrid | pv.MultiBlock) -> Me
 
     import pyvista as pv
 
-    dict_group_elem: dict[ElemType, _GroupElem] = {}
+    dict_group_by_type: dict[ElemType, _GroupElem] = {}
 
     def read_grid(grid: pv.UnstructuredGrid, part: int):
 
@@ -279,11 +279,11 @@ def pyvista_to_easyfea(py_vista_mesh: pv.UnstructuredGrid | pv.MultiBlock) -> Me
                 indexes = DICT_VTK_TO_EASYFEA_INDEXES[cell_type]
                 connect = connect[:, indexes]
 
-            if elem_type not in dict_group_elem:
+            if elem_type not in dict_group_by_type:
                 group_elem = GroupElemFactory.create(elem_type, connect, coordinates)
                 group_elem.set_tag(group_elem.nodes, str(part))
             else:
-                group_elem = dict_group_elem[elem_type]
+                group_elem = dict_group_by_type[elem_type]
                 # get previous tags
                 tags = group_elem.node_tags
                 node_tags = [group_elem.get_nodes_tag(tag) for tag in tags]
@@ -299,7 +299,7 @@ def pyvista_to_easyfea(py_vista_mesh: pv.UnstructuredGrid | pv.MultiBlock) -> Me
                 # add new tags
                 group_elem.set_tag(new_nodes, str(part))
 
-            dict_group_elem[elem_type] = group_elem
+            dict_group_by_type[elem_type] = group_elem
 
     if isinstance(py_vista_mesh, pv.MultiBlock):
         py_vista_mesh = py_vista_mesh.as_unstructured_grid_blocks()
@@ -315,6 +315,6 @@ def pyvista_to_easyfea(py_vista_mesh: pv.UnstructuredGrid | pv.MultiBlock) -> Me
     else:
         raise TypeError("Wrong type.")
 
-    mesh = Mesh(dict_group_elem)
+    mesh = Mesh(list(dict_group_by_type.values()))
 
     return mesh

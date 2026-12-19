@@ -184,6 +184,10 @@ class Mesh(Observable):
 
         return list_group_elem
 
+    def _get_all_list_group_elem(self) -> list["_GroupElem"]:
+        """Every element group of the mesh, whatever its dimension, in storage order."""
+        return list(self.__list_group_elem)
+
     @property
     def dict_group_elem(self) -> dict[ElemType, "_GroupElem"]:
         """dictionary containing all the element groups in the mesh, rebuilt from the list"""
@@ -249,7 +253,7 @@ class Mesh(Observable):
     def num_nodes(self) -> int:
         """number of nodes in the mesh"""
         # coords are shared across all groups, so nn is group-independent
-        return next(iter(self.dict_group_elem.values())).num_nodes
+        return self.__list_group_elem[0].num_nodes
 
     @property
     def dim(self):
@@ -260,7 +264,7 @@ class Mesh(Observable):
     def in_dim(self) -> int:
         """dimension in which the mesh lies, read from the current coordinates.\n
         A 2D mesh can be oriented in a 3D space."""
-        return max(group_elem.in_dim for group_elem in self.dict_group_elem.values())
+        return max(group_elem.in_dim for group_elem in self.__list_group_elem)
 
     def _get_realistic_vector_magnitude(self, coef=0.1) -> float:
         """Returns a realistic vector magnitude based on the mesh size.
@@ -373,7 +377,8 @@ class Mesh(Observable):
         dict_nodes_tags: dict[ElemType, dict[str, list]] = {}
         dict_elements_tags: dict[ElemType, dict[str, list]] = {}
         for mesh, off in zip(list_mesh, offsets):
-            for elem_type, group_elem in mesh.dict_group_elem.items():
+            for group_elem in mesh._get_all_list_group_elem():
+                elem_type = group_elem.elem_type
                 connects = dict_connects.setdefault(elem_type, [])
                 elem_offset = sum(len(c) for c in connects)
                 connects.append(old_to_new[group_elem.connect + off])
@@ -385,7 +390,7 @@ class Mesh(Observable):
                     elements_tags.setdefault(tag, []).append(elements + elem_offset)
 
         # Step 4: optionally remove duplicate elements, then build GroupElems
-        dict_group_elem: dict[ElemType, _GroupElem] = {}
+        list_group_elem: list[_GroupElem] = []
         for elem_type, connects_list in dict_connects.items():
             connect: _types.IntArray = np.vstack(connects_list)
             old_to_kept = np.arange(len(connect))
@@ -408,9 +413,9 @@ class Mesh(Observable):
                     tag,
                     np.unique(old_to_kept[elements]),
                 )
-            dict_group_elem[elem_type] = group_elem
+            list_group_elem.append(group_elem)
 
-        merged = Mesh(dict_group_elem)
+        merged = Mesh(list_group_elem)
 
         if return_mapping:
             mapping = [old_to_new[off : off + s] for off, s in zip(offsets, sizes)]
@@ -500,13 +505,13 @@ class Mesh(Observable):
     def coord(self) -> _types.FloatArray:
         """nodes coordinates matrix (nn, 3); under MPI the rank's nodes, ghosts included."""
         coord = np.zeros((self.num_nodes, 3), dtype=float)
-        for group_elem in self.dict_group_elem.values():
+        for group_elem in self.__list_group_elem:
             coord[group_elem.nodes] = group_elem.coord
         return coord
 
     @coord.setter
     def coord(self, coord: _types.FloatArray) -> None:
-        for group_elem in self.dict_group_elem.values():
+        for group_elem in self.__list_group_elem:
             group_elem.coord = coord
         # the added nodes of the spaces move with the geometry, their numbering stays
         for space in self.__dict_function_space.values():
@@ -530,7 +535,8 @@ class Mesh(Observable):
         """The elements this rank owns and the nodes it holds, in global ids, from which `_get_assembled` builds the whole mesh."""
         global_nodes = self.global_nodes
         groups = {}
-        for elem_type, group_elem in self.dict_group_elem.items():
+        for group_elem in self.__list_group_elem:
+            elem_type = group_elem.elem_type
             owned = np.zeros(group_elem.num_elements, dtype=bool)
             owned[mpi._get_owned(group_elem._element_owners, group_elem.rank)] = True
             global_elements = group_elem._global_elements
@@ -559,7 +565,7 @@ class Mesh(Observable):
         """The whole mesh, numbered by global id, from the owned parts of every rank (`_get_owned_part`), those of a live run or of its saved partitions."""
         nn = 1 + max(int(part.nodes.max(initial=-1)) for part in parts)
         coordinates = mpi._place_rows([(part.nodes, part.coord) for part in parts], nn)
-        dict_group_elem = {}
+        list_group_elem: list[_GroupElem] = []
         # a rank's partition may miss a group or a tag (e.g. a boundary it does not touch)
         elem_types = dict.fromkeys(e for part in parts for e in part.groups)
         for elem_type in elem_types:
@@ -589,8 +595,8 @@ class Mesh(Observable):
                     for i in (0, 1)
                 )
                 group_elem.set_tag(nodes, tag, elements)
-            dict_group_elem[elem_type] = group_elem
-        mesh = Mesh(dict_group_elem, verbosity)
+            list_group_elem.append(group_elem)
+        mesh = Mesh(list_group_elem, verbosity)
         for field_name, order in parts[0].orders.items():
             mesh.__set_function_space(field_name, order)
         return mesh
@@ -625,9 +631,7 @@ class Mesh(Observable):
 
     @cache_computed_values
     def __get_isoparametric_space(self) -> _FunctionSpace:
-        groups = {
-            group_elem: group_elem for group_elem in self.dict_group_elem.values()
-        }
+        groups = {group_elem: group_elem for group_elem in self.__list_group_elem}
         return _FunctionSpace(np.arange(self.num_nodes), groups)
 
     def _get_lists_group_elem(self, dim: int) -> list[list["_GroupElem"]]:
@@ -1018,7 +1022,7 @@ class Mesh(Observable):
             for nested_tag in (tag if isinstance(tag, list) else [tag])
         ]
 
-        list_group_elem = list(self.dict_group_elem.values())
+        list_group_elem = list(self.__list_group_elem)
         if field_name is None:
             self.__warn_selection()
         else:
@@ -1547,29 +1551,30 @@ class Mesh(Observable):
     def _get_data(self) -> tuple:
         """What `_dump` pickles, from which `_from_data` rebuilds the mesh: each group's connect, coordinates, partition and node tags, and the non-isoparametric spaces; no observer."""
         coordinates = self.coord
-        dict_group_elem_data: dict[ElemType, tuple] = {}
-        for elem_type, group_elem in self.dict_group_elem.items():
+        dict_data_by_type: dict[ElemType, tuple] = {}
+        for group_elem in self.__list_group_elem:
+            elem_type = group_elem.elem_type
             # GroupElemFactory.create data: elem_type, connect, coordinates
             create_data = (group_elem.connect, coordinates)
             # nodes tags
             dict_nodes_tags = group_elem._dict_nodes_tags
             # append data
-            dict_group_elem_data[elem_type] = (
+            dict_data_by_type[elem_type] = (
                 create_data,
                 _FunctionSpace._get_partition(group_elem),
                 dict_nodes_tags,
             )
-        return (dict_group_elem_data, self.__get_function_spaces_data())
+        return (dict_data_by_type, self.__get_function_spaces_data())
 
     @staticmethod
     def _from_data(data: tuple) -> "Mesh":
         """The mesh `_get_data` gave, detached: its partition kept, shared by no rank."""
         from ._group_elem import GroupElemFactory
 
-        dict_group_elem_data, dict_spaces_data = data
-        dict_group_elem: dict[ElemType, _GroupElem] = {}
+        dict_data_by_type, dict_spaces_data = data
+        list_group_elem: list[_GroupElem] = []
 
-        for elem_type, group_data in dict_group_elem_data.items():
+        for elem_type, group_data in dict_data_by_type.items():
             # create the group of element
             connect, coordinates = group_data[0]
             group_elem = GroupElemFactory.create(
@@ -1582,9 +1587,9 @@ class Mesh(Observable):
             for tag, nodes in dict_nodes_tags.items():
                 group_elem.set_tag(nodes, tag)
 
-            dict_group_elem[elem_type] = group_elem
+            list_group_elem.append(group_elem)
 
-        mesh = Mesh(list(dict_group_elem.values()))
+        mesh = Mesh(list_group_elem)
         for field_name, space_data in dict_spaces_data.items():
             mesh.__set_function_space_from_data(field_name, space_data)
 
