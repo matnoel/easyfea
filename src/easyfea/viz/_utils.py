@@ -184,7 +184,7 @@ def _get_tags_to_draw(
     color_index = 0
 
     tags = []
-    for group_elem in mesh._get_all_list_group_elem():
+    for group_elem in mesh._list_group_elem:
         dim = group_elem.dim
         if dim not in dims and dim != 1:
             continue

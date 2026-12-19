@@ -84,9 +84,7 @@ def reconstruct_surface(mesh: Mesh) -> Mesh:
 
     # contstruct the new group of elements from the existing ones
     list_group_elem_kept: list[_GroupElem] = [
-        group_elem
-        for group_elem in mesh._get_all_list_group_elem()
-        if group_elem.dim != 2
+        group_elem for group_elem in mesh._list_group_elem if group_elem.dim != 2
     ]
 
     # create new elements 2d elements
@@ -183,7 +181,7 @@ def easyfea_to_pyvista(
     # use_all_elements -> every group (all dimensions); otherwise only the groups of the main dimension.
     # The latter follows get_list_group_elem(mesh.dim) order so the cells stay aligned with the element ordering of any per-element field (mesh.num_elements concatenation order).
     if use_all_elements:
-        list_group_elem = mesh._get_all_list_group_elem()
+        list_group_elem = mesh._list_group_elem
     else:
         list_group_elem = mesh.get_list_group_elem(mesh.dim)
 

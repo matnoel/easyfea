@@ -374,7 +374,7 @@ class _FunctionSpace:
         nn_global = int(mpi.reduce_max(int(global_nodes.max(initial=-1)), comm)) + 1
 
         # owner rank of each mesh node (nn,), from the partition
-        first = mesh._get_all_list_group_elem()[0]
+        first = mesh._list_group_elem[0]
         rank = first.rank
         owner = first._node_owners
         if owner is None:
@@ -388,7 +388,7 @@ class _FunctionSpace:
         # support size -> one tuple per group: (its partner connect, the partner columns of that size (nCol,), their rows (ne*nCol, size), whether this rank owns them (ne, nCol))
         by_size: dict[int, list[tuple]] = {}
 
-        for group_elem in mesh._get_all_list_group_elem():
+        for group_elem in mesh._list_group_elem:
             if group_elem.dim == 0:
                 partners[group_elem] = group_elem
                 continue
@@ -575,7 +575,7 @@ class _FunctionSpace:
 
         num_coords, dict_data = data
         partners: dict["_GroupElem", "_GroupElem"] = {}
-        for group_elem in mesh._get_all_list_group_elem():
+        for group_elem in mesh._list_group_elem:
             elem_type = group_elem.elem_type
             partner_data = dict_data[elem_type]
             if partner_data is None:

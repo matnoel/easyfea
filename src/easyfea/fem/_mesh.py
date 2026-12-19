@@ -184,8 +184,9 @@ class Mesh(Observable):
 
         return list_group_elem
 
-    def _get_all_list_group_elem(self) -> list["_GroupElem"]:
-        """Every element group of the mesh, whatever its dimension, in storage order."""
+    @property
+    def _list_group_elem(self) -> list["_GroupElem"]:
+        """Every element group of the mesh, whatever its dimension, in storage order (a copy)."""
         return list(self.__list_group_elem)
 
     @property
@@ -377,7 +378,7 @@ class Mesh(Observable):
         dict_nodes_tags: dict[ElemType, dict[str, list]] = {}
         dict_elements_tags: dict[ElemType, dict[str, list]] = {}
         for mesh, off in zip(list_mesh, offsets):
-            for group_elem in mesh._get_all_list_group_elem():
+            for group_elem in mesh._list_group_elem:
                 elem_type = group_elem.elem_type
                 connects = dict_connects.setdefault(elem_type, [])
                 elem_offset = sum(len(c) for c in connects)

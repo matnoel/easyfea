@@ -330,7 +330,7 @@ def save_mesh(
     # get tags with group_elem and elements
     dict_tags = {
         tag: (group_elem, group_elem.get_elements_tag(tag))
-        for group_elem in mesh._get_all_list_group_elem()
+        for group_elem in mesh._list_group_elem
         for tag in group_elem.element_tags
     }
 

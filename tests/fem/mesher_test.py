@@ -870,14 +870,14 @@ def test_Mesher__get_meshes(reset_gmsh, subtests):
             for piece in pieces:
                 global_nodes = piece.global_nodes
                 assert np.array_equal(piece.coord, whole.coord[global_nodes])
-                for group_elem in piece._get_all_list_group_elem():
+                for group_elem in piece._list_group_elem:
                     whole_group = whole.get_group_elem(group_elem.elem_type)
                     connect = whole_group.connect[group_elem._global_elements]
                     assert np.array_equal(global_nodes[group_elem.connect], connect)
         with subtests.test("pieces use every node", **label):
             for piece in pieces:
                 used = np.zeros(piece.num_nodes, dtype=bool)
-                for group_elem in piece._get_all_list_group_elem():
+                for group_elem in piece._list_group_elem:
                     used[group_elem.connect.ravel()] = True
                 assert used.all()
         with subtests.test("ghost elements are owned elsewhere", **label):

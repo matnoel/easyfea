@@ -221,7 +221,7 @@ def assert_same_numbering(mesh: Mesh, other: Mesh, field_name) -> None:
     space = mesh._get_function_space(field_name)
     other_space = other._get_function_space(field_name)
     assert space.num_nodes == other_space.num_nodes
-    for group_elem in mesh._get_all_list_group_elem():
+    for group_elem in mesh._list_group_elem:
         elem_type = group_elem.elem_type
         other_group = other.get_group_elem(elem_type)
         assert np.array_equal(

@@ -28,11 +28,7 @@ def assert_same_mesh(mesh1: Mesh, mesh2: Mesh) -> None:
 def tag_names(mesh: Mesh) -> list[str]:
     """Sorted names of the node tags of every group."""
     return sorted(
-        {
-            tag
-            for group_elem in mesh._get_all_list_group_elem()
-            for tag in group_elem.node_tags
-        }
+        {tag for group_elem in mesh._list_group_elem for tag in group_elem.node_tags}
     )
 
 

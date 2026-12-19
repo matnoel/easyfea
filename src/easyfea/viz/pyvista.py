@@ -949,7 +949,7 @@ def plot_tags(
     # check if there is available tags in the mesh
     list_num_tags = [
         np.max([len(group_elem.node_tags), len(group_elem.element_tags)])
-        for group_elem in mesh._get_all_list_group_elem()
+        for group_elem in mesh._list_group_elem
     ]
     if np.max(list_num_tags) == 0:
         terminal.print_error(

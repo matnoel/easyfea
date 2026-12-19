@@ -93,11 +93,7 @@ def _get_dict_tags_converter(mesh: Mesh) -> dict[str, int]:
     assert isinstance(mesh, Mesh), "mesh must be a EasyFEA mesh!"
 
     tags = _sort_tags(
-        {
-            tag
-            for group_elem in mesh._get_all_list_group_elem()
-            for tag in group_elem.node_tags
-        }
+        {tag for group_elem in mesh._list_group_elem for tag in group_elem.node_tags}
     )
 
     dict_tags: dict[str, int] = {}
@@ -131,7 +127,7 @@ def _get_field_data(
     for tag, value in dict_tags_converter.items():
         dims = {
             group_elem.dim
-            for group_elem in mesh._get_all_list_group_elem()
+            for group_elem in mesh._list_group_elem
             if tag in group_elem._dict_elements_tags
         }
         match = _RE_MESHER_TAG.match(tag)
@@ -183,7 +179,7 @@ def _easyfea_to_meshio(
 
     list_elements: list[_types.IntArray] = []
 
-    list_group_elem = mesh._get_all_list_group_elem()
+    list_group_elem = mesh._list_group_elem
 
     # loop over the group elem in the mesh
     for group_elem in list_group_elem:
@@ -366,9 +362,7 @@ def _set_point_sets(mesh: Mesh, meshio_mesh: meshio.Mesh) -> None:
     for tag, nodes in meshio_mesh.point_sets.items():
         dim = dict_dims.get(tag)
         list_group_elem = (
-            mesh.get_list_group_elem(dim)
-            if dim is not None
-            else mesh._get_all_list_group_elem()
+            mesh.get_list_group_elem(dim) if dim is not None else mesh._list_group_elem
         )
         for group_elem in list_group_elem:
             group_elem.set_tag(np.asarray(nodes, dtype=int), tag)
