@@ -40,24 +40,27 @@ for its example values.
 Each law is written in its material frame. `get_stiffness(dim)` returns it in the global
 frame, turned by the axes of the law.
 
-- `Isotropic` has no axes: its frame is the global one.
+- `Isotropic` and `Anisotropic` have no axes: their frame is the global one.
 - `TransverselyIsotropic` takes `axis_l` and `axis_t`; its third axis is their cross
   product.
 - `Orthotropic` takes `axis_1` and `axis_2`; its third axis is their cross product.
-- `Anisotropic` takes its C already in the global frame. Rotate a C known in a material
-  frame with {py:func}`~easyfea.models.mechanics.get_pmat` and
-  {py:func}`~easyfea.models.mechanics.apply_pmat`:
 
-```python
-import numpy as np
-from easyfea import models
+The example turns the orthotropic law by a quarter turn about the third axis:
 
-ortho = models.mechanics.elastic.Orthotropic(
-    E1=12000, E2=800, E3=500, G23=200, G13=300, G12=400, v23=0.3, v13=0.25, v12=0.4
-)
-P = models.mechanics.get_pmat(np.array([0.0, 1.0, 0.0]), np.array([-1.0, 0.0, 0.0]))
-C = models.mechanics.apply_pmat(P, ortho.get_stiffness(3))
-mat = models.mechanics.elastic.Anisotropic(C, use_voigt_notation=False)
+```{eval-rst}
+.. jupyter-execute::
+
+    import numpy as np
+
+    from easyfea import models
+
+    mat = models.mechanics.elastic.Orthotropic(
+        E1=12000, E2=800, E3=500,
+        G23=200, G13=300, G12=400,
+        v23=0.3, v13=0.25, v12=0.4,
+        axis_1=(0, 1, 0), axis_2=(-1, 0, 0),
+    )
+    print(np.round(mat.get_stiffness(3)))
 ```
 
 The plane strain or plane stress reduction for a 2D mesh is set by `is_plane_strain` on
