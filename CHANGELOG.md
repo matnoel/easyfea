@@ -193,10 +193,8 @@ applies the PEP 8 section first; the names below are the ones that section produ
 - Phase field: the crack energy (`psi_crack`, `conv_option` 1 and 2) is
   `∫ Gc/cw (w(d)/l0 + l0 ∇d·A·∇d)`. It was `½ dᵀ K d` of the damage operator, which
   added `∫ psi+ d²` and, for AT1, missed the linear `∫ d` term. Results change.
-- Phase field, AT1: the damage reaction reads psi+ floored at its elastic threshold
-  `AT1.get_elastic_threshold(Gc, l0) = 3 Gc / (16 l0)` (new). Below it, the damage
-  diffused through the whole body (an imposed `d = 1` with no load damaged the whole
-  bar); it now decays over `√2 l0`. Results change.
+- Phase field, AT1: `AT1.get_elastic_threshold(Gc, l0) = 3 Gc / (16 l0)` (new), the psi+
+  below which the source is zero.
 - `Irreversibility.BOUND_CONSTRAIN` with a Dirichlet condition on the damage solves: the
   bounds were passed for every unknown to a system of the free ones only.
 

@@ -272,12 +272,6 @@ def test_PhaseField_solve(
         simu.solve()
         return simu, crack_bar.coord[:, 0], nodes_end
 
-    with subtests.test("an unloaded AT1 crack stays within a few l0"):
-        # below the elastic threshold the damage decays over √2 l0; it used to fill the bar
-        simu, x, _ = cracked_at_end(regu.AT1(), Irreversibility.HISTORY)
-
-        assert simu.damage[x >= 6 * L0].max() < 2 * np.exp(-6 / np.sqrt(2))
-
     with subtests.test("BOUND_CONSTRAIN solves with an imposed damage"):
         # the bounds hold every unknown, the system only the free ones
         simu, x, nodes_end = cracked_at_end(regu.AT2(), Irreversibility.BOUND_CONSTRAIN)

@@ -7,7 +7,6 @@
 
 from abc import ABC, abstractmethod
 
-import numpy as np
 
 from ......fem import FeArray
 from ......utilities import _types
@@ -68,9 +67,8 @@ class AT1(_Regularization):
     def get_reaction(
         self, psip: FeArray, Gc: float | _types.FloatArray, l0: float
     ) -> FeArray:
-        """2 max(psi+, psi_c): below psi_c, the damage decays over √2 l0 instead of filling the body."""
-        psic = self.get_elastic_threshold(broadcast_gc(Gc, psip), l0)
-        return FeArray.asfearray(2 * np.maximum(psip, psic))
+        """2 psi+, psi+ being the history field H with HISTORY irreversibility."""
+        return 2 * psip
 
     def get_source(
         self, psip: FeArray, Gc: float | _types.FloatArray, l0: float

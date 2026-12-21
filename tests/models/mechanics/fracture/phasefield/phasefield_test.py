@@ -80,8 +80,7 @@ def test_PhaseField_cw(phase_field, subtests):
 def test_PhaseField_get_reaction(phase_field, psi, subtests):
     with subtests.test("AT1"):
         model = phase_field(regularization=regu.AT1())
-        expected = 2 * np.maximum(psi, regu.AT1.get_elastic_threshold(GC, L0))
-        assert rel_error(model.get_reaction(psi), expected) < TOL
+        assert rel_error(model.get_reaction(psi), 2 * psi) < TOL
     with subtests.test("AT2"):
         model = phase_field(regularization=regu.AT2())
         assert rel_error(model.get_reaction(psi), 2 * psi + GC / L0) < TOL

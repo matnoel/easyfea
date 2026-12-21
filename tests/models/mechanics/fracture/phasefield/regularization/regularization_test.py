@@ -83,16 +83,8 @@ def test_AT1_get_elastic_threshold(subtests):
         assert d[0, 0] == 0 and d[0, 1] > 0
 
 
-def test_AT1_get_reaction(psi, subtests):
-    psi_c = regu.AT1.get_elastic_threshold(GC, L0)
-    reaction = regu.AT1().get_reaction(psi, GC, L0)
-    with subtests.test("is 2 psi_c below the elastic threshold psi_c"):
-        below = np.asarray(psi) < psi_c
-        assert below.sum() == 2
-        assert rel_error(np.asarray(reaction)[below], 2 * psi_c) < TOL
-    with subtests.test("is 2 psi above it"):
-        above = np.asarray(psi) >= psi_c
-        assert rel_error(np.asarray(reaction)[above], 2 * np.asarray(psi)[above]) < TOL
+def test_AT1_get_reaction(psi):
+    assert rel_error(regu.AT1().get_reaction(psi, GC, L0), 2 * psi) < TOL
 
 
 def test_AT1_get_source(psi, subtests):
