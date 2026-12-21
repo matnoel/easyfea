@@ -233,6 +233,55 @@ def test__Hyperelastic_compute_pk2(
         assert von_mises(expand_vector(reduce_vector(sigma, 2), 2)).min() > 0.9 * p
 
 
+def kelvin_to_matrix(vector: np.ndarray) -> np.ndarray:
+    """The symmetric 3×3 matrix of a Kelvin–Mandel `[xx, yy, zz, √2 yz, √2 xz, √2 xy]`."""
+    xx, yy, zz, yz, xz, xy = vector / np.array([1, 1, 1, *[np.sqrt(2)] * 3])
+    return np.array([[xx, xy, xz], [xy, yy, yz], [xz, yz, zz]])
+
+
+def test__Hyperelastic_compute_pk1(every_law, plane_strain, subtests):
+    kinematics = plane_strain(2)
+    for name, law in every_law.items():
+        with subtests.test("is F S, row by row", law=name):
+            material = law()
+            pk1 = material.compute_pk1(kinematics)
+            assert isinstance(pk1, FeArray) and pk1.shape == (1, 4, 9)
+            S = kelvin_to_matrix(np.asarray(material.compute_pk2(kinematics))[0, 0])
+            assert at_every_point(pk1, (F_PLANE @ S).ravel()) < TOL
+    with subtests.test("passes the pressure to the PK2"):
+        p = 3.0
+        material = NeoHookean(K)
+        pressure = material.compute_pk1(kinematics, p) - material.compute_pk1(
+            kinematics
+        )
+        expected = -p * np.linalg.det(F_PLANE) * np.linalg.inv(F_PLANE).T
+        assert at_every_point(pressure, expected.ravel()) < TOL
+
+
+def test__Hyperelastic_compute_cauchy(every_law, plane_strain, subtests):
+    kinematics = plane_strain(2)
+    J = np.linalg.det(F_PLANE)
+    for name, law in every_law.items():
+        with subtests.test("is J⁻¹ F S Fᵀ", law=name):
+            material = law()
+            sigma = material.compute_cauchy(kinematics)
+            assert isinstance(sigma, FeArray) and sigma.shape == (1, 4, 6)
+            S = kelvin_to_matrix(np.asarray(material.compute_pk2(kinematics))[0, 0])
+            assert at_every_point(sigma, mandel(F_PLANE @ S @ F_PLANE.T) / J) < TOL
+        with subtests.test("σzz is Szz / J in plane strain", law=name):
+            material = law()
+            sigma = np.asarray(material.compute_cauchy(kinematics))[..., ZZ]
+            S_zz = np.asarray(material.compute_pk2(kinematics))[..., ZZ]
+            assert rel_error(sigma, S_zz / J) < TOL
+    with subtests.test("a pressure adds -p I"):
+        p = 3.0
+        material = NeoHookean(K)
+        pressure = material.compute_cauchy(kinematics, p) - material.compute_cauchy(
+            kinematics
+        )
+        assert at_every_point(pressure, -p * I_KELVIN) < TOL
+
+
 def test__Hyperelastic_compute_epsilon(plane_strain):
     epsilon = SaintVenantKirchhoff(LMBDA, MU).compute_epsilon(plane_strain(2))
     assert isinstance(epsilon, FeArray) and epsilon.shape == (1, 4, 6)
