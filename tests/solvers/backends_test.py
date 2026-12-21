@@ -15,26 +15,22 @@ from easyfea.solvers._backends import Backend, _get_petsc, get_backend
 from easyfea.solvers._system import System
 
 
-def test_SolverType():
-    assert [str(solver) for solver in SolverType] == [s.value for s in SolverType]
+def test_SolverType(subtests):
+    with subtests.test("prints its value"):
+        assert [str(solver) for solver in SolverType] == [s.value for s in SolverType]
 
-
-@pytest.mark.skipif(
-    shutil.which("mpirun") is None or _get_petsc() is None,
-    reason="needs mpirun and petsc4py",
-)
-def test__get_petsc_first_called_on_rank_0_only(subtests):
-    code = (
-        "from easyfea.utilities import mpi\n"
-        "from easyfea.solvers._backends import _has_petsc_package\n"
-        "if mpi.RANK == 0:\n"
-        "    _has_petsc_package('mumps')\n"
-        "mpi.COMM.Barrier()\n"
-        "print('done')\n"
-    )
-    command = ["mpirun", "-n", "2", "--oversubscribe", sys.executable, "-c", code]
-
-    with subtests.test("does not hang the other ranks"):
+    with subtests.test("PETSC first used on rank 0 only does not hang the others"):
+        if shutil.which("mpirun") is None or _get_petsc() is None:
+            pytest.skip("needs mpirun and petsc4py")
+        code = (
+            "from easyfea.utilities import mpi\n"
+            "from easyfea.solvers._backends import _has_petsc_package\n"
+            "if mpi.RANK == 0:\n"
+            "    _has_petsc_package('mumps')\n"
+            "mpi.COMM.Barrier()\n"
+            "print('done')\n"
+        )
+        command = ["mpirun", "-n", "2", "--oversubscribe", sys.executable, "-c", code]
         try:
             result = subprocess.run(command, capture_output=True, text=True, timeout=60)
         except subprocess.TimeoutExpired:
