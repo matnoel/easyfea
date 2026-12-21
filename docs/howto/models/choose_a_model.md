@@ -62,7 +62,7 @@ The large-strain laws of {py:mod}`easyfea.models.mechanics.hyperelastic`:
   and an optional bulk modulus `K`.
 - {py:class}`~easyfea.models.mechanics.hyperelastic.HolzapfelOgden`: eight coefficients
   `C0` to `C7`, `Mu1`, `Mu2`, `K` and two directions `T1`, `T2`.
-- `AutoDiff`: your own potential `W(C)`, differentiated by jax
+- {py:class}`~easyfea.models.mechanics.hyperelastic.AutoDiff`: your own potential `W(C)`, differentiated by jax
   (`pip install easyfea[jax]`).
 
 See {ref}`howto-create-hyperelastic-model`, and
@@ -105,8 +105,8 @@ ______________________________________________________________________
 A beam model is an {py:class}`~easyfea.models.mechanics.structural.beam.Isotropic`
 material with its cross-section. Its formulation is the beam element:
 
-- `EulerBernoulli`: no shear strain, the default.
-- `Timoshenko`: with shear strain.
+- {py:class}`~easyfea.models.mechanics.structural.beam.euler_bernoulli.EulerBernoulli`: no shear strain, the default.
+- {py:class}`~easyfea.models.mechanics.structural.beam.timoshenko.Timoshenko`: with shear strain.
 
 See {ref}`howto-create-beam-model`, and
 {ref}`sphx_glr_examples_mechanics_structural_beam_beam2.py` for a worked example.

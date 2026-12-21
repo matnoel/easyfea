@@ -12,7 +12,7 @@ instead of creating one with {py:class}`~easyfea.fem.Mesher`. The loaders live i
 - {ref}`Tag a mesh <howto-tag-mesh>` to name the nodes and elements of an imported mesh
 ```
 
-Each imported mesh is an ordinary `Mesh`, so it works in any simulation
+Each imported mesh is an ordinary {py:class}`~easyfea.fem.Mesh`, so it works in any simulation
 ({py:class}`~easyfea.simulations._Simu`).
 
 ```python
@@ -26,7 +26,7 @@ ______________________________________________________________________
 ## From a CAD file
 
 {py:meth}`~easyfea.fem.Mesher.create_mesh_from_part` meshes a `.stp` or `.igs` file
-directly. It only makes triangles (`TRI3`) in 2D and tetrahedra (`TETRA4`) in 3D.
+directly. It only makes triangles ({py:attr}`~easyfea.fem.ElemType.TRI3`) in 2D and tetrahedra ({py:attr}`~easyfea.fem.ElemType.TETRA4`) in 3D.
 
 ```python
 from easyfea.fem import Mesher
@@ -38,7 +38,7 @@ mesh = mesher.create_mesh_from_part("part.stp", dim=3, mesh_size=5.0)
 `refine_geoms` refines the mesh locally. It takes a
 {py:class}`~easyfea.geoms.Rectangle`, a {py:class}`~easyfea.geoms.Circle` or the path of
 a `.pos` file of target sizes, written by
-{py:meth}`~easyfea.fem.Mesher.create_pos_file`. A rotated `Rectangle` is refused.
+{py:meth}`~easyfea.fem.Mesher.create_pos_file`. A rotated {py:class}`~easyfea.geoms.Rectangle` is refused.
 
 ```python
 import numpy as np

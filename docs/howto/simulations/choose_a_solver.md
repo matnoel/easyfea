@@ -34,8 +34,8 @@ ______________________________________________________________________
     print(simu.solver)
 ```
 
-The default is chosen in the constructor: `PETSC` under MPI, else `PYPARDISO` if
-`pypardiso` imports, else `PETSC` if `petsc4py` imports, else `SCIPY`. A string such as
+The default is chosen in the constructor: {py:attr}`~easyfea.solvers.SolverType.PETSC` under MPI, else {py:attr}`~easyfea.solvers.SolverType.PYPARDISO` if
+`pypardiso` imports, else {py:attr}`~easyfea.solvers.SolverType.PETSC` if `petsc4py` imports, else {py:attr}`~easyfea.solvers.SolverType.SCIPY`. A string such as
 `"CG"` is accepted too.
 
 ______________________________________________________________________
@@ -44,12 +44,12 @@ ______________________________________________________________________
 
 The members of {py:class}`~easyfea.solvers.SolverType` are:
 
-- `PYPARDISO`: the fastest serial direct solve, when `pypardiso` is installed.
-- `SCIPY`: a serial direct solve, always available.
-- `PETSC`: MPI runs, iterative solves on large meshes, or a choice of factorization
+- {py:attr}`~easyfea.solvers.SolverType.PYPARDISO`: the fastest serial direct solve, when `pypardiso` is installed.
+- {py:attr}`~easyfea.solvers.SolverType.SCIPY`: a serial direct solve, always available.
+- {py:attr}`~easyfea.solvers.SolverType.PETSC`: MPI runs, iterative solves on large meshes, or a choice of factorization
   package.
 
-The other members (`CG`, `BICG`, `GMRES`, `LGMRES`) are iterative scipy solvers, listed
+The other members ({py:attr}`~easyfea.solvers.SolverType.CG`, {py:attr}`~easyfea.solvers.SolverType.BICG`, {py:attr}`~easyfea.solvers.SolverType.GMRES`, {py:attr}`~easyfea.solvers.SolverType.LGMRES`) are iterative scipy solvers, listed
 in the {py:class}`~easyfea.solvers.SolverType` API reference.
 
 ______________________________________________________________________
@@ -57,7 +57,7 @@ ______________________________________________________________________
 ## Pitfalls
 
 ```{warning}
-- **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls back to `SCIPY`; nothing warns. Print `simu.solver` to see what you got.
+- **Missing backends are silent.** Without `pypardiso` or `petsc4py` the constructor falls back to {py:attr}`~easyfea.solvers.SolverType.SCIPY`; nothing warns. Print {py:attr}`~easyfea.simulations._Simu.solver` to see what you got.
 - **MPI requires PETSC.** Under MPI, `petsc4py` is required (the constructor raises `ModuleNotFoundError` without it) and setting any other solver raises `ValueError`.
 - **An unknown solver does not raise.** `simu.solver = "FOO"` prints a red message and leaves the previous solver in place.
 ```

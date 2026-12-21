@@ -32,18 +32,17 @@ C_{11} & C_{12} & C_{13} & C_{14} & C_{15} & C_{16} \\
 \end{pmatrix}
 $$
 
-Each law below prints `get_stiffness(3)`, its 3D $\Crm$ in the global frame, rounded,
-for its example values.
+Each law below prints `get_stiffness(3)`, its 3D $\Crm$ in the global frame, rounded.
 
 ## Frames
 
 Each law is written in its material frame. `get_stiffness(dim)` returns it in the global
 frame, turned by the axes of the law.
 
-- `Isotropic` and `Anisotropic` have no axes: their frame is the global one.
-- `TransverselyIsotropic` takes `axis_l` and `axis_t`; its third axis is their cross
+- {py:class}`~easyfea.models.mechanics.elastic.Isotropic` and {py:class}`~easyfea.models.mechanics.elastic.Anisotropic` have no axes: their frame is the global one.
+- {py:class}`~easyfea.models.mechanics.elastic.TransverselyIsotropic` takes `axis_l` and `axis_t`; its third axis is their cross
   product.
-- `Orthotropic` takes `axis_1` and `axis_2`; its third axis is their cross product.
+- {py:class}`~easyfea.models.mechanics.elastic.Orthotropic` takes `axis_1` and `axis_2`; its third axis is their cross product.
 
 The example turns the orthotropic law by a quarter turn about the third axis:
 
@@ -71,25 +70,25 @@ the simulation, `simulations.mechanics.Elastic(mesh, mat, thickness=h)`.
 
 Use it when the material has the same stiffness in every direction, as most metals do.
 
-Its example values are $E = 210\,000$ and $v = 0.3$. Define the Lamé coefficients first:
+Define the Lamé coefficients first:
 
 $$
-\lambda = \dfrac{E\,v}{(1 + v)(1 - 2v)} = 121\,154, \qquad
-\mu = \dfrac{E}{2(1 + v)} = 80\,769
+\lambda = \dfrac{E\,v}{(1 + v)(1 - 2v)}, \qquad
+\mu = \dfrac{E}{2(1 + v)}
 $$
 
 Then the entries, in Kelvin-Mandel notation:
 
 $$
-C_{11} = C_{22} = C_{33} = \lambda + 2\mu = 282\,692
+C_{11} = C_{22} = C_{33} = \lambda + 2\mu
 $$
 
 $$
-C_{12} = C_{13} = C_{23} = \lambda = 121\,154
+C_{12} = C_{13} = C_{23} = \lambda
 $$
 
 $$
-C_{44} = C_{55} = C_{66} = 2\mu = 161\,538
+C_{44} = C_{55} = C_{66} = 2\mu
 $$
 
 The shear entries carry $2\mu = (\sqrt{2})^2 \mu$, the Kelvin-Mandel factor. The other
@@ -120,8 +119,7 @@ strain on a 2D mesh, `False` the plane stress.
 Use it when the material has one isotropic plane (T, R) and one longitudinal direction
 L, as a unidirectional fibre composite does.
 
-Its example values are $E_l = 12\,000$, $E_t = 800$, $G_l = 500$, $v_l = 0.3$ and
-$v_t = 0.4$. Define the intermediate coefficients first:
+Define the intermediate coefficients first:
 
 $$
 G_t = \dfrac{E_t}{2(1 + v_t)}
@@ -172,8 +170,6 @@ The shear entries carry the Kelvin-Mandel factor 2.
 Use it when the material has three perpendicular planes of symmetry, as a rolled metal
 sheet does.
 
-Its example values are $E_1 = 12\,000$, $E_2 = 800$, $E_3 = 500$, $G_{23} = 200$,
-$G_{13} = 300$, $G_{12} = 400$, $v_{23} = 0.3$, $v_{13} = 0.25$ and $v_{12} = 0.4$.
 Define the determinant first:
 
 $$
@@ -237,8 +233,7 @@ $|v_{12}| < \sqrt{E_1/E_2}$; a `ValueError` is raised when C is computed otherwi
 Use it for any other linear elastic law, such as a C measured or computed elsewhere.
 Give C in the global frame: a (6, 6), or a (3, 3) in plane strain only.
 
-The example is a cubic material, with $c_{11} = 168\,400$, $c_{12} = 121\,400$ and
-$c_{44} = 75\,400$. Its entries are:
+The example is a cubic material, with $c_{11}$, $c_{12}$ and $c_{44}$. Its entries are:
 
 $$
 C_{11} = C_{22} = C_{33} = c_{11}, \qquad C_{12} = C_{13} = C_{23} = c_{12}

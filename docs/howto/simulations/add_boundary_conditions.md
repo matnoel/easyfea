@@ -25,13 +25,13 @@ $$
 
 Each term is one method:
 
-- `add_volume_load` gives the body force $f$ on $\Omega$,
-- `add_line_load`, `add_surface_load` and `add_pressure_load` give the traction $t$ on
+- {py:meth}`~easyfea.simulations._Simu.add_volume_load` gives the body force $f$ on $\Omega$,
+- {py:meth}`~easyfea.simulations._Simu.add_line_load`, {py:meth}`~easyfea.simulations._Simu.add_surface_load` and {py:meth}`~easyfea.simulations._Simu.add_pressure_load` give the traction $t$ on
   $\Gamma$,
-- `add_point_load` gives the forces $F_i$ at nodes,
-- `add_dirichlet` gives $u_d$ on $\Gamma_D$.
+- {py:meth}`~easyfea.simulations._Simu.add_point_load` gives the forces $F_i$ at nodes,
+- {py:meth}`~easyfea.simulations._Simu.add_dirichlet` gives $u_d$ on $\Gamma_D$.
 
-Each method takes `nodes`, `values` and `components`. Except `add_point_load`, it finds
+Each method takes `nodes`, `values` and `components`. Except {py:meth}`~easyfea.simulations._Simu.add_point_load`, it finds
 the elements whose nodes are all selected and integrates on their lines, surfaces or
 volumes. In 2D, the surface and volume loads are the line and area loads times the
 thickness.
@@ -41,7 +41,7 @@ ______________________________________________________________________
 ## Clamp one side and load the top
 
 Clamp the left side with {py:meth}`~easyfea.simulations._Simu.add_dirichlet`, then load
-the top edge with `add_line_load`. Here −1000 N/m along y on the top edge, a total of
+the top edge with {py:meth}`~easyfea.simulations._Simu.add_line_load`. Here −1000 N/m along y on the top edge, a total of
 −2000 N since the edge is 2 m long:
 
 ```{eval-rst}
@@ -77,7 +77,7 @@ components of this simulation:
 
 ______________________________________________________________________
 
-## Concentrated force with `add_point_load`
+## Concentrated force with {py:meth}`~easyfea.simulations._Simu.add_point_load`
 
 A point load is not integrated: its value is the total force, and the selected nodes
 share it evenly. Here -500 N along y on the top right corner:
@@ -91,7 +91,7 @@ share it evenly. Here -500 N along y on the top right corner:
     viz.matplotlib.plot_boundary_conditions(simu, title="add_point_load")
 ```
 
-## Surface load with `add_surface_load`
+## Surface load with {py:meth}`~easyfea.simulations._Simu.add_surface_load`
 
 A force per unit area on the faces of a 3D mesh. In 2D it is a force per unit length on
 the edges, times the thickness. Here -800 along x on the right side:
@@ -105,7 +105,7 @@ the edges, times the thickness. Here -800 along x on the right side:
     viz.matplotlib.plot_boundary_conditions(simu, title="add_surface_load")
 ```
 
-## Volume load with `add_volume_load`
+## Volume load with {py:meth}`~easyfea.simulations._Simu.add_volume_load`
 
 A body force per unit volume on the elements of the selection. In 2D it is a force per
 unit area, times the thickness. Here a gravity load along -y, with $\rho = 7800$ kg/m³:
@@ -118,7 +118,7 @@ unit area, times the thickness. Here a gravity load along -y, with $\rho = 7800$
     viz.matplotlib.plot_boundary_conditions(simu, title="add_volume_load")
 ```
 
-## Pressure with `add_pressure_load`
+## Pressure with {py:meth}`~easyfea.simulations._Simu.add_pressure_load`
 
 A normal pressure on a boundary. The traction is the magnitude times the boundary
 normal, so the method takes no `components`. Here -1e3 on the top edge:

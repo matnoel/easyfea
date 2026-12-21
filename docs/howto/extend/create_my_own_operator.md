@@ -101,7 +101,7 @@ def uv(
     return scatter(repeat(values_e, num_dofs_per_node), ne, elements)
 ```
 
-### `linearized_elasticity`
+### {py:func}`~easyfea.fem.operators.bilinear.linearized_elasticity`
 
 The stiffness contracts the strain matrix $\Brm$ with `C`, the Hooke tensor in Kelvin
 Mandel notation, of shape `(nstrain, nstrain)`.

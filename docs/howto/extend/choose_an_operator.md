@@ -15,7 +15,7 @@ $\Krm \urm + \Crm \vrm + \Mrm \arm = \Frm$ in a
 
 Each operator integrates a form over the quadrature points of an element group. It
 returns NumPy arrays, one per element of the group, or a tuple of them. An array can be
-`None` to skip a contribution. The `Term` checks each shape against its slot. Assembly
+`None` to skip a contribution. The {py:class}`~easyfea.simulations.problem.Term` checks each shape against its slot. Assembly
 scatters each array into the global system.
 
 ## An operator does not know its slot
@@ -109,7 +109,7 @@ a trial and a test field on different spaces returns `(ne, n_test, n_trial)`.
   each component of a vector field. Use it for a stiffness or a viscous term.
 - {py:func}`~easyfea.fem.operators.bilinear.grad_u_a_grad_v`:
   $\int_\Omega c \, \grad u \cdot \Abf \cdot \grad v \, \dO$. This is anisotropic
-  diffusion. It returns `(ne, npe·dpn, npe·dpn)`, like `grad_u_grad_v`.
+  diffusion. It returns `(ne, npe·dpn, npe·dpn)`, like {py:func}`~easyfea.fem.operators.bilinear.grad_u_grad_v`.
 - {py:func}`~easyfea.fem.operators.bilinear.linearized_elasticity`:
   $\int_\Omega \Eps(u) : \Cbf : \Eps(v) \, \dO$. This is the small strain stiffness. It
   returns `(ne, npe·dim, npe·dim)`.
@@ -127,8 +127,8 @@ or `R`.
 
 - {py:func}`~easyfea.fem.operators.linear.v`: $\int_\Omega f \, v \, \dO$. This is a
   body or surface load. It returns `(ne, npe·dpn)`. Use it in `F`.
-- {py:func}`~easyfea.fem.operators.linear.internal_force`:
-  $\int_\Omega \boldsymbol{\sigma} : \Eps(v) \, \dO$. This is the internal force of a
+- {py:func}`~easyfea.fem.operators.linear.linearized_elasticity`:
+  $\int_\Omega \boldsymbol{\sigma} : \Eps(v) \, \dO$. This is the residual of linearized elasticity for a
   known stress field. It returns `(ne, npe·dim)`. Use it in `R`, assembly subtracts it.
 
 ## Nonlinear operators

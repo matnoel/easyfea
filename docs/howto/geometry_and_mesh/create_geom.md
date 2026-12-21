@@ -16,7 +16,7 @@ ______________________________________________________________________
 
 ## Basic shapes
 
-### `Line`
+### {py:class}`~easyfea.geoms.Line`
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -28,7 +28,7 @@ ______________________________________________________________________
     viz.matplotlib.plot_geoms(line)
 ```
 
-### `Rectangle`
+### {py:class}`~easyfea.geoms.Rectangle`
 
 {py:class}`~easyfea.geoms.Rectangle` is a contour of four lines on four shared corners,
 so {py:meth}`~easyfea.geoms._Geom.rotate` and {py:meth}`~easyfea.geoms._Geom.mirror`
@@ -61,7 +61,7 @@ its two sides and their orthogonal directions:
 For a box, extrude a rectangle with
 {py:meth}`~easyfea.geoms._Geom.create_mesh_extrusion`.
 
-### `Circle`
+### {py:class}`~easyfea.geoms.Circle`
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -88,7 +88,7 @@ A circle can also be oriented in 3D by specifying a normal vector `n`:
     viz.matplotlib.plot_geoms(circle)
 ```
 
-### `CircleArc`
+### {py:class}`~easyfea.geoms.CircleArc`
 
 Three construction modes are available:
 
@@ -129,7 +129,7 @@ ______________________________________________________________________
 
 ## Polygons and contours
 
-### `Points`
+### {py:class}`~easyfea.geoms.Points`
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -166,7 +166,7 @@ Positive `r` rounds the corner outward; negative `r` rounds it inward:
     viz.matplotlib.plot_geoms(contour)
 ```
 
-### `Contour`
+### {py:class}`~easyfea.geoms.Contour`
 
 Assemble a closed loop from any mix of {py:class}`~easyfea.geoms.Line`,
 {py:class}`~easyfea.geoms.CircleArc`, and {py:class}`~easyfea.geoms.Points`:

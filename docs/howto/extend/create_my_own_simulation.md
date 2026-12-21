@@ -16,7 +16,7 @@ If a built-in simulation already covers your physics, use it instead, see
 - {ref}`howto-create-a-custom-simulation`: give {py:class}`~easyfea.simulations.Custom`
   the {py:class}`~easyfea.fem.Field` objects to solve for and one
   {py:class}`~easyfea.simulations.problem.Term` per contribution to your equation.
-- {ref}`howto-extend-a-simulation`: subclass a built-in simulation and add `Term`
+- {ref}`howto-extend-a-simulation`: subclass a built-in simulation and add {py:class}`~easyfea.simulations.problem.Term`
   objects to {py:meth}`~easyfea.simulations._Simu.get_list_term`.
 - {ref}`howto-subclass-a-simulation`: subclass {py:class}`~easyfea.simulations._Simu`
   directly and implement its interface.

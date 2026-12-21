@@ -24,13 +24,13 @@ io.gmsh.save_mesh(mesh, folder="output", name="mesh")
 
 ## Other formats
 
-`io.medit.save_mesh` writes a Medit `.mesh` file and `io.ensight.save_mesh` an Ensight
-`.geo` file, with the same arguments. `io.gltf.save_mesh` and `io.usd.save_mesh` take
+{py:func}`~easyfea.io.medit.save_mesh` writes a Medit `.mesh` file and {py:func}`~easyfea.io.ensight.save_mesh` an Ensight
+`.geo` file, with the same arguments. {py:func}`~easyfea.io.gltf.save_mesh` and {py:func}`~easyfea.io.usd.save_mesh` take
 the same arguments too.
 
 ## To PyVista
 
-`io.pyvista.easyfea_to_pyvista` returns a PyVista `UnstructuredGrid` for plotting or
+{py:func}`~easyfea.io.pyvista.easyfea_to_pyvista` returns a PyVista `UnstructuredGrid` for plotting or
 further processing in PyVista.
 
 ```python

@@ -42,8 +42,8 @@ $$
 
 The subclass adds this pressure as a follower load on the inner surface. A write to the
 `pressure` parameter marks the matrices outdated. The list of terms is rebuilt at every
-assembly, so the new value is read there. The mesh is TETRA10 for the displacement, so
-its faces are TRI6. `following_pressure` is called on those `dim=2` groups, restricted
+assembly, so the new value is read there. The mesh is HEXA27 for the displacement, so
+its faces are QUAD9. {py:func}`~easyfea.fem.operators.nonlinear.following_pressure` is called on those `dim=2` groups, restricted
 to the elements tagged `inner`. The stored inner faces point out of the material, toward
 the centre, so the inflating pressure enters the term with a minus sign.
 
@@ -54,21 +54,31 @@ the centre, so the inflating pressure enters the term with a minus sign.
 
     from easyfea import ElemType, MatrixType, models, simulations, viz
     from easyfea.fem import Field, operators
-    from easyfea.geoms import CircleArc, Contour, Line
+    from easyfea.geoms import Point, Points
     from easyfea.simulations import Term, TrialValues
     from easyfea.utilities import _params
 
     r_in, r_out, mu = 1.0, 2.0, 1.0
-    mesh_size = 0.6
+    mesh_size = (r_out - r_in) / 2
 
-    outer = CircleArc((r_out, 0), (0, r_out), center=(0, 0), mesh_size=mesh_size)
-    left = Line((0, r_out), (0, r_in), mesh_size=mesh_size)
-    inner = CircleArc((0, r_in), (r_in, 0), center=(0, 0), mesh_size=mesh_size)
-    bottom = Line((r_in, 0), (r_out, 0), mesh_size=mesh_size)
-    profile = Contour([outer, left, inner, bottom], is_filled=True)
+    profile = Points(
+        [
+            Point(0, 0, r=-r_in),
+            Point(r_out, 0),
+            Point(r_out, r_out, r=r_out),
+            Point(0, r_out),
+        ],
+        mesh_size,
+    ).get_contour()
 
     mesh = profile.create_mesh_revolution(
-        [], (0, 0), (0, 1), angle=90, layers=[], elem_type=ElemType.TETRA10
+        [],
+        (0, 0),
+        (0, 1),
+        angle=90,
+        layers=[(r_out - r_in) // mesh_size],
+        elem_type=ElemType.HEXA27,
+        is_organised=True,
     )
     inner_nodes = mesh.get_nodes_where(
         lambda x, y, z: np.isclose(np.sqrt(x**2 + y**2 + z**2), r_in)
@@ -142,6 +152,9 @@ coloured by the norm of the displacement after the last step.
 ______________________________________________________________________
 
 ## The same shape in the examples
+
+{ref}`sphx_glr_examples_mechanics_hyperelastic_hyperelas7.py` is the inflated octant above
+as a script.
 
 The cardiac `MonoVentricle` simulation adds one follower pressure on the endocardium the
 same way, on top of {py:class}`~easyfea.simulations.mechanics.Hyperelastic`. It is in
