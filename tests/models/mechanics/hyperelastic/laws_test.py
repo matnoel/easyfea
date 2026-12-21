@@ -12,11 +12,7 @@ import numpy as np
 import pytest
 
 from easyfea.fem import FeArray
-from easyfea.fem._kelvin_mandel import (
-    INDEX,
-    expand_vector,
-    reduce_vector,
-)
+from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
 from easyfea.models.mechanics.hyperelastic import (
     AutoDiff,
     CiarletGeymonat,

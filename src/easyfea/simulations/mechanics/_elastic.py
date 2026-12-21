@@ -15,16 +15,11 @@ if TYPE_CHECKING:
 from ...fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
 from ...fem._kelvin_mandel import expand_vector
 
-# models
-from .._utils import (
-    get_result_strain_or_stress_field,
-    get_stress_names,
-    get_strain_names,
-    _concatenate,
-)
+# model
 from ...models.mechanics.elastic._laws import _Elastic
 
 # simu
+from .._utils import get_result_field, get_tensor_names, _concatenate
 from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
 from ..time_schemes import hyperbolic
@@ -162,11 +157,25 @@ class Elastic(_Simu):
         self.__coef_k = coef_k
         self.request_update()
 
+    @property
+    def _stress_names(self) -> list[str]:
+        """``Sxx``…, ``Svm``, ``stress``."""
+        return get_tensor_names(
+            "stress", self.mesh.dim, "S", has_zz=self.material.has_sigma3d, vm=True
+        )
+
+    @property
+    def _strain_names(self) -> list[str]:
+        """``Exx``…, ``Evm``, ``strain``."""
+        return get_tensor_names(
+            "strain", self.mesh.dim, "E", has_zz=self.material.has_epsilon3d, vm=True
+        )
+
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.mesh.dim),
-            *get_strain_names(self.material, self.mesh.dim),
+            *self._stress_names,
+            *self._strain_names,
             "strain_energy",
             "strain_energy_e",
         ]
@@ -174,12 +183,10 @@ class Elastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material, self.mesh.dim):
-            values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
-        elif result in get_strain_names(self.material, self.mesh.dim):
-            values_e = get_result_strain_or_stress_field(
-                self._compute_epsilon(), result
-            )
+        if result in self._stress_names:
+            values_e = get_result_field(self._compute_sigma(), result)
+        elif result in self._strain_names:
+            values_e = get_result_field(self._compute_epsilon(), result)
         elif result == "strain_energy":
             return float(
                 self.mesh._sum_on_owned_elements_e(

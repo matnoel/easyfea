@@ -4,7 +4,6 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import os
-from typing import Protocol
 
 from ..utilities import paths, _types
 from ..fem._fearray import FeArray
@@ -54,19 +53,27 @@ def _concatenate(per_group: dict) -> _types.FloatArray:
     return np.concatenate([np.asarray(values) for values in per_group.values()])
 
 
+ROWS = tuple(i + j for i in "xyz" for j in "xyz")
+"""Component names of a (…, 9) non-symmetric tensor, row by row."""
+
+
 def __get_result_at_quadrature_points(
-    field_e_q: FeArray.FeArrayALike, result: str
+    field_e_q: FeArray.FeArrayALike, component: str | None
 ) -> _types.FloatArray:
-    """(ne, nq, …) ``result`` of a (ne, nq, 6) Kelvin–Mandel strain or stress field: a component, ``vm``, or the whole field."""
+    """(ne, nq, …) ``component`` of a strain or stress field, or the whole field when ``None``: a (ne, nq, 6) Kelvin–Mandel field gives ``xx``… or ``vm`` and its 6 plain components (√2 removed), a (ne, nq, 9) one its ``ROWS`` components."""
     assert (
         isinstance(field_e_q, FeArray)
         and field_e_q._ndim == 1
-        and field_e_q.shape[-1] == 6
-    ), "must be a (ne, nq, 6) FeArray"
+        and field_e_q.shape[-1] in (6, 9)
+    ), "must be a (ne, nq, 6) or (ne, nq, 9) FeArray"
+    if field_e_q.shape[-1] == 9:
+        if component is None:
+            return np.asarray(field_e_q)
+        return np.asarray(field_e_q)[..., ROWS.index(component)]
     values = _kelvin_mandel.get_components(np.asarray(field_e_q))
-    if result in values:
-        return values[result]
-    if result == "vm":
+    if component is None:
+        return np.stack(list(values.values()), -1)
+    if component == "vm":
         xx, yy, zz, yz, xz, xy = (values[name] for name in _kelvin_mandel.ORDER)
         return np.sqrt(
             0.5
@@ -77,59 +84,38 @@ def __get_result_at_quadrature_points(
                 + 6 * (xy**2 + yz**2 + xz**2)
             )
         )
-    if result in _TENSORS:
-        return np.stack(list(values.values()), -1)
-    raise ValueError(
-        f"result must be in [{', '.join(values)}, vm, strain, stress, green_lagrange, pk2]"
-    )
+    return values[component]
 
 
-_TENSORS = ("strain", "stress", "green_lagrange", "pk2")
-
-
-class _HasZz(Protocol):
-    """A model that says whether its out-of-plane stress and strain are defined."""
-
-    @property
-    def has_sigma3d(self) -> bool: ...
-
-    @property
-    def has_epsilon3d(self) -> bool: ...
-
-
-def __get_names(prefix: str, dim: int, tensor: str, has_zz: bool) -> list[str]:
-    components = [_kelvin_mandel.ORDER[i] for i in _kelvin_mandel.IDX[dim]]
+def get_tensor_names(
+    name: str,
+    dim: int,
+    prefix: str | None = None,
+    symmetric: bool = True,
+    has_zz: bool = True,
+    vm: bool = False,
+) -> list[str]:
+    """Results of the 3D tensor ``name`` in ``dim``: its components ``<prefix>xx``… (``prefix`` defaults to ``name``), ``<prefix>vm`` with ``vm``, then ``name`` itself. Symmetric in Kelvin–Mandel order, otherwise row by row (``xy`` the force along x on a face of normal y). On a strain, ``vm`` is the von Mises formula on ε, √(3/2 e:e), not the equivalent strain √(2/3 e:e). In 2D the in-plane components and ``zz``; without ``has_zz``, only the in-plane components."""
+    prefix = name if prefix is None else prefix
+    if symmetric:
+        components = [_kelvin_mandel.ORDER[i] for i in _kelvin_mandel.IDX[dim]]
+    else:
+        components = [c for c in ROWS if dim == 3 or "z" not in c]
     if dim == 2:
         if not has_zz:
             return [prefix + c for c in components]
-        components.insert(2, "zz")
-    return [*(prefix + c for c in components), f"{prefix}vm", tensor]
+        components.insert(2 if symmetric else 4, "zz")
+    return [*(prefix + c for c in components), *([f"{prefix}vm"] if vm else []), name]
 
 
-def get_stress_names(model: _HasZz, dim: int, tensor: str = "stress") -> list[str]:
-    """Stress results of ``model`` in ``dim``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``has_sigma3d``, only ``Sxx``, ``Syy``, ``Sxy``."""
-    return __get_names("S", dim, tensor, model.has_sigma3d)
-
-
-def get_result_tensor_field(field: dict) -> _types.FloatArray:
-    """Per-element 9 components (ne, 9), row by row, of a ``{group_elem: FeArray (ne, nq, 9)}`` field, groups concatenated in order, quadrature points averaged."""
-    return np.concatenate([field_e_q.mean(1) for field_e_q in field.values()])
-
-
-def get_strain_names(model: _HasZz, dim: int, tensor: str = "strain") -> list[str]:
-    """Strain results of ``model``, as `stress_names`; ``Evm`` is the von Mises formula on ε, √(3/2 e:e), not the equivalent strain √(2/3 e:e)."""
-    return __get_names("E", dim, tensor, model.has_epsilon3d)
-
-
-def get_result_strain_or_stress_field(
-    field: dict,
-    result: str,
-) -> _types.FloatArray:
-    """Per-element ``result`` of a strain/stress ``{group_elem: FeArray}`` field, groups concatenated in order, quadrature points averaged; ``result`` a name of `stress_names`/`strain_names`."""
-    key = result if result in _TENSORS else result[1:]
+def get_result_field(field: dict, result: str) -> _types.FloatArray:
+    """Per-element ``result`` of a strain/stress ``{group_elem: FeArray}`` field, groups concatenated in order, quadrature points averaged; ``result`` a name of `get_tensor_names`."""
+    # "Sxx" → "xx", "Svm" → "vm", "pk1yx" → "yx"; a name without a component ("stress", "pk2"…) is the whole tensor
+    suffix = result[-2:]
+    component = suffix if suffix in (*ROWS, "vm") and len(result) > 2 else None
     return np.concatenate(
         [
-            __get_result_at_quadrature_points(field_e_q, key).mean(1)
+            __get_result_at_quadrature_points(field_e_q, component).mean(1)
             for field_e_q in field.values()
         ]
     )

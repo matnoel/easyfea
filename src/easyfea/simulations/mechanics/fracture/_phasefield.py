@@ -12,26 +12,14 @@ from ....utilities import Tic, _params, _types
 from ....utilities import mpi
 
 # fem
-from ....fem import (
-    Field,
-    Mesh,
-    MatrixType,
-    FeArray,
-    Kinematics,
-    operators,
-    _GroupElem,
-)
+from ....fem import Field, Mesh, MatrixType, FeArray, Kinematics, operators, _GroupElem
 
 # models
 from ....models.mechanics.elastic._laws import _Elastic
 from ....models.mechanics.fracture import phasefield
-from ..._utils import (
-    get_result_strain_or_stress_field,
-    get_stress_names,
-    get_strain_names,
-)
 
 # simu
+from ..._utils import get_result_field, get_tensor_names
 from ..._simu import _Simu, SolverType, TrialValues
 from ...problem._terms import Term
 
@@ -569,11 +557,25 @@ class PhaseField(_Simu):
         detected = int(d_nodes.size > 0 and np.any(d_nodes >= threshold))
         return bool(mpi.reduce_sum(detected, self.mesh.comm))
 
+    @property
+    def _stress_names(self) -> list[str]:
+        """``Sxx``…, ``Svm``, ``stress``."""
+        return get_tensor_names(
+            "stress", self.mesh.dim, "S", has_zz=self.has_sigma3d, vm=True
+        )
+
+    @property
+    def _strain_names(self) -> list[str]:
+        """``Exx``…, ``Evm``, ``strain``."""
+        return get_tensor_names(
+            "strain", self.mesh.dim, "E", has_zz=self.has_epsilon3d, vm=True
+        )
+
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self, self.mesh.dim),
-            *get_strain_names(self, self.mesh.dim),
+            *self._stress_names,
+            *self._strain_names,
             "psip",
             "psi_crack",
             "strain_energy",
@@ -599,15 +601,13 @@ class PhaseField(_Simu):
             )
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_stress_names(self, self.mesh.dim):
+        elif result in self._stress_names:
             # damaged stress, group by group
-            values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
+            values_e = get_result_field(self._compute_sigma(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_strain_names(self, self.mesh.dim):
-            values_e = get_result_strain_or_stress_field(
-                self._compute_epsilon(), result
-            )
+        elif result in self._strain_names:
+            values_e = get_result_field(self._compute_epsilon(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
         else:

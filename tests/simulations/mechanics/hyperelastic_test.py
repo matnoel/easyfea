@@ -517,6 +517,52 @@ def test_Hyperelastic__compute_first_piola_kirchhoff(svk_bar, bar_meshes, subtes
         assert np.abs(pk1[:, [1, 2, 3, 5, 6, 7]]).max() < 1e-12
 
 
+def test_Hyperelastic_get_result_pk_components(svk_bar, bar_meshes, subtests):
+    names = {
+        2: (
+            ["pk2xx", "pk2yy", "pk2zz", "pk2xy"],
+            ["pk1xx", "pk1xy", "pk1yx", "pk1yy", "pk1zz"],
+        ),
+        3: (
+            ["pk2xx", "pk2yy", "pk2zz", "pk2yz", "pk2xz", "pk2xy"],
+            [f"pk1{i}{j}" for i in "xyz" for j in "xyz"],
+        ),
+    }
+    columns = {
+        **{f"pk2{c}": i for i, c in enumerate(("xx", "yy", "zz", "yz", "xz", "xy"))}
+    }
+    columns |= {
+        f"pk1{i}{j}": 3 * a + b
+        for a, i in enumerate("xyz")
+        for b, j in enumerate("xyz")
+    }
+    for name, mesh in bar_meshes.items():
+        simu = svk_bar(mesh, 0.3)
+        pk2_names, pk1_names = names[mesh.dim]
+
+        with subtests.test("lists the components, then the whole tensor", mesh=name):
+            available = simu.get_results_available()
+            assert all(n in available for n in [*pk2_names, "pk2", *pk1_names, "pk1"])
+
+        with subtests.test("reads a component as its column of the tensor", mesh=name):
+            for tensor, components in (("pk2", pk2_names), ("pk1", pk1_names)):
+                whole = simu.get_result(tensor, at_nodes=False)
+                for component in components:
+                    values = simu.get_result(component, at_nodes=False)
+                    assert np.allclose(
+                        values,
+                        whole[:, columns[component]],
+                        rtol=1e-12,
+                        atol=1e-12 * np.abs(whole).max(),
+                    )
+
+    with subtests.test("rejects a name that is not a component"):
+        simu = svk_bar(bar_meshes["TRI3"])
+        for wrong in ("pk1vm", "pk2vm", "pk1xz", "pk2yz", "Sxz2"):
+            with pytest.raises(ValueError, match="is not a result"):
+                simu.get_result(wrong)
+
+
 def test_Hyperelastic_get_results_displacement_matrix(
     make_hyperelastic, construct_mesh, inject, subtests
 ):

@@ -7,19 +7,19 @@ from typing import TYPE_CHECKING
 
 import numpy as np
 
+# utilities
 from ...utilities import Tic, _params, _types
 
+# fem
 if TYPE_CHECKING:
     from ...fem import Mesh
 from ...fem import MatrixType, FeArray, Kinematics, operators, _GroupElem
 
-from .._utils import (
-    get_result_strain_or_stress_field,
-    get_stress_names,
-    get_strain_names,
-)
+# models
 from ...models.mechanics.inelastic._behavior import _Behavior
 
+# simu
+from .._utils import get_result_field, get_tensor_names
 from ...solvers import Newton
 from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
@@ -211,11 +211,25 @@ class Inelastic(_Simu):
         )
         return [name for name, v in virgin.items() if v.shape == (1, 1)]
 
+    @property
+    def _stress_names(self) -> list[str]:
+        """``Sxx``…, ``Svm``, ``stress``."""
+        return get_tensor_names(
+            "stress", self.mesh.dim, "S", has_zz=self.material.has_sigma3d, vm=True
+        )
+
+    @property
+    def _strain_names(self) -> list[str]:
+        """``Exx``…, ``Evm``, ``strain``."""
+        return get_tensor_names(
+            "strain", self.mesh.dim, "E", has_zz=self.material.has_epsilon3d, vm=True
+        )
+
     def get_results_available(self) -> list[str]:
         results = [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.mesh.dim),
-            *get_strain_names(self.material, self.mesh.dim),
+            *self._stress_names,
+            *self._strain_names,
         ]
         # scalar internal variables are plottable
         results.extend(self.__get_scalar_states())
@@ -238,14 +252,12 @@ class Inelastic(_Simu):
             )
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_stress_names(self.material, self.mesh.dim):
-            values_e = get_result_strain_or_stress_field(self._compute_sigma(), result)
+        elif result in self._stress_names:
+            values_e = get_result_field(self._compute_sigma(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in get_strain_names(self.material, self.mesh.dim):
-            values_e = get_result_strain_or_stress_field(
-                self._compute_epsilon(), result
-            )
+        elif result in self._strain_names:
+            values_e = get_result_field(self._compute_epsilon(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
         else:

@@ -6,6 +6,10 @@
 
 import numpy as np
 
+# utilities
+from ...utilities import _params, _types
+
+# fem
 from ...fem import (
     Field,
     ElemType,
@@ -16,18 +20,15 @@ from ...fem import (
     operators,
     _GroupElem,
 )
+
+# model
 from ...models.mechanics.hyperelastic._laws import _Hyperelastic
-from ...utilities import _params, _types
+
+# simu
+from .._utils import get_result_field, get_tensor_names, _concatenate
 from ...solvers import Newton
 from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
-from .._utils import (
-    get_result_strain_or_stress_field,
-    get_result_tensor_field,
-    get_stress_names,
-    get_strain_names,
-    _concatenate,
-)
 
 
 class IncompressibleHyperelastic(_Simu):
@@ -248,13 +249,45 @@ class IncompressibleHyperelastic(_Simu):
     # Results
     # --------------------------------------------------------------------------
 
+    @property
+    def _stress_names(self) -> list[str]:
+        """``Sxx``…, ``Svm``, ``stress``."""
+        return get_tensor_names(
+            "stress",
+            self.mesh.dim,
+            "S",
+            has_zz=self.material.has_sigma3d,
+            vm=True,
+        )
+
+    @property
+    def _strain_names(self) -> list[str]:
+        """``Exx``…, ``Evm``, ``green_lagrange``."""
+        return get_tensor_names(
+            "green_lagrange",
+            self.mesh.dim,
+            "E",
+            has_zz=self.material.has_epsilon3d,
+            vm=True,
+        )
+
+    @property
+    def _pk2_names(self) -> list[str]:
+        """``pk2xx``…, ``pk2``."""
+        return get_tensor_names("pk2", self.mesh.dim)
+
+    @property
+    def _pk1_names(self) -> list[str]:
+        """``pk1xx``…, ``pk1``, row by row."""
+        return get_tensor_names("pk1", self.mesh.dim, symmetric=False)
+
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.mesh.dim),
-            "pk2",
-            "pk1",
-            *get_strain_names(self.material, self.mesh.dim, "green_lagrange"),
+            *self._stress_names,
+            *self._pk2_names,
+            *self._pk1_names,
+            *self._strain_names,
             "strain_energy",
             "strain_energy_e",
             "J",
@@ -263,17 +296,17 @@ class IncompressibleHyperelastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material, self.mesh.dim):
+        if result in self._stress_names:
             field = self._compute_cauchy()
-            values_e = get_result_strain_or_stress_field(field, result)
-        elif result == "pk2":
+            values_e = get_result_field(field, result)
+        elif result in self._pk2_names:
             field = self._compute_second_piola_kirchhoff()
-            values_e = get_result_strain_or_stress_field(field, result)
-        elif result == "pk1":
-            values_e = get_result_tensor_field(self._compute_first_piola_kirchhoff())
-        elif result in get_strain_names(self.material, self.mesh.dim, "green_lagrange"):
+            values_e = get_result_field(field, result)
+        elif result in self._pk1_names:
+            values_e = get_result_field(self._compute_first_piola_kirchhoff(), result)
+        elif result in self._strain_names:
             field = self._compute_green_lagrange()
-            values_e = get_result_strain_or_stress_field(field, result)
+            values_e = get_result_field(field, result)
         elif result == "strain_energy":
             return float(
                 self.mesh._sum_on_owned_elements_e(
