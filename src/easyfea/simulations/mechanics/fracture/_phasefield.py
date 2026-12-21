@@ -654,7 +654,7 @@ class PhaseField(_Simu):
         for group_elem in self._get_list_group_elem(self.D):
             # l0 ∇d·A·∇d Gc/cw = 1/2 k ∇d·A·∇d
             diffusion_e = operators.bilinear.grad_u_a_grad_v(group_elem, A, pfm.k)
-            d_e = d_n.reshape(-1)[group_elem.connect]
+            d_e = group_elem.locate_sol(d_n, 1)
             gradient_e = 0.5 * np.sum((diffusion_e @ d_e[..., None])[..., 0] * d_e, 1)
             # w(d) Gc/(cw l0), integrated through the partition of unity of the shape functions
             d_e_q = group_elem.interpolate_at_quadrature_points(d_n, matrix_type)
