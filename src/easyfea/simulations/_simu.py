@@ -1365,6 +1365,15 @@ class _Simu(_IObserver, _params.Updatable, ABC):
         state.pop(CACH_NAME, None)
         return state
 
+    def __setstate__(self, state: dict) -> None:
+        self.__dict__.update(state)
+        # the pickled mesh and models carry no observers
+        self.__mesh._add_observer(self)
+        for name in vars(self):
+            attribute = inspect.getattr_static(type(self), name, None)
+            if isinstance(attribute, _params.ObservedParameter):
+                getattr(self, name)._add_observer(self)
+
     def _set_solver_time_scheme(self, time_scheme: _TimeScheme) -> None:
         """Sets the time scheme of the next solves, any `_TimeScheme`."""
         if not isinstance(time_scheme, _TimeScheme):

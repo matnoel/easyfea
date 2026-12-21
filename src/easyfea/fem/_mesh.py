@@ -258,7 +258,12 @@ class Mesh(Observable):
         magnitude = 1 if dist == 0 else dist * coef
         return magnitude
 
+    def __getstate__(self) -> dict:
+        # a copy or a pickle does not carry the simulations observing the mesh: a loaded simulation puts itself back
+        return self._get_state_without_observers()
+
     def copy(self):
+        """Returns a deep copy of the mesh, with no observers."""
         new_mesh = copy.deepcopy(self)
         return new_mesh
 

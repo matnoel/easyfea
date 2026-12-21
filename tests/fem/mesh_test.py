@@ -9,7 +9,7 @@ import numpy as np
 import pytest
 from scipy.spatial import cKDTree
 
-from easyfea import paths, simulations
+from easyfea import models, paths, simulations
 from easyfea.fem import (
     ElemType,
     GroupElemFactory,
@@ -21,6 +21,7 @@ from easyfea.fem import (
 )
 from easyfea.geoms import rotate
 from easyfea.utilities import Event, mpi
+from easyfea.utilities._cache import cached_computed_values
 from tests import _ranks
 from tests._checks import owned_nodes, rel_error
 from tests.fem._checks import (
@@ -186,6 +187,19 @@ def test_Mesh_copy(grid, subtests):
     with subtests.test("keeps the geometry and the tags"):
         assert np.array_equal(copied.connect, grid.connect)
         assert copied.group_elem.node_tags == grid.group_elem.node_tags
+    with subtests.test("carries no observer"):
+        material = models.mechanics.elastic.Isotropic(1.0, 0.3)
+        observer = simulations.mechanics.Elastic(grid, material)
+
+        assert grid.observers == [observer]
+        assert grid.copy().observers == []
+    with subtests.test("starts with no computed values, as a pickle does"):
+        cached_computed_values(grid.group_elem)["value"] = 1.0
+
+        assert cached_computed_values(grid.copy().group_elem) == {}
+        loaded = pickle.loads(pickle.dumps(grid))
+        assert cached_computed_values(loaded.group_elem) == {}
+        assert cached_computed_values(grid.group_elem)["value"] == 1.0
 
 
 @pytest.mark.mpi(serial=True)

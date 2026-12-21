@@ -90,7 +90,6 @@ class DIC(_IObserver):
     def get_scaled_mesh(self, scale: float = 1.0) -> Mesh:
         assert scale != 0.0
         mesh_c = self.__mesh.copy()
-        [mesh_c._remove_observer(observer) for observer in mesh_c.observers.copy()]
         mesh_c.coord = mesh_c.coord * scale
         return mesh_c
 
@@ -591,13 +590,15 @@ class DIC(_IObserver):
             pickle.dump(self, file)
 
     def __getstate__(self) -> dict:
-        # SuperLU can be neither pickled nor deep-copied, and a mesh copy carries its observers
+        # SuperLU can be neither pickled nor deep-copied
         return {
             k: None if isinstance(v, SuperLU) else v for k, v in self.__dict__.items()
         }
 
     def __setstate__(self, state: dict) -> None:
         self.__dict__.update(state)
+        # the pickled mesh carries no observers
+        self.__mesh._add_observer(self)
         Op: sparse.csr_matrix = self._N_x @ self._N_x.T + self._N_y @ self._N_y.T
         self.__Op_LU = splu(Op.tocsc())
         self._M_reg_LU = splu(self._M_reg.tocsc())

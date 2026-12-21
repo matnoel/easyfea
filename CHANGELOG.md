@@ -104,6 +104,25 @@ applies the PEP 8 section first; the names below are the ones that section produ
   no longer load; read them with EasyFEA 8.
 - Ruff `N` and an `import-linter` contract (`mpi4py` only in `utilities.mpi`) are on.
 
+### Mesh element groups (issue #91)
+
+- **Breaking:** `Mesh` stores its element groups as a list: `mesh.dict_group_elem` is
+  removed, and `Mesh(...)` takes a list of groups. Read a group with
+  `mesh.get_group_elem(elem_type)` or `mesh.group_elem` (main dimension), and a
+  dimension's groups with `mesh.get_list_group_elem(dim)`.
+- **Breaking:** a mesh refuses two groups of the same element type (`ValueError`, naming
+  the type). `get_group_elem` raises `ValueError` when the mesh has no group of the
+  type.
+
+### Documentation and operators (issue #90)
+
+- **Breaking:** `fem.operators.linear.internal_force` is `linear.linearized_elasticity`.
+- `bilinear.grad_u_a_grad_v` takes `num_dofs_per_node` and `elements`, like the other
+  bilinear operators.
+- The documentation is reorganised: Concepts (Mesh, Model, Simulation, Parallel), a
+  how-to per task with a see-also box, a nested example gallery, and a page for each
+  solver, time scheme and nonlinear strategy.
+
 ### Simulation state (issue #79)
 
 - **Breaking:** a simulation's state is one `SimuState` per rank, its internal variables
@@ -146,6 +165,11 @@ applies the PEP 8 section first; the names below are the ones that section produ
 
 ### Fixes
 
+- A copy or a pickle of a mesh or a model carries no observers: `Mesh.copy()` no longer
+  deep-copies the simulations observing the mesh, and a simulation pickle no longer
+  carries the other simulations sharing its mesh or models (a loaded simulation observes
+  its own mesh and models again). Computed values of the element groups are not
+  pickled nor copied: they are rebuilt on demand, so the files are smaller.
 - A failed mesh generation finalizes gmsh, so the next mesh in the same process is not
   empty.
 

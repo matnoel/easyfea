@@ -129,6 +129,10 @@ class Beam(_Simu):
         # turn beams into observable objects
         [beam._add_observer(self) for beam in list_beam]  # type: ignore [func-returns-value]
 
+    def __setstate__(self, state: dict) -> None:
+        super().__setstate__(state)
+        [beam._add_observer(self) for beam in self.list_beam]  # type: ignore [func-returns-value]
+
     def get_results_at_nodes_and_elements(
         self, details=False
     ) -> tuple[list[str], list[str]]:

@@ -5,7 +5,6 @@
 
 """The behavior contract: a developer writes ``update`` at one 3D point, EasyFEA does the rest; jax is imported only once a behavior runs."""
 
-import copy
 from abc import abstractmethod
 from typing import TYPE_CHECKING, Any, Callable, ClassVar, NamedTuple, TypeVar
 
@@ -183,7 +182,9 @@ class _Behavior(_IModel, _IObserver):
 
     def __with_stiffness(self, C: "Array") -> "_Behavior":
         """A copy whose ``C`` is the point's, for the kernel to trace, so that the elastic model may be heterogeneous."""
-        point = copy.copy(self)
+        # not `copy.copy`: the point must not observe the elastic model
+        point = object.__new__(type(self))
+        point.__dict__.update(self.__dict__)
         point._C = C
         return point
 
@@ -235,7 +236,16 @@ class _Behavior(_IModel, _IObserver):
             self.__dict__.pop(cached, None)
 
     def __getstate__(self) -> dict:
-        return {k: v for k, v in self.__dict__.items() if k not in _Behavior.__KERNELS}
+        return {
+            k: v
+            for k, v in self._get_state_without_observers().items()
+            if k not in _Behavior.__KERNELS
+        }
+
+    def __setstate__(self, state: dict) -> None:
+        self.__dict__.update(state)
+        # the pickled elastic model carries no observers
+        self.__elastic._add_observer(self)
 
     def __compute_kernel(
         self,

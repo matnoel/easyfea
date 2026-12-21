@@ -1030,6 +1030,24 @@ def test_load_simu(
             < 1e-15
         )
 
+    with subtests.test("the loaded mesh is observed by it alone"):
+        sibling = simulations.mechanics.Elastic(simu.mesh, simu.material)
+        assert len(simu.mesh.observers) == 2 and len(simu.material.observers) == 2
+        simu.save(str(tmp_path), "sibling")
+
+        loaded = simulations.load_simu(str(tmp_path), "sibling")
+
+        assert loaded.mesh.observers == [loaded]
+        assert loaded.material.observers == [loaded]
+        assert simu.mesh.observers == [simu, sibling]
+        assert simu.material.observers == [simu, sibling]
+
+    with subtests.test("a loaded simulation answers to its model"):
+        loaded.request_update(False)
+        loaded.material.E = 2 * E
+
+        assert loaded.needs_update
+
     with subtests.test("rejects a missing simulation"):
         with pytest.raises(AssertionError, match="cannot be found"):
             simulations.load_simu(str(tmp_path / "nothing"))

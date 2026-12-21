@@ -35,6 +35,12 @@ class Observable:
             self.__observers: list[_IObserver] = []
             return self.__observers.copy()
 
+    def _get_state_without_observers(self) -> dict:
+        """The instance's state with no observers, for a `__getstate__`: a copy or a pickle does not carry the objects observing it."""
+        state = self.__dict__.copy()
+        state.pop("_Observable__observers", None)
+        return state
+
     def _add_observer(self, observer) -> None:
         """Add observer."""
 

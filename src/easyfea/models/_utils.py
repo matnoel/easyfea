@@ -22,6 +22,10 @@ import numpy as np
 class _IModel(Observable, Updatable, ABC):
     """Model interface."""
 
+    def __getstate__(self) -> dict:
+        # a copy or a pickle does not carry the simulations observing the model: a loaded simulation puts itself back
+        return self._get_state_without_observers()
+
     def request_update(self, value=True):
         super().request_update(value)
         if value:

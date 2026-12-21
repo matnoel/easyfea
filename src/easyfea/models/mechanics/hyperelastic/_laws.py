@@ -1070,7 +1070,11 @@ class AutoDiff(_Hyperelastic):
 
     def __getstate__(self) -> dict:
         """Drops the jax closures, which pickle cannot take. ``W`` must be picklable: define it at module level and bind its parameters with :func:`functools.partial`."""
-        return {k: v for k, v in self.__dict__.items() if k not in self.__DERIVED}
+        return {
+            k: v
+            for k, v in self._get_state_without_observers().items()
+            if k not in self.__DERIVED
+        }
 
     def __setstate__(self, state: dict) -> None:
         self.__dict__.update(state)

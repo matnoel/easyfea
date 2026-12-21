@@ -40,7 +40,11 @@ from ..geoms import compute_jacobian_matrix
 
 from ..utilities import _types, _params
 from ..utilities import mpi
-from ..utilities._cache import cache_computed_values, clear_cached_computed_values
+from ..utilities._cache import (
+    CACH_NAME,
+    cache_computed_values,
+    clear_cached_computed_values,
+)
 
 
 class _GroupElem:
@@ -249,6 +253,8 @@ class _GroupElem:
         state["_GroupElem__is_partitioned"] = False
         # communicators do not pickle
         state["_GroupElem__exchanges"] = {}
+        # computed values are rebuilt on demand
+        state.pop(CACH_NAME, None)
         return state
 
     def __setstate__(self, state: dict) -> None:
@@ -260,6 +266,8 @@ class _GroupElem:
         new = self.__class__.__new__(self.__class__)
         memo[id(self)] = new
         state = {**self.__dict__, "_GroupElem__exchanges": {}}
+        # computed values are rebuilt on demand
+        state.pop(CACH_NAME, None)
         new.__dict__.update(copy.deepcopy(state, memo))
         new.__lock_shared()
         return new
