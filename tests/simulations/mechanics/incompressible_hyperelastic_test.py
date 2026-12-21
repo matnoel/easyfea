@@ -742,6 +742,58 @@ def test_IncompressibleHyperelastic__compute_second_piola_kirchhoff(
             assert all(v.shape[1] == nq for v in field.values())
 
 
+def test_IncompressibleHyperelastic__compute_first_piola_kirchhoff(
+    at_exact_stretch, subtests
+):
+    t, p, Sxx = uniaxial_stretch(2, STRETCH, K_LAW)
+    # F = diag(λ, t, 1), J = 1: P = F S is diagonal, P_xx = λ S_xx, P_zz = S_zz
+    Szz = 2 * K_LAW * (1 - (STRETCH**2 + t**2 + 1) / 3) - p
+    for name, num_groups in (("QUAD9", 1), ("TRI6+QUAD9", 2)):
+        with subtests.test("of the stretch, row by row", pair=name):
+            simu = at_exact_stretch(name)
+
+            field = simu._compute_first_piola_kirchhoff()
+
+            assert len(field) == num_groups
+            for P_e_q in field.values():
+                assert P_e_q.shape[-1] == 9
+                assert np.abs(P_e_q[..., 0] - STRETCH * Sxx).max() < 1e-10
+                assert np.abs(P_e_q[..., 4]).max() < 1e-10
+                assert np.abs(P_e_q[..., 8] - Szz).max() < 1e-10
+                assert np.abs(P_e_q[..., [1, 2, 3, 5, 6, 7]]).max() < 1e-10
+    with subtests.test("is sampled at the given rule"):
+        simu = at_exact_stretch("TRI6")
+        for matrix_type in (MatrixType.RIGI, MatrixType.MASS):
+            nq = simu.mesh.group_elem.get_quadrature(matrix_type).num_quadrature_points
+            field = simu._compute_first_piola_kirchhoff(matrix_type)
+            assert all(v.shape[1] == nq for v in field.values())
+
+
+def test_IncompressibleHyperelastic__compute_cauchy(at_exact_stretch, subtests):
+    t, p, Sxx = uniaxial_stretch(2, STRETCH, K_LAW)
+    # F = diag(λ, t, 1), J = 1: σ = F S Fᵀ, σ_xx = λ² S_xx, σ_zz = S_zz
+    Szz = 2 * K_LAW * (1 - (STRETCH**2 + t**2 + 1) / 3) - p
+    for name, num_groups in (("QUAD9", 1), ("TRI6+QUAD9", 2)):
+        with subtests.test("of the stretch", pair=name):
+            simu = at_exact_stretch(name)
+
+            field = simu._compute_cauchy()
+
+            assert len(field) == num_groups
+            for sigma_e_q in field.values():
+                assert sigma_e_q.shape[-1] == 6
+                assert np.abs(sigma_e_q[..., 0] - STRETCH**2 * Sxx).max() < 1e-10
+                assert np.abs(sigma_e_q[..., 1]).max() < 1e-10
+                assert np.abs(sigma_e_q[..., 2] - Szz).max() < 1e-10
+                assert np.abs(sigma_e_q[..., 3:]).max() < 1e-10
+    with subtests.test("is sampled at the given rule"):
+        simu = at_exact_stretch("TRI6")
+        for matrix_type in (MatrixType.RIGI, MatrixType.MASS):
+            nq = simu.mesh.group_elem.get_quadrature(matrix_type).num_quadrature_points
+            field = simu._compute_cauchy(matrix_type)
+            assert all(v.shape[1] == nq for v in field.values())
+
+
 def test_IncompressibleHyperelastic_get_results_displacement_matrix(
     at_exact_stretch, subtests
 ):
