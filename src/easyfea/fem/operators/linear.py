@@ -39,7 +39,7 @@ def v(
     elements: _types.IntArray | None = None,
     matrix_type: MatrixType = MatrixType.MASS,
 ) -> np.ndarray:
-    """``∫_Ω f · v dΩ`` — returns ``(ne, npe·num_dofs_per_node)``.
+    """``∫_Ω f v dΩ`` — returns ``(ne, npe·num_dofs_per_node)``.
 
     ``num_dofs_per_node=1`` for scalar fields (heat, phase-field);
     ``num_dofs_per_node=dim`` for vector fields (elastic dynamics).

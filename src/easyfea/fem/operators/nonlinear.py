@@ -124,15 +124,14 @@ def second_piola_kirchhoff_stress_tensor(
     - ``dWde_e_q`` from ``material.compute_dWde(kinematics)`` — PK2 in Kelvin-Mandel vector form (strictly ``∂W/∂e``; the non-conservative stresses have their own operators),
     - ``d2Wde_e_q`` from ``material.compute_d2Wde(kinematics)`` — consistent tangent in Kelvin-Mandel matrix form,
 
-    and assembles::
+    and integrates the variational form, with ``Σ = ∂W/∂E`` the second Piola-Kirchhoff stress and ``δE(v)`` the variation of the Green-Lagrange strain::
 
-        B_e_q  = De · grad                       (strain-displacement)
-        Sig_e_q = block(P(dWde_e_q))            (geometric tangent kernel)
+        R = ∫_Ω Σ : δE(v) dΩ
+        K = ∫_Ω δE(u) : ∂Σ/∂E : δE(v) dΩ  +  ∫_Ω Σ : (∇uᵀ · ∇v) dΩ
 
-        K_e = ∫ Bᵀ · d2Wde · B dΩ  +  ∫ gradᵀ · Sig · grad dΩ
-        R_e = ∫ Bᵀ · dWde dΩ
+    The first term of ``K`` is the material tangent, the second the geometric one.
 
-    where ``P(·)`` is the Kelvin-Mandel vector → symmetric matrix projection.
+    Recommended slots: ``"KR"``.
 
     Parameters
     ----------
@@ -165,16 +164,16 @@ def active_stress_tensor(
     material: "_Hyperelastic",
     kinematics: "Kinematics",
 ) -> tuple[np.ndarray, np.ndarray]:
-    r"""Active-stress contributions ``(Kgeo_e, R_e)`` for the fiber stress :math:`\Sigma_{act} = \tau \, \hat{T} \otimes \hat{T}`.
+    r"""Active-stress contributions ``(Kgeo_e, R_e)`` for the fiber stress :math:`\Sigma_{act} = \tau \, T \otimes T`.
 
-    A contractile stress of magnitude ``τ`` (``material.active_stress``) along the unit fiber direction ``T̂``, typical of cardiac mechanics. It is **not** a derivative of the stored energy ``W``, so it is assembled here instead of being folded into ``material.compute_dWde`` — the same separation Kelvin–Voigt viscosity gets in :func:`kelvin_voigt_damping`, and for the same reason: it keeps ``compute_dWde == ∂(compute_strain_energy)/∂e``, which every energy-based algorithm relies on.
+    A contractile stress of magnitude ``τ`` (``material.active_stress``) along the unit fiber direction ``T``, typical of cardiac mechanics. It is **not** a derivative of the stored energy ``W``, so it is assembled here instead of being folded into ``material.compute_dWde`` — the same separation Kelvin–Voigt viscosity gets in :func:`kelvin_voigt_damping`, and for the same reason: it keeps ``compute_dWde == ∂(compute_strain_energy)/∂e``, which every energy-based algorithm relies on.
 
     Since ``Σ_act`` is independent of ``e`` there is **no material tangent**; it does however stiffen the structure geometrically::
 
         R_e    = ∫ Bᵀ · Σ_act dΩ                    internal force
         Kgeo_e = ∫ gradᵀ (I ⊗ Σ_act) grad dΩ        = ∂R_e/∂u
 
-    The simulation adds both to the elastic ``K_e`` / residual, so ``Kgeo_e`` rides ``coefK`` exactly like the elastic geometric tangent.
+    Recommended slots: ``"KR"``; the simulation adds both to the elastic ``K_e`` / residual, so ``Kgeo_e`` rides ``coefK`` exactly like the elastic geometric tangent.
 
     Parameters
     ----------
@@ -222,6 +221,8 @@ def mixed_incompressibility(
         K_pu = K_upᵀ
         R_p  = ∫ N_pᵀ (1 - J) dΩ
 
+    Recommended slots: ``"KRKKR"``, on the fields ``((u, u), u, (u, p), (p, u), p)``.
+
     ``kinematics`` at an explicit rule, ``MatrixType.order(n)``, both groups share; ``p_n`` by node id of ``p_group_elem``; returns ``(K_uu, R_u, K_up, K_pu, R_p)``, u's DOFs in ``(xi, yi, zi, ..., xn, yn, zn)``, p's in ``p_group_elem``'s node order.
     """
     group_elem = kinematics.group_elem
@@ -268,7 +269,7 @@ def kelvin_voigt_damping(
     large-strain viscous force F_visco(u) = C(u)·v, with Σ_visco = η·Ė
     (Green-Lagrange strain rate of velocity) and B = De(u)·grad.
 
-    Ordered ``(tangent, residual, extra)`` like the rest of this module.
+    Ordered ``(tangent, residual, extra)`` like the rest of this module. Recommended slots: ``"KRC"``.
 
     - Kgeo_e — the configuration tangent ∂(C·v)/∂u at fixed velocity (geometric
       stiffening from Σ_visco plus the ∂Ė/∂u term); the simulation adds it to
@@ -276,7 +277,7 @@ def kelvin_voigt_damping(
     - R_e = η · ∫ Bᵀ Ė dΩ — the viscous residual, which the simulation
       subtracts from F_e.
     - C_e = η · ∫ Bᵀ B dΩ — the damping matrix; the simulation puts it
-      in slot 2 of (K, C, M, F), where it rides the coefC·C tangent.
+      in slot ``C``, where it rides the coefC·C tangent.
 
     Parameters
     ----------
@@ -354,7 +355,7 @@ def following_pressure(
 
     The load tracks the deformed normal ``n = ∂x/∂r × ∂x/∂s`` with ``x = X + u``, so its Jacobian feeds a non-symmetric tangent.
 
-    Returned ``(K_e, R_e)`` follow the same convention as every other nonlinear operator — ``R`` is the **internal** force, which the assembly subtracts — so the term is declared ``"KR"``:
+    Returned ``(K_e, R_e)`` follow the same convention as every other nonlinear operator — ``R`` is the **internal** force, which the assembly subtracts — so the recommended slots are ``"KR"``:
 
     ```
     R_e = -F_follower(u)     → slot R, subtracted: the residual of A·Δu = -R(u)
@@ -465,7 +466,7 @@ def penalty_contact(
 
     where ``⟨·⟩`` is the Macaulay bracket. Linearising the ramp ``⟨-gₙ⟩`` collapses it to the active-set restriction ``Γc``, so ``K_e`` is :func:`~easyfea.fem.operators.bilinear.mass_along_normal` scaled by ``εₙ`` where contact is active (the small change-of-normal / closest-point curvature terms are dropped).
 
-    Returned ``(K_e, R_e)`` follow the same convention as every other nonlinear operator, so the term is declared ``"KR"``: the assembly subtracts ``R_e``, leaving the outward force that pushes the body out of the obstacle. Outside ``elements`` both are exact zero.
+    Returned ``(K_e, R_e)`` follow the same convention as every other nonlinear operator, so the recommended slots are ``"KR"``: the assembly subtracts ``R_e``, leaving the outward force that pushes the body out of the obstacle. Outside ``elements`` both are exact zero.
 
     Parameters
     ----------

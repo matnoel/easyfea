@@ -93,6 +93,9 @@ called with and passes it to `v`.
 The plot shows the solution `U` with
 {py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>`.
 
+To use one term several times with other coefficients or slots, see
+{ref}`howto-reuse-an-operator`.
+
 ______________________________________________________________________
 
 ## With forms

@@ -69,6 +69,7 @@ These guides address specific tasks that arise when working with EasyFEA.
     extend/create_my_own_simulation
     extend/create_a_custom_simulation
     extend/choose_an_operator
+    extend/create_my_own_operator
     extend/extend_a_simulation
     extend/subclass_a_simulation
 ```
