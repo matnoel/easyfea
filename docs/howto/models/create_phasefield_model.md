@@ -12,7 +12,7 @@ lives in {py:mod}`easyfea.models.mechanics.fracture.phasefield`.
 ```
 
 The core example builds the model with the Bourdin split and the AT2 regularization,
-then prints it. Its diffusion term $k$ is $7.0 \times 10^{-4}$ J/m.
+then prints it.
 
 ```{eval-rst}
 .. jupyter-execute::
