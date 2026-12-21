@@ -539,7 +539,9 @@ def test_PhaseField_has_epsilon3d(make_phasefield, construct_mesh, subtests):
                 assert make_phasefield(mesh, material, pfm).has_epsilon3d
 
 
-def test_PhaseField_get_results_name(bar_phasefield, bar, tmp_path, subtests):
+def test_PhaseField_get_results_name(
+    bar_phasefield, bar, construct_mesh, tmp_path, subtests
+):
     simu = bar_phasefield(bar)
 
     with subtests.test("names the run after its models"):
@@ -550,6 +552,21 @@ def test_PhaseField_get_results_name(bar_phasefield, bar, tmp_path, subtests):
         name = simu.get_results_name({"tol_conv": 1e-2, "num_l0": 4})
 
         assert name == "Isotropic_Bourdin_AT2_PlaneStress/tol_conv=0.01_num_l0=4"
+
+    with subtests.test("writes a True flag as its key and leaves a False one out"):
+        name = simu.get_results_name({"is_coarse": True, "open_crack": False})
+
+        assert name.endswith("/is_coarse")
+
+    with subtests.test("writes a float in its shortest form"):
+        name = simu.get_results_name({"a": 1.0, "b": 1e-5, "c": 2.5e12, "d": 0.25})
+
+        assert name.endswith("/a=1_b=1e-5_c=2.5e12_d=0.25")
+
+    with subtests.test("names the options default when they all drop out"):
+        name = simu.get_results_name({"open_crack": False})
+
+        assert name == "Isotropic_Bourdin_AT2_PlaneStress/default"
 
     with subtests.test("creates no folder"):
         simu.get_results_name({"tol_conv": 1e-2, "num_l0": 4})
@@ -571,6 +588,11 @@ def test_PhaseField_get_results_name(bar_phasefield, bar, tmp_path, subtests):
         simu.material.is_plane_strain = True
 
         assert simu.get_results_name().endswith("_PlaneStrain")
+
+    with subtests.test("shows 3D on a 3D mesh"):
+        simu = bar_phasefield(construct_mesh(ElemType.HEXA8, num_cells=(4, 1, 1)))
+
+        assert simu.get_results_name().endswith("_3D")
 
 
 def test_PhaseField_get_results_available(

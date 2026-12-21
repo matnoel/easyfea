@@ -859,16 +859,21 @@ class PhaseField(_Simu):
         """Names a run from what ran: the law, split, regularization, formulation and irreversibility, plus options.
 
         The model part is the law's class name, ``str(split)``, ``str(regularization)``, the
-        formulation's class name and the irreversibility unless it is HISTORY, joined with
-        ``_``. A non-empty ``dict_options`` is appended after ``/`` as ``key=value`` items
-        joined with ``_``, in order: ``Isotropic_Miehe_AT1_PlaneStrain/tol_conv=0.01``.
-        A script that mixes runs with and without options should always pass some, so
-        that a run's files never sit beside option subfolders.
+        formulation's class name (``3D`` on a 3D mesh) and the irreversibility unless it is HISTORY, joined with
+        ``_``. A non-empty ``dict_options`` is appended after ``/``, its items joined with
+        ``_`` in order: a True flag as its bare key, a False one left out, a float in its
+        shortest form, anything else as ``key=value``:
+        ``{"open_crack": False, "is_coarse": True, "tol_conv": 1e-5}`` gives
+        ``Isotropic_Miehe_AT1_PlaneStrain/is_coarse_tol_conv=1e-5``. Options that all drop
+        out give ``default``, so that a run's files never sit beside option subfolders.
 
         This creates no folder: assign it, ``simu.folder = paths.join(root, simu.get_results_name(...))``.
         """
         material = self.material
-        formulation = "PlaneStrain" if material.is_plane_strain else "PlaneStress"
+        if self.mesh.dim == 3:
+            formulation = "3D"
+        else:
+            formulation = "PlaneStrain" if material.is_plane_strain else "PlaneStress"
         model = self.phase_field_model
         parts = [
             type(material).__name__,
@@ -880,6 +885,21 @@ class PhaseField(_Simu):
             parts.append(str(self.irreversibility))
         name = "_".join(parts)
         if dict_options:
-            options = "_".join(f"{key}={value}" for key, value in dict_options.items())
-            name = f"{name}/{options}"
+            options = [
+                item
+                for key, value in dict_options.items()
+                if (item := self.__format_option(key, value))
+            ]
+            name = f"{name}/{'_'.join(options) or 'default'}"
         return name
+
+    @staticmethod
+    def __format_option(key: str, value: Any) -> str:
+        """``key`` for True, ``""`` for False, ``key=1e-5`` for a float, else ``key=value``."""
+        if isinstance(value, (bool, np.bool_)):
+            return key if value else ""
+        if isinstance(value, (float, np.floating)):
+            # shortest form, exponent unpadded: 0.01, 1, 1e-5
+            mantissa, _, exponent = f"{value:g}".partition("e")
+            return f"{key}={mantissa}" + (f"e{int(exponent)}" if exponent else "")
+        return f"{key}={value}"
