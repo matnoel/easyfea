@@ -165,6 +165,9 @@ applies the PEP 8 section first; the names below are the ones that section produ
 
 ### Fixes
 
+- `EulerExplicit` is the symplectic Euler: `v⁺ = v + dt·a`, then `u⁺ = u + dt·v⁺`. The
+  forward Euler it was is unstable without damping; the scheme is now stable for
+  `dt < 2/ω_max`. Results change.
 - A copy or a pickle of a mesh or a model carries no observers: `Mesh.copy()` no longer
   deep-copies the simulations observing the mesh, and a simulation pickle no longer
   carries the other simulations sharing its mesh or models (a loaded simulation observes

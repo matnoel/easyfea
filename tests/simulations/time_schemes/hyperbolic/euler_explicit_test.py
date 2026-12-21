@@ -3,7 +3,7 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
-"""`EulerExplicit`: forward Euler, a the unknown, u and v advanced from step n."""
+"""`EulerExplicit`: symplectic Euler, a the unknown, v advanced from step n then u from v."""
 
 import numpy as np
 import pytest
@@ -50,6 +50,6 @@ def test_EulerExplicit_evaluate_tnp1(subtests):
 
         u, v, a_tnp1 = hyperbolic.EulerExplicit(DT).evaluate_tnp1(a, u_tn, v_tn, a_tn)
 
-        assert rel_error(u, u_tn + DT * v_tn) < 1e-14
         assert rel_error(v, v_tn + DT * a) < 1e-14
+        assert rel_error(u, u_tn + DT * v) < 1e-14
         assert np.array_equal(a_tnp1, a)

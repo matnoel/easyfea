@@ -60,7 +60,7 @@ ______________________________________________________________________
 - {py:class}`~easyfea.simulations.time_schemes.hyperbolic.EulerImplicit`: first order,
   dissipative, no parameter.
 - {py:class}`~easyfea.simulations.time_schemes.hyperbolic.EulerExplicit`: first order,
-  no parameter.
+  symplectic, stable for `dt < 2/ω_max`, no parameter.
 
 ______________________________________________________________________
 
