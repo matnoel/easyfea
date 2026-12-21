@@ -3,16 +3,50 @@
 # This file is part of the EasyFEA project.
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
+import shutil
+import subprocess
+import sys
+
 import numpy as np
 import pytest
 
 from easyfea import SolverType
-from easyfea.solvers._backends import Backend, get_backend
+from easyfea.solvers._backends import Backend, _get_petsc, get_backend
 from easyfea.solvers._system import System
 
 
 def test_SolverType():
     assert [str(solver) for solver in SolverType] == [s.value for s in SolverType]
+
+
+@pytest.mark.skipif(
+    shutil.which("mpirun") is None or _get_petsc() is None,
+    reason="needs mpirun and petsc4py",
+)
+def test__get_petsc_first_called_on_rank_0_only(subtests):
+    code = (
+        "from easyfea.utilities import mpi\n"
+        "from easyfea.solvers._backends import _has_petsc_package\n"
+        "if mpi.RANK == 0:\n"
+        "    _has_petsc_package('mumps')\n"
+        "mpi.COMM.Barrier()\n"
+        "print('done')\n"
+    )
+    command = ["mpirun", "-n", "2", "--oversubscribe", sys.executable, "-c", code]
+
+    with subtests.test("does not hang the other ranks"):
+        try:
+            result = subprocess.run(command, capture_output=True, text=True, timeout=60)
+        except subprocess.TimeoutExpired:
+            pytest.fail("PETSc initialized on rank 0 only hangs the other ranks")
+        assert result.stdout.count("done") == 2, result.stderr
+
+    with subtests.test("a serial import does not import petsc4py"):
+        code = "import sys, easyfea\nprint('petsc4py' in sys.modules)"
+        result = subprocess.run(
+            [sys.executable, "-c", code], capture_output=True, text=True, check=True
+        )
+        assert result.stdout.strip() == "False"
 
 
 def test_Backend(subtests):

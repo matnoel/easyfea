@@ -201,6 +201,9 @@ applies the PEP 8 section first; the names below are the ones that section produ
   path is a file. It used to guess a file from a "." anywhere in the path, so a
   directory like `~/.cache/run` or `l0=0.01/run` was not created; create one with
   `os.makedirs`.
+- Under MPI, PETSc is initialized when `easyfea` is imported. Its init is collective,
+  and a first use on one rank only (e.g. under `mpi.rank0_only`) hung every rank. Serial
+  runs still import petsc4py on first use.
 
 ## 8.1.0 (December 1, 2026):
 

@@ -67,6 +67,12 @@ def _has_petsc_package(package: str) -> bool:
     return petsc is not None and petsc.Sys.hasExternalPackage(package)
 
 
+if mpi.SIZE > 1:
+    # PETSc's init is collective: run it while every rank imports easyfea, so a
+    # first call on one rank only (e.g. under `mpi.rank0_only`) cannot hang the others
+    _get_petsc()
+
+
 class SolverType(str, Enum):
     r"""Solver type used to solve the linear system :math:`\Arm \, \mathrm{x} = \brm`"""
 
