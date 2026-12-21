@@ -50,17 +50,23 @@ def test_join(tmp_path, subtests):
         assert path == os.path.join(str(tmp_path), "a", "b")
         assert not os.path.exists(path)
 
-    with subtests.test("mkdir creates nested directories"):
-        path = paths.join(str(tmp_path), "a", "b", "c", mkdir=True)
-        assert os.path.isdir(path)
-
     with subtests.test("mkdir creates the parent of a file"):
         path = paths.join(str(tmp_path), "subdir", "file.txt", mkdir=True)
         assert os.path.isdir(tmp_path / "subdir")
         assert not os.path.exists(path)
 
-    with subtests.test("mkdir accepts an existing directory"):
-        assert paths.join(str(tmp_path), mkdir=True) == str(tmp_path)
+    with subtests.test("mkdir creates the parent of a file without extension"):
+        path = paths.join(str(tmp_path), "noext", "summary", mkdir=True)
+        assert os.path.isdir(tmp_path / "noext")
+        assert not os.path.exists(path)
+
+    with subtests.test("mkdir creates the parent under a dotted directory"):
+        path = paths.join(str(tmp_path), ".cache", "l0=0.01", "file", mkdir=True)
+        assert os.path.isdir(tmp_path / ".cache" / "l0=0.01")
+        assert not os.path.exists(path)
+
+    with subtests.test("mkdir accepts a bare file name"):
+        assert paths.join("file.txt", mkdir=True) == "file.txt"
 
 
 def test__is_building_gallery(monkeypatch, subtests):

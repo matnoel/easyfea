@@ -197,6 +197,10 @@ applies the PEP 8 section first; the names below are the ones that section produ
   below which the source is zero.
 - `Irreversibility.BOUND_CONSTRAIN` with a Dirichlet condition on the damage solves: the
   bounds were passed for every unknown to a system of the free ones only.
+- **Breaking:** `paths.join(..., mkdir=True)` always creates the parent directory: the
+  path is a file. It used to guess a file from a "." anywhere in the path, so a
+  directory like `~/.cache/run` or `l0=0.01/run` was not created; create one with
+  `os.makedirs`.
 
 ## 8.1.0 (December 1, 2026):
 

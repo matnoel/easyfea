@@ -34,16 +34,13 @@ EASYFEA_DIR = dirname(__file__, 4)
 
 
 def join(*args: str, mkdir=False) -> str:
-    """Joins two or more pathname components and create (or not) the path."""
+    """Joins pathname components into a file path; `mkdir` creates the file's parent directory."""
 
     path = os.path.join(*args)
 
-    if not exists(path) and mkdir:
-        if "." in path:
-            directory = dirname(path)
-            os.makedirs(directory, exist_ok=True)
-        else:
-            os.makedirs(path, exist_ok=True)
+    directory = os.path.dirname(path)
+    if mkdir and directory != "":
+        os.makedirs(directory, exist_ok=True)
 
     return path
 
