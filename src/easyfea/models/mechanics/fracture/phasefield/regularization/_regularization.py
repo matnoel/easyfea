@@ -78,8 +78,7 @@ class AT1(_Regularization):
         """max(2 (psi+ - psi_c), 0)."""
         psic = self.get_elastic_threshold(broadcast_gc(Gc, psip), l0)
         f = 2 * (psip - psic)
-        abs_f = abs(f)
-        return FeArray.asfearray((f + abs_f) / 2)
+        return FeArray.asfearray((f + abs(f)) / 2)
 
 
 class AT2(_Regularization):
