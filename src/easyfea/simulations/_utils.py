@@ -87,7 +87,7 @@ def __get_result_at_quadrature_points(
     return values[component]
 
 
-def get_tensor_names(
+def get_tensor_results(
     name: str,
     dim: int,
     prefix: str | None = None,
@@ -109,7 +109,7 @@ def get_tensor_names(
 
 
 def get_result_field(field: dict, result: str) -> _types.FloatArray:
-    """Per-element ``result`` of a strain/stress ``{group_elem: FeArray}`` field, groups concatenated in order, quadrature points averaged; ``result`` a name of `get_tensor_names`."""
+    """Per-element ``result`` of a strain/stress ``{group_elem: FeArray}`` field, groups concatenated in order, quadrature points averaged; ``result`` a name of `get_tensor_results`."""
     # "Sxx" → "xx", "Svm" → "vm", "pk1yx" → "yx"; a name without a component ("stress", "pk2"…) is the whole tensor
     suffix = result[-2:]
     component = suffix if suffix in (*ROWS, "vm") and len(result) > 2 else None

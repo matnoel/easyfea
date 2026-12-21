@@ -19,7 +19,7 @@ from ...fem._kelvin_mandel import expand_vector
 from ...models.mechanics.elastic._laws import _Elastic
 
 # simu
-from .._utils import get_result_field, get_tensor_names, _concatenate
+from .._utils import get_result_field, get_tensor_results, _concatenate
 from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
 from ..time_schemes import hyperbolic
@@ -158,24 +158,24 @@ class Elastic(_Simu):
         self.request_update()
 
     @property
-    def _stress_names(self) -> list[str]:
+    def _stress_results(self) -> list[str]:
         """``Sxx``…, ``Svm``, ``stress``."""
-        return get_tensor_names(
+        return get_tensor_results(
             "stress", self.mesh.dim, "S", has_zz=self.material.has_sigma3d, vm=True
         )
 
     @property
-    def _strain_names(self) -> list[str]:
+    def _strain_results(self) -> list[str]:
         """``Exx``…, ``Evm``, ``strain``."""
-        return get_tensor_names(
+        return get_tensor_results(
             "strain", self.mesh.dim, "E", has_zz=self.material.has_epsilon3d, vm=True
         )
 
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *self._stress_names,
-            *self._strain_names,
+            *self._stress_results,
+            *self._strain_results,
             "strain_energy",
             "strain_energy_e",
         ]
@@ -183,9 +183,9 @@ class Elastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in self._stress_names:
+        if result in self._stress_results:
             values_e = get_result_field(self._compute_sigma(), result)
-        elif result in self._strain_names:
+        elif result in self._strain_results:
             values_e = get_result_field(self._compute_epsilon(), result)
         elif result == "strain_energy":
             return float(

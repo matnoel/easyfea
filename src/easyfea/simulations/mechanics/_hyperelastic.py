@@ -18,7 +18,7 @@ from ...fem import _GroupElem, MatrixType, FeArray, Kinematics, operators
 from ...models.mechanics.hyperelastic._laws import _Hyperelastic
 
 # simu
-from .._utils import get_result_field, get_tensor_names, _concatenate
+from .._utils import get_result_field, get_tensor_results, _concatenate
 from ...solvers import Newton
 from .._simu import _Simu, TrialValues
 from ..time_schemes import hyperbolic
@@ -229,16 +229,16 @@ class Hyperelastic(_Simu):
     # --------------------------------------------------------------------------
 
     @property
-    def _stress_names(self) -> list[str]:
+    def _stress_results(self) -> list[str]:
         """``Sxx``…, ``Svm``, ``stress``."""
-        return get_tensor_names(
+        return get_tensor_results(
             "stress", self.mesh.dim, "S", has_zz=self.material.has_sigma3d, vm=True
         )
 
     @property
-    def _strain_names(self) -> list[str]:
+    def _strain_results(self) -> list[str]:
         """``Exx``…, ``Evm``, ``green_lagrange``."""
-        return get_tensor_names(
+        return get_tensor_results(
             "green_lagrange",
             self.mesh.dim,
             "E",
@@ -247,22 +247,22 @@ class Hyperelastic(_Simu):
         )
 
     @property
-    def _pk2_names(self) -> list[str]:
+    def _pk2_results(self) -> list[str]:
         """``pk2xx``…, ``pk2``."""
-        return get_tensor_names("pk2", self.mesh.dim)
+        return get_tensor_results("pk2", self.mesh.dim)
 
     @property
-    def _pk1_names(self) -> list[str]:
+    def _pk1_results(self) -> list[str]:
         """``pk1xx``…, ``pk1``, row by row."""
-        return get_tensor_names("pk1", self.mesh.dim, symmetric=False)
+        return get_tensor_results("pk1", self.mesh.dim, symmetric=False)
 
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *self._stress_names,
-            *self._pk2_names,
-            *self._pk1_names,
-            *self._strain_names,
+            *self._stress_results,
+            *self._pk2_results,
+            *self._pk1_results,
+            *self._strain_results,
             "strain_energy",
             "strain_energy_e",
             "J",
@@ -271,15 +271,15 @@ class Hyperelastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in self._stress_names:
+        if result in self._stress_results:
             field = self._compute_cauchy()
             values_e = get_result_field(field, result)
-        elif result in self._pk2_names:
+        elif result in self._pk2_results:
             field = self._compute_second_piola_kirchhoff()
             values_e = get_result_field(field, result)
-        elif result in self._pk1_names:
+        elif result in self._pk1_results:
             values_e = get_result_field(self._compute_first_piola_kirchhoff(), result)
-        elif result in self._strain_names:
+        elif result in self._strain_results:
             field = self._compute_green_lagrange()
             values_e = get_result_field(field, result)
         elif result == "strain_energy":

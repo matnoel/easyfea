@@ -19,7 +19,7 @@ from ....models.mechanics.elastic._laws import _Elastic
 from ....models.mechanics.fracture import phasefield
 
 # simu
-from ..._utils import get_result_field, get_tensor_names
+from ..._utils import get_result_field, get_tensor_results
 from ..._simu import _Simu, SolverType, TrialValues
 from ...problem._terms import Term
 
@@ -558,24 +558,24 @@ class PhaseField(_Simu):
         return bool(mpi.reduce_sum(detected, self.mesh.comm))
 
     @property
-    def _stress_names(self) -> list[str]:
+    def _stress_results(self) -> list[str]:
         """``Sxx``…, ``Svm``, ``stress``."""
-        return get_tensor_names(
+        return get_tensor_results(
             "stress", self.mesh.dim, "S", has_zz=self.has_sigma3d, vm=True
         )
 
     @property
-    def _strain_names(self) -> list[str]:
+    def _strain_results(self) -> list[str]:
         """``Exx``…, ``Evm``, ``strain``."""
-        return get_tensor_names(
+        return get_tensor_results(
             "strain", self.mesh.dim, "E", has_zz=self.has_epsilon3d, vm=True
         )
 
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *self._stress_names,
-            *self._strain_names,
+            *self._stress_results,
+            *self._strain_results,
             "psip",
             "psi_crack",
             "strain_energy",
@@ -601,12 +601,12 @@ class PhaseField(_Simu):
             )
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in self._stress_names:
+        elif result in self._stress_results:
             # damaged stress, group by group
             values_e = get_result_field(self._compute_sigma(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
-        elif result in self._strain_names:
+        elif result in self._strain_results:
             values_e = get_result_field(self._compute_epsilon(), result)
             return self._get_results_from_elements(values_e, at_nodes)
 
