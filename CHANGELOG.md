@@ -28,16 +28,16 @@ applies the PEP 8 section first; the names below are the ones that section produ
   (#83).
 - **Breaking:** the stress results of `Hyperelastic` and `IncompressibleHyperelastic`
   are the Cauchy stress `σ = J⁻¹ F S Fᵀ`: `Sxx`…, `Svm` and `stress`, so a pure pressure
-  on a deformed body reads `Svm = 0`. The second Piola-Kirchhoff stress is the
-  tensor `pk2` (it was `piola_kirchhoff`), 6 plain components in the `xx, yy, zz, yz, xz,
-  xy` order, read one at a time as `pk2xx`… (no von Mises). The
-  hyperelastic laws' `compute_sigma_3d` and `compute_epsilon_3d` lose their `_3d`
-  (`compute_pk2`, `compute_epsilon`), as a hyperelastic law is always 3D, and
-  `compute_cauchy` is new. In small strain all the stresses coincide.
-- `Hyperelastic` and `IncompressibleHyperelastic` add the first Piola-Kirchhoff (nominal)
-  stress `P = F S` as `pk1`, the 9 components of the non-symmetric tensor row by row,
-  read one at a time as `pk1xy`… (`xy` the force along x on a face of normal y; in 2D
-  `xx, xy, yx, yy, zz`).
+  on a deformed body reads `Svm = 0`. The second Piola-Kirchhoff stress is the tensor
+  `pk2` (it was `piola_kirchhoff`), 6 plain components in the `xx, yy, zz, yz, xz, xy`
+  order, read one at a time as `pk2xx`… (no von Mises). The hyperelastic laws'
+  `compute_sigma_3d` and `compute_epsilon_3d` lose their `_3d` (`compute_pk2`,
+  `compute_epsilon`), as a hyperelastic law is always 3D, and `compute_cauchy` is new.
+  In small strain all the stresses coincide.
+- `Hyperelastic` and `IncompressibleHyperelastic` add the first Piola-Kirchhoff
+  (nominal) stress `P = F S` as `pk1`, the 9 components of the non-symmetric tensor row
+  by row, read one at a time as `pk1xy`… (`xy` the force along x on a face of normal y;
+  in 2D `xx, xy, yx, yy, zz`).
 - **Breaking:** Models are declared as `ObservedParameter` class attributes, and an
   observer that receives an `Event` it does not handle now raises `NotImplementedError`
   (#84).
@@ -183,8 +183,8 @@ applies the PEP 8 section first; the names below are the ones that section produ
 - A copy or a pickle of a mesh or a model carries no observers: `Mesh.copy()` no longer
   deep-copies the simulations observing the mesh, and a simulation pickle no longer
   carries the other simulations sharing its mesh or models (a loaded simulation observes
-  its own mesh and models again). Computed values of the element groups are not
-  pickled nor copied: they are rebuilt on demand, so the files are smaller.
+  its own mesh and models again). Computed values of the element groups are not pickled
+  nor copied: they are rebuilt on demand, so the files are smaller.
 - A failed mesh generation finalizes gmsh, so the next mesh in the same process is not
   empty.
 
