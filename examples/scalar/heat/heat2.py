@@ -24,7 +24,7 @@ if __name__ == "__main__":
     dim = 3  # Set the simulation dimension (2D or 3D)
 
     # outputs
-    folder = paths.get_results_dir() + f"{dim}D"
+    folder = paths.get_results_dir() + f"_{dim}d"
     make_movie = True
     result = "heat"
 

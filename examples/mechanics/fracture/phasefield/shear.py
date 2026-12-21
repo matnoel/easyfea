@@ -28,9 +28,10 @@ if __name__ == "__main__":
 
     # simu options
     do_simu = True
-    mesh_test = True
     open_crack = True
-    optim_mesh = True
+    is_coarse = True
+    is_refined = True
+    tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
 
     # outputs
     folder = paths.get_results_dir() + f"{dim}D"
@@ -41,9 +42,6 @@ if __name__ == "__main__":
 
     # phasefield
     max_iter = 1000
-
-    tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
-
     irreversibility = simulations.mechanics.fracture.Irreversibility.HISTORY
 
     # Available splits: Bourdin, Amor, Miehe, MieheStress (isotropic)
@@ -70,8 +68,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    cl1 = l0 * 2 if mesh_test else l0 / 2
-    if optim_mesh:
+    cl1 = l0 * 2 if is_coarse else l0 / 2
+    if is_refined:
         cl2 = cl1 * 4
         gap = L * 0.05
         h = L if isinstance(split, phasefield.split.Bourdin) else L / 2 + gap
@@ -91,7 +89,7 @@ if __name__ == "__main__":
         pc2 = Point(L / 2, L / 2)
         cracks = [Line(pc1, pc2, cl1, is_open=open_crack)]
     elif dim == 3:
-        mesh_size = cl2 if optim_mesh else cl1
+        mesh_size = cl2 if is_refined else cl1
         pc1 = Point(0, L / 2, 0, is_open=open_crack)
         pc2 = Point(L / 2, L / 2, 0)
         pc3 = Point(L / 2, L / 2, thickness)
@@ -142,9 +140,10 @@ if __name__ == "__main__":
         folder,
         simu.get_results_name(
             {
-                "tol_conv": tol_conv,
-                "mesh_test": mesh_test,
                 "open_crack": open_crack,
+                "is_coarse": is_coarse,
+                "is_refined": is_refined,
+                "tol_conv": tol_conv,
             }
         ),
     )
@@ -156,8 +155,8 @@ if __name__ == "__main__":
         # ----------------------------------------------
         # Boundary conditions
         # ----------------------------------------------
-        u_inc = 1e-7 if mesh_test else 1e-8
-        N = 200 if mesh_test else 2000
+        u_inc = 1e-7 if is_coarse else 1e-8
+        N = 200 if is_coarse else 2000
         loadings = np.linspace(u_inc, u_inc * N, N, endpoint=True)
 
         config = f"""

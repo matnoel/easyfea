@@ -28,11 +28,12 @@ if __name__ == "__main__":
 
     # simu options
     do_simu = True
-    mesh_test = True
-    optim_mesh = True
+    num_l0 = 80
+    is_coarse = True
+    is_refined = True
+    tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
 
     # outputs
-    folder = paths.get_results_dir()
     plot_geom = False
     plot_iter = False
     make_paraview = False
@@ -49,7 +50,6 @@ if __name__ == "__main__":
 
     # model
     Gc = 100
-    num_l0 = 80
     l0 = L / num_l0
     split = phasefield.split.Miehe()
     regularization = phasefield.regularization.AT1()
@@ -57,8 +57,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Geom
     # ----------------------------------------------
-    cl1 = l0 if mesh_test else l0 / 2  # meshSize on the crack
-    cl2 = l0 * 2 if optim_mesh else cl1
+    cl1 = l0 if is_coarse else l0 / 2  # meshSize on the crack
+    cl2 = l0 * 2 if is_refined else cl1
     mesh_size = l0 / 2
 
     p1 = Point(0, -L / 2)
@@ -85,7 +85,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
 
     refine_geom = (
-        Rectangle(Point(t, -e * 1.5), Point(L, e * 1.5), cl1) if optim_mesh else None
+        Rectangle(Point(t, -e * 1.5), Point(L, e * 1.5), cl1) if is_refined else None
     )
 
     if plot_geom:
@@ -150,12 +150,13 @@ if __name__ == "__main__":
     )
 
     folder_save = paths.join(
-        f"{folder}{dim}D",
+        paths.get_results_dir(),
         simu.get_results_name(
             {
-                "mesh_test": mesh_test,
-                "optim_mesh": optim_mesh,
                 "num_l0": num_l0,
+                "is_coarse": is_coarse,
+                "is_refined": is_refined,
+                "tol_conv": tol_conv,
             }
         ),
     )
@@ -194,7 +195,7 @@ if __name__ == "__main__":
                 simu.add_dirichlet(nodes_1, [0, -dep, 0], ["x", "y", "z"])
                 simu.add_dirichlet(nodes_2, [0, dep, 0], ["x", "y", "z"])
 
-            u, d, converg = simu.solve()
+            u, d, converg = simu.solve(tol_conv)
 
             simu.set_results_iteration_summary(
                 i, dep, "mm", i / displacements.size, remove=True

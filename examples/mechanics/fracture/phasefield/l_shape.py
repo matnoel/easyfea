@@ -26,11 +26,12 @@ if __name__ == "__main__":
 
     # simu options
     do_simu = True
-    mesh_test = True
-    optim_mesh = True
+    num_l0 = 40
+    is_coarse = True
+    is_refined = True
+    tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
 
     # outputs
-    folder = paths.get_results_dir()
     plt_iter = False
     plt_load = False
     make_movie = True
@@ -39,7 +40,6 @@ if __name__ == "__main__":
     # geom
     dim = 2
     L = 250  # mm
-    num_l0 = 40
     thickness = 100
 
     # model
@@ -52,7 +52,6 @@ if __name__ == "__main__":
     Gc *= 1000 / 1e6  # mJ/mm2
 
     # convergence
-    tol_conv = 1e-0
     conv_option = 2
 
     # load
@@ -79,7 +78,7 @@ if __name__ == "__main__":
     # ----------------------------------------------
     l0 = L / num_l0
 
-    if mesh_test:
+    if is_coarse:
         h1 = l0
     else:
         h1 = 0.5
@@ -93,7 +92,7 @@ if __name__ == "__main__":
     p6 = Point(2 * L, 2 * L)
     p7 = Point(0, 2 * L)
 
-    if optim_mesh:
+    if is_refined:
         h = 100
         refine_domain = Rectangle(
             Point(0, L - h / 3),
@@ -142,12 +141,13 @@ if __name__ == "__main__":
     )
 
     folder_save = paths.join(
-        f"{folder}{dim}D",
+        paths.get_results_dir(),
         simu.get_results_name(
             {
-                "tol_conv": tol_conv,
                 "num_l0": num_l0,
-                "mesh_test": mesh_test,
+                "is_coarse": is_coarse,
+                "is_refined": is_refined,
+                "tol_conv": tol_conv,
             }
         ),
     )

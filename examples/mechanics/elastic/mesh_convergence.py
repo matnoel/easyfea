@@ -49,7 +49,7 @@ if __name__ == "__main__":
     dim = 2  # dimension of the problem (2D or 3D)
 
     # outputs
-    folder = paths.get_results_dir() + f"{dim}D"
+    folder = paths.get_results_dir() + f"_{dim}d"
     make_paraview = False
 
     # geom

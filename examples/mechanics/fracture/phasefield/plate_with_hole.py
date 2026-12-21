@@ -24,11 +24,11 @@ if __name__ == "__main__":
 
     # simu options
     do_simu = True
-    mesh_test = True
-    optim_mesh = True
+    is_coarse = True
+    is_refined = True
+    tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
 
     # outputs
-    folder = paths.get_results_dir()
     plot_mesh = False
     plot_iter = False
     plot_energy = False
@@ -49,7 +49,6 @@ if __name__ == "__main__":
     irreversibility = simulations.mechanics.fracture.Irreversibility.HISTORY
     # HISTORY, HISTORY_DAMAGE, BOUND_CONSTRAIN
     max_iter = 1000
-    tol_conv = 1e-0
 
     # load units
     unit_u = "μm"
@@ -74,8 +73,8 @@ if __name__ == "__main__":
     # ----------------------------------------------
     # Mesh
     # ----------------------------------------------
-    cl1 = l0 * 2 if mesh_test else l0 / 2
-    if optim_mesh:
+    cl1 = l0 * 2 if is_coarse else l0 / 2
+    if is_refined:
         cl2 = l0 * 4
         refine_zone = diam * 1.5 / 2
         if isinstance(split, (phasefield.split.Bourdin, phasefield.split.Amor)):
@@ -87,7 +86,7 @@ if __name__ == "__main__":
                 (L / 2 - refine_zone, 0), (L / 2 + refine_zone, h), cl1
             )
     else:
-        cl2 = l0 if mesh_test else l0 / 2
+        cl2 = l0 if is_coarse else l0 / 2
         refine_geom = None
 
     domain = Rectangle((0, 0), (L, h), cl2)
@@ -115,12 +114,12 @@ if __name__ == "__main__":
         thickness=thickness,
     )
     folder_save = paths.join(
-        folder,
+        paths.get_results_dir(),
         simu.get_results_name(
             {
+                "is_coarse": is_coarse,
+                "is_refined": is_refined,
                 "tol_conv": tol_conv,
-                "mesh_test": mesh_test,
-                "optim_mesh": optim_mesh,
             }
         ),
     )
@@ -134,8 +133,8 @@ if __name__ == "__main__":
         # ----------------------------------------------
         threshold = 0.6
         u_max = 25e-6
-        uinc0 = 8e-7 * 1.5 if mesh_test else 8e-8
-        uinc1 = 2e-7 if mesh_test else 2e-8
+        uinc0 = 8e-7 * 1.5 if is_coarse else 8e-8
+        uinc1 = 2e-7 if is_coarse else 2e-8
 
         config = f"""
         uinc0 = {uinc0:.1e};  uinc1 = {uinc1:.1e}
