@@ -28,6 +28,25 @@ def test_Observable_observers(new_observer, subtests):
         assert observable.observers == [observer]
 
 
+def test_Observable__get_state_without_observers(new_observer, subtests):
+    observable, observer = Observable(), new_observer()
+    observable.value = 1.0
+    observable._add_observer(observer)
+
+    with subtests.test("keeps the state but the observers"):
+        assert observable._get_state_without_observers() == {"value": 1.0}
+
+    with subtests.test("leaves the instance as it is"):
+        observable._get_state_without_observers()["value"] = 2.0
+        assert observable.value == 1.0
+        assert observable.observers == [observer]
+
+    with subtests.test("of an instance never observed is its state"):
+        bare = Observable()
+        bare.value = 1.0
+        assert bare._get_state_without_observers() == {"value": 1.0}
+
+
 def test_Observable__add_observer(new_observer, capsys, subtests):
     with subtests.test("adds an observer once"):
         observable, observer = Observable(), new_observer()
