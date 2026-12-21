@@ -548,7 +548,7 @@ def test_PhaseField_get_results_name(
         assert name == "Isotropic_PlaneStress_Bourdin_AT2/tol_conv=0.01_num_l0=4"
 
     with subtests.test("writes a True flag as its key and leaves a False one out"):
-        name = simu.get_results_name({"is_coarse": True, "open_crack": False})
+        name = simu.get_results_name({"is_coarse": True, "is_refined": False})
 
         assert name.endswith("/is_coarse")
 
@@ -558,7 +558,7 @@ def test_PhaseField_get_results_name(
         assert name.endswith("/a=1_b=1e-5_c=2.5e12_d=0.25")
 
     with subtests.test("names the options default when they all drop out"):
-        name = simu.get_results_name({"open_crack": False})
+        name = simu.get_results_name({"is_refined": False})
 
         assert name == "Isotropic_PlaneStress_Bourdin_AT2/default"
 

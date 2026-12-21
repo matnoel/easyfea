@@ -11,7 +11,6 @@ Damage simulation for a plate subjected to tension.
 """
 
 import matplotlib.pyplot as plt
-import numpy as np
 
 from easyfea import paths, terminal, models, simulations, io, viz, ElemType, Tic
 from easyfea.geoms import Contour, Rectangle, Line, Point, Points
@@ -26,7 +25,6 @@ if __name__ == "__main__":
 
     # simu options
     do_simu = True
-    open_crack = True
     is_coarse = True
     is_refined = True
     tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
@@ -83,20 +81,20 @@ if __name__ == "__main__":
     contour = Points([p1, p2, p3, p4], cl2)
 
     if dim == 2:
-        pc1 = Point(0, L / 2, is_open=open_crack)
+        pc1 = Point(0, L / 2, is_open=True)
         pc2 = Point(L / 2, L / 2)
-        cracks = [Line(pc1, pc2, cl1, is_open=open_crack)]
+        cracks = [Line(pc1, pc2, cl1, is_open=True)]
     elif dim == 3:
         mesh_size = cl2 if is_refined else cl1
-        pc1 = Point(0, L / 2, 0, is_open=open_crack)
+        pc1 = Point(0, L / 2, 0, is_open=True)
         pc2 = Point(L / 2, L / 2, 0)
         pc3 = Point(L / 2, L / 2, thickness)
-        pc4 = Point(0, L / 2, thickness, is_open=open_crack)
-        l1 = Line(pc1, pc2, mesh_size, open_crack)
+        pc4 = Point(0, L / 2, thickness, is_open=True)
+        l1 = Line(pc1, pc2, mesh_size, True)
         l2 = Line(pc2, pc3, mesh_size, False)
-        l3 = Line(pc3, pc4, mesh_size, open_crack)
-        l4 = Line(pc4, pc1, mesh_size, open_crack)
-        cracks = [Contour([l1, l2, l3, l4])]
+        l3 = Line(pc3, pc4, mesh_size, True)
+        l4 = Line(pc4, pc1, mesh_size, True)
+        cracks = [Contour([l1, l2, l3, l4], is_open=True)]
 
     if dim == 2:
         mesh = contour.create_mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
@@ -108,17 +106,14 @@ if __name__ == "__main__":
             ElemType.TETRA4,
             cracks,
             [refine_domain],
+            additional_lines=[l1],
         )
 
     # Nodes
     nodes_upper = mesh.get_nodes_where(lambda x, y, z: y == L)
     nodes_lower = mesh.get_nodes_where(lambda x, y, z: y == 0)
     nodes_right = mesh.get_nodes_where(lambda x, y, z: (x == L) & (y > 0) & (y < L))
-    nodes_crack = mesh.get_nodes_where(lambda x, y, z: (y == L / 2) & (x <= L / 2))
-    if open_crack:
-        nodes_detect = mesh.nodes.copy()
-    else:
-        nodes_detect = np.array(list(set(mesh.nodes) - set(nodes_crack)))
+    nodes_detect = mesh.nodes.copy()
 
     # Builds edge nodes
     nodes_edges = []
@@ -146,7 +141,6 @@ if __name__ == "__main__":
         paths.get_results_dir(),
         simu.get_results_name(
             {
-                "open_crack": open_crack,
                 "is_coarse": is_coarse,
                 "is_refined": is_refined,
                 "tol_conv": tol_conv,
@@ -173,16 +167,12 @@ if __name__ == "__main__":
         uinc1 = {uinc1:.1e}
         
         while True:
-            if not openCrack:
-                simu.add_dirichlet(nodes_crack, [1], ["d"], simu.D)
             simu.add_dirichlet(nodes_upper, [0, dep], ["x", "y"])
             simu.add_dirichlet(nodes_lower, [0], ["y"])
         """
 
         def loading(dep):
             simu.reset_bc()
-            if not open_crack:
-                simu.add_dirichlet(nodes_crack, [1], ["d"], simu.D)
             if dim == 2:
                 simu.add_dirichlet(nodes_upper, [0, dep], ["x", "y"])
             elif dim == 3:

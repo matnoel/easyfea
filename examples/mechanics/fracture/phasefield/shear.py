@@ -28,13 +28,11 @@ if __name__ == "__main__":
 
     # simu options
     do_simu = True
-    open_crack = True
     is_coarse = True
     is_refined = True
     tol_conv = 1e-0  # 1e-1, 1e-2, 1e-3
 
     # outputs
-    folder = paths.get_results_dir() + f"{dim}D"
     plot_mesh = False
     plot_energy = False
     make_paraview = False
@@ -85,20 +83,20 @@ if __name__ == "__main__":
     contour = Points([p1, p2, p3, p4], cl2)
 
     if dim == 2:
-        pc1 = Point(0, L / 2, is_open=open_crack)
+        pc1 = Point(0, L / 2, is_open=True)
         pc2 = Point(L / 2, L / 2)
-        cracks = [Line(pc1, pc2, cl1, is_open=open_crack)]
+        cracks = [Line(pc1, pc2, cl1, is_open=True)]
     elif dim == 3:
         mesh_size = cl2 if is_refined else cl1
-        pc1 = Point(0, L / 2, 0, is_open=open_crack)
+        pc1 = Point(0, L / 2, 0, is_open=True)
         pc2 = Point(L / 2, L / 2, 0)
         pc3 = Point(L / 2, L / 2, thickness)
-        pc4 = Point(0, L / 2, thickness, is_open=open_crack)
-        l1 = Line(pc1, pc2, mesh_size, open_crack)
+        pc4 = Point(0, L / 2, thickness, is_open=True)
+        l1 = Line(pc1, pc2, mesh_size, True)
         l2 = Line(pc2, pc3, mesh_size, False)
-        l3 = Line(pc3, pc4, mesh_size, open_crack)
-        l4 = Line(pc4, pc1, mesh_size, open_crack)
-        cracks = [Contour([l1, l2, l3, l4], is_open=open_crack)]
+        l3 = Line(pc3, pc4, mesh_size, True)
+        l4 = Line(pc4, pc1, mesh_size, True)
+        cracks = [Contour([l1, l2, l3, l4], is_open=True)]
 
     if dim == 2:
         mesh = contour.create_mesh_2d([], ElemType.TRI3, cracks, [refine_domain])
@@ -114,7 +112,6 @@ if __name__ == "__main__":
         )
 
     # Nodes
-    nodes_crack = mesh.get_nodes_where(lambda x, y, z: (y == L / 2) & (x <= L / 2))
     nodes_upper = mesh.get_nodes_where(lambda x, y, z: y == L)
     nodes_lower = mesh.get_nodes_where(lambda x, y, z: y == 0)
     nodes_left = mesh.get_nodes_where(lambda x, y, z: (x == 0) & (y > 0) & (y < L))
@@ -137,10 +134,9 @@ if __name__ == "__main__":
     )
 
     folder_save = paths.join(
-        folder,
+        paths.get_results_dir(),
         simu.get_results_name(
             {
-                "open_crack": open_crack,
                 "is_coarse": is_coarse,
                 "is_refined": is_refined,
                 "tol_conv": tol_conv,
@@ -165,8 +161,6 @@ if __name__ == "__main__":
 
         for iter, dep in enumerate(loadings):
 
-            if not openCrack:
-                simu.add_dirichlet(nodes_crack, [1], ["d"], simu.D)
             simu.add_dirichlet(nodes_left, [0], ["y"])
             simu.add_dirichlet(nodes_right, [0], ["y"])
             simu.add_dirichlet(nodes_upper, [dep, 0], ["x", "y"])
@@ -175,8 +169,6 @@ if __name__ == "__main__":
 
         def loading(dep):
             simu.reset_bc()
-            if not open_crack:
-                simu.add_dirichlet(nodes_crack, [1], ["d"], simu.D)
             simu.add_dirichlet(nodes_left, [0], ["y"])
             simu.add_dirichlet(nodes_right, [0], ["y"])
             simu.add_dirichlet(nodes_upper, [dep, 0], ["x", "y"])

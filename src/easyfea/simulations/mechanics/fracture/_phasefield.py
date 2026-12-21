@@ -863,7 +863,7 @@ class PhaseField(_Simu):
         joined with ``_``. A non-empty ``dict_options`` is appended after ``/``, its items joined with
         ``_`` in order: a True flag as its bare key, a False one left out, a float in its
         shortest form, anything else as ``key=value``:
-        ``{"open_crack": False, "is_coarse": True, "tol_conv": 1e-5}`` gives
+        ``{"is_coarse": True, "is_refined": False, "tol_conv": 1e-5}`` gives
         ``Isotropic_PlaneStrain_Miehe_AT1/is_coarse_tol_conv=1e-5``. Options that all drop
         out give ``default``, so that a run's files never sit beside option subfolders.
 
