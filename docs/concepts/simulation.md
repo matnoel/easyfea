@@ -82,6 +82,7 @@ matrix. {ref}`howto-choose-an-operator` lists the operators.
     ax = viz.matplotlib.plot_mesh(mesh)
     viz.matplotlib.plot_nodes(mesh, show_id=True, ax=ax)
 
+    nn = group_elem.num_nodes
     ne = group_elem.num_elements
     npe = group_elem.num_nodes_per_element
     dpn = 1  # one scalar dof per node
@@ -93,7 +94,7 @@ matrix. {ref}`howto-choose-an-operator` lists the operators.
     # Scatter-add each block at its dofs, node major.
     rows = np.repeat(connect, npe * dpn, axis=1).ravel()
     cols = np.tile(connect, (1, npe * dpn)).ravel()
-    A = sp.coo_matrix((K_e.ravel(), (rows, cols)), shape=(9, 9)).tocsr()
+    A = sp.coo_matrix((K_e.ravel(), (rows, cols)), shape=(nn*dpn, nn*dpn)).tocsr()
     print("assembled A:", A.shape)
     print(np.round(A.toarray(), 3))
 ```
