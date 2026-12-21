@@ -403,34 +403,76 @@ def test_Elastic_get_results_available(
         start = available.index(names[0])
         return available[start : start + len(names)] == names
 
-    stress_2d = ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
-    strain_2d = ["Exx", "Eyy", "Ezz", "Exy", "Evm", "strain"]
-    stress_3d = ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy", "Svm", "stress"]
-    strain_3d = ["Exx", "Eyy", "Ezz", "Eyz", "Exz", "Exy", "Evm", "strain"]
     square = construct_mesh(ElemType.QUAD4)
 
     with subtests.test("include the displacement matrix"):
         assert "displacement_matrix" in make_elastic(square).get_results_available()
 
-    with subtests.test("of a 2D model with an out-of-plane stress has its Szz"):
-        available = make_elastic(square).get_results_available()
+    for name, mesh in (("2D", square), ("3D", construct_mesh(ElemType.HEXA8))):
+        with subtests.test("list the stresses, then the strains", dim=name):
+            simu = make_elastic(mesh)
 
-        assert block(available, stress_2d) and block(available, strain_2d)
+            available = simu.get_results_available()
+
+            assert block(available, [*simu._stress_results, *simu._strain_results])
+
+
+def test_Elastic__stress_results(make_elastic, construct_mesh, subtests):
+    square = construct_mesh(ElemType.QUAD4)
+
+    with subtests.test("of a 2D model with an out-of-plane stress has its Szz"):
+        assert make_elastic(square)._stress_results == [
+            "Sxx",
+            "Syy",
+            "Szz",
+            "Sxy",
+            "Svm",
+            "stress",
+        ]
 
     with subtests.test("of a 2D model without an out-of-plane stress has no Szz"):
         C = models.mechanics.elastic.Isotropic(E, v).get_stiffness(2)
         flat = make_elastic(square, models.mechanics.elastic.Anisotropic(C, False))
 
-        available = flat.get_results_available()
-
-        assert block(available, ["Sxx", "Syy", "Sxy"])
-        assert {"Szz", "Svm", "stress"}.isdisjoint(available)
-        assert block(available, strain_2d)
+        assert flat._stress_results == ["Sxx", "Syy", "Sxy"]
 
     with subtests.test("of a 3D model has the six components"):
-        available = make_elastic(construct_mesh(ElemType.HEXA8)).get_results_available()
+        assert make_elastic(construct_mesh(ElemType.HEXA8))._stress_results == [
+            "Sxx",
+            "Syy",
+            "Szz",
+            "Syz",
+            "Sxz",
+            "Sxy",
+            "Svm",
+            "stress",
+        ]
 
-        assert block(available, stress_3d) and block(available, strain_3d)
+
+def test_Elastic__strain_results(make_elastic, construct_mesh, subtests):
+    square = construct_mesh(ElemType.QUAD4)
+    strain_2d = ["Exx", "Eyy", "Ezz", "Exy", "Evm", "strain"]
+
+    with subtests.test("of a 2D model has its Ezz"):
+        assert make_elastic(square)._strain_results == strain_2d
+
+    with subtests.test("of a 2D model without an out-of-plane stress keeps its Ezz"):
+        C = models.mechanics.elastic.Isotropic(E, v).get_stiffness(2)
+        flat = make_elastic(square, models.mechanics.elastic.Anisotropic(C, False))
+
+        assert flat._strain_results == strain_2d
+
+    with subtests.test("of a 3D model has the six components"):
+        assert make_elastic(construct_mesh(ElemType.HEXA8))._strain_results == [
+            "Exx",
+            "Eyy",
+            "Ezz",
+            "Eyz",
+            "Exz",
+            "Exy",
+            "Evm",
+            "strain",
+        ]
 
 
 def test_Elastic__get_result(
