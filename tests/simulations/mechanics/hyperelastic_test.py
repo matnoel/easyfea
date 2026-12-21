@@ -281,33 +281,118 @@ def test_Hyperelastic_get_results_available(
         start = available.index(names[0])
         return available[start : start + len(names)] == names
 
-    stress_2d = ["Sxx", "Syy", "Szz", "Sxy", "Svm"]
-    strain_2d = ["Exx", "Eyy", "Ezz", "Exy", "Evm"]
-    stress_3d = ["Sxx", "Syy", "Szz", "Syz", "Sxz", "Sxy", "Svm"]
-    strain_3d = ["Exx", "Eyy", "Ezz", "Eyz", "Exz", "Exy", "Evm"]
-
     with subtests.test("include the displacement matrix"):
         simu = make_hyperelastic(construct_mesh(ElemType.QUAD4))
 
         assert "displacement_matrix" in simu.get_results_available()
 
-    with subtests.test("name the whole tensors"):
-        available_2d = make_hyperelastic(
-            construct_mesh(ElemType.QUAD4)
-        ).get_results_available()
-        available_3d = make_hyperelastic(
-            construct_mesh(ElemType.HEXA8)
-        ).get_results_available()
+    for elem_type in (ElemType.QUAD4, ElemType.HEXA8):
+        with subtests.test("list stress, pk2, pk1 then strain", elem_type=elem_type):
+            simu = make_hyperelastic(construct_mesh(elem_type))
 
-        assert block(available_2d, [*stress_2d, "stress"])
-        assert "pk2" in available_2d and "pk1" in available_2d
-        assert block(available_2d, [*strain_2d, "green_lagrange"])
-        assert block(available_3d, [*stress_3d, "stress"])
-        assert block(available_3d, [*strain_3d, "green_lagrange"])
+            assert block(
+                simu.get_results_available(),
+                [
+                    *simu._stress_results,
+                    *simu._pk2_results,
+                    *simu._pk1_results,
+                    *simu._strain_results,
+                ],
+            )
+
+
+def test_Hyperelastic__stress_results(make_hyperelastic, construct_mesh, subtests):
+    with subtests.test("in 2D has its Szz"):
+        simu = make_hyperelastic(construct_mesh(ElemType.QUAD4))
+
+        assert simu._stress_results == ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
+
+    with subtests.test("in 3D has the six components"):
+        simu = make_hyperelastic(construct_mesh(ElemType.HEXA8))
+
+        assert simu._stress_results == [
+            "Sxx",
+            "Syy",
+            "Szz",
+            "Syz",
+            "Sxz",
+            "Sxy",
+            "Svm",
+            "stress",
+        ]
+
+
+def test_Hyperelastic__strain_results(make_hyperelastic, construct_mesh, subtests):
+    with subtests.test("in 2D has its Ezz and names the Green-Lagrange tensor"):
+        simu = make_hyperelastic(construct_mesh(ElemType.QUAD4))
+
+        assert simu._strain_results == [
+            "Exx",
+            "Eyy",
+            "Ezz",
+            "Exy",
+            "Evm",
+            "green_lagrange",
+        ]
+
+    with subtests.test("in 3D has the six components"):
+        simu = make_hyperelastic(construct_mesh(ElemType.HEXA8))
+
+        assert simu._strain_results == [
+            "Exx",
+            "Eyy",
+            "Ezz",
+            "Eyz",
+            "Exz",
+            "Exy",
+            "Evm",
+            "green_lagrange",
+        ]
+
+
+def test_Hyperelastic__pk2_results(make_hyperelastic, construct_mesh, subtests):
+    with subtests.test("in 2D has its zz, no von Mises"):
+        simu = make_hyperelastic(construct_mesh(ElemType.QUAD4))
+
+        assert simu._pk2_results == ["pk2xx", "pk2yy", "pk2zz", "pk2xy", "pk2"]
+
+    with subtests.test("in 3D has the six components"):
+        simu = make_hyperelastic(construct_mesh(ElemType.HEXA8))
+
+        assert simu._pk2_results == [
+            "pk2xx",
+            "pk2yy",
+            "pk2zz",
+            "pk2yz",
+            "pk2xz",
+            "pk2xy",
+            "pk2",
+        ]
+
+
+def test_Hyperelastic__pk1_results(make_hyperelastic, construct_mesh, subtests):
+    with subtests.test("in 2D is row by row with its zz, no von Mises"):
+        simu = make_hyperelastic(construct_mesh(ElemType.QUAD4))
+
+        assert simu._pk1_results == ["pk1xx", "pk1xy", "pk1yx", "pk1yy", "pk1zz", "pk1"]
+
+    with subtests.test("in 3D has the nine components, row by row"):
+        simu = make_hyperelastic(construct_mesh(ElemType.HEXA8))
+
+        assert simu._pk1_results == [
+            *(f"pk1{i}{j}" for i in "xyz" for j in "xyz"),
+            "pk1",
+        ]
 
 
 def test_Hyperelastic__get_result(
-    make_hyperelastic, construct_mesh, inject, inject_affine, subtests
+    make_hyperelastic,
+    construct_mesh,
+    inject,
+    inject_affine,
+    svk_bar,
+    bar_meshes,
+    subtests,
 ):
     with subtests.test("computes every available result"):
         mesh = construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
@@ -342,6 +427,37 @@ def test_Hyperelastic__get_result(
                 ("stress", "pk2", *STRESS_NAMES),
             )
             assert_same_results(simu_2d, simu_3d, ("green_lagrange", *STRAIN_NAMES))
+
+    columns = {f"pk2{c}": i for i, c in enumerate(("xx", "yy", "zz", "yz", "xz", "xy"))}
+    columns |= {
+        f"pk1{i}{j}": 3 * a + b
+        for a, i in enumerate("xyz")
+        for b, j in enumerate("xyz")
+    }
+    for name, mesh in bar_meshes.items():
+        with subtests.test(
+            "reads a pk component as its column of the tensor", mesh=name
+        ):
+            simu = svk_bar(mesh, 0.3)
+            for tensor, components in (
+                ("pk2", simu._pk2_results[:-1]),
+                ("pk1", simu._pk1_results[:-1]),
+            ):
+                whole = simu.get_result(tensor, at_nodes=False)
+                for component in components:
+                    values = simu.get_result(component, at_nodes=False)
+                    assert np.allclose(
+                        values,
+                        whole[:, columns[component]],
+                        rtol=1e-12,
+                        atol=1e-12 * np.abs(whole).max(),
+                    )
+
+    with subtests.test("rejects a name that is not a component"):
+        simu = svk_bar(bar_meshes["TRI3"])
+        for wrong in ("pk1vm", "pk2vm", "pk1xz", "pk2yz", "Sxz2"):
+            with pytest.raises(ValueError, match="is not a result"):
+                simu.get_result(wrong)
 
 
 def test_Hyperelastic__compute_strain_energy(svk_bar, bar_meshes, subtests):
@@ -515,52 +631,6 @@ def test_Hyperelastic__compute_first_piola_kirchhoff(svk_bar, bar_meshes, subtes
             rel_error(pk1[:, 4], simu.get_result("pk2", at_nodes=False)[:, 1]) < 1e-12
         )
         assert np.abs(pk1[:, [1, 2, 3, 5, 6, 7]]).max() < 1e-12
-
-
-def test_Hyperelastic_get_result_pk_components(svk_bar, bar_meshes, subtests):
-    names = {
-        2: (
-            ["pk2xx", "pk2yy", "pk2zz", "pk2xy"],
-            ["pk1xx", "pk1xy", "pk1yx", "pk1yy", "pk1zz"],
-        ),
-        3: (
-            ["pk2xx", "pk2yy", "pk2zz", "pk2yz", "pk2xz", "pk2xy"],
-            [f"pk1{i}{j}" for i in "xyz" for j in "xyz"],
-        ),
-    }
-    columns = {
-        **{f"pk2{c}": i for i, c in enumerate(("xx", "yy", "zz", "yz", "xz", "xy"))}
-    }
-    columns |= {
-        f"pk1{i}{j}": 3 * a + b
-        for a, i in enumerate("xyz")
-        for b, j in enumerate("xyz")
-    }
-    for name, mesh in bar_meshes.items():
-        simu = svk_bar(mesh, 0.3)
-        pk2_names, pk1_names = names[mesh.dim]
-
-        with subtests.test("lists the components, then the whole tensor", mesh=name):
-            available = simu.get_results_available()
-            assert all(n in available for n in [*pk2_names, "pk2", *pk1_names, "pk1"])
-
-        with subtests.test("reads a component as its column of the tensor", mesh=name):
-            for tensor, components in (("pk2", pk2_names), ("pk1", pk1_names)):
-                whole = simu.get_result(tensor, at_nodes=False)
-                for component in components:
-                    values = simu.get_result(component, at_nodes=False)
-                    assert np.allclose(
-                        values,
-                        whole[:, columns[component]],
-                        rtol=1e-12,
-                        atol=1e-12 * np.abs(whole).max(),
-                    )
-
-    with subtests.test("rejects a name that is not a component"):
-        simu = svk_bar(bar_meshes["TRI3"])
-        for wrong in ("pk1vm", "pk2vm", "pk1xz", "pk2yz", "Sxz2"):
-            with pytest.raises(ValueError, match="is not a result"):
-                simu.get_result(wrong)
 
 
 def test_Hyperelastic_get_results_displacement_matrix(
