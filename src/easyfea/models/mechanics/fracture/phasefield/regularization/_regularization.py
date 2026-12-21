@@ -7,6 +7,8 @@
 
 from abc import ABC, abstractmethod
 
+import numpy as np
+
 from ......fem import FeArray
 from ......utilities import _types
 
@@ -47,7 +49,7 @@ def broadcast_gc(Gc: float | _types.FloatArray, psip: FeArray) -> FeArray | floa
 
 
 class AT1(_Regularization):
-    """The linear crack density w(d) = d, cw = 8/3."""
+    """The linear crack density w(d) = d, cw = 8/3, with an elastic threshold psi_c."""
 
     @property
     def cw(self) -> float:
@@ -56,16 +58,26 @@ class AT1(_Regularization):
     def compute_crack_density(self, d: FeArray) -> FeArray:
         return FeArray.asfearray(d)
 
+    @staticmethod
+    def get_elastic_threshold(
+        Gc: float | _types.FloatArray, l0: float
+    ) -> float | _types.FloatArray:
+        """psi_c = 3 Gc / (16 l0), the psi+ below which no damage starts, in J/m3."""
+        return 3 * Gc / (16 * l0)
+
     def get_reaction(
         self, psip: FeArray, Gc: float | _types.FloatArray, l0: float
     ) -> FeArray:
-        return FeArray.asfearray(2 * psip)
+        """2 max(psi+, psi_c): below psi_c, the damage decays over √2 l0 instead of filling the body."""
+        psic = self.get_elastic_threshold(broadcast_gc(Gc, psip), l0)
+        return FeArray.asfearray(2 * np.maximum(psip, psic))
 
     def get_source(
         self, psip: FeArray, Gc: float | _types.FloatArray, l0: float
     ) -> FeArray:
-        Gc_e_q = broadcast_gc(Gc, psip)
-        f = 2 * psip - ((3 * Gc_e_q) / (8 * l0))
+        """max(2 (psi+ - psi_c), 0)."""
+        psic = self.get_elastic_threshold(broadcast_gc(Gc, psip), l0)
+        f = 2 * (psip - psic)
         abs_f = abs(f)
         return FeArray.asfearray((f + abs_f) / 2)
 

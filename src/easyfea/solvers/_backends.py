@@ -141,19 +141,29 @@ class _Serial(Backend):
     def solve(self, A, b, system, comm):
         rows = np.flatnonzero(~system.known)
         x = np.zeros(b.size)
-        x[rows] = self._solve_axb(A[rows][:, rows], b[rows], self._get_x0(b.size)[rows])
+        x[rows] = self._solve_axb(
+            A[rows][:, rows],
+            b[rows],
+            self._get_x0(b.size)[rows],
+            rows,
+        )
         return x
 
     @abstractmethod
     def _solve_axb(
-        self, A: sparse.csr_matrix, b: _types.FloatArray, x0: _types.FloatArray
-    ) -> _types.FloatArray: ...
+        self,
+        A: sparse.csr_matrix,
+        b: _types.FloatArray,
+        x0: _types.FloatArray,
+        rows: _types.IntArray,
+    ) -> _types.FloatArray:
+        """x of `A x = b` on the unknown `rows`, which `A`, `b` and `x0` are already restricted to."""
 
 
 class _Direct(_Serial):
     """scipy's or pypardiso's spsolve."""
 
-    def _solve_axb(self, A, b, x0):
+    def _solve_axb(self, A, b, x0, rows):
         if self.type == SolverType.PYPARDISO and CAN_USE_PYPARDISO:
             return pypardiso.spsolve(A, b)
         if self.type == SolverType.SCIPY:
@@ -167,7 +177,7 @@ class _Direct(_Serial):
 class _Iterative(_Serial):
     """scipy's cg, bicg, gmres or lgmres."""
 
-    def _solve_axb(self, A, b, x0):
+    def _solve_axb(self, A, b, x0, rows):
         if self.type == SolverType.CG:
             x, _ = sla.cg(A, b, x0, maxiter=None)
         elif self.type == SolverType.BICG:
@@ -180,22 +190,23 @@ class _Iterative(_Serial):
 
 
 class _LsqLinear(_Serial):
-    """scipy's lsq_linear within the bounds `lb`, `ub`."""
+    """scipy's lsq_linear within the bounds `lb`, `ub`, one per unknown of the system (known rows included)."""
 
     def __init__(self, x0=None, lb=None, ub=None) -> None:
         super().__init__(SolverType.LSQ_LINEAR, x0)
         self.lb = [] if lb is None else lb
         self.ub = [] if ub is None else ub
 
-    def _solve_axb(self, A, b, x0):
-        lb, ub = self.lb, self.ub
+    def _solve_axb(self, A, b, x0, rows):
+        lb = np.asarray(self.lb)
+        ub = np.asarray(self.ub)
         assert len(lb) == len(ub) != 0
         from scipy.optimize import lsq_linear
 
         return lsq_linear(
             A,
             b,
-            bounds=(lb, ub),
+            bounds=(lb[rows], ub[rows]),
             tol=1e-10,
             method="trf",
             verbose=0,

@@ -501,18 +501,13 @@ class PhaseField(_Simu):
 
         tic = Tic()
 
-        dim = self.mesh.dim
-        A = np.eye(dim) if pfm.A is None else pfm.A
-        if np.shape(A) != (dim, dim):
-            raise ValueError(
-                f"A must be a ({dim}, {dim}) array on a {dim}D mesh, got {np.shape(A)}."
-            )
-
         matrix_type = self.__history_matrix_type
         reaction_e = operators.bilinear.uv(
             group_elem, pfm.get_reaction(psip_e_q), matrix_type=matrix_type
         )
-        diffusion_e = operators.bilinear.grad_u_a_grad_v(group_elem, A, pfm.k)
+        diffusion_e = operators.bilinear.grad_u_a_grad_v(
+            group_elem, self.__get_diffusion_tensor(), pfm.k
+        )
         source_e = operators.linear.v(
             group_elem, pfm.get_source(psip_e_q), matrix_type=matrix_type
         )
@@ -520,6 +515,17 @@ class PhaseField(_Simu):
         tic.tac("Matrix", "Construct Kd_e and Fd_e", self._verbosity)
 
         return reaction_e + diffusion_e, source_e
+
+    def __get_diffusion_tensor(self) -> _types.FloatArray:
+        """The model's diffusion tensor A, the identity by default, checked against the mesh dimension."""
+        dim = self.mesh.dim
+        A = self.phase_field_model.A
+        A = np.eye(dim) if A is None else A
+        if np.shape(A) != (dim, dim):
+            raise ValueError(
+                f"A must be a ({dim}, {dim}) array on a {dim}D mesh, got {np.shape(A)}."
+            )
+        return A
 
     def __solve_damage(self) -> _types.FloatArray:
         """Computes the damage field."""
@@ -635,17 +641,41 @@ class PhaseField(_Simu):
         return psi_elas
 
     def _compute_psi_crack(self) -> float:
-        """Computes crack's energy."""
+        """Crack energy ``∫ Gc/cw (w(d)/l0 + l0 ∇d·A·∇d) dΩ``, collective on `mesh.comm`; not ``1/2 dᵀ K d``, whose reaction holds ``2 psi+``."""
 
         tic = Tic()
 
-        d = self.damage
-        with np.errstate(divide="ignore", over="ignore", invalid="ignore"):
-            psi_crack = self.compute_energy("K", d, self.D, self.get_dofs(self.D))
+        pfm = self.phase_field_model
+        A = self.__get_diffusion_tensor()
+        matrix_type = self.__history_matrix_type
+        d_n = self._get_node_values(self.D)
+
+        psi_crack = 0.0
+        for group_elem in self._get_list_group_elem(self.D):
+            # l0 ∇d·A·∇d Gc/cw = 1/2 k ∇d·A·∇d
+            diffusion_e = operators.bilinear.grad_u_a_grad_v(group_elem, A, pfm.k)
+            d_e = d_n.reshape(-1)[group_elem.connect]
+            gradient_e = 0.5 * np.sum((diffusion_e @ d_e[..., None])[..., 0] * d_e, 1)
+            # w(d) Gc/(cw l0), integrated through the partition of unity of the shape functions
+            d_e_q = group_elem.interpolate_at_quadrature_points(d_n, matrix_type)
+            Gc_e_q = FeArray.broadcast_coef(pfm.Gc, *d_e_q.shape[:2])
+            w_e_q = pfm.regularization.compute_crack_density(d_e_q)
+            density_e_q = Gc_e_q / (pfm.cw * pfm.l0) * w_e_q
+            density_e = operators.linear.v(
+                group_elem, density_e_q, matrix_type=matrix_type
+            ).sum(1)
+            psi_crack += mpi.sum_owned(
+                gradient_e + density_e,
+                group_elem._element_owners,
+                group_elem.rank,
+                None,
+            )
+
+        psi_crack = mpi.reduce_sum(psi_crack, self.mesh.comm) * self.thickness
 
         tic.tac("PostProcessing", "Calc Psi Crack", False)
 
-        return psi_crack
+        return float(psi_crack)
 
     def _compute_psi_ext(self, f: _types.FloatArray) -> float:
         """Computes external's energy."""

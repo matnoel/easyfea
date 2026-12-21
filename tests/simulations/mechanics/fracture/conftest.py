@@ -12,6 +12,7 @@ import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
 from easyfea.fem import FeArray
+from easyfea.geoms import Rectangle
 from easyfea.models.mechanics.fracture import phasefield
 
 
@@ -28,6 +29,14 @@ PhaseField = simulations.mechanics.fracture.PhaseField
 def bar(construct_mesh) -> Mesh:
     """4 QUAD4 in a row."""
     return construct_mesh(ElemType.QUAD4, num_cells=(4, 1))
+
+
+@pytest.fixture
+def crack_bar() -> Mesh:
+    """A 1 × h bar of 200 QUAD4 in a row, h = L0 / 20: resolves a crack profile from x = 0."""
+    h = L0 / 20
+    contour = Rectangle((0, 0), (1, h), h)
+    return contour.create_mesh_2d([], ElemType.QUAD4, is_organised=True)
 
 
 class _AllTensile(phasefield.split._Split):

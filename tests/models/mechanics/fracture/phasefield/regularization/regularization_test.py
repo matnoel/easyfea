@@ -9,6 +9,7 @@ import pickle
 import numpy as np
 import pytest
 
+from easyfea.fem import FeArray
 from easyfea.models.mechanics.fracture import phasefield
 
 from tests._checks import rel_error
@@ -68,8 +69,30 @@ def test_AT1_compute_crack_density(damage):
     assert rel_error(regu.AT1().compute_crack_density(damage), damage) < TOL
 
 
-def test_AT1_get_reaction(psi):
-    assert rel_error(regu.AT1().get_reaction(psi, GC, L0), 2 * psi) < TOL
+def test_AT1_get_elastic_threshold(subtests):
+    with subtests.test("is 3 Gc / (16 l0)"):
+        assert np.isclose(regu.AT1.get_elastic_threshold(GC, L0), 3 * GC / (16 * L0))
+    with subtests.test("is per point for a heterogeneous Gc"):
+        Gc = np.array([1.0, 2.0])
+        assert rel_error(regu.AT1().get_elastic_threshold(Gc, L0), 3 * Gc / 8) < TOL
+    with subtests.test("is the uniform psi+ the damage starts at"):
+        # d = (source / reaction) is 0 there and positive just above
+        psi_c = regu.AT1.get_elastic_threshold(GC, L0)
+        psi = FeArray.asfearray(np.array([[psi_c, 1.01 * psi_c]]))
+        d = np.asarray(regu.AT1().get_source(psi, GC, L0)) / (2 * psi_c)
+        assert d[0, 0] == 0 and d[0, 1] > 0
+
+
+def test_AT1_get_reaction(psi, subtests):
+    psi_c = regu.AT1.get_elastic_threshold(GC, L0)
+    reaction = regu.AT1().get_reaction(psi, GC, L0)
+    with subtests.test("is 2 psi_c below the elastic threshold psi_c"):
+        below = np.asarray(psi) < psi_c
+        assert below.sum() == 2
+        assert rel_error(np.asarray(reaction)[below], 2 * psi_c) < TOL
+    with subtests.test("is 2 psi above it"):
+        above = np.asarray(psi) >= psi_c
+        assert rel_error(np.asarray(reaction)[above], 2 * np.asarray(psi)[above]) < TOL
 
 
 def test_AT1_get_source(psi, subtests):

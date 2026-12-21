@@ -1393,10 +1393,12 @@ def test__Simu_get_lb_ub(simu, monkeypatch, subtests):
         assert [b.size for b in simu.get_lb_ub(simu.field)] == [0, 0]
 
     with subtests.test("the bounds constrain a solve"):
+        # one bound per dof, the imposed ones included
         _, unknown = simu.get_known_and_unknown_dofs(simu.field)
         free_x = unknown % 2 == 0
-        lb, ub = np.full(unknown.size, -np.inf), np.full(unknown.size, np.inf)
-        ub[free_x] = 0.5 * UD
+        num_dofs = simu.displacement.size
+        lb, ub = np.full(num_dofs, -np.inf), np.full(num_dofs, np.inf)
+        ub[unknown[free_x]] = 0.5 * UD
         monkeypatch.setattr(simu, "get_lb_ub", lambda field_name: (lb, ub))
         simu.solver = SolverType.LSQ_LINEAR
 

@@ -136,7 +136,7 @@ def test_PhaseField(
 
     d = 0.3
     psi = E * STRAIN**2 / 2
-    r = GC / L0 + E * STRAIN**2
+    r = GC / L0  # AT2's crack density Gc d² / (cw l0) is r d² / 2
     for name, elem_type, order in (
         ("Q2 on QUAD4", ElemType.QUAD4, 2),
         ("Q1 on QUAD9", ElemType.QUAD9, 1),
@@ -216,6 +216,7 @@ def test_PhaseField_solve(
     pulled_steps,
     pull_bar,
     bar,
+    crack_bar,
     subtests,
 ):
     if mpi.SIZE > 1:
@@ -257,6 +258,33 @@ def test_PhaseField_solve(
 
         with pytest.raises(TypeError, match="only implemented"):
             simu.solve()
+
+    def cracked_at_end(regularization, irreversibility):
+        """The unloaded crack bar, d = 1 imposed at x = 0, solved once."""
+        pfm = pf.PhaseField(
+            GC, L0, split=pf.split.Bourdin(), regularization=regularization
+        )
+        simu = make_phasefield(crack_bar, model=pfm)
+        simu.irreversibility = irreversibility
+        nodes_end = crack_bar.get_nodes_where(lambda x, y, z: x == 0)
+        simu.add_dirichlet(crack_bar.nodes, [0, 0], ["x", "y"])
+        simu.add_dirichlet(nodes_end, [1], ["d"], simu.D)
+        simu.solve()
+        return simu, crack_bar.coord[:, 0], nodes_end
+
+    with subtests.test("an unloaded AT1 crack stays within a few l0"):
+        # below the elastic threshold the damage decays over √2 l0; it used to fill the bar
+        simu, x, _ = cracked_at_end(regu.AT1(), Irreversibility.HISTORY)
+
+        assert simu.damage[x >= 6 * L0].max() < 2 * np.exp(-6 / np.sqrt(2))
+
+    with subtests.test("BOUND_CONSTRAIN solves with an imposed damage"):
+        # the bounds hold every unknown, the system only the free ones
+        simu, x, nodes_end = cracked_at_end(regu.AT2(), Irreversibility.BOUND_CONSTRAIN)
+
+        assert np.all(simu.damage[nodes_end] == 1)
+        assert np.all((simu.damage >= 0) & (simu.damage <= 1))
+        assert rel_error(simu.damage, np.exp(-x / L0), scale=1.0) < 5e-2
 
     every_step, looked = two_groups(), two_groups()
     pulled_steps(every_step, UNLOADED)
@@ -390,14 +418,32 @@ def test_PhaseField__compute_psi_elas(bar_phasefield, bar, subtests):
         assert rel_error(simu._compute_psi_elas(), (1 - d) ** 2 * psi * bar.area) < 1e-9
 
 
-def test_PhaseField__compute_psi_crack(bar_phasefield, bar, subtests):
-    with subtests.test("of a uniform damage has no gradient term"):
-        # 1/2 dᵀ Kd d, whose reaction is Gc/l0 + 2 psi+ for AT2
-        d = 0.3
-        simu = bar_phasefield(bar, d=d)
-        r = GC / L0 + E * STRAIN**2
+def test_PhaseField__compute_psi_crack(bar_phasefield, bar, crack_bar, subtests):
+    d = 0.3
+    for regularization, w in ((regu.AT1(), d), (regu.AT2(), d**2)):
+        name = str(regularization)
+        with subtests.test("of a uniform damage is Gc w(d) / (cw l0)", name=name):
+            # the bar is pulled: psi+ is elastic energy, never crack energy
+            simu = bar_phasefield(bar, regularization=regularization, d=d)
+            expected = GC * w / (regularization.cw * L0) * bar.area
 
-        assert rel_error(simu._compute_psi_crack(), r * d**2 / 2 * bar.area) < 1e-12
+            assert rel_error(simu._compute_psi_crack(), expected) < 1e-12
+
+    x = crack_bar.coord[:, 0]
+    height = crack_bar.coord[:, 1].max()
+    profiles = {
+        "AT1": (regu.AT1(), np.clip(1 - x / (2 * L0), 0, None) ** 2),
+        "AT2": (regu.AT2(), np.exp(-x / L0)),
+    }
+    for name, (regularization, profile) in profiles.items():
+        with subtests.test(
+            "of the optimal profile of an end crack is Gc h / 2", name=name
+        ):
+            # Wu et al. 2020, Table 1: a crack in the bar costs Gc h, half of its profile half of it
+            simu = bar_phasefield(crack_bar, regularization=regularization)
+            simu._set_dofs_values(simu.D, profile)
+
+            assert rel_error(simu._compute_psi_crack(), GC * height / 2) < 1e-3
 
 
 def test_PhaseField__compute_psi_ext(bar_phasefield, bar, subtests):
