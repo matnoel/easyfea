@@ -638,6 +638,73 @@ def test_PhaseField_get_results_available(
             assert set(missing).isdisjoint(element_fields)
 
 
+def test_PhaseField__stress_results(
+    affine_phasefield, all_tensile_split, construct_mesh, subtests
+):
+    square = construct_mesh(ElemType.QUAD4, num_cells=2)
+
+    with subtests.test("in plane strain, of a split defining it, has its Szz"):
+        simu = affine_phasefield(square, pf.split.Bourdin())
+
+        assert simu._stress_results == ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
+
+    with subtests.test("in plane strain, of a split not defining it, has no Szz"):
+        simu = affine_phasefield(square, all_tensile_split)
+
+        assert simu._stress_results == ["Sxx", "Syy", "Sxy"]
+
+    with subtests.test("in plane stress always has its Szz"):
+        simu = affine_phasefield(square, all_tensile_split)
+        simu.material.is_plane_strain = False
+
+        assert simu._stress_results == ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
+
+    with subtests.test("in 3D has the six components"):
+        simu = affine_phasefield(construct_mesh(ElemType.HEXA8), pf.split.Bourdin())
+
+        assert simu._stress_results == [
+            "Sxx",
+            "Syy",
+            "Szz",
+            "Syz",
+            "Sxz",
+            "Sxy",
+            "Svm",
+            "stress",
+        ]
+
+
+def test_PhaseField__strain_results(
+    affine_phasefield, all_tensile_split, construct_mesh, subtests
+):
+    square = construct_mesh(ElemType.QUAD4, num_cells=2)
+
+    with subtests.test("in plane strain always has its Ezz"):
+        simu = affine_phasefield(square, all_tensile_split)
+
+        assert simu._strain_results == ["Exx", "Eyy", "Ezz", "Exy", "Evm", "strain"]
+
+    with subtests.test("in plane stress, of a split not defining it, has no Ezz"):
+        simu = affine_phasefield(square, all_tensile_split)
+        simu.material.is_plane_strain = False
+
+        assert simu._strain_results == ["Exx", "Eyy", "Exy"]
+
+    with subtests.test("in 3D has the six components"):
+        simu = affine_phasefield(construct_mesh(ElemType.HEXA8), pf.split.Bourdin())
+
+        assert simu._strain_results == [
+            "Exx",
+            "Eyy",
+            "Ezz",
+            "Eyz",
+            "Exz",
+            "Exy",
+            "Evm",
+            "strain",
+        ]
+
+
 def test_PhaseField__get_result(
     affine_phasefield,
     all_tensile_split,
