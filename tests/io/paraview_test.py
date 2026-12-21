@@ -129,7 +129,7 @@ def test_save_simu(request, tmp_path, subtests):
         np.testing.assert_allclose(
             vtu.point_data["pressure"], pressure_simu.get_result("pressure")
         )
-        assert np.isfinite(vtu.cell_data["piola_kirchhoff"]).all()
+        assert np.isfinite(vtu.cell_data["pk2"]).all()
 
 
 def test__save_mesh(construct_mesh, tmp_path):

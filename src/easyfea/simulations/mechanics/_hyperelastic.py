@@ -18,6 +18,7 @@ from ...fem import MatrixType, FeArray, Kinematics, operators
 from ...models.mechanics.hyperelastic._laws import _Hyperelastic
 from .._utils import (
     get_result_strain_or_stress_field,
+    get_result_tensor_field,
     get_stress_names,
     get_strain_names,
     _concatenate,
@@ -237,7 +238,9 @@ class Hyperelastic(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.mesh.dim, "piola_kirchhoff"),
+            *get_stress_names(self.material, self.mesh.dim),
+            "pk2",
+            "pk1",
             *get_strain_names(self.material, self.mesh.dim, "green_lagrange"),
             "strain_energy",
             "strain_energy_e",
@@ -247,9 +250,14 @@ class Hyperelastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material, self.mesh.dim, "piola_kirchhoff"):
+        if result in get_stress_names(self.material, self.mesh.dim):
+            field = self._compute_cauchy()
+            values_e = get_result_strain_or_stress_field(field, result)
+        elif result == "pk2":
             field = self._compute_second_piola_kirchhoff()
             values_e = get_result_strain_or_stress_field(field, result)
+        elif result == "pk1":
+            values_e = get_result_tensor_field(self._compute_first_piola_kirchhoff())
         elif result in get_strain_names(self.material, self.mesh.dim, "green_lagrange"):
             field = self._compute_green_lagrange()
             values_e = get_result_strain_or_stress_field(field, result)
@@ -303,7 +311,33 @@ class Hyperelastic(_Simu):
         matrix_type = matrix_type or self.matrix_type
         u = self._get_node_values()
         return {
-            group_elem: self.material.compute_epsilon_3d(
+            group_elem: self.material.compute_epsilon(
+                Kinematics(group_elem, u, matrix_type)
+            )
+            for group_elem in self._get_list_group_elem()
+        }
+
+    def _compute_first_piola_kirchhoff(
+        self, matrix_type: MatrixType | None = None
+    ) -> dict[_GroupElem, FeArray]:
+        """First Piola-Kirchhoff stress ``F S`` (ne, nq, 9) per group, row by row."""
+        matrix_type = matrix_type or self.matrix_type
+        u = self._get_node_values()
+        return {
+            group_elem: self.material.compute_pk1(
+                Kinematics(group_elem, u, matrix_type)
+            )
+            for group_elem in self._get_list_group_elem()
+        }
+
+    def _compute_cauchy(
+        self, matrix_type: MatrixType | None = None
+    ) -> dict[_GroupElem, FeArray]:
+        """Cauchy stress ``J⁻¹ F S Fᵀ`` (ne, nq, 6) per group."""
+        matrix_type = matrix_type or self.matrix_type
+        u = self._get_node_values()
+        return {
+            group_elem: self.material.compute_cauchy(
                 Kinematics(group_elem, u, matrix_type)
             )
             for group_elem in self._get_list_group_elem()
@@ -316,7 +350,7 @@ class Hyperelastic(_Simu):
         matrix_type = matrix_type or self.matrix_type
         u = self._get_node_values()
         return {
-            group_elem: self.material.compute_sigma_3d(
+            group_elem: self.material.compute_pk2(
                 Kinematics(group_elem, u, matrix_type)
             )
             for group_elem in self._get_list_group_elem()
@@ -337,9 +371,9 @@ class Hyperelastic(_Simu):
     def get_results_at_nodes_and_elements(self, details=False):
         nodes_field = ["displacement"]
         if details:
-            elements_field = ["green_lagrange", "piola_kirchhoff"]
+            elements_field = ["green_lagrange", "stress", "pk2"]
         else:
-            elements_field = ["piola_kirchhoff"]
+            elements_field = ["stress", "pk2"]
         if isinstance(self.time_scheme, hyperbolic._Hyperbolic):
             nodes_field.extend(["velocity", "accel"])
         return nodes_field, elements_field

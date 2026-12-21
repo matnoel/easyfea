@@ -4,6 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import numpy as np
+
 import pytest
 
 from easyfea import ElemType, models, simulations
@@ -298,9 +299,10 @@ def test_Hyperelastic_get_results_available(
             construct_mesh(ElemType.HEXA8)
         ).get_results_available()
 
-        assert block(available_2d, [*stress_2d, "piola_kirchhoff"])
+        assert block(available_2d, [*stress_2d, "stress"])
+        assert "pk2" in available_2d and "pk1" in available_2d
         assert block(available_2d, [*strain_2d, "green_lagrange"])
-        assert block(available_3d, [*stress_3d, "piola_kirchhoff"])
+        assert block(available_3d, [*stress_3d, "stress"])
         assert block(available_3d, [*strain_3d, "green_lagrange"])
 
 
@@ -334,7 +336,11 @@ def test_Hyperelastic__get_result(
                 inject_affine(simu, simu.field, 10 * GRAD)
 
             assert np.abs(result_e(simu_2d, "Szz")).max() > 0
-            assert_same_results(simu_2d, simu_3d, ("piola_kirchhoff", *STRESS_NAMES))
+            assert_same_results(
+                simu_2d,
+                simu_3d,
+                ("stress", "pk2", *STRESS_NAMES),
+            )
             assert_same_results(simu_2d, simu_3d, ("green_lagrange", *STRAIN_NAMES))
 
 
@@ -425,6 +431,90 @@ def test_Hyperelastic__compute_second_piola_kirchhoff(
 
         assert rel_error(component(stress, mesh, 0), tau) < 1e-14
         assert np.abs(component(stress, mesh, 1)).max() == 0
+
+
+def test_Hyperelastic__compute_cauchy(svk_bar, bar_meshes, subtests):
+    strain = 0.3
+    for name, mesh in bar_meshes.items():
+        with subtests.test("of a stretch is J⁻¹ F S Fᵀ", mesh=name):
+            simu = svk_bar(mesh, strain)
+
+            S = simu._compute_second_piola_kirchhoff()
+            sigma = simu._compute_cauchy()
+
+            # F = diag(1 + e, 1, 1), J = 1 + e
+            assert (
+                rel_error(
+                    component(sigma, mesh, 0), (1 + strain) * component(S, mesh, 0)
+                )
+                < 1e-12
+            )
+            assert (
+                rel_error(
+                    component(sigma, mesh, 1), component(S, mesh, 1) / (1 + strain)
+                )
+                < 1e-12
+            )
+
+    with subtests.test("names the Cauchy and the Piola-Kirchhoff stress"):
+        mesh = bar_meshes["TRI3"]
+        simu = svk_bar(mesh, strain)
+
+        assert (
+            rel_error(
+                simu.get_result("Sxx", at_nodes=False),
+                component(simu._compute_cauchy(), mesh, 0)
+                .reshape(mesh.num_elements, -1)
+                .mean(1),
+            )
+            < 1e-12
+        )
+        assert (
+            rel_error(
+                simu.get_result("pk2", at_nodes=False)[:, 0],
+                component(simu._compute_second_piola_kirchhoff(), mesh, 0)
+                .reshape(mesh.num_elements, -1)
+                .mean(1),
+            )
+            < 1e-12
+        )
+
+
+def test_Hyperelastic__compute_first_piola_kirchhoff(svk_bar, bar_meshes, subtests):
+    strain = 0.3
+    for name, mesh in bar_meshes.items():
+        with subtests.test("of a stretch is F S", mesh=name):
+            simu = svk_bar(mesh, strain)
+
+            S = simu._compute_second_piola_kirchhoff()
+            P = simu._compute_first_piola_kirchhoff()
+
+            # F = diag(1 + e, 1, 1): Pxx = (1 + e) Sxx, Pyy = Syy
+            for field in P.values():
+                assert field.shape[2:] == (9,)
+            Pxx = np.concatenate([np.ravel(f[..., 0]) for f in P.values()])
+            Pyy = np.concatenate([np.ravel(f[..., 4]) for f in P.values()])
+            assert rel_error(Pxx, (1 + strain) * component(S, mesh, 0)) < 1e-12
+            assert rel_error(Pyy, component(S, mesh, 1)) < 1e-12
+
+    with subtests.test("names the whole tensor, row by row"):
+        mesh = bar_meshes["TRI3"]
+        simu = svk_bar(mesh, strain)
+
+        pk1 = simu.get_result("pk1", at_nodes=False)
+
+        assert pk1.shape == (mesh.num_elements, 9)
+        # Pxx = (1 + e) Sxx, and the other rows are zero but Pyy = Syy
+        assert (
+            rel_error(
+                pk1[:, 0], (1 + strain) * simu.get_result("pk2", at_nodes=False)[:, 0]
+            )
+            < 1e-12
+        )
+        assert (
+            rel_error(pk1[:, 4], simu.get_result("pk2", at_nodes=False)[:, 1]) < 1e-12
+        )
+        assert np.abs(pk1[:, [1, 2, 3, 5, 6, 7]]).max() < 1e-12
 
 
 def test_Hyperelastic_get_results_displacement_matrix(

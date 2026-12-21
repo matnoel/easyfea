@@ -10,7 +10,7 @@ import numpy as np
 from typing import Callable
 
 # utilities
-from ....fem import FeArray, tensor_prod, normalize
+from ....fem import FeArray, tensor_prod, normalize, transpose
 from ....fem import Kinematics
 
 # others
@@ -118,12 +118,12 @@ class _Hyperelastic(_IModel, ABC):
         """Ezz is defined: always, 0 below 3D."""
         return True
 
-    def compute_sigma_3d(
+    def compute_pk2(
         self,
         kinematics: Kinematics,
         pressure: float | FeArray.FeArrayALike | None = None,
     ) -> FeArray:
-        """Total PK2 (ne, nq, 6) in Kelvin-Mandel form, ``compute_dWde`` + active stress, zz kept; a u/p ``pressure`` adds ``−p J C⁻¹``.
+        """Total second Piola-Kirchhoff stress ``S`` (ne, nq, 6) in Kelvin-Mandel form: ``compute_dWde`` + active stress, zz kept; a u/p ``pressure`` adds ``−p J C⁻¹``.
 
         Below 3D the passive fibres stay in plane, as in ``compute_dWde``, while the active stress keeps the whole ``T̂ ⊗ T̂``.
         """
@@ -138,7 +138,29 @@ class _Hyperelastic(_IModel, ABC):
             S_e_q = S_e_q - pressure * dJdE_e_q
         return S_e_q
 
-    def compute_epsilon_3d(self, kinematics: Kinematics) -> FeArray:
+    def compute_pk1(
+        self,
+        kinematics: Kinematics,
+        pressure: float | FeArray.FeArrayALike | None = None,
+    ) -> FeArray:
+        """First Piola-Kirchhoff (nominal) stress ``P = F S`` (ne, nq, 9), ``S`` being :meth:`compute_pk2`. Not symmetric, so the 9 components of the matrix come row by row: ``P[i, J]`` at ``3 i + J`` is the force along ``i`` per reference area of normal ``J``."""
+        ne, nq, _ = kinematics._get_dims()
+        S_e_q = _kelvin_mandel.vector_to_matrix(self.compute_pk2(kinematics, pressure))
+        P_e_q = kinematics.compute_jacobian_matrix() @ S_e_q
+        return P_e_q.reshape(ne, nq, 9)
+
+    def compute_cauchy(
+        self,
+        kinematics: Kinematics,
+        pressure: float | FeArray.FeArrayALike | None = None,
+    ) -> FeArray:
+        """Cauchy stress ``σ = J⁻¹ F S Fᵀ`` (ne, nq, 6) in Kelvin-Mandel form, ``S`` being :meth:`compute_pk2`; ``σzz = Szz / J`` in plane strain, where ``Fzz = 1``."""
+        S_e_q = self.compute_pk2(kinematics, pressure)
+        F_e_q = kinematics.compute_jacobian_matrix()
+        sigma_e_q = F_e_q @ _kelvin_mandel.vector_to_matrix(S_e_q) @ transpose(F_e_q)
+        return matrix_to_vector(sigma_e_q) / kinematics.compute_jacobian()
+
+    def compute_epsilon(self, kinematics: Kinematics) -> FeArray:
         """Green-Lagrange strain (ne, nq, 6) in Kelvin-Mandel form, Ezz = 0 below 3D."""
         return FeArray.asfearray(
             tensor_to_kelvin(kinematics.compute_green_lagrange(), 2)

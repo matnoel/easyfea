@@ -12,7 +12,11 @@ import numpy as np
 import pytest
 
 from easyfea.fem import FeArray
-from easyfea.fem._kelvin_mandel import INDEX, expand_vector, reduce_vector
+from easyfea.fem._kelvin_mandel import (
+    INDEX,
+    expand_vector,
+    reduce_vector,
+)
 from easyfea.models.mechanics.hyperelastic import (
     AutoDiff,
     CiarletGeymonat,
@@ -187,37 +191,37 @@ def test__Hyperelastic_has_epsilon3d(every_law, subtests):
             assert law().has_epsilon3d
 
 
-def test__Hyperelastic_compute_sigma_3d(
+def test__Hyperelastic_compute_pk2(
     every_law, kinematics_of, plane_strain, active, subtests
 ):
     kinematics2, kinematics3 = plane_strain(2), plane_strain(3)
     kinematics = kinematics_of(2)
     for name, law in every_law.items():
         with subtests.test("is the 3D plane strain PK2", law=name):
-            sigma = law().compute_sigma_3d(kinematics2)
+            sigma = law().compute_pk2(kinematics2)
             assert isinstance(sigma, FeArray) and sigma.shape == (1, 4, 6)
             assert np.abs(np.asarray(sigma)[..., ZZ]).max() > 0
             expected = np.asarray(law().compute_dWde(kinematics3))[0, 0]
             assert at_every_point(sigma, expected) < TOL
         with subtests.test("in-plane parts are compute_dWde", law=name):
             material = law()
-            sigma = material.compute_sigma_3d(kinematics)
+            sigma = material.compute_pk2(kinematics)
             assert (
                 rel_error(reduce_vector(sigma, 2), material.compute_dWde(kinematics))
                 < TOL
             )
     with subtests.test("adds the whole active stress"):
         # FIBER leaves the plane: τ·T̂z² lands in Szz, τ·T̂yT̂z and τ·T̂xT̂z in the shears
-        passive = SaintVenantKirchhoff(LMBDA, MU).compute_sigma_3d(kinematics2)
-        total = active(kinematics2).compute_sigma_3d(kinematics2)
+        passive = SaintVenantKirchhoff(LMBDA, MU).compute_pk2(kinematics2)
+        total = active(kinematics2).compute_pk2(kinematics2)
         expected = passive + TAU * mandel(np.outer(FIBER, FIBER) / 9)
         assert rel_error(total, expected) < TOL
     with subtests.test("pressure adds -p J C^-1"):
         p = 3.0
         material = NeoHookean(K)
-        pressure = material.compute_sigma_3d(
-            kinematics2, p
-        ) - material.compute_sigma_3d(kinematics2)
+        pressure = material.compute_pk2(kinematics2, p) - material.compute_pk2(
+            kinematics2
+        )
         C = F_PLANE.T @ F_PLANE
         expected = mandel(-p * np.linalg.det(F_PLANE) * np.linalg.inv(C))
         assert at_every_point(pressure, expected) < TOL
@@ -227,14 +231,14 @@ def test__Hyperelastic_compute_sigma_3d(
         rest, p = plane_strain(2, scale=0.0), 3.0
         ne, nq = rest.compute_jacobian().shape
         p_e_q = FeArray.asfearray(np.full((ne, nq), p))
-        sigma = NeoHookean(K).compute_sigma_3d(rest, p_e_q)
+        sigma = NeoHookean(K).compute_pk2(rest, p_e_q)
         assert at_every_point(sigma, -p * np.array([1, 1, 1, 0, 0, 0])) < TOL
         assert von_mises(sigma).max() < TOL * p
         assert von_mises(expand_vector(reduce_vector(sigma, 2), 2)).min() > 0.9 * p
 
 
-def test__Hyperelastic_compute_epsilon_3d(plane_strain):
-    epsilon = SaintVenantKirchhoff(LMBDA, MU).compute_epsilon_3d(plane_strain(2))
+def test__Hyperelastic_compute_epsilon(plane_strain):
+    epsilon = SaintVenantKirchhoff(LMBDA, MU).compute_epsilon(plane_strain(2))
     assert isinstance(epsilon, FeArray) and epsilon.shape == (1, 4, 6)
     assert not np.any(np.asarray(epsilon)[..., ZZ])
     expected = mandel((F_PLANE.T @ F_PLANE - np.eye(3)) / 2)

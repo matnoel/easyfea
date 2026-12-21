@@ -26,6 +26,15 @@ applies the PEP 8 section first; the names below are the ones that section produ
   results stay `"heat"` and `"heat_rate"` (#83).
 - **Breaking:** `DIC` and `load_dic` leave `simulations` for `easyfea.inverse.dic`
   (#83).
+- **Breaking:** the stress results of `Hyperelastic` and `IncompressibleHyperelastic`
+  are the Cauchy stress `σ = J⁻¹ F S Fᵀ`: `Sxx`…, `Svm` and `stress`, so a pure pressure
+  on a deformed body reads `Svm = 0`. The second Piola-Kirchhoff stress is the
+  6-component tensor `pk2` (it was `piola_kirchhoff`), without per-component names. The
+  hyperelastic laws' `compute_sigma_3d` and `compute_epsilon_3d` lose their `_3d`
+  (`compute_pk2`, `compute_epsilon`), as a hyperelastic law is always 3D, and
+  `compute_cauchy` is new. In small strain all the stresses coincide.
+- `Hyperelastic` and `IncompressibleHyperelastic` add the first Piola-Kirchhoff (nominal)
+  stress `P = F S` as `pk1`, the 9 components of the non-symmetric tensor row by row.
 - **Breaking:** Models are declared as `ObservedParameter` class attributes, and an
   observer that receives an `Event` it does not handle now raises `NotImplementedError`
   (#84).

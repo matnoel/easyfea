@@ -23,6 +23,7 @@ from .._simu import _Simu, TrialValues
 from ..problem._terms import Term
 from .._utils import (
     get_result_strain_or_stress_field,
+    get_result_tensor_field,
     get_stress_names,
     get_strain_names,
     _concatenate,
@@ -250,7 +251,9 @@ class IncompressibleHyperelastic(_Simu):
     def get_results_available(self) -> list[str]:
         return [
             *super().get_results_available(),
-            *get_stress_names(self.material, self.mesh.dim, "piola_kirchhoff"),
+            *get_stress_names(self.material, self.mesh.dim),
+            "pk2",
+            "pk1",
             *get_strain_names(self.material, self.mesh.dim, "green_lagrange"),
             "strain_energy",
             "strain_energy_e",
@@ -260,9 +263,14 @@ class IncompressibleHyperelastic(_Simu):
     def _get_result(
         self, result: str, at_nodes: bool = True
     ) -> _types.FloatArray | float:
-        if result in get_stress_names(self.material, self.mesh.dim, "piola_kirchhoff"):
+        if result in get_stress_names(self.material, self.mesh.dim):
+            field = self._compute_cauchy()
+            values_e = get_result_strain_or_stress_field(field, result)
+        elif result == "pk2":
             field = self._compute_second_piola_kirchhoff()
             values_e = get_result_strain_or_stress_field(field, result)
+        elif result == "pk1":
+            values_e = get_result_tensor_field(self._compute_first_piola_kirchhoff())
         elif result in get_strain_names(self.material, self.mesh.dim, "green_lagrange"):
             field = self._compute_green_lagrange()
             values_e = get_result_strain_or_stress_field(field, result)
@@ -315,10 +323,44 @@ class IncompressibleHyperelastic(_Simu):
         matrix_type = matrix_type or self.matrix_type
         u = self._get_node_values(self.U)
         return {
-            group_elem: self.material.compute_epsilon_3d(
+            group_elem: self.material.compute_epsilon(
                 self.__compute_kinematics(group_elem, u, matrix_type)
             )
             for group_elem in self._get_list_group_elem(self.U)
+        }
+
+    def _compute_first_piola_kirchhoff(
+        self, matrix_type: MatrixType | None = None
+    ) -> dict[_GroupElem, FeArray]:
+        """First Piola-Kirchhoff stress ``F S`` (ne, nq, 9) per group, row by row."""
+        matrix_type = matrix_type or self.matrix_type
+        u = self._get_node_values(self.U)
+        p = self._get_node_values(self.P)
+        return {
+            group_elem: self.material.compute_pk1(
+                kinematics := self.__compute_kinematics(group_elem, u, matrix_type),
+                p_group.interpolate_at_quadrature_points(p, kinematics.matrix_type),
+            )
+            for group_elem, p_group in zip(
+                self._get_list_group_elem(self.U), self._get_list_group_elem(self.P)
+            )
+        }
+
+    def _compute_cauchy(
+        self, matrix_type: MatrixType | None = None
+    ) -> dict[_GroupElem, FeArray]:
+        """Cauchy stress ``J⁻¹ F S Fᵀ`` (ne, nq, 6) per group."""
+        matrix_type = matrix_type or self.matrix_type
+        u = self._get_node_values(self.U)
+        p = self._get_node_values(self.P)
+        return {
+            group_elem: self.material.compute_cauchy(
+                kinematics := self.__compute_kinematics(group_elem, u, matrix_type),
+                p_group.interpolate_at_quadrature_points(p, kinematics.matrix_type),
+            )
+            for group_elem, p_group in zip(
+                self._get_list_group_elem(self.U), self._get_list_group_elem(self.P)
+            )
         }
 
     def _compute_second_piola_kirchhoff(
@@ -329,7 +371,7 @@ class IncompressibleHyperelastic(_Simu):
         u = self._get_node_values(self.U)
         p = self._get_node_values(self.P)
         return {
-            group_elem: self.material.compute_sigma_3d(
+            group_elem: self.material.compute_pk2(
                 kinematics := self.__compute_kinematics(group_elem, u, matrix_type),
                 p_group.interpolate_at_quadrature_points(p, kinematics.matrix_type),
             )
@@ -349,4 +391,8 @@ class IncompressibleHyperelastic(_Simu):
         self, details: bool = False
     ) -> tuple[list[str], list[str]]:
         elements_field = ["green_lagrange"] if details else []
-        return ["displacement", "pressure"], [*elements_field, "piola_kirchhoff"]
+        return ["displacement", "pressure"], [
+            *elements_field,
+            "stress",
+            "pk2",
+        ]

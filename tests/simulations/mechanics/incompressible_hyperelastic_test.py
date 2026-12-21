@@ -4,6 +4,7 @@
 # EasyFEA is distributed under the terms of the GNU General Public License v3, see LICENSE.txt and CREDITS.md for more information.
 
 import numpy as np
+
 import pytest
 
 from easyfea import ElemType, Mesh, models, simulations
@@ -296,16 +297,16 @@ def test_IncompressibleHyperelastic_pressure(
         assert np.abs(u - stretch_u(simu)).max() < 1e-10
         assert np.abs(simu.pressure - p).max() < 1e-10
         assert np.abs(simu.get_result("pressure") - p).max() < 1e-10
-        assert np.abs(simu.get_result("Sxx", at_nodes=False) - Sxx).max() < 1e-10
-        assert np.abs(simu.get_result("Syy", at_nodes=False)).max() < 1e-10
+        assert np.abs(simu.get_result("pk2", at_nodes=False)[:, 0] - Sxx).max() < 1e-10
+        assert np.abs(simu.get_result("pk2", at_nodes=False)[:, 1]).max() < 1e-10
 
     with subtests.test("reads the uniaxial stretch off its state", pair="P2 on TETRA4"):
         simu = at_exact_stretch("P2 on TETRA4")
 
         _, p, Sxx = uniaxial_stretch(simu.mesh.dim, STRETCH, K_LAW)
         assert np.abs(simu.get_result("pressure") - p).max() < 1e-10
-        assert np.abs(simu.get_result("Sxx", at_nodes=False) - Sxx).max() < 1e-10
-        assert np.abs(simu.get_result("Syy", at_nodes=False)).max() < 1e-10
+        assert np.abs(simu.get_result("pk2", at_nodes=False)[:, 0] - Sxx).max() < 1e-10
+        assert np.abs(simu.get_result("pk2", at_nodes=False)[:, 1]).max() < 1e-10
 
 
 def test_IncompressibleHyperelastic_add_dirichlet(

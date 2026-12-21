@@ -80,11 +80,11 @@ def __get_result_at_quadrature_points(
     if result in _TENSORS:
         return np.stack(list(values.values()), -1)
     raise ValueError(
-        f"result must be in [{', '.join(values)}, vm, strain, stress, green_lagrange, piola_kirchhoff]"
+        f"result must be in [{', '.join(values)}, vm, strain, stress, green_lagrange, pk2]"
     )
 
 
-_TENSORS = ("strain", "stress", "green_lagrange", "piola_kirchhoff")
+_TENSORS = ("strain", "stress", "green_lagrange", "pk2")
 
 
 class _HasZz(Protocol):
@@ -109,6 +109,11 @@ def __get_names(prefix: str, dim: int, tensor: str, has_zz: bool) -> list[str]:
 def get_stress_names(model: _HasZz, dim: int, tensor: str = "stress") -> list[str]:
     """Stress results of ``model`` in ``dim``: the components ``Sxx``…, ``Svm`` and the whole 6-component ``tensor``; in 2D without ``has_sigma3d``, only ``Sxx``, ``Syy``, ``Sxy``."""
     return __get_names("S", dim, tensor, model.has_sigma3d)
+
+
+def get_result_tensor_field(field: dict) -> _types.FloatArray:
+    """Per-element 9 components (ne, 9), row by row, of a ``{group_elem: FeArray (ne, nq, 9)}`` field, groups concatenated in order, quadrature points averaged."""
+    return np.concatenate([field_e_q.mean(1) for field_e_q in field.values()])
 
 
 def get_strain_names(model: _HasZz, dim: int, tensor: str = "strain") -> list[str]:
