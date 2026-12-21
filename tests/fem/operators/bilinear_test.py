@@ -203,3 +203,22 @@ def test_grad_u_a_grad_v(construct_mesh, subtests):
             f = affine(mesh.coord, a)
             expected = 2.0 * a @ A @ a * 2.0**dim
             assert rel_error(quadratic_form(group_elem, K_e, f), expected) < 1e-10
+
+
+def test_grad_u_a_grad_v_vector_and_elements(construct_mesh):
+    mesh = construct_mesh(TYPES[0], num_cells=2)
+    group_elem = mesh.group_elem
+    dim = group_elem.dim
+    A = np.diag(np.arange(1.0, dim + 1))
+
+    K_e = Bilinear.grad_u_a_grad_v(group_elem, A)
+    K_vec_e = Bilinear.grad_u_a_grad_v(group_elem, A, num_dofs_per_node=dim)
+    npe = group_elem.num_nodes_per_element
+    assert K_vec_e.shape == (group_elem.num_elements, npe * dim, npe * dim)
+    assert np.allclose(K_vec_e[:, ::dim, ::dim], K_e)
+    assert np.allclose(K_vec_e[:, ::dim, 1::dim], 0.0)
+
+    elements = np.array([0])
+    K_sub_e = Bilinear.grad_u_a_grad_v(group_elem, A, elements=elements)
+    assert np.allclose(K_sub_e[0], K_e[0])
+    assert np.allclose(K_sub_e[1:], 0.0)

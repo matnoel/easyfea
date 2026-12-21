@@ -40,7 +40,7 @@ def grad_u_grad_v(
     elements: _types.IntArray | None = None,
     matrix_type: MatrixType = MatrixType.RIGI,
 ) -> np.ndarray:
-    """``∫_Ω coef · ∇u · ∇v dΩ`` — returns ``(ne, npe·num_dofs_per_node, npe·num_dofs_per_node)``.
+    """``∫_Ω c ∇u · ∇v dΩ`` — returns ``(ne, npe·num_dofs_per_node, npe·num_dofs_per_node)``.
 
     ``num_dofs_per_node=1`` for scalar fields (heat, phase-field);
     ``num_dofs_per_node>1`` for vector fields: the scalar block on each component, no coupling.
@@ -66,7 +66,7 @@ def uv(
     elements: _types.IntArray | None = None,
     matrix_type: MatrixType = MatrixType.MASS,
 ) -> np.ndarray:
-    """``∫_Ω coef · u · v dΩ`` — returns ``(ne, npe·num_dofs_per_node, npe·num_dofs_per_node)``.
+    """``∫_Ω c u · v dΩ`` — returns ``(ne, npe·num_dofs_per_node, npe·num_dofs_per_node)``.
 
     ``num_dofs_per_node=1`` for scalar fields (heat, phase-field);
     ``num_dofs_per_node=dim`` for vector fields (elastic dynamics): the scalar block on each component.
@@ -105,7 +105,7 @@ def linearized_elasticity(
     ne, nq, num_strains = B_e_q.shape[:3]
     C = FeArray.broadcast(C, ne, nq, tensor_shape=(num_strains, num_strains))
     C, wj_e_q, B_e_q = restrict(elements, C, wj_e_q, B_e_q)
-    values_e = compute_einsum("eqji,eqjk->eik", B_e_q, wj_e_q * (C @ B_e_q))
+    values_e = compute_einsum("eqji,eqjk->eik", wj_e_q * B_e_q, C @ B_e_q)
     return scatter(values_e, ne, elements)
 
 
@@ -115,16 +115,16 @@ def mass_along_normal(
     elements: _types.IntArray | None = None,
     matrix_type: MatrixType = MatrixType.MASS,
 ) -> np.ndarray:
-    r"""``∫_Γ coef · (u · n̂)(v · n̂) dΓ`` — mass projected onto the surface normal.
+    r"""``∫_Γ c (u · n)(v · n) dΓ`` — mass projected onto the surface normal.
 
     Returns ``(ne, npe·3, npe·3)`` in ``(xi, yi, zi, ..., xn, yn, zn)`` order.
 
-    The per-quadrature-point integrand is ``Nᵀ · (n̂ ⊗ n̂) · N`` where ``n̂`` is
+    The per-quadrature-point integrand is ``Nᵀ · (n ⊗ n) · N`` where ``n`` is
     the reference-configuration unit normal supplied by
     :meth:`_GroupElem.get_normals` and ``N`` is the block-diagonal
     shape-function matrix from :meth:`_GroupElem.get_shape_functions_matrix`. Typically
     used to penalise / enforce the normal component on a surface (Robin-style
-    ``k · u·n̂ · v·n̂`` boundary conditions).
+    ``k (u · n)(v · n)`` boundary conditions).
 
     Restricted to a 2D surface group in a 3D mesh (``group_elem.dim == 2``,
     ``group_elem.inDim == 3``).
@@ -151,20 +151,30 @@ def grad_u_a_grad_v(
     group_elem: "_GroupElem",
     A: FeArray.FeArrayALike,
     coef: _types.Number | FeArray.FeArrayALike = 1.0,
+    num_dofs_per_node: int = 1,
+    elements: _types.IntArray | None = None,
     matrix_type: MatrixType = MatrixType.RIGI,
 ) -> np.ndarray:
-    """``∫_Ω coef · ∇u · A · ∇v dΩ`` — anisotropic diffusion. Returns ``(ne, npe, npe)``.
+    """``∫_Ω c ∇u · A · ∇v dΩ`` — anisotropic diffusion. Returns ``(ne, npe·num_dofs_per_node, npe·num_dofs_per_node)``.
+
+    ``num_dofs_per_node=1`` for scalar fields (heat, phase-field);
+    ``num_dofs_per_node>1`` for vector fields: the scalar block on each component, no coupling.
 
     ``A`` is the diffusion tensor with trailing two dims ``(dim, dim)``; the
-    leading dims may be empty, ``(ne,)``, or ``(ne, nq)``. ``coef`` is a
+    leading dims may be empty, ``(ne,)``, or ``(ne, nq)``. ``coef`` (``c``) is a
     scalar weight: scalar, ``(ne,)`` or ``(ne, nq)``. Both
     broadcast via :meth:`FeArray.broadcast`. For the isotropic form
-    ``∫ coef · ∇u · ∇v dΩ``, use :func:`grad_u_grad_v`.
+    ``∫ c ∇u · ∇v dΩ``, use :func:`grad_u_grad_v`.
+
+    ``elements`` restricts the integral to those elements of ``group_elem``; the result stays full-group, exact zero outside.
     """
     diffuse_part_e_q = group_elem.get_diffusion_part(matrix_type)
     dN_e_q = group_elem.get_shape_derivatives(matrix_type, 1)
     ne, nq, dim = dN_e_q.shape[:3]
     A = FeArray.broadcast(A, ne, nq, tensor_shape=(dim, dim))
     coef = FeArray.broadcast_coef(coef, ne, nq)
-    # return (coef * diffuse_part_e_q @ A @ dN_e_q).integrate()
-    return compute_einsum("eqij,eqjk->eik", coef * diffuse_part_e_q, A @ dN_e_q)
+    coef, A, diffuse_part_e_q, dN_e_q = restrict(
+        elements, coef, A, diffuse_part_e_q, dN_e_q
+    )
+    values_e = compute_einsum("eqij,eqjk->eik", coef * diffuse_part_e_q, A @ dN_e_q)
+    return scatter(repeat(values_e, num_dofs_per_node), ne, elements)

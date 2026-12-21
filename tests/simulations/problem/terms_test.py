@@ -48,7 +48,11 @@ def test_Term(
 
     with subtests.test("rejects a tag on an operator integrating its whole group"):
         with pytest.raises(ValueError, match="elements"):
-            Term("K", operators.bilinear.grad_u_a_grad_v, tag="epi")
+            Term(
+                "K",
+                operators.nonlinear.second_piola_kirchhoff_stress_tensor,
+                tag="epi",
+            )
 
     with subtests.test("rejects a dim contradicting its group"):
         with pytest.raises(ValueError, match="contradicts"):
