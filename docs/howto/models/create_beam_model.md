@@ -6,8 +6,11 @@ Define beams from a neutral line, a cross-section and a formulation.
 
 A {py:class}`~easyfea.models.mechanics.structural.beam.Isotropic` beam takes its neutral
 line, a 2D mesh of its cross-section, `space_dim` (1 for a bar, 2 for a plane frame, 3
-for a space frame) and its formulation, the beam element: {py:class}`~easyfea.models.mechanics.structural.beam.euler_bernoulli.EulerBernoulli` (default) or
-{py:class}`~easyfea.models.mechanics.structural.beam.timoshenko.Timoshenko`. The beams of a structure can differ:
+for a space frame) and its formulation, the beam element:
+{py:class}`~easyfea.models.mechanics.structural.beam.euler_bernoulli.EulerBernoulli`
+(default) or
+{py:class}`~easyfea.models.mechanics.structural.beam.timoshenko.Timoshenko`. The beams
+of a structure can differ:
 
 ```python
 from easyfea import Mesher, simulations

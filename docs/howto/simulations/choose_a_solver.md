@@ -34,9 +34,10 @@ ______________________________________________________________________
     print(simu.solver)
 ```
 
-The default is chosen in the constructor: {py:attr}`~easyfea.solvers.SolverType.PETSC` under MPI, else {py:attr}`~easyfea.solvers.SolverType.PYPARDISO` if
-`pypardiso` imports, else {py:attr}`~easyfea.solvers.SolverType.PETSC` if `petsc4py` imports, else {py:attr}`~easyfea.solvers.SolverType.SCIPY`. A string such as
-`"CG"` is accepted too.
+The default is chosen in the constructor: {py:attr}`~easyfea.solvers.SolverType.PETSC`
+under MPI, else {py:attr}`~easyfea.solvers.SolverType.PYPARDISO` if `pypardiso` imports,
+else {py:attr}`~easyfea.solvers.SolverType.PETSC` if `petsc4py` imports, else
+{py:attr}`~easyfea.solvers.SolverType.SCIPY`. A string such as `"CG"` is accepted too.
 
 ______________________________________________________________________
 
@@ -44,13 +45,17 @@ ______________________________________________________________________
 
 The members of {py:class}`~easyfea.solvers.SolverType` are:
 
-- {py:attr}`~easyfea.solvers.SolverType.PYPARDISO`: the fastest serial direct solve, when `pypardiso` is installed.
+- {py:attr}`~easyfea.solvers.SolverType.PYPARDISO`: the fastest serial direct solve,
+  when `pypardiso` is installed.
 - {py:attr}`~easyfea.solvers.SolverType.SCIPY`: a serial direct solve, always available.
-- {py:attr}`~easyfea.solvers.SolverType.PETSC`: MPI runs, iterative solves on large meshes, or a choice of factorization
-  package.
+- {py:attr}`~easyfea.solvers.SolverType.PETSC`: MPI runs, iterative solves on large
+  meshes, or a choice of factorization package.
 
-The other members ({py:attr}`~easyfea.solvers.SolverType.CG`, {py:attr}`~easyfea.solvers.SolverType.BICG`, {py:attr}`~easyfea.solvers.SolverType.GMRES`, {py:attr}`~easyfea.solvers.SolverType.LGMRES`) are iterative scipy solvers, listed
-in the {py:class}`~easyfea.solvers.SolverType` API reference.
+The other members ({py:attr}`~easyfea.solvers.SolverType.CG`,
+{py:attr}`~easyfea.solvers.SolverType.BICG`,
+{py:attr}`~easyfea.solvers.SolverType.GMRES`,
+{py:attr}`~easyfea.solvers.SolverType.LGMRES`) are iterative scipy solvers, listed in
+the {py:class}`~easyfea.solvers.SolverType` API reference.
 
 ______________________________________________________________________
 

@@ -3,8 +3,9 @@
 # Apply geometric operations
 
 Apply geometric operations to move a {py:class}`~easyfea.fem.Mesh` or a geometric object
-with {py:meth}`~easyfea.fem.Mesh.translate`, {py:meth}`~easyfea.fem.Mesh.rotate` and {py:meth}`~easyfea.fem.Mesh.mirror`. The methods are on
-{py:class}`~easyfea.fem.Mesh` and on {py:class}`~easyfea.geoms._Geom`.
+with {py:meth}`~easyfea.fem.Mesh.translate`, {py:meth}`~easyfea.fem.Mesh.rotate` and
+{py:meth}`~easyfea.fem.Mesh.mirror`. The methods are on {py:class}`~easyfea.fem.Mesh`
+and on {py:class}`~easyfea.geoms._Geom`.
 
 ```{seealso}
 - {ref}`Create a mesh <howto-create-mesh>`

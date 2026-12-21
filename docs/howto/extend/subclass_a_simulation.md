@@ -77,7 +77,8 @@ It is the Poisson problem of {ref}`howto-create-a-custom-simulation`, so it prin
 same relative error as the `Custom` example on the same mesh. The plot shows the
 solution `U` with {py:func}`viz.matplotlib.plot <easyfea.viz.matplotlib.plot>`.
 
-{py:class}`~easyfea.simulations.scalar.Heat` has the same shape with one term more, a `C` term
+{py:class}`~easyfea.simulations.scalar.Heat` has the same shape with one term more, a
+`C` term
 `Term("C", operators.bilinear.uv, coef=self.rho * model.c, num_dofs_per_node=1)` for its
 parabolic capacity.
 
@@ -139,14 +140,15 @@ class MySimulation(_Simu):
         ...
 ```
 
-`fields` and `dict_dofs_values_names` are abstract properties of {py:class}`~easyfea.simulations._Simu`. A class
-attribute implements them, and a subclass missing either cannot be instantiated.
-`fields` lists the names of the fields the simulation solves for.
-`dict_dofs_values_names` names, for each field, its values in a saved iteration, by
-role: u, then v and a when the simulation has them.
+`fields` and `dict_dofs_values_names` are abstract properties of
+{py:class}`~easyfea.simulations._Simu`. A class attribute implements them, and a
+subclass missing either cannot be instantiated. `fields` lists the names of the fields
+the simulation solves for. `dict_dofs_values_names` names, for each field, its values in
+a saved iteration, by role: u, then v and a when the simulation has them.
 
 `get_list_term` is the only method where you provide physics specific data. It returns
 the list of {py:class}`~easyfea.simulations.problem.Term` objects, one per contribution
-to $\Krm \urm + \Crm \vrm + \Mrm \arm = \Frm$, at the trial solution `x`. {py:class}`~easyfea.simulations._Simu`
-assembles those contributions, applies the boundary conditions and solves the system.
-The slot letters and the operators are in {ref}`howto-choose-an-operator`.
+to $\Krm \urm + \Crm \vrm + \Mrm \arm = \Frm$, at the trial solution `x`.
+{py:class}`~easyfea.simulations._Simu` assembles those contributions, applies the
+boundary conditions and solves the system. The slot letters and the operators are in
+{ref}`howto-choose-an-operator`.

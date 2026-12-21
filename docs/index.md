@@ -52,8 +52,9 @@ Install with `pip install easyfea`, see {doc}`beginners_guide/install`.
 **EasyFEA** follows [PEP 8](https://peps.python.org/pep-0008/) (checked by `ruff`'s `N`
 rules):
 
-- `PascalCase` for classes ({py:class}`~easyfea.fem.Mesh`, {py:class}`~easyfea.simulations.mechanics.Elastic`) and `snake_case` for everything else:
-  modules and packages ({py:mod}`easyfea.fem`, `viz.pyvista`), functions, methods,
+- `PascalCase` for classes ({py:class}`~easyfea.fem.Mesh`,
+  {py:class}`~easyfea.simulations.mechanics.Elastic`) and `snake_case` for everything
+  else: modules and packages ({py:mod}`easyfea.fem`, `viz.pyvista`), functions, methods,
   properties, arguments and variables.
 - Methods are verbs (`compute_`, `assemble_`, `add_`, `save_`, `plot_`). A quantity that
   takes arguments is `get_` followed by words, never a symbol:
@@ -62,8 +63,8 @@ rules):
   a local keeps the short form (`ne`, `nn`, `nq`, `npe`, `dpn`).
 - Booleans start with `is_` or `has_`. A container is prefixed `list_`, `dict_` or
   `tuple_` (`dict_dof_fields`).
-- Constants and enum members are upper case ({py:attr}`~easyfea.fem.ElemType.TRI3`, `MatrixType.RIGI`,
-  `SolverType.SCIPY`).
+- Constants and enum members are upper case ({py:attr}`~easyfea.fem.ElemType.TRI3`,
+  `MatrixType.RIGI`, `SolverType.SCIPY`).
 - Mathematical symbols keep their case (`C`, `S`, `J`, `K_e`, `Iy`, `Gc`).
 - A suffix gives the layout of an array: `_e` per element, `_q` per quadrature point,
   `_e_q` per element and quadrature point (`B_e_q`), `_n` per node (`values_n`). A time

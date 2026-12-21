@@ -25,24 +25,27 @@ $$
 
 Each term is one method:
 
-- {py:meth}`~easyfea.simulations._Simu.add_volume_load` gives the body force $f$ on $\Omega$,
-- {py:meth}`~easyfea.simulations._Simu.add_line_load`, {py:meth}`~easyfea.simulations._Simu.add_surface_load` and {py:meth}`~easyfea.simulations._Simu.add_pressure_load` give the traction $t$ on
+- {py:meth}`~easyfea.simulations._Simu.add_volume_load` gives the body force $f$ on
+  $\Omega$,
+- {py:meth}`~easyfea.simulations._Simu.add_line_load`,
+  {py:meth}`~easyfea.simulations._Simu.add_surface_load` and
+  {py:meth}`~easyfea.simulations._Simu.add_pressure_load` give the traction $t$ on
   $\Gamma$,
 - {py:meth}`~easyfea.simulations._Simu.add_point_load` gives the forces $F_i$ at nodes,
 - {py:meth}`~easyfea.simulations._Simu.add_dirichlet` gives $u_d$ on $\Gamma_D$.
 
-Each method takes `nodes`, `values` and `components`. Except {py:meth}`~easyfea.simulations._Simu.add_point_load`, it finds
-the elements whose nodes are all selected and integrates on their lines, surfaces or
-volumes. In 2D, the surface and volume loads are the line and area loads times the
-thickness.
+Each method takes `nodes`, `values` and `components`. Except
+{py:meth}`~easyfea.simulations._Simu.add_point_load`, it finds the elements whose nodes
+are all selected and integrates on their lines, surfaces or volumes. In 2D, the surface
+and volume loads are the line and area loads times the thickness.
 
 ______________________________________________________________________
 
 ## Clamp one side and load the top
 
 Clamp the left side with {py:meth}`~easyfea.simulations._Simu.add_dirichlet`, then load
-the top edge with {py:meth}`~easyfea.simulations._Simu.add_line_load`. Here −1000 N/m along y on the top edge, a total of
-−2000 N since the edge is 2 m long:
+the top edge with {py:meth}`~easyfea.simulations._Simu.add_line_load`. Here −1000 N/m
+along y on the top edge, a total of −2000 N since the edge is 2 m long:
 
 ```{eval-rst}
 .. jupyter-execute::

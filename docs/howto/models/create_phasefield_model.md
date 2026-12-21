@@ -85,8 +85,9 @@ $\psi^\pm = \frac{1}{2}\,\boldsymbol{\varepsilon} : \boldsymbol{c}^\pm : \boldsy
   spectral split of the stress, with the cross terms in the tensile part by default. Any
   elastic law.
 
-{py:class}`~easyfea.models.mechanics.fracture.phasefield.split.SpectralStrain` and {py:class}`~easyfea.models.mechanics.fracture.phasefield.split.SpectralStress` take `degrade_cross_terms=False` to put the cross
-terms in the compressive part.
+{py:class}`~easyfea.models.mechanics.fracture.phasefield.split.SpectralStrain` and
+{py:class}`~easyfea.models.mechanics.fracture.phasefield.split.SpectralStress` take
+`degrade_cross_terms=False` to put the cross terms in the compressive part.
 
 ## Elastic law
 

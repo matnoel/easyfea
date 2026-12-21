@@ -39,10 +39,13 @@ Each law below prints `get_stiffness(3)`, its 3D $\Crm$ in the global frame, rou
 Each law is written in its material frame. `get_stiffness(dim)` returns it in the global
 frame, turned by the axes of the law.
 
-- {py:class}`~easyfea.models.mechanics.elastic.Isotropic` and {py:class}`~easyfea.models.mechanics.elastic.Anisotropic` have no axes: their frame is the global one.
-- {py:class}`~easyfea.models.mechanics.elastic.TransverselyIsotropic` takes `axis_l` and `axis_t`; its third axis is their cross
-  product.
-- {py:class}`~easyfea.models.mechanics.elastic.Orthotropic` takes `axis_1` and `axis_2`; its third axis is their cross product.
+- {py:class}`~easyfea.models.mechanics.elastic.Isotropic` and
+  {py:class}`~easyfea.models.mechanics.elastic.Anisotropic` have no axes: their frame is
+  the global one.
+- {py:class}`~easyfea.models.mechanics.elastic.TransverselyIsotropic` takes `axis_l` and
+  `axis_t`; its third axis is their cross product.
+- {py:class}`~easyfea.models.mechanics.elastic.Orthotropic` takes `axis_1` and `axis_2`;
+  its third axis is their cross product.
 
 The example turns the orthotropic law by a quarter turn about the third axis:
 

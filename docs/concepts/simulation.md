@@ -39,9 +39,9 @@ the groups and of the terms.
 Models and operators answer per group. A coefficient or a model response at the
 integration points has the shape `(ne, nq, ...)`: one entry per element and per
 quadrature point. An operator integrates over the element and returns one block per
-element. The local algebra is NumPy and {py:class}`~easyfea.fem.FeArray` per element. Assembly scatter-adds
-each block at its dofs, `(ne, npe*dpn)` in node major order, into the sparse global
-matrix. {ref}`howto-choose-an-operator` lists the operators.
+element. The local algebra is NumPy and {py:class}`~easyfea.fem.FeArray` per element.
+Assembly scatter-adds each block at its dofs, `(ne, npe*dpn)` in node major order, into
+the sparse global matrix. {ref}`howto-choose-an-operator` lists the operators.
 
 ```{eval-rst}
 .. jupyter-execute::

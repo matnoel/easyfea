@@ -43,9 +43,10 @@ $$
 The subclass adds this pressure as a follower load on the inner surface. A write to the
 `pressure` parameter marks the matrices outdated. The list of terms is rebuilt at every
 assembly, so the new value is read there. The mesh is HEXA27 for the displacement, so
-its faces are QUAD9. {py:func}`~easyfea.fem.operators.nonlinear.following_pressure` is called on those `dim=2` groups, restricted
-to the elements tagged `inner`. The stored inner faces point out of the material, toward
-the centre, so the inflating pressure enters the term with a minus sign.
+its faces are QUAD9. {py:func}`~easyfea.fem.operators.nonlinear.following_pressure` is
+called on those `dim=2` groups, restricted to the elements tagged `inner`. The stored
+inner faces point out of the material, toward the centre, so the inflating pressure
+enters the term with a minus sign.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -153,8 +154,8 @@ ______________________________________________________________________
 
 ## The same shape in the examples
 
-{ref}`sphx_glr_examples_mechanics_hyperelastic_hyperelas7.py` is the inflated octant above
-as a script.
+{ref}`sphx_glr_examples_mechanics_hyperelastic_hyperelas7.py` is the inflated octant
+above as a script.
 
 The cardiac `MonoVentricle` simulation adds one follower pressure on the endocardium the
 same way, on top of {py:class}`~easyfea.simulations.mechanics.Hyperelastic`. It is in

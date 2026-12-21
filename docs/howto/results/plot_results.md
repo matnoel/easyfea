@@ -87,7 +87,8 @@ with the nodes too:
     viz.matplotlib.plot(simu, "uy", deform_factor=1, plot_mesh=True, plot_nodes=True)
 ```
 
-{ref}`sphx_glr_examples_custom_poisson2.py` uses `plot_mesh=True` on a custom simulation.
+{ref}`sphx_glr_examples_custom_poisson2.py` uses `plot_mesh=True` on a custom
+simulation.
 
 The viewers take the same options for the field, the colors, the style and the
 annotations. `result` picks the field, `coef` scales it, and `at_nodes=False` plots

@@ -5,8 +5,8 @@
 Write your own operator when none of {ref}`howto-choose-an-operator` covers a term of
 your equation. The two examples below show how
 {py:func}`~easyfea.fem.operators.bilinear.uv` and
-{py:func}`~easyfea.fem.operators.bilinear.linearized_elasticity` are computed, first as a
-form, then as the built-in operator.
+{py:func}`~easyfea.fem.operators.bilinear.linearized_elasticity` are computed, first as
+a form, then as the built-in operator.
 
 ```{seealso}
 - {ref}`howto-choose-an-operator`
@@ -14,8 +14,8 @@ form, then as the built-in operator.
 ```
 
 An operator integrates a form on one element group and returns NumPy arrays, `(ne, n)`
-for a vector and `(ne, n, n)` for a matrix, or a tuple of them. It never knows its slot, the {py:class}`~easyfea.simulations.problem.Term` declares where each
-array goes.
+for a vector and `(ne, n, n)` for a matrix, or a tuple of them. It never knows its slot,
+the {py:class}`~easyfea.simulations.problem.Term` declares where each array goes.
 
 ## As a form
 
@@ -58,8 +58,8 @@ def elasticity(u: Field, v: Field, *, lmbda, mu):
 `matrix_type=MatrixType.RIGI` is the integration rule, the one the built-in stiffness
 uses. A form takes `MASS` by default.
 
-Call either form on a group with its fields as keywords. It returns the element
-matrices `(ne, npe·dpn, npe·dpn)`:
+Call either form on a group with its fields as keywords. It returns the element matrices
+`(ne, npe·dpn, npe·dpn)`:
 
 ```python
 u = Field("U", 2)

@@ -43,9 +43,9 @@ ______________________________________________________________________
 ## With existing operators
 
 {py:mod}`easyfea.fem.operators` already contains this diffusion and load. Name them in a
-{py:class}`~easyfea.simulations.problem.Term`, with the slot letter of the array each returns. `linear.v` takes the load $f$ at
-the quadrature points of each group, so a small function computes $f$ on the group it is
-called with and passes it to `v`.
+{py:class}`~easyfea.simulations.problem.Term`, with the slot letter of the array each
+returns. `linear.v` takes the load $f$ at the quadrature points of each group, so a
+small function computes $f$ on the group it is called with and passes it to `v`.
 
 ```{eval-rst}
 .. jupyter-execute::
@@ -174,14 +174,17 @@ def load(v: Field, *, f):
     return f.dot(v)
 ```
 
-Annotate the parameters with {py:class}`~easyfea.fem.Field`. Your editor then completes the per group API the
-form runs on: `grad`, `div`, `dot`, `ddot`, `get_coords` and `interpolate`. At runtime
-the form receives the private field on a group elem, not the {py:class}`~easyfea.fem.Field` you declared.
+Annotate the parameters with {py:class}`~easyfea.fem.Field`. Your editor then completes
+the per group API the form runs on: `grad`, `div`, `dot`, `ddot`, `get_coords` and
+`interpolate`. At runtime the form receives the private field on a group elem, not the
+{py:class}`~easyfea.fem.Field` you declared.
 
 On that private field, `u.grad` is $\nabla u$, {py:func}`~easyfea.fem.sym_grad` is
-$\tfrac12(\nabla u + \nabla u^\top)$, and `dot`, `ddot`, {py:func}`~easyfea.fem.trace`, {py:func}`~easyfea.fem.transpose`, {py:func}`~easyfea.fem.det`,
-{py:func}`~easyfea.fem.inv`, {py:func}`~easyfea.fem.tensor_prod` and `norm` are the usual {py:class}`~easyfea.fem.FeArray` operations. All of them act
-element and quadrature point wise, on arrays of shape `(ne, nq, ...)`.
+$\tfrac12(\nabla u + \nabla u^\top)$, and `dot`, `ddot`, {py:func}`~easyfea.fem.trace`,
+{py:func}`~easyfea.fem.transpose`, {py:func}`~easyfea.fem.det`,
+{py:func}`~easyfea.fem.inv`, {py:func}`~easyfea.fem.tensor_prod` and `norm` are the
+usual {py:class}`~easyfea.fem.FeArray` operations. All of them act element and
+quadrature point wise, on arrays of shape `(ne, nq, ...)`.
 
 More weak form simulations are in {ref}`easyfea-examples-custom`.
 
@@ -191,8 +194,8 @@ ______________________________________________________________________
 
 A {py:class}`~easyfea.fem.Field` is what a simulation solves for: its name, its number
 of components per node and, optionally, its space order. `order=None` means the mesh
-isoparametric space. A {py:class}`~easyfea.fem.Field` holds no values. It is immutable, hashable and equal by
-value.
+isoparametric space. A {py:class}`~easyfea.fem.Field` holds no values. It is immutable,
+hashable and equal by value.
 
 ```python
 from easyfea.fem import Field
