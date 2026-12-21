@@ -195,7 +195,7 @@ class Inelastic(_Simu):
         K_e = operators.bilinear.linearized_elasticity(
             group_elem, C_e_q, matrix_type=matrix_type
         )
-        R_e = operators.linear.internal_force(
+        R_e = operators.linear.linearized_elasticity(
             group_elem, sigma_e_q, matrix_type=matrix_type
         )
         tic.tac("Matrix", f"Construct K_e and R_e ({group_elem.elem_type})", False)

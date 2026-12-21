@@ -60,19 +60,20 @@ def v(
     return scatter(values_e, ne, elements)
 
 
-def internal_force(
+def linearized_elasticity(
     group_elem: "_GroupElem",
     sigma_e_q: FeArray.FeArrayALike,
     elements: _types.IntArray | None = None,
     matrix_type: MatrixType = MatrixType.RIGI,
 ) -> np.ndarray:
-    """``∫_Ω σ : ε(v) dΩ`` — internal force of a known stress field.
+    """``∫_Ω σ : ε(v) dΩ`` — residual of linearized elasticity for a known stress field.
 
     Returns ``(ne, npe·dim)``.
 
     ``sigma_e_q`` is Kelvin-Mandel with shape ``(ne, nq, nstrain)``. This is the residual side
     of a nonlinear problem: unlike :func:`bilinear.linearized_elasticity`, the stress is given
-    rather than derived from ``C : ε(u)``.
+    rather than derived from ``C : ε(u)``. ``ε(v)`` is the small strain, so a finite-strain
+    stress goes through :func:`nonlinear.second_piola_kirchhoff_stress_tensor`.
     """
     wj_e_q = group_elem.get_weighted_jacobian(matrix_type)
     B_e_q = group_elem.get_strain_matrix(matrix_type)

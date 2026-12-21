@@ -59,7 +59,7 @@ def test_v(construct_mesh, subtests):
             assert not np.any(np.delete(values_e, elements, axis=0))
 
 
-def test_internal_force(construct_mesh, subtests):
+def test_linearized_elasticity(construct_mesh, subtests):
     for elem_type in TYPES:
         mesh = construct_mesh(elem_type, num_cells=2)
         group_elem = mesh.group_elem
@@ -72,13 +72,13 @@ def test_internal_force(construct_mesh, subtests):
         ):
             du = affine(mesh.coord, H)  # δu = H x
 
-            F_e = operators.linear.internal_force(group_elem, sigma)
+            F_e = operators.linear.linearized_elasticity(group_elem, sigma)
 
             work = element_dot(group_elem, F_e, du)
             expected = 2.0**dim * sigma @ mandel(H)
             assert rel_error(work, expected) < 1e-10
         with subtests.test("restricted to elements", elem_type=str(elem_type)):
             assert_restricts(
-                lambda e: operators.linear.internal_force(group_elem, sigma, e),
+                lambda e: operators.linear.linearized_elasticity(group_elem, sigma, e),
                 np.array([0]),
             )
