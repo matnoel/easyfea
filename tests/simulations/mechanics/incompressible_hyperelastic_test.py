@@ -512,6 +512,112 @@ def test_IncompressibleHyperelastic_get_results_available(
         assert "pressure" in simu.get_results_available()
         assert "p" not in simu.get_results_available()
 
+    with subtests.test("list stress, pk2, pk1 then strain"):
+        simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
+        names = [
+            *simu._stress_results,
+            *simu._pk2_results,
+            *simu._pk1_results,
+            *simu._strain_results,
+        ]
+
+        available = simu.get_results_available()
+
+        start = available.index(names[0])
+        assert available[start : start + len(names)] == names
+
+
+def test_IncompressibleHyperelastic__stress_results(
+    make_incompressible, construct_mesh, subtests
+):
+    with subtests.test("in 2D has its Szz"):
+        simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
+
+        assert simu._stress_results == ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
+
+    with subtests.test("in 3D has the six components"):
+        simu = make_incompressible(construct_mesh(ElemType.HEXA27, num_cells=1))
+
+        assert simu._stress_results == [
+            "Sxx",
+            "Syy",
+            "Szz",
+            "Syz",
+            "Sxz",
+            "Sxy",
+            "Svm",
+            "stress",
+        ]
+
+
+def test_IncompressibleHyperelastic__strain_results(
+    make_incompressible, construct_mesh, subtests
+):
+    with subtests.test("in 2D has its Ezz and names the Green-Lagrange tensor"):
+        simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
+
+        assert simu._strain_results == [
+            "Exx",
+            "Eyy",
+            "Ezz",
+            "Exy",
+            "Evm",
+            "green_lagrange",
+        ]
+
+    with subtests.test("in 3D has the six components"):
+        simu = make_incompressible(construct_mesh(ElemType.HEXA27, num_cells=1))
+
+        assert simu._strain_results == [
+            "Exx",
+            "Eyy",
+            "Ezz",
+            "Eyz",
+            "Exz",
+            "Exy",
+            "Evm",
+            "green_lagrange",
+        ]
+
+
+def test_IncompressibleHyperelastic__pk2_results(
+    make_incompressible, construct_mesh, subtests
+):
+    with subtests.test("in 2D has its zz, no von Mises"):
+        simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
+
+        assert simu._pk2_results == ["pk2xx", "pk2yy", "pk2zz", "pk2xy", "pk2"]
+
+    with subtests.test("in 3D has the six components"):
+        simu = make_incompressible(construct_mesh(ElemType.HEXA27, num_cells=1))
+
+        assert simu._pk2_results == [
+            "pk2xx",
+            "pk2yy",
+            "pk2zz",
+            "pk2yz",
+            "pk2xz",
+            "pk2xy",
+            "pk2",
+        ]
+
+
+def test_IncompressibleHyperelastic__pk1_results(
+    make_incompressible, construct_mesh, subtests
+):
+    with subtests.test("in 2D is row by row with its zz, no von Mises"):
+        simu = make_incompressible(construct_mesh(ElemType.TRI6, num_cells=2))
+
+        assert simu._pk1_results == ["pk1xx", "pk1xy", "pk1yx", "pk1yy", "pk1zz", "pk1"]
+
+    with subtests.test("in 3D has the nine components, row by row"):
+        simu = make_incompressible(construct_mesh(ElemType.HEXA27, num_cells=1))
+
+        assert simu._pk1_results == [
+            *(f"pk1{i}{j}" for i in "xyz" for j in "xyz"),
+            "pk1",
+        ]
+
 
 def test_IncompressibleHyperelastic__get_result(
     make_incompressible, pair_meshes, at_exact_stretch, construct_mesh, subtests
