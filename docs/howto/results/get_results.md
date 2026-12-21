@@ -65,6 +65,25 @@ zz, vm and the whole tensor are not offered.
 
 ______________________________________________________________________
 
+## Stress measures
+
+`Sxx`…, `Svm` and `stress` are always the Cauchy stress, the true stress in the current
+configuration. In small strain this is the only stress. In `Hyperelastic` and
+`IncompressibleHyperelastic` it is σ = J⁻¹ F S Fᵀ, so a pure pressure on a deformed body
+reads `Svm = 0`. The Piola-Kirchhoff stresses are separate results with no von Mises:
+
+- `pk2`, the second Piola-Kirchhoff stress S: 6 components in 3D, read one at a time as
+  `pk2xx`…
+- `pk1`, the first Piola-Kirchhoff stress P = F S, not symmetric: 9 components in 3D,
+  row by row, `pk1xx`, `pk1xy`…
+
+In 2D, both give the in-plane components and `zz`.
+
+In the hyperelastic simulations, the strains (`Exx`…, `Evm`) are the Green-Lagrange
+strain E, so `Sxx` and `Exx` are not a work-conjugate pair.
+
+______________________________________________________________________
+
 ## Read a saved iteration
 
 `iter=` reads a saved iteration and leaves the simulation where it is:
