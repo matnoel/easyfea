@@ -596,6 +596,48 @@ def test_Inelastic_get_results_available(
         assert "T" not in simu.get_results_available()
 
 
+def test_Inelastic__stress_results(plastic, make_inelastic, plate, block, subtests):
+    with subtests.test("in 2D has its Szz"):
+        simu = make_inelastic(plate, plastic())
+
+        assert simu._stress_results == ["Sxx", "Syy", "Szz", "Sxy", "Svm", "stress"]
+
+    with subtests.test("in 3D has the six components"):
+        simu = make_inelastic(block, plastic())
+
+        assert simu._stress_results == [
+            "Sxx",
+            "Syy",
+            "Szz",
+            "Syz",
+            "Sxz",
+            "Sxy",
+            "Svm",
+            "stress",
+        ]
+
+
+def test_Inelastic__strain_results(plastic, make_inelastic, plate, block, subtests):
+    with subtests.test("in 2D has its Ezz"):
+        simu = make_inelastic(plate, plastic())
+
+        assert simu._strain_results == ["Exx", "Eyy", "Ezz", "Exy", "Evm", "strain"]
+
+    with subtests.test("in 3D has the six components"):
+        simu = make_inelastic(block, plastic())
+
+        assert simu._strain_results == [
+            "Exx",
+            "Eyy",
+            "Ezz",
+            "Eyz",
+            "Exz",
+            "Exy",
+            "Evm",
+            "strain",
+        ]
+
+
 def test_Inelastic__get_result(
     plastic,
     make_inelastic,
