@@ -856,15 +856,15 @@ class PhaseField(_Simu):
         return coord
 
     def get_results_name(self, dict_options: dict[str, Any] | None = None) -> str:
-        """Names a run from what ran: the law, split, regularization, formulation and irreversibility, plus options.
+        """Names a run from what ran: the law, formulation, split, regularization and irreversibility, plus options.
 
-        The model part is the law's class name, ``str(split)``, ``str(regularization)``, the
-        formulation's class name (``3D`` on a 3D mesh) and the irreversibility unless it is HISTORY, joined with
-        ``_``. A non-empty ``dict_options`` is appended after ``/``, its items joined with
+        The model part is the law's class name, the formulation's (``3D`` on a 3D mesh),
+        ``str(split)``, ``str(regularization)`` and the irreversibility unless it is HISTORY,
+        joined with ``_``. A non-empty ``dict_options`` is appended after ``/``, its items joined with
         ``_`` in order: a True flag as its bare key, a False one left out, a float in its
         shortest form, anything else as ``key=value``:
         ``{"open_crack": False, "is_coarse": True, "tol_conv": 1e-5}`` gives
-        ``Isotropic_Miehe_AT1_PlaneStrain/is_coarse_tol_conv=1e-5``. Options that all drop
+        ``Isotropic_PlaneStrain_Miehe_AT1/is_coarse_tol_conv=1e-5``. Options that all drop
         out give ``default``, so that a run's files never sit beside option subfolders.
 
         This creates no folder: assign it, ``simu.folder = paths.join(root, simu.get_results_name(...))``.
@@ -877,9 +877,9 @@ class PhaseField(_Simu):
         model = self.phase_field_model
         parts = [
             type(material).__name__,
+            formulation,
             str(model.split),
             str(model.regularization),
-            formulation,
         ]
         if self.irreversibility is not Irreversibility.HISTORY:
             parts.append(str(self.irreversibility))

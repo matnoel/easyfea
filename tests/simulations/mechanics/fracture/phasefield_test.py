@@ -545,13 +545,13 @@ def test_PhaseField_get_results_name(
     simu = bar_phasefield(bar)
 
     with subtests.test("names the run after its models"):
-        assert simu.get_results_name() == "Isotropic_Bourdin_AT2_PlaneStress"
-        assert simu.get_results_name({}) == "Isotropic_Bourdin_AT2_PlaneStress"
+        assert simu.get_results_name() == "Isotropic_PlaneStress_Bourdin_AT2"
+        assert simu.get_results_name({}) == "Isotropic_PlaneStress_Bourdin_AT2"
 
     with subtests.test("appends the options in a subfolder"):
         name = simu.get_results_name({"tol_conv": 1e-2, "num_l0": 4})
 
-        assert name == "Isotropic_Bourdin_AT2_PlaneStress/tol_conv=0.01_num_l0=4"
+        assert name == "Isotropic_PlaneStress_Bourdin_AT2/tol_conv=0.01_num_l0=4"
 
     with subtests.test("writes a True flag as its key and leaves a False one out"):
         name = simu.get_results_name({"is_coarse": True, "open_crack": False})
@@ -566,7 +566,7 @@ def test_PhaseField_get_results_name(
     with subtests.test("names the options default when they all drop out"):
         name = simu.get_results_name({"open_crack": False})
 
-        assert name == "Isotropic_Bourdin_AT2_PlaneStress/default"
+        assert name == "Isotropic_PlaneStress_Bourdin_AT2/default"
 
     with subtests.test("creates no folder"):
         simu.get_results_name({"tol_conv": 1e-2, "num_l0": 4})
@@ -581,18 +581,18 @@ def test_PhaseField_get_results_name(
 
         assert simu.get_results_name().endswith("_HISTORY_DAMAGE")
 
-    with subtests.test("shows the formulation"):
+    with subtests.test("shows the formulation after the law"):
         simu = bar_phasefield(bar)
-        assert simu.get_results_name().endswith("_PlaneStress")
+        assert simu.get_results_name().startswith("Isotropic_PlaneStress_")
 
         simu.material.is_plane_strain = True
 
-        assert simu.get_results_name().endswith("_PlaneStrain")
+        assert simu.get_results_name().startswith("Isotropic_PlaneStrain_")
 
     with subtests.test("shows 3D on a 3D mesh"):
         simu = bar_phasefield(construct_mesh(ElemType.HEXA8, num_cells=(4, 1, 1)))
 
-        assert simu.get_results_name().endswith("_3D")
+        assert simu.get_results_name().startswith("Isotropic_3D_")
 
 
 def test_PhaseField_get_results_available(

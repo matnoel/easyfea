@@ -79,8 +79,8 @@ applies the PEP 8 section first; the names below are the ones that section produ
   The simulation holds the material and the irreversibility (keyword-only, default
   `Irreversibility.HISTORY`), and `get_folder` is `get_results_name(...)` (#89). Its
   options read `is_coarse_tol_conv=1e-5`: a True flag is its bare key, a False one is
-  left out, a float takes its shortest form. On a 3D mesh the name shows `3D` instead of
-  `PlaneStrain`/`PlaneStress`.
+  left out, a float takes its shortest form. The formulation follows the law
+  (`Isotropic_PlaneStrain_Miehe_AT1`), `3D` on a 3D mesh.
 - **Breaking:** a field is referred to by its name, a plain `str` (`"U"`, `"D"`, `"P"`,
   `"T"`): `problem_type=`/`ProblemType` are gone and every method takes `field=` (or
   `*fields`) as a `Field` or its name. `get_unknowns` is `get_field_components` and
