@@ -188,6 +188,18 @@ list_item = [
         },
     ),
     Item(
+        "mechanics/cardiac/bi_ventricular.py",
+        "Passive + active hyperelastic simulation of a bi-ventricular model.",
+        ["simu"],
+        plot_simu,
+        {
+            "results": ["displacement"],
+            "deform_factor": 1,
+            **use_mesh,
+            "fps": 5,
+        },
+    ),
+    Item(
         "mechanics/contact/contact3.py",
         "Frictionless contact between a thin elastic arch strip and a rigid block.",
         ["simu"],

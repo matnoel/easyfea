@@ -7,15 +7,15 @@
 bi_ventricular
 ==============
 
-Passive + active hyperelastic simulation of an bi-ventricular model.
+Passive + active hyperelastic simulation of a bi-ventricular model.
 
-Combines a ``Holzapfel-Ogden`` orthotropic law (fiber + sheet directions), an ``active stress`` along the fiber direction, and a ``following pressure`` on the endocardial surface. Time integration uses the midpoint hyperbolic scheme.
+Combines a ``Holzapfel-Ogden`` orthotropic law (fiber + sheet directions), an ``active stress`` along the fiber direction, and a ``following pressure`` on the left and right endocardial surfaces. Time integration uses the midpoint hyperbolic scheme.
 
-Reproduces *Benchmark 2: biventricular mechanics* (§4) of the cardiac elastodynamics benchmark published in Comput. Methods Appl. Mech. Engrg.: https://www.sciencedirect.com/science/article/pii/S0045782524007394
+Reproduces *Benchmark 2: biventricular mechanics* (section 4) of the cardiac elastodynamics benchmark published in Comput. Methods Appl. Mech. Engrg.: https://www.sciencedirect.com/science/article/pii/S0045782524007394
 
-The ``mesh.xdmf`` / ``mesh.h5`` / ``data.vtk`` are available in the `cardiac_benchmark_toolkit <https://github.com/Reidmen/cardiac_benchmark_toolkit>`_.
+The geometry is built from four ellipsoids fitted on the benchmark meshes, and the fibers/sheets come from Laplace problems (Bayer et al. 2012, https://doi.org/10.1007/s10439-012-0593-5), see ``mesh.py``. No external data is needed.
 
-This script is not run in the Sphinx gallery because it takes too long to complete and would blow up the documentation build — this large 3D, non-linear, transient problem is solver-bound and slow for *both* configurations, the bottleneck being the default direct linear solver. To markedly cut the solve time it is recommended to run either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python bi_ventricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver.
+With ``use_coarse_config=False`` this becomes a large 3D, non-linear, transient problem for which the default direct solver is slow. In that case it is recommended to run it either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python bi_ventricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver. The default ``use_coarse_config=True`` is light enough to run as-is.
 """
 
 from enum import Enum
