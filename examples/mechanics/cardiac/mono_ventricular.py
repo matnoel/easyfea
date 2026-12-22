@@ -25,7 +25,7 @@ import numpy as np
 from easyfea import paths, terminal, simulations, viz, MatrixType
 
 from load import get_pressures, get_stresses
-from mesh import RESULTS_DIR, get_ellipsoid_mesh
+from mesh import get_ellipsoid_mesh
 from simu import MonoVentricle, get_material
 
 
@@ -55,7 +55,11 @@ if __name__ == "__main__":
     order = 1
     # order = 2  # P2 displacement on the TETRA4 geometry
 
-    results_dir = paths.join(RESULTS_DIR, config.name, f"mesh_size{mesh_size}")
+    results_dir = paths.join(
+        paths.get_results_dir(),
+        config.name,
+        f"mesh_size{mesh_size}",
+    )
 
     do_simu = True
     plot_graph = False
@@ -76,7 +80,7 @@ if __name__ == "__main__":
 
     results_dir = paths.join(
         results_dir,
-        f"dt{dt}_{matrix_type}_P{order}",
+        f"{matrix_type}_P{order}_dt{dt}",
     )
 
     if plot_graph:

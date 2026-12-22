@@ -26,7 +26,7 @@ import numpy as np
 from easyfea import paths, terminal, simulations, viz, MatrixType
 
 from load import get_pressures, get_stresses
-from mesh import DATA_DIR, RESULTS_DIR, get_biventricular_mesh
+from mesh import DATA_DIR, get_biventricular_mesh
 from simu import BiVentricle, get_material
 
 
@@ -52,7 +52,7 @@ if __name__ == "__main__":
     matrix_type = MatrixType.RIGI
     # matrix_type = MatrixType.MASS
 
-    results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
+    results_dir = paths.join(paths.get_results_dir(), config.name, mesh_name)
 
     do_simu = True
     plot_graph = False

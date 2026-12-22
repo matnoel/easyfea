@@ -14,7 +14,6 @@ Reproduces *Benchmark 1: monoventricular mechanics* (§3) of the cardiac elastod
 The ellipsoid is meshed here at any size (:func:`get_ellipsoid_mesh`) from OCC solids, and its fibers/sheets are built analytically (truncated-ellipsoid geometry + transmural Laplace problem), so it needs no external data. The geometry is the benchmark's; the fiber expressions are ported from the ``cardiac_benchmark_toolkit`` (https://github.com/Reidmen/cardiac_benchmark_toolkit).
 """
 
-from pathlib import Path
 import os
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -33,8 +32,6 @@ from easyfea import paths, simulations, viz, Mesh, ElemType, MatrixType, Mesher
 from easyfea.utilities._types import FloatArray, IntArray
 from easyfea.utilities.mpi import COMM, RANK, SIZE
 from easyfea.fem import operators, norm, FeArray, Field
-
-RESULTS_DIR = paths.join(paths.dirname(), "results")
 
 DATA_DIR = paths.join(paths.dirname(), "data")
 
@@ -397,9 +394,8 @@ def get_biventricular_mesh(
     On the first call the dolfin ``<name>.xdmf`` (+ ``.h5``) produced by the cardiac_benchmark_toolkit is converted once to a portable ``<name>.msh`` via :func:`_dolfin_xdmf_to_meshio`; later calls just import the ``.msh``. Surface tags come back as ``S10/S20/S30/S40`` (endo/epi/base — map them with ``mesh.set_tag`` as needed).
     """
     assert paths.exists(folder)
-    name = Path(folder).name
 
-    save_folder = paths.join(RESULTS_DIR, name)
+    save_folder = folder
 
     xdmf_file = paths.join(folder, "mesh.xdmf")
     gmsh_file = paths.join(save_folder, "mesh.msh", mkdir=True)
