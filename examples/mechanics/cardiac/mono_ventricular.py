@@ -112,6 +112,7 @@ if __name__ == "__main__":
             order=order,
             plot_mesh=False,
             plot_tags=False,
+            plot_normals=False,
             plot_fibers=False,
         )
 

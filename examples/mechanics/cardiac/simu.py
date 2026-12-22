@@ -212,7 +212,8 @@ class _Ventricle(simulations.mechanics.Hyperelastic):
             dim=2,
             tag=tag,
             u=u_t,
-            pressure=pressure,
+            # OCC normals point into the cavity on `endo`: minus to push the wall out
+            pressure=-pressure,
             matrix_type=MatrixType.MASS,
         )
 

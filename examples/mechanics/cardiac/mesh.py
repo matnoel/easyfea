@@ -313,6 +313,7 @@ def get_ellipsoid_mesh(
     order: int = 1,
     plot_mesh: bool = False,
     plot_tags: bool = False,
+    plot_normals: bool = False,
     plot_fibers: bool = False,
 ) -> tuple[Mesh, FeArray, FeArray]:
     """TETRA4 ellipsoid meshed at `mesh_size` (:func:`_create_ellipsoid_mesh`) with its tags, the displacement on the Lagrange elements of `order` (2: TETRA10 over the TETRA4 geometry), and the analytic fibers/sheets at the rule it integrates `matrix_type` at."""
@@ -328,6 +329,13 @@ def get_ellipsoid_mesh(
 
     if plot_tags:
         viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
+
+    if plot_normals:
+        # the endocardial normals from the triangle winding, the ones `following_pressure` takes
+        plotter = viz.pyvista.plot(mesh, alpha=0.1)
+        normals, nodes = mesh.get_normals(mesh.get_nodes_tags("endo"))
+        viz.pyvista.plot_arrows(mesh, nodes, normals, plotter=plotter)
+        plotter.show()
 
     mesh = mesh._with_function_space(simulations.mechanics.Hyperelastic.U, order)
 
