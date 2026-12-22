@@ -159,71 +159,71 @@ if __name__ == "__main__":
 
     simu._gather()
 
-    num_iterations = simu.num_iterations
     if (plot_particles or save_particles) and simu.is_gathered:
-        coords = [(0.025, 0.03, 0), (0, 0.03, 0)]
-        eval_coords = np.array(coords)
+        # every saved iteration on the coarse mesh, 101 evenly spread on the fine one
+        sampled_iterations = simu._get_sampled_iterations(
+            None if use_coarse_config else 101
+        )
+        times = times[sampled_iterations]
+        num_samples = sampled_iterations.size
 
-        values = np.empty((num_iterations, len(coords), 3))
-        for i in range(num_iterations):
-            simu.set_iter(i)
-            values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
-                eval_coords, simu.displacement, simu.field
-            )
-
-        times = times[:num_iterations]
-
-    if plot_particles and simu.is_gathered:
-        axs = viz.matplotlib.plt.subplots(3, 2, sharex=True)[1]
-
-        for p, (particle, coord) in enumerate(zip(["p0", "p1"], coords)):
-            for c, component in enumerate(["x", "y", "z"]):
-                ax: viz.matplotlib.plt.Axes = axs[c, p]
-
-                ax.grid()
-
-                if c == 2:
-                    ax.set_xlabel("Time [s]")
-                if p == 0:
-                    ax.set_ylabel(f"Displacement {component}-component [m]")
-                if c == 0:
-                    ax.set_title(f"Particle {particle}")
-
-                ax.plot(times, values[:, p, c])
-
-        width, height = ax.figure.get_size_inches()
-        ax.figure.set_size_inches(width * 1.5, height * 2.5)
-        viz.matplotlib.save_fig(results_dir, "particles")
-
-    if save_particles and simu.is_gathered:
-        # per-iteration deformed volume, on the displacement's own elements (TETRA10 cells for P2)
+        coords = np.array([(0.025, 0.03, 0), (0, 0.03, 0)])
+        # the deformed volume, on the displacement's own elements (TETRA10 cells for P2)
         deformed = simu.mesh._get_function_space(simu.field).get_mesh()
         coord = deformed.coord
-        volumes = np.empty(num_iterations)
-        for i in range(num_iterations):
-            simu.set_iter(i)
+
+        values = np.empty((num_samples, len(coords), 3))
+        volumes = np.empty(num_samples)
+        for i, iter in enumerate(sampled_iterations):
+            simu.set_iter(iter)
+            values[i] = simu.mesh.evaluate_dofs_values_at_coordinates(
+                coords, simu.displacement, simu.field
+            )
             deformed.coord = coord + simu.displacement.reshape(-1, 3)
             volumes[i] = deformed.volume
 
-        dict_particles = {
-            "time": times,
-            "displacement": {
-                f"p{p}": {
-                    "ux": values[:, p, 0],
-                    "uy": values[:, p, 1],
-                    "uz": values[:, p, 2],
-                    "magnitude": np.linalg.norm(values[:, p, :], axis=1),
-                }
-                for p in range(2)
-            },
-            "stress": {
-                "time": None,
-                "p0": {"magnitude": None},
-                "p1": {"magnitude": None},
-            },
-            "volume": volumes,
-        }
-        simulations.save_pickle(dict_particles, results_dir, "particles")
+        if plot_particles:
+            axs = viz.matplotlib.plt.subplots(3, 2, sharex=True)[1]
+
+            for p, particle in enumerate(["p0", "p1"]):
+                for c, component in enumerate(["x", "y", "z"]):
+                    ax: viz.matplotlib.plt.Axes = axs[c, p]
+
+                    ax.grid()
+
+                    if c == 2:
+                        ax.set_xlabel("Time [s]")
+                    if p == 0:
+                        ax.set_ylabel(f"Displacement {component}-component [m]")
+                    if c == 0:
+                        ax.set_title(f"Particle {particle}")
+
+                    ax.plot(times, values[:, p, c])
+
+            width, height = ax.figure.get_size_inches()
+            ax.figure.set_size_inches(width * 1.5, height * 2.5)
+            viz.matplotlib.save_fig(results_dir, "particles")
+
+        if save_particles:
+            dict_particles = {
+                "time": times,
+                "displacement": {
+                    f"p{p}": {
+                        "ux": values[:, p, 0],
+                        "uy": values[:, p, 1],
+                        "uz": values[:, p, 2],
+                        "magnitude": np.linalg.norm(values[:, p, :], axis=1),
+                    }
+                    for p in range(2)
+                },
+                "stress": {
+                    "time": None,
+                    "p0": {"magnitude": None},
+                    "p1": {"magnitude": None},
+                },
+                "volume": volumes,
+            }
+            simulations.save_pickle(dict_particles, results_dir, "particles")
 
     if make_movie:
         norm_values = [
