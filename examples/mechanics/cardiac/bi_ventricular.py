@@ -26,7 +26,7 @@ import numpy as np
 from easyfea import paths, terminal, simulations, viz, MatrixType
 
 from load import get_pressures, get_stresses
-from mesh import DATA_DIR, get_biventricular_mesh
+from mesh import get_biventricular_mesh
 from simu import BiVentricle, get_material
 
 
@@ -45,14 +45,22 @@ if __name__ == "__main__":
 
     use_coarse_config = True
 
-    mesh_name = "biventricular_coarse" if use_coarse_config else "biventricular_fine"
+    mesh_size = 0.01 if use_coarse_config else 0.005
 
     config = Config.A
 
     matrix_type = MatrixType.RIGI
     # matrix_type = MatrixType.MASS
+    # matrix_type = MatrixType.order(5)  # 15 points on TETRA4
 
-    results_dir = paths.join(paths.get_results_dir(), config.name, mesh_name)
+    order = 1
+    # order = 2  # P2 displacement on the TETRA4 geometry
+
+    results_dir = paths.join(
+        paths.get_results_dir(),
+        config.name,
+        f"mesh_size{mesh_size}",
+    )
 
     do_simu = True
     plot_graph = False
@@ -80,7 +88,10 @@ if __name__ == "__main__":
         times, alpha_pre=1, alpha_mid=10, sig_pre=3000, sig_mid=4000
     )
 
-    results_dir = paths.join(results_dir, f"_dt{dt}_{matrix_type}")
+    results_dir = paths.join(
+        results_dir,
+        f"{matrix_type}_P{order}_dt{dt}",
+    )
 
     if plot_graph:
         ax = viz.matplotlib.init_axes()
@@ -112,8 +123,9 @@ if __name__ == "__main__":
         # ----------------------------------------------
 
         mesh, fibers_e_q, sheets_e_q = get_biventricular_mesh(
-            paths.join(DATA_DIR, mesh_name),
+            mesh_size,
             matrix_type=matrix_type,
+            order=order,
             plot_mesh=False,
             plot_tags=False,
             plot_fibers=False,

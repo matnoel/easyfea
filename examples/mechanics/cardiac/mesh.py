@@ -20,7 +20,6 @@ from dataclasses import dataclass
 
 import gmsh
 import numpy as np
-from scipy.spatial import KDTree
 
 try:
     import h5py
@@ -32,7 +31,6 @@ from easyfea import paths, simulations, viz, Mesh, ElemType, MatrixType, Mesher
 
 from easyfea.utilities import mpi
 from easyfea.utilities._types import FloatArray, IntArray
-from easyfea.utilities.mpi import COMM, RANK, SIZE
 
 from easyfea.fem import (
     operators,
@@ -46,6 +44,8 @@ from easyfea.fem import (
 )
 
 DATA_DIR = paths.join(paths.dirname(), "data")
+
+U = simulations.mechanics.Hyperelastic.U
 
 
 @dataclass(frozen=True)
@@ -63,6 +63,22 @@ class EllipsoidGeometry:
 
 
 ELLIPSOID = EllipsoidGeometry()
+
+Ellipsoid = tuple[tuple[float, float, float], tuple[float, float, float]]
+"""`(center, radii)` of an ellipsoid, the radii along `x, y, z`."""
+
+
+@dataclass(frozen=True)
+class BiventricleGeometry:
+    """The four ellipsoids of the biventricular benchmark, long axis `x`, base at `x = 0`, wall at `x > 0`. Fitted on the benchmark meshes (residual < 3e-6 m)."""
+
+    LV_ENDO: Ellipsoid = ((0.0, 0.0, 0.0), (0.069, 0.025, 0.025))
+    LV_EPI: Ellipsoid = ((0.0, 0.0, 0.0), (0.080, 0.039, 0.039))
+    RV_ENDO: Ellipsoid = ((0.0, 0.0, 0.02108), (0.070, 0.033, 0.054))
+    RV_EPI: Ellipsoid = ((0.0, 0.0, 0.02), (0.075, 0.038, 0.059))
+
+
+BIVENTRICLE = BiventricleGeometry()
 
 
 def _solve_laplace(
@@ -140,19 +156,8 @@ def _compute_fiber_directions(
 
 def _get_rule(mesh: Mesh, matrix_type: MatrixType) -> MatrixType:
     """Rule the displacement integrates `matrix_type` at on the volume group (rigi, P2 on TETRA4: TETRA10's 4 points), valid on the geometry too: fibres sampled at it land on the term's points."""
-    space = mesh._get_function_space(simulations.mechanics.Hyperelastic.U)
+    space = mesh._get_function_space(U)
     return space.get_rule(space.get_list_group_elem(3)[0], matrix_type)
-
-
-def _orthonormalize_fibers(
-    fibers_e_q: FeArray, sheets_e_q: FeArray
-) -> tuple[FeArray, FeArray]:
-    """Re-normalise the interpolated fibre (needed for higher-order elements where N_q bends its magnitude), then project it out of the sheet."""
-    fibers_e_q = fibers_e_q / norm(fibers_e_q, axis=-1)
-    sheets_e_q -= (
-        (fibers_e_q @ sheets_e_q) / norm(fibers_e_q, axis=-1) ** 2 * fibers_e_q
-    )
-    return fibers_e_q, sheets_e_q
 
 
 def _plot_fibers(
@@ -239,16 +244,29 @@ Distance = Callable[[FloatArray], FloatArray]
 """Distance `(n,)` of the points `(n, 3)` to a surface."""
 
 
+def _get_ellipsoid_distance(coord: FloatArray, ellipsoid: Ellipsoid) -> FloatArray:
+    """Signed distance (to first order) of the points `coord (n, 3)` to `ellipsoid`, negative inside."""
+    center, radii = ellipsoid
+    centered = coord - np.asarray(center)
+    level = np.sum((centered / radii) ** 2, axis=-1) - 1
+    grad = 2 * np.linalg.norm(centered / np.square(radii), axis=-1)
+    return level / np.maximum(grad, 1e-12)
+
+
 def _set_surface_tags(
     mesh: Mesh,
     dict_distances: dict[str, Distance],
     tol: float = 1e-6,
 ) -> None:
-    """Tags the triangles of the mesh's 2D group whose nodes all lie within `tol` of a surface, for each `name: distance` of `dict_distances`. Under MPI, a rank holding no node of a surface keeps its name, empty."""
+    """Tags the triangles of the mesh's 2D group whose nodes all lie within `tol` of a surface, for each `name: distance` of `dict_distances`. A triangle goes to the first name that takes it. Under MPI, a rank holding no node of a surface keeps its name, empty."""
     group_elem = mesh.get_list_group_elem(2)[0]
+    tagged = np.zeros(group_elem.num_elements, dtype=bool)
     for name, distance in dict_distances.items():
         nodes = group_elem.nodes[distance(group_elem.coord) < tol]
-        group_elem.set_tag(nodes, name)
+        elements = group_elem.get_elements_nodes(nodes=nodes, exclusively=True)
+        elements = elements[~tagged[elements]]
+        tagged[elements] = True
+        group_elem.set_tag(nodes, name, elements)
 
 
 def _create_ellipsoid_mesh(
@@ -305,14 +323,8 @@ def _create_ellipsoid_mesh(
     mesh = mesher._get_mesh()
 
     def get_distance_to_ellipsoid(r_long: float, r_short: float) -> Distance:
-        def distance(coord: FloatArray) -> FloatArray:
-            # level set over its gradient's norm: the distance to first order
-            x, y, z = coord.T
-            level = (x / r_long) ** 2 + (y**2 + z**2) / r_short**2 - 1
-            grad = np.hypot(x / r_long**2, np.hypot(y, z) / r_short**2) * 2
-            return np.abs(level) / np.maximum(grad, 1e-12)
-
-        return distance
+        ellipsoid = ((0.0, 0.0, 0.0), (r_long, r_short, r_short))
+        return lambda coord: np.abs(_get_ellipsoid_distance(coord, ellipsoid))
 
     def get_distance_to_base(coord: FloatArray) -> FloatArray:
         # (x, r) to the line swept into the base cone
@@ -361,15 +373,14 @@ def get_ellipsoid_mesh(
         viz.pyvista.plot_arrows(mesh, nodes, normals, plotter=plotter)
         plotter.show()
 
-    field = simulations.mechanics.Hyperelastic.U
-    mesh = mesh._with_function_space(field, order)
+    mesh = mesh._with_function_space(U, order)
 
     # fiber + sheet on the quadrature points -------------------------
     matrix_type = _get_rule(mesh, matrix_type)
     fibers_e_q, sheets_e_q = _get_fibers_analytic(
         mesh,
-        mesh.get_nodes_tags("endo", field=field),
-        mesh.get_nodes_tags("epi", field=field),
+        mesh.get_nodes_tags("endo", field=U),
+        mesh.get_nodes_tags("epi", field=U),
         matrix_type,
     )
 
@@ -432,18 +443,22 @@ def _get_biventricular_fibers(
 
     `mesh` needs the tags `top`, `endo_lv`, `endo_rv` and `epi`, with the base at `x = 0`.
     The helix angle goes from `alpha_endo` (LV endocardium) to `alpha_epi` (RV endocardium and epicardium), in degrees.
+    The points are the displacement's; the Laplace problems are solved in P2.
     """
-    field = simulations.mechanics.Hyperelastic.U
-    space = mesh._get_function_space(field)
+    rule = _get_rule(mesh, matrix_type)
+    # P2 whatever the displacement's order: in P1, a tetrahedron of a wall one element
+    # thick can have all its nodes where phi = 0, and then grad phi = 0
+    phi = "phi"
+    mesh = mesh._with_function_space(phi, 2)
+    space = mesh._get_function_space(phi)
     group_elem = space.get_list_group_elem(3)[0]
-    rule = space.get_rule(group_elem, matrix_type)
 
     def get_nodes(*tags: str) -> IntArray:
-        return mesh.get_nodes_tags(*tags, field=field)
+        return mesh.get_nodes_tags(*tags, field=phi)
 
     def solve(nodes_zero: IntArray, nodes_one: IntArray) -> tuple[FeArray, FeArray]:
         """The Laplace solution and its gradient at the points."""
-        u_n = _solve_laplace(mesh, nodes_zero, nodes_one, field)
+        u_n = _solve_laplace(mesh, nodes_zero, nodes_one, phi)
         u_e_q = group_elem.interpolate_at_quadrature_points(u_n, rule)
         return u_e_q, group_elem.get_gradient(u_n, rule)[..., 0, :]
 
@@ -505,89 +520,103 @@ def _dolfin_xdmf_to_meshio(xdmf_file: str) -> meshio.Mesh:
     return meshio.Mesh(points, cells, cell_data=cell_data)
 
 
+def _create_biventricular_mesh(
+    mesh_size: float, geom: BiventricleGeometry = BIVENTRICLE
+) -> Mesh:
+    """TETRA4 biventricle from OCC solids: `(LV_EPI + RV_EPI) - LV_ENDO - (RV_ENDO - LV_EPI)`, kept at `x >= 0`.
+
+    Tags `top`, `endo_lv`, `endo_rv` (with the septum) and `epi`, see :func:`_set_biventricular_tags`.
+    """
+    mesher = Mesher(False, False)
+    factory = mesher._factory
+
+    def add(ellipsoid: Ellipsoid) -> tuple[int, int]:
+        center, radii = ellipsoid
+        entity = _add_ellipsoid(mesher, center, radii)
+        # seam on the z > 0 side: RV_EPI touches LV_EPI at the bottom (z < 0), and OCC
+        # fails to fuse two surfaces tangent on a seam
+        factory.rotate([entity], *center, 1, 0, 0, np.pi)
+        return entity
+
+    outer, _ = factory.fuse([add(geom.LV_EPI)], [add(geom.RV_EPI)])
+    # the RV cavity stops at the LV epicardium: the septum
+    rv_cavity, _ = factory.cut([add(geom.RV_ENDO)], [add(geom.LV_EPI)])
+    wall, _ = factory.cut(outer, [add(geom.LV_ENDO), *rv_cavity])
+    size = 2 * max(
+        max(radii) + max(np.abs(center)) for center, radii in vars(geom).values()
+    )
+    box = factory.addBox(0, -size, -size, size, 2 * size, 2 * size)
+    factory.intersect(wall, [(3, box)])
+
+    mesher._set_physical_groups()
+    mesher.set_mesh_size(mesh_size)
+    mesher._generate_mesh(3, ElemType.TETRA4)
+    mesh = mesher._get_mesh()
+
+    _set_biventricular_tags(mesh, geom)
+
+    return mesh
+
+
+def _set_biventricular_tags(
+    mesh: Mesh, geom: BiventricleGeometry = BIVENTRICLE, tol: float = 1e-6
+) -> None:
+    """Tags `top`, `endo_lv`, `endo_rv` and `epi` from the distances to the base plane and the ellipsoids.
+
+    The septum (the LV epicardium inside the RV cavity) is part of `endo_rv`.
+    """
+
+    def distance(ellipsoid: Ellipsoid) -> Distance:
+        return lambda coord: np.abs(_get_ellipsoid_distance(coord, ellipsoid))
+
+    def in_rv_cavity(coord: FloatArray) -> FloatArray:
+        return _get_ellipsoid_distance(coord, geom.RV_ENDO) < tol
+
+    def out_rv_cavity(coord: FloatArray) -> FloatArray:
+        return _get_ellipsoid_distance(coord, geom.RV_ENDO) > -tol
+
+    def get_distance_to_endo_rv(coord: FloatArray) -> FloatArray:
+        septum = np.where(in_rv_cavity(coord), distance(geom.LV_EPI)(coord), np.inf)
+        return np.minimum(distance(geom.RV_ENDO)(coord), septum)
+
+    def get_distance_to_epi(coord: FloatArray) -> FloatArray:
+        lv_epi = np.where(out_rv_cavity(coord), distance(geom.LV_EPI)(coord), np.inf)
+        return np.minimum(distance(geom.RV_EPI)(coord), lv_epi)
+
+    _set_surface_tags(
+        mesh,
+        {
+            "top": lambda coord: np.abs(coord[:, 0]),
+            "endo_lv": distance(geom.LV_ENDO),
+            "endo_rv": get_distance_to_endo_rv,
+            "epi": get_distance_to_epi,
+        },
+        tol,
+    )
+
+
 def get_biventricular_mesh(
-    folder: str,
+    mesh_size: float = 0.01,
     matrix_type: MatrixType = MatrixType.RIGI,
+    order: int = 1,
     plot_mesh: bool = False,
     plot_tags: bool = False,
     plot_fibers: bool = False,
 ) -> tuple[Mesh, FeArray, FeArray]:
-    """Load the biventricular EasyFEA mesh, building a cached gmsh ``.msh`` from the dolfin XDMF on first use.
+    """TETRA4 biventricle meshed at `mesh_size` with its tags, the displacement on the Lagrange elements of `order`, and the fibers/sheets at the rule it integrates `matrix_type` at."""
 
-    On the first call the dolfin ``<name>.xdmf`` (+ ``.h5``) produced by the cardiac_benchmark_toolkit is converted once to a portable ``<name>.msh`` via :func:`_dolfin_xdmf_to_meshio`; later calls just import the ``.msh``. Surface tags come back as ``S10/S20/S30/S40`` (endo/epi/base — map them with ``mesh.set_tag`` as needed).
-    """
-    assert paths.exists(folder)
-
-    save_folder = folder
-
-    xdmf_file = paths.join(folder, "mesh.xdmf")
-    gmsh_file = paths.join(save_folder, "mesh.msh", mkdir=True)
-    data_file = paths.join(folder, "data.vtk")
-    fiber_file = paths.join(save_folder, "fiber_n.pickle")
-    sheet_file = paths.join(save_folder, "sheet_n.pickle")
-
-    if RANK == 0:
-        if not all(paths.exists(f) for f in (gmsh_file, fiber_file, sheet_file)):
-            print(f"Building gmsh mesh from dolfin XDMF: {gmsh_file}")
-            meshio_mesh = _dolfin_xdmf_to_meshio(xdmf_file)
-            meshio.write(gmsh_file, meshio_mesh, file_format="gmsh22")
-
-            data_vtk = viz.pyvista.pv.read(data_file)
-
-            # idx: (nn,), maps vtk-index to mesh-node
-            _, idx = KDTree(data_vtk.points).query(meshio_mesh.points)
-            fiber_n = data_vtk["f0"][idx]
-            sheet_n = data_vtk["s0"][idx]
-            simulations.save_pickle(fiber_n, save_folder, "fiber_n")
-            simulations.save_pickle(sheet_n, save_folder, "sheet_n")
-    if SIZE > 1:
-        COMM.Barrier()
-
-    mesh = Mesher().create_mesh_from_file(gmsh_file)
+    mesh = _create_biventricular_mesh(mesh_size)
 
     if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
 
-    # set tags
-
     if plot_tags:
-        # loop used to construct tag_converter
-        for group_elem in mesh._list_group_elem:
-            elem_tags = group_elem.element_tags
-            print(elem_tags)
-            for tag in elem_tags:
-                pltr = viz.pyvista.plot(group_elem, alpha=0.1)
-                viz.pyvista.plot_elements(
-                    group_elem,
-                    group_elem.get_nodes_tag(tag),
-                    dim_elem=2,
-                    plotter=pltr,
-                )
-                pltr.add_title(tag)
-                pltr.show()
+        viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
 
-    tag_converter = {
-        "S10": "top",
-        "S20": "endo_lv",
-        "S30": "endo_rv",
-        "S40": "epi",
-        "V0": "V0",
-    }
-    for tag1, tag2 in tag_converter.items():
-        nodes = mesh.get_nodes_tags(tag1)
-        if nodes.size == 0:
-            continue
-        mesh.set_tag(nodes, tag2)
+    mesh = mesh._with_function_space(U, order)
 
-    # get fibers
-    nodes = mesh.global_nodes
-    fiber_n = simulations.load_pickle(save_folder, "fiber_n")[nodes]
-    sheet_n = simulations.load_pickle(save_folder, "sheet_n")[nodes]
-
-    fibers_e_q = mesh.group_elem.interpolate_at_quadrature_points(fiber_n, matrix_type)
-    sheets_e_q = mesh.group_elem.interpolate_at_quadrature_points(sheet_n, matrix_type)
-
-    fibers_e_q, sheets_e_q = _orthonormalize_fibers(fibers_e_q, sheets_e_q)
+    matrix_type = _get_rule(mesh, matrix_type)
+    fibers_e_q, sheets_e_q = _get_biventricular_fibers(mesh, matrix_type)
 
     if plot_fibers:
         _plot_fibers(mesh, fibers_e_q, sheets_e_q, matrix_type)
