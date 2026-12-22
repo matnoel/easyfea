@@ -29,8 +29,10 @@ except ModuleNotFoundError as err:
 import meshio
 
 from easyfea import paths, simulations, viz, Mesh, ElemType, MatrixType, Mesher
+
 from easyfea.utilities._types import FloatArray, IntArray
 from easyfea.utilities.mpi import COMM, RANK, SIZE
+
 from easyfea.fem import operators, norm, FeArray, Field
 
 DATA_DIR = paths.join(paths.dirname(), "data")
@@ -242,10 +244,14 @@ def _create_ellipsoid_mesh(
     factory = mesher._factory
 
     epi = _add_ellipsoid(
-        mesher, (0, 0, 0), (geom.R_LONG_EPI, geom.R_SHORT_EPI, geom.R_SHORT_EPI)
+        mesher,
+        (0, 0, 0),
+        (geom.R_LONG_EPI, geom.R_SHORT_EPI, geom.R_SHORT_EPI),
     )
     endo = _add_ellipsoid(
-        mesher, (0, 0, 0), (geom.R_LONG_ENDO, geom.R_SHORT_ENDO, geom.R_SHORT_ENDO)
+        mesher,
+        (0, 0, 0),
+        (geom.R_LONG_ENDO, geom.R_SHORT_ENDO, geom.R_SHORT_ENDO),
     )
     wall, _ = factory.cut([epi], [endo])
 
@@ -272,7 +278,9 @@ def _create_ellipsoid_mesh(
     field = gmsh.model.mesh.field.add("MathEval")
     x_apex = -geom.R_LONG_EPI
     gmsh.model.mesh.field.setString(
-        field, "F", f"{mesh_size / 2} * (1 + (x + {-x_apex}) / {x_endo - x_apex})"
+        field,
+        "F",
+        f"{mesh_size / 2} * (1 + (x + {-x_apex}) / {x_endo - x_apex})",
     )
     gmsh.model.mesh.field.setAsBackgroundMesh(field)
     for option in ("ExtendFromBoundary", "FromPoints", "FromCurvature"):
@@ -338,14 +346,15 @@ def get_ellipsoid_mesh(
         viz.pyvista.plot_arrows(mesh, nodes, normals, plotter=plotter)
         plotter.show()
 
-    mesh = mesh._with_function_space(simulations.mechanics.Hyperelastic.U, order)
+    field = simulations.mechanics.Hyperelastic.U
+    mesh = mesh._with_function_space(field, order)
 
     # fiber + sheet on the quadrature points -------------------------
     matrix_type = _get_rule(mesh, matrix_type)
     fibers_e_q, sheets_e_q = _get_fibers_analytic(
         mesh,
-        mesh.get_nodes_tags("endo", field=simulations.mechanics.Hyperelastic.U),
-        mesh.get_nodes_tags("epi", field=simulations.mechanics.Hyperelastic.U),
+        mesh.get_nodes_tags("endo", field=field),
+        mesh.get_nodes_tags("epi", field=field),
         matrix_type,
     )
 
