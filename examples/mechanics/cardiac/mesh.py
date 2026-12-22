@@ -29,10 +29,10 @@ except ModuleNotFoundError as err:
     raise Exception("h5py must be installed!") from err
 import meshio
 
-from easyfea import paths, models, simulations, viz, ElemType, MatrixType, Mesher
+from easyfea import paths, simulations, viz, Mesh, ElemType, MatrixType, Mesher
 from easyfea.utilities._types import FloatArray, IntArray
 from easyfea.utilities.mpi import COMM, RANK, SIZE
-from easyfea.fem import FeArray, Mesh, norm
+from easyfea.fem import operators, norm, FeArray, Field
 
 RESULTS_DIR = paths.join(paths.dirname(), "results")
 
@@ -58,14 +58,18 @@ ELLIPSOID = EllipsoidGeometry()
 
 def _compute_transmural_distance(
     mesh: Mesh,
-    endo_nodes: IntArray,
-    epi_nodes: IntArray,
+    nodes_endo: IntArray,
+    nodes_epi: IntArray,
 ) -> FloatArray:
     """Solve the transmural Laplace problem `-div(grad t) = 0` with `t = 0` on the endocardium and `t = 1` on the epicardium. Returns the nodal field `t in [0, 1]` (shape `(nn,)`), the normalised wall coordinate that drives the fibre rotation. Posed as a steady heat-conduction problem (`k = 1`, `c = 0`, no source), so it reduces to the same Laplace operator as `transmural_distance_problem` in cardiac_benchmark_toolkit."""
-    model = models.scalar.Heat(k=1.0, c=0.0)
-    simu = simulations.scalar.Heat(mesh, model)
-    simu.add_dirichlet(endo_nodes, [0.0], ["t"])
-    simu.add_dirichlet(epi_nodes, [1.0], ["t"])
+    u = Field("u", 1)
+    simu = simulations.Custom(
+        mesh,
+        [u],
+        [simulations.Term("K", operators.bilinear.grad_u_grad_v)],
+    )
+    simu.add_dirichlet(nodes_endo, [0.0], ["u"])
+    simu.add_dirichlet(nodes_epi, [1.0], ["u"])
     return simu.solve()  # (nn,)
 
 
