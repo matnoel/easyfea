@@ -103,6 +103,9 @@ def __set_surface_tags(
     tagged = np.zeros(group_elem.num_elements, dtype=bool)
     for name, distance in dict_distances.items():
         nodes = group_elem.nodes[np.abs(distance(group_elem.coord)) < tol]
+        if nodes.size == 0:
+            group_elem.set_tag(nodes, name)  # keeps the name, empty
+            continue
         elements = group_elem.get_elements_nodes(nodes=nodes, exclusively=True)
         elements = elements[~tagged[elements]]
         tagged[elements] = True
