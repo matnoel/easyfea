@@ -1011,44 +1011,14 @@ class _GroupElem:
     def get_gradient(
         self, u: _types.FloatArray, matrix_type=MatrixType.RIGI
     ) -> FeArray:
-        """Displacement gradient ``∇u`` at the quadrature points, padded to ``3×3``.
+        """Gradient of the nodal field ``u`` (``nn * dpn``) at the quadrature points, ``(ne, nq, 3, 3)``.
 
-        Parameters
-        ----------
-        u
-            Flattened nodal field ``[ux₁, uy₁, uz₁, …, uxₙ, uyₙ, uzₙ]`` of
-            size ``nn · dim``. ``dim`` is inferred from ``u.size``.
-        matrix_type
-            Integration scheme. Defaults to :attr:`MatrixType.RIGI`.
+        Row ``i`` is ``grad u_i``, zero-padded. On a 3D mesh::
 
-        Returns
-        -------
-        FeArray
-            Gradient field. Layout depends on ``dim`` (unused components are
-            zeroed so the result is always ``3×3``):
-
-            ``dim == 1``:
-            ```
-            [ ux,x   0    0  ]
-            [  0     0    0  ]
-            [  0     0    0  ]
-            ```
-
-            ``dim == 2``:
-            ```
-            [ ux,x  ux,y   0  ]
-            [ uy,x  uy,y   0  ]
-            [  0     0     0  ]
-            ```
-
-            ``dim == 3``:
-            ```
-            [ ux,x  ux,y  ux,z ]
-            [ uy,x  uy,y  uy,z ]
-            [ uz,x  uz,y  uz,z ]
-            ```
-
-            Shape: ``(ne, nq, 3, 3)``.
+            dpn == 1                dpn == 2
+            [ u,x  u,y  u,z ]       [ ux,x  ux,y  ux,z ]
+            [  0    0    0  ]       [ uy,x  uy,y  uy,z ]
+            [  0    0    0  ]       [  0     0     0   ]
         """
 
         nn = self.__num_nodes
@@ -1065,13 +1035,14 @@ class _GroupElem:
         dN_e_q = self.get_shape_derivatives(matrix_type, 1)
         nq = dN_e_q.shape[1]
 
-        # u of each element as (ne, npe, dpn), repeated at each quadrature point (a view)
+        # u of each element, its first min(dpn, dim) components, repeated at each point (a view)
+        nc = min(dpn, dim)
         u_e_n = np.reshape(self.locate_sol(u, dpn), (ne, npe, dpn))
-        u_e_q = FeArray.broadcast(u_e_n[..., :dim], ne, nq, tensor_shape=(npe, dim))
+        u_e_q = FeArray.broadcast(u_e_n[..., :nc], ne, nq, tensor_shape=(npe, nc))
 
         # grad[i, j] = sum_n u_i(n) dN_n/dx_j, i.e. (dN @ u) transposed; the rest stays 0
         grad_e_q = FeArray.zeros(ne, nq, 3, 3)
-        grad_e_q[:, :, :dim, :dim] = (dN_e_q[:, :, :dim, :] @ u_e_q).T
+        grad_e_q[:, :, :nc, :dim] = (dN_e_q[:, :, :dim, :] @ u_e_q).T
 
         return grad_e_q
 

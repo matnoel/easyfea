@@ -1190,6 +1190,21 @@ def test__GroupElem_get_gradient(construct_mesh, reference_element, subtests):
                 expected[:dim, :dim] = G[:dim, :dim]
                 expected = np.broadcast_to(expected, grad_e_q.shape)
                 assert rel_error(grad_e_q, expected) < 1e-10
+    with subtests.test("of an affine scalar field is its slope, in row 0"):
+        a = np.array([1.0, -2.0, 0.5])
+        for elem_type in ALL:
+            with subtests.test(elem_type=str(elem_type)):
+                mesh = construct_mesh(elem_type)
+                group_elem = mesh.group_elem
+                dim = group_elem.dim
+                u = mesh.coord[:, :dim] @ a[:dim]
+
+                grad_e_q = group_elem.get_gradient(u)
+
+                expected = np.zeros((3, 3))
+                expected[0, :dim] = a[:dim]
+                expected = np.broadcast_to(expected, grad_e_q.shape)
+                assert rel_error(grad_e_q, expected) < 1e-10
     with subtests.test("rejects a field of the wrong size"):
         group_elem = reference_element(ElemType.TRI3)
 
