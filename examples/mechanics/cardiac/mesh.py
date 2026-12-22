@@ -30,10 +30,20 @@ import meshio
 
 from easyfea import paths, simulations, viz, Mesh, ElemType, MatrixType, Mesher
 
+from easyfea.utilities import mpi
 from easyfea.utilities._types import FloatArray, IntArray
 from easyfea.utilities.mpi import COMM, RANK, SIZE
 
-from easyfea.fem import operators, norm, FeArray, Field
+from easyfea.fem import (
+    operators,
+    norm,
+    normalize,
+    tensor_prod,
+    trace,
+    transpose,
+    FeArray,
+    Field,
+)
 
 DATA_DIR = paths.join(paths.dirname(), "data")
 
@@ -55,21 +65,25 @@ class EllipsoidGeometry:
 ELLIPSOID = EllipsoidGeometry()
 
 
-def _compute_transmural_distance(
+def _solve_laplace(
     mesh: Mesh,
-    nodes_endo: IntArray,
-    nodes_epi: IntArray,
+    nodes_zero: IntArray,
+    nodes_one: IntArray,
+    field_name: str = "u",
 ) -> FloatArray:
-    """Solve the transmural Laplace problem `-div(grad t) = 0` with `t = 0` on the endocardium and `t = 1` on the epicardium. Returns the nodal field `t in [0, 1]` (shape `(nn,)`), the normalised wall coordinate that drives the fibre rotation. Posed as a steady heat-conduction problem (`k = 1`, `c = 0`, no source), so it reduces to the same Laplace operator as `transmural_distance_problem` in cardiac_benchmark_toolkit."""
-    u = Field("u", 1)
+    """Nodal solution of `-div(grad u) = 0` with `u = 0` on `nodes_zero` and `u = 1` on `nodes_one`.
+
+    Solved with MUMPS: the default iterative solver is not accurate enough for the fibers.
+    """
     simu = simulations.Custom(
         mesh,
-        [u],
+        [Field(field_name, 1)],
         [simulations.Term("K", operators.bilinear.grad_u_grad_v)],
     )
-    simu.add_dirichlet(nodes_endo, [0.0], ["u"])
-    simu.add_dirichlet(nodes_epi, [1.0], ["u"])
-    return simu.solve()  # (nn,)
+    simu._set_solver_petsc4py_options("preonly", "lu", "mumps")
+    simu.add_dirichlet(nodes_zero, [0.0], [field_name])
+    simu.add_dirichlet(nodes_one, [1.0], [field_name])
+    return simu.solve()
 
 
 def _compute_fiber_directions(
@@ -179,7 +193,8 @@ def _get_fibers_analytic(
     matrix_type: MatrixType,
 ) -> tuple[FeArray, FeArray]:
     """Analytic source: solve the transmural distance, interpolate it to the quadrature points, then evaluate the analytic triad directly at the quadrature-point coordinates. The frame is exact and orthonormal at every quadrature point, so no node->Gauss interpolation of the vectors and no Gram-Schmidt are needed."""
-    td_n = _compute_transmural_distance(mesh, endo_nodes, epi_nodes)
+    # transmural distance: 0 on the endocardium, 1 on the epicardium
+    td_n = _solve_laplace(mesh, endo_nodes, epi_nodes)
 
     coord_e_q = np.asarray(
         mesh.group_elem.get_quadrature_coordinates(matrix_type)
@@ -365,6 +380,105 @@ def get_ellipsoid_mesh(
         _plot_fibers(mesh, fibers_e_q, sheets_e_q, matrix_type)
 
     return mesh, fibers_e_q, sheets_e_q
+
+
+def _rotate(frame: FeArray, axis: FeArray, angle: FeArray) -> FeArray:
+    """Rotates the columns of `frame` by `angle` (rad) about the unit `axis`."""
+    cos, sin = np.cos(angle)[..., None, None], np.sin(angle)[..., None, None]
+    axis_x_frame = FeArray.asfearray(np.cross(axis[..., None], frame, axis=-2))
+    return (
+        cos * frame + sin * axis_x_frame + (1 - cos) * tensor_prod(axis, axis @ frame)
+    )
+
+
+def _get_frame(k: FeArray, g: FeArray, alpha: FeArray) -> FeArray:
+    """Frame `(e0, e1, e2)` with `e1` along `k` and `e2` along `g`, rotated by `alpha` (rad) about `e2`."""
+    e1 = normalize(k)
+    e2 = normalize(g - e1.dot(g)[..., None] * e1)
+    e0 = FeArray.asfearray(np.cross(e1, e2))
+    return _rotate(np.stack([e0, e1, e2], axis=-1), e2, alpha)
+
+
+_FLIPS = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]])
+"""Sign flips giving the 4 equivalent frames (two axes flipped)."""
+
+
+def _bislerp(frame_a: FeArray, frame_b: FeArray, t: FeArray) -> FeArray:
+    """Rotates `frame_a` towards `frame_b` by the fraction `t`, from its closest equivalent frame."""
+    dots = (frame_a * frame_b).sum(axis=-2)  # diagonal of a.T @ b
+    flips = FeArray.asfearray(_FLIPS[np.argmax(dots @ _FLIPS.T, axis=-1)])
+    frame_a = frame_a * flips[..., None, :]
+    # rotation from a to b: its angle and axis
+    R = frame_b @ transpose(frame_a)
+    sin_axis = np.stack(
+        [
+            R[..., 2, 1] - R[..., 1, 2],
+            R[..., 0, 2] - R[..., 2, 0],
+            R[..., 1, 0] - R[..., 0, 1],
+        ],
+        axis=-1,
+    )  # 2 sin(angle) axis
+    angle = np.arctan2(norm(sin_axis, axis=-1) / 2, (trace(R) - 1) / 2)
+    return _rotate(frame_a, normalize(sin_axis), t * angle)
+
+
+def _get_biventricular_fibers(
+    mesh: Mesh,
+    matrix_type: MatrixType,
+    alpha_endo: float = 60.0,
+    alpha_epi: float = -60.0,
+) -> tuple[FeArray, FeArray]:
+    """Fibers and sheets of a biventricle at the quadrature points (Bayer et al. 2012, https://doi.org/10.1007/s10439-012-0593-5).
+
+    `mesh` needs the tags `top`, `endo_lv`, `endo_rv` and `epi`, with the base at `x = 0`.
+    The helix angle goes from `alpha_endo` (LV endocardium) to `alpha_epi` (RV endocardium and epicardium), in degrees.
+    """
+    field = simulations.mechanics.Hyperelastic.U
+    space = mesh._get_function_space(field)
+    group_elem = space.get_list_group_elem(3)[0]
+    rule = space.get_rule(group_elem, matrix_type)
+
+    def get_nodes(*tags: str) -> IntArray:
+        return mesh.get_nodes_tags(*tags, field=field)
+
+    def solve(nodes_zero: IntArray, nodes_one: IntArray) -> tuple[FeArray, FeArray]:
+        """The Laplace solution and its gradient at the points."""
+        u_n = _solve_laplace(mesh, nodes_zero, nodes_one, field)
+        u_e_q = group_elem.interpolate_at_quadrature_points(u_n, rule)
+        return u_e_q, group_elem.get_gradient(u_n, rule)[..., 0, :]
+
+    # apex: the epicardial node furthest from the base, on the rank(s) holding it
+    epi = get_nodes("epi")
+    x_epi = space.get_mesh().coord[epi, 0]
+    apex = epi[x_epi == mpi.reduce_max(x_epi.max(initial=-np.inf), mesh.comm)]
+
+    phi_lv, grad_lv = solve(get_nodes("epi", "endo_rv"), get_nodes("endo_lv"))
+    phi_rv, grad_rv = solve(get_nodes("epi", "endo_lv"), get_nodes("endo_rv"))
+    phi_epi, grad_epi = solve(get_nodes("endo_lv", "endo_rv"), get_nodes("epi"))
+    _, grad_psi = solve(apex, get_nodes("top"))
+    for name, grad in (
+        ("phi_lv", grad_lv),
+        ("phi_rv", grad_rv),
+        ("phi_epi", grad_epi),
+        ("psi", grad_psi),
+    ):
+        num_zeros = np.sum(norm(grad, axis=-1) == 0)
+        if num_zeros > 0:
+            raise ValueError(f"grad {name} vanishes at {num_zeros} quadrature points.")
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        w = np.where(phi_lv + phi_rv > 0, phi_rv / (phi_lv + phi_rv), 0.5)
+    w, t = np.clip(w, 0, 1), np.clip(phi_epi, 0, 1)
+
+    # alpha_endo in the LV, -alpha_endo in the RV
+    alpha_endo_e_q = np.deg2rad(alpha_endo * (1 - 2 * w))
+    alpha_wall_e_q = np.deg2rad(alpha_endo * (1 - t) + alpha_epi * t)
+    frame_lv = _get_frame(grad_psi, -grad_lv, alpha_endo_e_q)
+    frame_rv = _get_frame(grad_psi, grad_rv, alpha_endo_e_q)
+    frame_epi = _get_frame(grad_psi, grad_epi, alpha_wall_e_q)
+    frame = _bislerp(_bislerp(frame_lv, frame_rv, w), frame_epi, t)
+
+    return frame[..., 0], frame[..., 1]
 
 
 def _dolfin_xdmf_to_meshio(xdmf_file: str) -> meshio.Mesh:
