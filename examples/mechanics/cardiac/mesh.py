@@ -11,14 +11,15 @@ Mesh, fibers and sheets for the cardiac benchmark.
 
 Reproduces *Benchmark 1: monoventricular mechanics* (§3) of the cardiac elastodynamics benchmark, Comput. Methods Appl. Mech. Engrg.: https://www.sciencedirect.com/science/article/pii/S0045782524007394
 
-Two fiber sources are supported (see :func:`get_ellipsoid_mesh`). ``"analytic"`` builds the fibers/sheets directly here (truncated-ellipsoid geometry + transmural Laplace problem) and needs no external data. ``"vtu"`` reads the ``mesh.msh`` / ``fiber.vtu`` / ``sheet.vtu`` files under ``data/``, generated with the ``cardiac_benchmark_toolkit`` (https://github.com/Reidmen/cardiac_benchmark_toolkit) — via the fork https://github.com/matnoel/cardiac_benchmark_toolkit (``morefem`` branch), which adds the export of the sheet field.
+The ellipsoid is meshed here at any size (:func:`get_ellipsoid_mesh`) from OCC solids, and its fibers/sheets are built analytically (truncated-ellipsoid geometry + transmural Laplace problem), so it needs no external data. The geometry is the benchmark's; the fiber expressions are ported from the ``cardiac_benchmark_toolkit`` (https://github.com/Reidmen/cardiac_benchmark_toolkit).
 """
 
 from pathlib import Path
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Literal
 
+import gmsh
 import numpy as np
 from scipy.spatial import KDTree
 
@@ -40,12 +41,14 @@ DATA_DIR = paths.join(paths.dirname(), "data")
 
 @dataclass(frozen=True)
 class EllipsoidGeometry:
-    """Truncated-ellipsoid geometry + fibre-angle parameters of the cardiac-mechanics benchmark. Ported from cardiac_benchmark_toolkit.data.DEFAULTS so EasyFEA can build the fibre/sheet fields analytically, without the FEniCS-generated `fiber.vtu` / `sheet.vtu`."""
+    """Truncated-ellipsoid geometry + fibre-angle parameters of the cardiac-mechanics benchmark, from cardiac_benchmark_toolkit (`data.DEFAULTS` and `mesh_generation.py`). Long axis `x`, apex at `x = -R_LONG_*`. The base is the cone swept around `x` by the segment joining the endo and epi base points, at `cos(mu) = COS_BASE_*` on each ellipse `(R_LONG cos(mu), R_SHORT sin(mu))`."""
 
     R_SHORT_ENDO: float = 0.025  # endocardial short-axis radius [m]
     R_SHORT_EPI: float = 0.035  # epicardial  short-axis radius [m]
     R_LONG_ENDO: float = 0.09  # endocardial long-axis  radius [m]
     R_LONG_EPI: float = 0.097  # epicardial  long-axis  radius [m]
+    COS_BASE_ENDO: float = 5 / 17  # endocardial base point
+    COS_BASE_EPI: float = 5 / 20  # epicardial  base point
     ALPHA_ENDO: float = -60.0  # fibre helix angle on endocardium [deg]
     ALPHA_EPI: float = +60.0  # fibre helix angle on epicardium  [deg]
 
@@ -166,25 +169,6 @@ def _plot_fibers(
     plotter.show()
 
 
-def _get_fibers_from_vtu(
-    mesh: Mesh,
-    folder: str,
-    matrix_type: MatrixType,
-) -> tuple[FeArray, FeArray]:
-    """`fiber.vtu` / `sheet.vtu` source: read the FEniCS-generated nodal `f0` / `s0` on the mesh's nodes (`mesh.global_nodes` under MPI), interpolate them to the quadrature points, then Gram-Schmidt to restore `f _|_ s` (interpolation through the shape functions bends the alignment)."""
-    nodes = mesh.global_nodes
-
-    fiber_file = paths.join(folder, "fiber.vtu")
-    fibers_n = meshio.vtu.read(fiber_file).point_data["f0"][nodes]
-    sheet_file = paths.join(folder, "sheet.vtu")
-    sheets_n = meshio.vtu.read(sheet_file).point_data["s0"][nodes]
-
-    fibers_e_q = mesh.group_elem.interpolate_at_quadrature_points(fibers_n, matrix_type)
-    sheets_e_q = mesh.group_elem.interpolate_at_quadrature_points(sheets_n, matrix_type)
-
-    return _orthonormalize_fibers(fibers_e_q, sheets_e_q)
-
-
 def _get_fibers_analytic(
     mesh: Mesh,
     endo_nodes: IntArray,
@@ -206,34 +190,141 @@ def _get_fibers_analytic(
     return FeArray(fibers_e_q), FeArray(sheets_e_q)
 
 
+def _get_ellipsoid_base_points(
+    geom: EllipsoidGeometry = ELLIPSOID,
+) -> tuple[tuple[float, float], tuple[float, float]]:
+    """`(x, r)` of the endo and epi base points, `r` being the distance to the long axis `x`."""
+    return tuple(  # type: ignore [return-value]
+        (r_long * c, r_short * np.sqrt(1 - c**2))
+        for r_long, r_short, c in (
+            (geom.R_LONG_ENDO, geom.R_SHORT_ENDO, geom.COS_BASE_ENDO),
+            (geom.R_LONG_EPI, geom.R_SHORT_EPI, geom.COS_BASE_EPI),
+        )
+    )
+
+
+def _add_ellipsoid(
+    mesher: Mesher,
+    center: tuple[float, float, float],
+    radii: tuple[float, float, float],
+) -> tuple[int, int]:
+    """OCC ellipsoid of `radii` along `x, y, z` at `center`: a unit sphere dilated by the radii (OCC has no ellipsoid solid). Returns its `(dim, tag)`."""
+    factory = mesher._factory
+    tag = factory.addSphere(*center, 1.0)
+    # poles on the x axis (the apexes), seam in y = 0: on z, the pole lands mid-wall
+    factory.rotate([(3, tag)], *center, 0, 1, 0, np.pi / 2)
+    factory.dilate([(3, tag)], *center, *radii)
+    return (3, tag)
+
+
+Distance = Callable[[FloatArray], FloatArray]
+"""Distance `(n,)` of the points `(n, 3)` to a surface."""
+
+
+def _set_surface_tags(
+    mesh: Mesh,
+    dict_distances: dict[str, Distance],
+    tol: float = 1e-6,
+) -> None:
+    """Tags the triangles of the mesh's 2D group whose nodes all lie within `tol` of a surface, for each `name: distance` of `dict_distances`. Under MPI, a rank holding no node of a surface keeps its name, empty."""
+    group_elem = mesh.get_list_group_elem(2)[0]
+    for name, distance in dict_distances.items():
+        nodes = group_elem.nodes[distance(group_elem.coord) < tol]
+        group_elem.set_tag(nodes, name)
+
+
+def _create_ellipsoid_mesh(
+    mesh_size: float, geom: EllipsoidGeometry = ELLIPSOID
+) -> Mesh:
+    """TETRA4 truncated ellipsoid from OCC solids: the epicardial ellipsoid minus the endocardial one, intersected with the base cone, in 4 quarters. The size grows linearly along `x` from `mesh_size / 2` at the apex to `mesh_size` at the base. Tags `endo`, `epi` and `top` (the base), set on the mesh from the node coordinates by :func:`_set_surface_tags`; the cut planes `y = 0` / `z = 0` stay unnamed."""
+    mesher = Mesher(False, False)
+    factory = mesher._factory
+
+    epi = _add_ellipsoid(
+        mesher, (0, 0, 0), (geom.R_LONG_EPI, geom.R_SHORT_EPI, geom.R_SHORT_EPI)
+    )
+    endo = _add_ellipsoid(
+        mesher, (0, 0, 0), (geom.R_LONG_ENDO, geom.R_SHORT_ENDO, geom.R_SHORT_ENDO)
+    )
+    wall, _ = factory.cut([epi], [endo])
+
+    # base cone: swept around x by the line base_endo -> base_epi, opening towards the apex
+    (x_endo, r_endo), (x_epi, r_epi) = _get_ellipsoid_base_points(geom)
+    slope = (r_epi - r_endo) / (x_epi - x_endo)  # dr/dx < 0
+    x_tip = x_endo - r_endo / slope
+    length = x_tip + 2 * geom.R_LONG_EPI
+    cone = factory.addCone(x_tip, 0, 0, -length, 0, 0, 0, -slope * length)
+    wall, _ = factory.intersect(wall, [(3, cone)])
+
+    # 4 quarters split by the planes y = 0 and z = 0: the base edge is then exact in these planes, where the benchmark particles lie, and each apex is a vertex
+    size = 2 * geom.R_LONG_EPI
+    planes = [(2, factory.addRectangle(-size, -size, 0, 2 * size, 2 * size))]
+    planes += factory.copy(planes)
+    factory.rotate(planes[1:], 0, 0, 0, 1, 0, 0, np.pi / 2)
+    factory.fragment(wall, planes)
+    # the plane parts outside the wall
+    factory.remove(factory.getEntities(2), recursive=True)
+
+    mesher._set_physical_groups()
+
+    # mesh size: mesh_size / 2 at the apex, mesh_size at the base
+    field = gmsh.model.mesh.field.add("MathEval")
+    x_apex = -geom.R_LONG_EPI
+    gmsh.model.mesh.field.setString(
+        field, "F", f"{mesh_size / 2} * (1 + (x + {-x_apex}) / {x_endo - x_apex})"
+    )
+    gmsh.model.mesh.field.setAsBackgroundMesh(field)
+    for option in ("ExtendFromBoundary", "FromPoints", "FromCurvature"):
+        gmsh.option.setNumber(f"Mesh.MeshSize{option}", 0)
+
+    mesher._generate_mesh(3, ElemType.TETRA4)
+    mesh = mesher._get_mesh()
+
+    def get_distance_to_ellipsoid(r_long: float, r_short: float) -> Distance:
+        def distance(coord: FloatArray) -> FloatArray:
+            # level set over its gradient's norm: the distance to first order
+            x, y, z = coord.T
+            level = (x / r_long) ** 2 + (y**2 + z**2) / r_short**2 - 1
+            grad = np.hypot(x / r_long**2, np.hypot(y, z) / r_short**2) * 2
+            return np.abs(level) / np.maximum(grad, 1e-12)
+
+        return distance
+
+    def get_distance_to_base(coord: FloatArray) -> FloatArray:
+        # (x, r) to the line swept into the base cone
+        x, r = coord[:, 0], np.hypot(coord[:, 1], coord[:, 2])
+        return np.abs(r - r_endo - slope * (x - x_endo)) / np.hypot(1, slope)
+
+    _set_surface_tags(
+        mesh,
+        {
+            "endo": get_distance_to_ellipsoid(geom.R_LONG_ENDO, geom.R_SHORT_ENDO),
+            "epi": get_distance_to_ellipsoid(geom.R_LONG_EPI, geom.R_SHORT_EPI),
+            "top": get_distance_to_base,
+        },
+    )
+
+    return mesh
+
+
 def get_ellipsoid_mesh(
-    folder: str,
+    mesh_size: float = 0.03,
     matrix_type: MatrixType = MatrixType.RIGI,
-    fiber_source: Literal["vtu", "analytic"] = "vtu",
     order: int = 1,
     plot_mesh: bool = False,
     plot_tags: bool = False,
     plot_fibers: bool = False,
 ) -> tuple[Mesh, FeArray, FeArray]:
-    """TETRA4 ellipsoid with its tags, the displacement on the Lagrange elements of `order` (2: TETRA10 over the TETRA4 geometry), and the fibers/sheets at the rule it integrates `matrix_type` at."""
+    """TETRA4 ellipsoid meshed at `mesh_size` (:func:`_create_ellipsoid_mesh`) with its tags, the displacement on the Lagrange elements of `order` (2: TETRA10 over the TETRA4 geometry), and the analytic fibers/sheets at the rule it integrates `matrix_type` at."""
 
     # Mesh -------------------------
 
-    mesh = Mesher().create_mesh_from_file(paths.join(folder, "mesh.msh"))
+    mesh = _create_ellipsoid_mesh(mesh_size)
 
     if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
 
     assert mesh.elem_type == ElemType.TETRA4
-
-    # tags 3d
-    group_elem_3d = mesh.get_list_group_elem(3)[0]
-    group_elem_3d.set_tag(mesh.get_nodes_tags(["V1", "V2", "V3", "V4"]), "volume")
-    # tags 2d
-    group_elem_2d = mesh.get_list_group_elem(2)[0]
-    group_elem_2d.set_tag(mesh.get_nodes_tags(["S15", "S32", "S49", "S66"]), "epi")
-    group_elem_2d.set_tag(mesh.get_nodes_tags(["S22", "S39", "S56", "S73"]), "endo")
-    group_elem_2d.set_tag(mesh.get_nodes_tags(["S19", "S36", "S53", "S70"]), "top")
 
     if plot_tags:
         viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
@@ -242,21 +333,14 @@ def get_ellipsoid_mesh(
 
     # fiber + sheet on the quadrature points -------------------------
     matrix_type = _get_rule(mesh, matrix_type)
-    if fiber_source == "vtu":
-        fibers_e_q, sheets_e_q = _get_fibers_from_vtu(mesh, folder, matrix_type)
-    elif fiber_source == "analytic":
-        fibers_e_q, sheets_e_q = _get_fibers_analytic(
-            mesh,
-            mesh.get_nodes_tags("endo", field=simulations.mechanics.Hyperelastic.U),
-            mesh.get_nodes_tags("epi", field=simulations.mechanics.Hyperelastic.U),
-            matrix_type,
-        )
-    else:
-        raise ValueError(
-            f"Unknown fiberSource '{fiber_source}' (expected 'vtu' or 'analytic')."
-        )
+    fibers_e_q, sheets_e_q = _get_fibers_analytic(
+        mesh,
+        mesh.get_nodes_tags("endo", field=simulations.mechanics.Hyperelastic.U),
+        mesh.get_nodes_tags("epi", field=simulations.mechanics.Hyperelastic.U),
+        matrix_type,
+    )
 
-    # f _|_ s at every quadrature point (analytic: by construction; vtu: after Gram-Schmidt)
+    # f _|_ s at every quadrature point, by construction
     assert np.all(np.abs(fibers_e_q @ sheets_e_q) < 1e-12)
 
     if plot_fibers:

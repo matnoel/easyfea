@@ -13,7 +13,7 @@ Combines a ``Holzapfel-Ogden`` orthotropic law (fiber + sheet directions), an ``
 
 Reproduces *Benchmark 1: monoventricular mechanics* (§3) of the cardiac elastodynamics benchmark published in Comput. Methods Appl. Mech. Engrg.: https://www.sciencedirect.com/science/article/pii/S0045782524007394
 
-The ``mesh.msh`` / ``fiber.vtu`` / ``sheet.vtu`` files read for ``fiber_source="vtu"`` are generated beforehand with the `cardiac_benchmark_toolkit <https://github.com/Reidmen/cardiac_benchmark_toolkit>`_ — see the module docstring of ``mesh.py`` for the exact procedure. (``fiber_source="analytic"`` builds the fibers/sheets directly in EasyFEA and needs no external data.)
+The ellipsoid is meshed at ``mesh_size`` and its fibers/sheets are built directly in EasyFEA, both ported from the `cardiac_benchmark_toolkit <https://github.com/Reidmen/cardiac_benchmark_toolkit>`_ (see ``mesh.py``), so no external data is needed.
 
 With ``use_coarse_config=False`` this becomes a large 3D, non-linear, transient problem for which the default direct solver is slow. In that case it is recommended to run it either in parallel with MPI and PETSc (e.g. ``mpiexec -n <N> python mono_ventricular.py`` with a PETSc-backed solver), or, on a single process, with the ``pypardiso`` solver — both markedly cut the solve time. The default ``use_coarse_config=True`` is light enough to run as-is.
 """
@@ -25,7 +25,7 @@ import numpy as np
 from easyfea import paths, terminal, simulations, viz, MatrixType
 
 from load import get_pressures, get_stresses
-from mesh import DATA_DIR, RESULTS_DIR, get_ellipsoid_mesh
+from mesh import RESULTS_DIR, get_ellipsoid_mesh
 from simu import MonoVentricle, get_material
 
 
@@ -44,12 +44,9 @@ if __name__ == "__main__":
 
     use_coarse_config = True
 
-    mesh_name = "ellipsoid0.03" if use_coarse_config else "ellipsoid0.005"
+    mesh_size = 0.03 if use_coarse_config else 0.005
 
     config = Config.STEP1
-
-    fiber_source = "analytic"
-    # fiber_source = "vtu"
 
     matrix_type = MatrixType.RIGI
     # matrix_type = MatrixType.MASS
@@ -58,7 +55,7 @@ if __name__ == "__main__":
     order = 1
     # order = 2  # P2 displacement on the TETRA4 geometry
 
-    results_dir = paths.join(RESULTS_DIR, config.name, mesh_name)
+    results_dir = paths.join(RESULTS_DIR, config.name, f"mesh_size{mesh_size}")
 
     do_simu = True
     plot_graph = False
@@ -79,7 +76,7 @@ if __name__ == "__main__":
 
     results_dir = paths.join(
         results_dir,
-        f"dt{dt}_{fiber_source}_{matrix_type}_P{order}",
+        f"dt{dt}_{matrix_type}_P{order}",
     )
 
     if plot_graph:
@@ -110,9 +107,8 @@ if __name__ == "__main__":
         # ----------------------------------------------
 
         mesh, fibers_e_q, sheets_e_q = get_ellipsoid_mesh(
-            paths.join(DATA_DIR, mesh_name),
+            mesh_size,
             matrix_type=matrix_type,
-            fiber_source=fiber_source,
             order=order,
             plot_mesh=False,
             plot_tags=False,
