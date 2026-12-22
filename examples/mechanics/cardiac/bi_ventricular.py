@@ -262,8 +262,8 @@ if __name__ == "__main__":
             num_samples=20,
             deform_factor=1.0,
             clim=clim,
-            # apex at x > 0: view-up -x, base on top
-            camera_position=((-1, -0.5, 1), (0, 0, 0), (-1, 0, 0)),
+            # apex at x > 0: view-up -x, base on top, both ventricles side by side
+            camera_position=((-1, 1, 0.5), (0, 0, 0), (-1, 0, 0)),
             plot_mesh=True,
         )
 
