@@ -45,7 +45,7 @@ if __name__ == "__main__":
 
     use_coarse_config = True
 
-    mesh_size = 0.01 if use_coarse_config else 0.005
+    mesh_size = 0.02 if use_coarse_config else 0.005
 
     config = Config.A
 
@@ -128,6 +128,7 @@ if __name__ == "__main__":
             order=order,
             plot_mesh=False,
             plot_tags=False,
+            plot_normals=False,
             plot_fibers=False,
         )
 
@@ -261,9 +262,9 @@ if __name__ == "__main__":
             num_samples=20,
             deform_factor=1.0,
             clim=clim,
-            camera_position=((1, -0.5, 1), (0, 0, 0), (1, 0, 0)),
-            clip_axis=(1, -0.5, 1),
-            plot_mesh=False,
+            # apex at x > 0: view-up -x, base on top
+            camera_position=((-1, -0.5, 1), (0, 0, 0), (-1, 0, 0)),
+            plot_mesh=True,
         )
 
     viz.matplotlib.plt.show()
