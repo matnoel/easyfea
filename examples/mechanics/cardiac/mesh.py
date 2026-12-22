@@ -180,9 +180,11 @@ def __plot_fibers(
 
 
 def __create_ellipsoid_mesh(
-    mesh_size: float, geom: _EllipsoidGeometry = __ELLIPSOID
+    mesh_size: float,
+    elem_type: ElemType = ElemType.TETRA4,
+    geom: _EllipsoidGeometry = __ELLIPSOID,
 ) -> Mesh:
-    """TETRA4 truncated ellipsoid from OCC solids: the epicardial ellipsoid minus the endocardial one, intersected with the base cone, in 4 quarters. The size grows linearly along `x` from `mesh_size / 2` at the apex to `mesh_size` at the base. Tags `endo`, `epi` and `top` (the base); the cut planes `y = 0` / `z = 0` stay unnamed."""
+    """Truncated ellipsoid of `elem_type` (TETRA4 or TETRA10) from OCC solids: the epicardial ellipsoid minus the endocardial one, intersected with the base cone, in 4 quarters. The size grows linearly along `x` from `mesh_size / 2` at the apex to `mesh_size` at the base. Tags `endo`, `epi` and `top` (the base); the cut planes `y = 0` / `z = 0` stay unnamed."""
     mesher = Mesher(False, False)
     factory = mesher._factory
 
@@ -226,7 +228,7 @@ def __create_ellipsoid_mesh(
     for option in ("ExtendFromBoundary", "FromPoints", "FromCurvature"):
         gmsh.option.setNumber(f"Mesh.MeshSize{option}", 0)
 
-    mesher._generate_mesh(3, ElemType.TETRA4)
+    mesher._generate_mesh(3, elem_type)
     mesh = mesher._get_mesh()
 
     def get_distance_to_base(coord: FloatArray) -> FloatArray:
@@ -295,15 +297,16 @@ def __get_ellipsoid_fibers(
 def get_ellipsoid_mesh(
     mesh_size: float = 0.03,
     matrix_type: MatrixType = MatrixType.RIGI,
+    elem_type: ElemType = ElemType.TETRA4,
     order: int = 1,
     plot_mesh: bool = False,
     plot_tags: bool = False,
     plot_normals: bool = False,
     plot_fibers: bool = False,
 ) -> tuple[Mesh, FeArray, FeArray]:
-    """TETRA4 ellipsoid meshed at `mesh_size` with its tags, the displacement on the Lagrange elements of `order` (2: TETRA10 over the TETRA4 geometry), and the fibers/sheets at the rule it integrates `matrix_type` at."""
+    """Ellipsoid meshed at `mesh_size` in `elem_type` (TETRA4: the benchmark's straight tetrahedra, TETRA10: curved walls) with its tags, the displacement on the Lagrange elements of `order` (2 on TETRA4: the benchmark's P2, non-isoparametric), and the fibers/sheets at the rule it integrates `matrix_type` at."""
 
-    mesh = __create_ellipsoid_mesh(mesh_size)
+    mesh = __create_ellipsoid_mesh(mesh_size, elem_type)
 
     if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
@@ -331,9 +334,11 @@ def get_ellipsoid_mesh(
 
 
 def __create_biventricular_mesh(
-    mesh_size: float, geom: _BiventricleGeometry = __BIVENTRICLE
+    mesh_size: float,
+    elem_type: ElemType = ElemType.TETRA4,
+    geom: _BiventricleGeometry = __BIVENTRICLE,
 ) -> Mesh:
-    """TETRA4 biventricle from OCC solids: `(LV_EPI + RV_EPI) - LV_ENDO - (RV_ENDO - LV_EPI)`, kept at `x >= 0`.
+    """Biventricle of `elem_type` (TETRA4 or TETRA10) from OCC solids: `(LV_EPI + RV_EPI) - LV_ENDO - (RV_ENDO - LV_EPI)`, kept at `x >= 0`.
 
     Tags `top`, `endo_lv`, `endo_rv` (with the septum) and `epi`, see :func:`__set_biventricular_tags`.
     """
@@ -357,7 +362,7 @@ def __create_biventricular_mesh(
 
     mesher._set_physical_groups()
     mesher.set_mesh_size(mesh_size)
-    mesher._generate_mesh(3, ElemType.TETRA4)
+    mesher._generate_mesh(3, elem_type)
     mesh = mesher._get_mesh()
 
     __set_biventricular_tags(mesh, geom)
@@ -501,15 +506,16 @@ def __get_biventricular_fibers(
 def get_biventricular_mesh(
     mesh_size: float = 0.01,
     matrix_type: MatrixType = MatrixType.RIGI,
+    elem_type: ElemType = ElemType.TETRA4,
     order: int = 1,
     plot_mesh: bool = False,
     plot_tags: bool = False,
     plot_normals: bool = False,
     plot_fibers: bool = False,
 ) -> tuple[Mesh, FeArray, FeArray]:
-    """TETRA4 biventricle meshed at `mesh_size` with its tags, the displacement on the Lagrange elements of `order`, and the fibers/sheets at the rule it integrates `matrix_type` at."""
+    """Biventricle meshed at `mesh_size` in `elem_type` (TETRA4: the benchmark's straight tetrahedra, TETRA10: curved walls) with its tags, the displacement on the Lagrange elements of `order` (2 on TETRA4: the benchmark's P2, non-isoparametric), and the fibers/sheets at the rule it integrates `matrix_type` at."""
 
-    mesh = __create_biventricular_mesh(mesh_size)
+    mesh = __create_biventricular_mesh(mesh_size, elem_type)
 
     if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()

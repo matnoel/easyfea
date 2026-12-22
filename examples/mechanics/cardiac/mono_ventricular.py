@@ -22,7 +22,7 @@ from enum import Enum
 
 import numpy as np
 
-from easyfea import paths, terminal, simulations, viz, MatrixType
+from easyfea import paths, terminal, simulations, viz, ElemType, MatrixType
 
 from load import get_pressures, get_stresses
 from mesh import get_ellipsoid_mesh
@@ -52,14 +52,11 @@ if __name__ == "__main__":
     # matrix_type = MatrixType.MASS
     # matrix_type = MatrixType.order(5)  # 15 points on TETRA4
 
-    order = 1
-    # order = 2  # P2 displacement on the TETRA4 geometry
+    elem_type = ElemType.TETRA4  # the benchmark's straight tetrahedra
+    # elem_type = ElemType.TETRA10  # curved walls
 
-    results_dir = paths.join(
-        paths.get_results_dir(),
-        config.name,
-        f"mesh_size{mesh_size}",
-    )
+    order = 1
+    # order = 2  # P2 FE space, as the benchmark (Table 10)
 
     do_simu = True
     plot_graph = False
@@ -79,8 +76,10 @@ if __name__ == "__main__":
     pressures = get_pressures(times)
 
     results_dir = paths.join(
-        results_dir,
-        f"{matrix_type}_P{order}_dt{dt}",
+        paths.get_results_dir(),
+        config.name,
+        f"{elem_type}_h{mesh_size}",
+        f"P{order}_{matrix_type}_dt{dt}",
     )
 
     if plot_graph:
@@ -113,6 +112,7 @@ if __name__ == "__main__":
         mesh, fibers_e_q, sheets_e_q = get_ellipsoid_mesh(
             mesh_size,
             matrix_type=matrix_type,
+            elem_type=elem_type,
             order=order,
             plot_mesh=False,
             plot_tags=False,
