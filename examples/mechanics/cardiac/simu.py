@@ -255,7 +255,12 @@ class MonoVentricle(_Ventricle):
     ) -> list[Term]:
         field_name = self._as_field_name(field)
         return super().get_list_term(x, field_name) + [
-            self._get_follower_pressure_term(x, field_name, "endo", self.pressure)
+            self._get_follower_pressure_term(
+                x,
+                field_name,
+                "endo",
+                self.pressure,
+            )
         ]
 
 
@@ -299,9 +304,15 @@ class BiVentricle(_Ventricle):
         field_name = self._as_field_name(field)
         return super().get_list_term(x, field_name) + [
             self._get_follower_pressure_term(
-                x, field_name, "endo_lv", self.pressure_lv
+                x,
+                field_name,
+                "endo_lv",
+                self.pressure_lv,
             ),
             self._get_follower_pressure_term(
-                x, field_name, "endo_rv", self.pressure_rv
+                x,
+                field_name,
+                "endo_rv",
+                self.pressure_rv,
             ),
         ]

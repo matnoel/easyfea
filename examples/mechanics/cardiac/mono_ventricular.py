@@ -176,7 +176,7 @@ if __name__ == "__main__":
         deformed = simu.mesh._get_function_space(simu.field).get_mesh()
         coord = deformed.coord
 
-        values = np.empty((num_samples, len(coords), 3))
+        values = np.empty((num_samples, *coords.shape))
         volumes = np.empty(num_samples)
         for i, iter in enumerate(sampled_iterations):
             simu.set_iter(iter)
