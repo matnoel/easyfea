@@ -36,7 +36,7 @@ from easyfea.fem import (
     Field,
 )
 
-_U = simulations.mechanics.Hyperelastic.U
+__U = simulations.mechanics.Hyperelastic.U
 
 
 class _Ellipsoid(NamedTuple):
@@ -73,7 +73,7 @@ class _EllipsoidGeometry:
     COS_BASE_EPI: float = 5 / 20
 
 
-_ELLIPSOID = _EllipsoidGeometry()
+__ELLIPSOID = _EllipsoidGeometry()
 
 
 @dataclass(frozen=True)
@@ -86,16 +86,16 @@ class _BiventricleGeometry:
     RV_EPI: _Ellipsoid = _Ellipsoid((0.0, 0.0, 0.02), (0.075, 0.038, 0.059))
 
 
-_BIVENTRICLE = _BiventricleGeometry()
+__BIVENTRICLE = _BiventricleGeometry()
 
 
-_Distance = Callable[[FloatArray], FloatArray]
+__Distance = Callable[[FloatArray], FloatArray]
 """Distance `(n,)`, signed or not, of the points `(n, 3)` to a surface."""
 
 
-def _set_surface_tags(
+def __set_surface_tags(
     mesh: Mesh,
-    dict_distances: dict[str, _Distance],
+    dict_distances: dict[str, __Distance],
     tol: float = 1e-6,
 ) -> None:
     """Tags the triangles of the mesh's 2D group whose nodes all lie within `tol` of a surface, for each `name: distance` of `dict_distances`. A triangle goes to the first name that takes it. Under MPI, a rank holding no node of a surface keeps its name, empty."""
@@ -109,7 +109,7 @@ def _set_surface_tags(
         group_elem.set_tag(nodes, name, elements)
 
 
-def _solve_laplace(
+def __solve_laplace(
     mesh: Mesh,
     nodes_zero: IntArray,
     nodes_one: IntArray,
@@ -132,11 +132,11 @@ def _solve_laplace(
 
 def _get_rule(mesh: Mesh, matrix_type: MatrixType) -> MatrixType:
     """Rule the displacement integrates `matrix_type` at on the volume group (rigi, P2 on TETRA4: TETRA10's 4 points), valid on the geometry too: fibres sampled at it land on the term's points."""
-    space = mesh._get_function_space(_U)
+    space = mesh._get_function_space(__U)
     return space.get_rule(space.get_list_group_elem(3)[0], matrix_type)
 
 
-def _plot_normals(mesh: Mesh, *tags: str) -> None:
+def __plot_normals(mesh: Mesh, *tags: str) -> None:
     """Normals of the surfaces `tags` from the triangle winding, the ones `following_pressure` takes."""
     plotter = viz.pyvista.plot(mesh, alpha=0.1)
     for tag in tags:
@@ -145,7 +145,7 @@ def _plot_normals(mesh: Mesh, *tags: str) -> None:
     plotter.show()
 
 
-def _plot_fibers(
+def __plot_fibers(
     mesh: Mesh,
     fibers_e_q: FeArray,
     sheets_e_q: FeArray,
@@ -179,8 +179,8 @@ def _plot_fibers(
 # ----------------------------------------------
 
 
-def _create_ellipsoid_mesh(
-    mesh_size: float, geom: _EllipsoidGeometry = _ELLIPSOID
+def __create_ellipsoid_mesh(
+    mesh_size: float, geom: _EllipsoidGeometry = __ELLIPSOID
 ) -> Mesh:
     """TETRA4 truncated ellipsoid from OCC solids: the epicardial ellipsoid minus the endocardial one, intersected with the base cone, in 4 quarters. The size grows linearly along `x` from `mesh_size / 2` at the apex to `mesh_size` at the base. Tags `endo`, `epi` and `top` (the base); the cut planes `y = 0` / `z = 0` stay unnamed."""
     mesher = Mesher(False, False)
@@ -234,7 +234,7 @@ def _create_ellipsoid_mesh(
         x, r = coord[:, 0], np.hypot(coord[:, 1], coord[:, 2])
         return (r - r_endo - slope * (x - x_endo)) / np.hypot(1, slope)
 
-    _set_surface_tags(
+    __set_surface_tags(
         mesh,
         {
             "endo": geom.ENDO.distance,
@@ -246,12 +246,12 @@ def _create_ellipsoid_mesh(
     return mesh
 
 
-def _get_ellipsoid_fibers(
+def __get_ellipsoid_fibers(
     mesh: Mesh,
     matrix_type: MatrixType,
     alpha_endo: float = -60.0,
     alpha_epi: float = 60.0,
-    geom: _EllipsoidGeometry = _ELLIPSOID,
+    geom: _EllipsoidGeometry = __ELLIPSOID,
 ) -> tuple[FeArray, FeArray]:
     """Fibers and sheets of the ellipsoid at the quadrature points (cardiac_benchmark_toolkit).
 
@@ -262,8 +262,8 @@ def _get_ellipsoid_fibers(
     group_elem = mesh.group_elem
 
     # transmural distance: 0 on the endocardium, 1 on the epicardium
-    endo, epi = (mesh.get_nodes_tags(tag, field=_U) for tag in ("endo", "epi"))
-    td_n = _solve_laplace(mesh, endo, epi)
+    endo, epi = (mesh.get_nodes_tags(tag, field=__U) for tag in ("endo", "epi"))
+    td_n = __solve_laplace(mesh, endo, epi)
     td = group_elem.interpolate_at_quadrature_points(td_n, rule)
     coord = group_elem.get_quadrature_coordinates(rule)
     x, y, z = coord[..., 0], coord[..., 1], coord[..., 2]
@@ -303,7 +303,7 @@ def get_ellipsoid_mesh(
 ) -> tuple[Mesh, FeArray, FeArray]:
     """TETRA4 ellipsoid meshed at `mesh_size` with its tags, the displacement on the Lagrange elements of `order` (2: TETRA10 over the TETRA4 geometry), and the fibers/sheets at the rule it integrates `matrix_type` at."""
 
-    mesh = _create_ellipsoid_mesh(mesh_size)
+    mesh = __create_ellipsoid_mesh(mesh_size)
 
     if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
@@ -312,15 +312,15 @@ def get_ellipsoid_mesh(
         viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
 
     if plot_normals:
-        _plot_normals(mesh, "endo")
+        __plot_normals(mesh, "endo")
 
-    mesh = mesh._with_function_space(_U, order)
+    mesh = mesh._with_function_space(__U, order)
 
     matrix_type = _get_rule(mesh, matrix_type)
-    fibers_e_q, sheets_e_q = _get_ellipsoid_fibers(mesh, matrix_type)
+    fibers_e_q, sheets_e_q = __get_ellipsoid_fibers(mesh, matrix_type)
 
     if plot_fibers:
-        _plot_fibers(mesh, fibers_e_q, sheets_e_q, matrix_type)
+        __plot_fibers(mesh, fibers_e_q, sheets_e_q, matrix_type)
 
     return mesh, fibers_e_q, sheets_e_q
 
@@ -330,12 +330,12 @@ def get_ellipsoid_mesh(
 # ----------------------------------------------
 
 
-def _create_biventricular_mesh(
-    mesh_size: float, geom: _BiventricleGeometry = _BIVENTRICLE
+def __create_biventricular_mesh(
+    mesh_size: float, geom: _BiventricleGeometry = __BIVENTRICLE
 ) -> Mesh:
     """TETRA4 biventricle from OCC solids: `(LV_EPI + RV_EPI) - LV_ENDO - (RV_ENDO - LV_EPI)`, kept at `x >= 0`.
 
-    Tags `top`, `endo_lv`, `endo_rv` (with the septum) and `epi`, see :func:`_set_biventricular_tags`.
+    Tags `top`, `endo_lv`, `endo_rv` (with the septum) and `epi`, see :func:`__set_biventricular_tags`.
     """
     mesher = Mesher(False, False)
     factory = mesher._factory
@@ -360,13 +360,13 @@ def _create_biventricular_mesh(
     mesher._generate_mesh(3, ElemType.TETRA4)
     mesh = mesher._get_mesh()
 
-    _set_biventricular_tags(mesh, geom)
+    __set_biventricular_tags(mesh, geom)
 
     return mesh
 
 
-def _set_biventricular_tags(
-    mesh: Mesh, geom: _BiventricleGeometry = _BIVENTRICLE, tol: float = 1e-6
+def __set_biventricular_tags(
+    mesh: Mesh, geom: _BiventricleGeometry = __BIVENTRICLE, tol: float = 1e-6
 ) -> None:
     """Tags `top`, `endo_lv`, `endo_rv` and `epi` from the distances to the base plane and the ellipsoids.
 
@@ -383,7 +383,7 @@ def _set_biventricular_tags(
         lv_epi = np.where(out_rv_cavity, np.abs(geom.LV_EPI.distance(coord)), np.inf)
         return np.minimum(np.abs(geom.RV_EPI.distance(coord)), lv_epi)
 
-    _set_surface_tags(
+    __set_surface_tags(
         mesh,
         {
             "top": lambda coord: coord[:, 0],
@@ -395,7 +395,7 @@ def _set_biventricular_tags(
     )
 
 
-def _rotate(frame: FeArray, axis: FeArray, angle: FeArray) -> FeArray:
+def __rotate(frame: FeArray, axis: FeArray, angle: FeArray) -> FeArray:
     """Rotates the columns of `frame` by `angle` (rad) about the unit `axis`."""
     cos, sin = np.cos(angle)[..., None, None], np.sin(angle)[..., None, None]
     axis_x_frame = FeArray.asfearray(np.cross(axis[..., None], frame, axis=-2))
@@ -404,22 +404,22 @@ def _rotate(frame: FeArray, axis: FeArray, angle: FeArray) -> FeArray:
     )
 
 
-def _get_frame(k: FeArray, g: FeArray, alpha: FeArray) -> FeArray:
+def __get_frame(k: FeArray, g: FeArray, alpha: FeArray) -> FeArray:
     """Frame `(e0, e1, e2)` with `e1` along `k` and `e2` along `g`, rotated by `alpha` (rad) about `e2`."""
     e1 = normalize(k)
     e2 = normalize(g - e1.dot(g)[..., None] * e1)
     e0 = FeArray.asfearray(np.cross(e1, e2))
-    return _rotate(np.stack([e0, e1, e2], axis=-1), e2, alpha)
+    return __rotate(np.stack([e0, e1, e2], axis=-1), e2, alpha)
 
 
-_FLIPS = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]])
+__FLIPS = np.array([[1, 1, 1], [1, -1, -1], [-1, 1, -1], [-1, -1, 1]])
 """Sign flips giving the 4 equivalent frames (two axes flipped)."""
 
 
-def _bislerp(frame_a: FeArray, frame_b: FeArray, t: FeArray) -> FeArray:
+def __bislerp(frame_a: FeArray, frame_b: FeArray, t: FeArray) -> FeArray:
     """Rotates `frame_a` towards `frame_b` by the fraction `t`, from its closest equivalent frame."""
     dots = (frame_a * frame_b).sum(axis=-2)  # diagonal of a.T @ b
-    flips = FeArray.asfearray(_FLIPS[np.argmax(dots @ _FLIPS.T, axis=-1)])
+    flips = FeArray.asfearray(__FLIPS[np.argmax(dots @ __FLIPS.T, axis=-1)])
     frame_a = frame_a * flips[..., None, :]
     # rotation from a to b: its angle and axis
     R = frame_b @ transpose(frame_a)
@@ -432,10 +432,10 @@ def _bislerp(frame_a: FeArray, frame_b: FeArray, t: FeArray) -> FeArray:
         axis=-1,
     )  # 2 sin(angle) axis
     angle = np.arctan2(norm(sin_axis, axis=-1) / 2, (trace(R) - 1) / 2)
-    return _rotate(frame_a, normalize(sin_axis), t * angle)
+    return __rotate(frame_a, normalize(sin_axis), t * angle)
 
 
-def _get_biventricular_fibers(
+def __get_biventricular_fibers(
     mesh: Mesh,
     matrix_type: MatrixType,
     alpha_endo: float = 60.0,
@@ -460,7 +460,7 @@ def _get_biventricular_fibers(
 
     def solve(nodes_zero: IntArray, nodes_one: IntArray) -> tuple[FeArray, FeArray]:
         """The Laplace solution and its gradient at the points."""
-        u_n = _solve_laplace(mesh, nodes_zero, nodes_one, phi)
+        u_n = __solve_laplace(mesh, nodes_zero, nodes_one, phi)
         u_e_q = group_elem.interpolate_at_quadrature_points(u_n, rule)
         return u_e_q, group_elem.get_gradient(u_n, rule)[..., 0, :]
 
@@ -490,10 +490,10 @@ def _get_biventricular_fibers(
     # alpha_endo in the LV, -alpha_endo in the RV
     alpha_endo_e_q = np.deg2rad(alpha_endo * (1 - 2 * w))
     alpha_wall_e_q = np.deg2rad(alpha_endo * (1 - t) + alpha_epi * t)
-    frame_lv = _get_frame(grad_psi, -grad_lv, alpha_endo_e_q)
-    frame_rv = _get_frame(grad_psi, grad_rv, alpha_endo_e_q)
-    frame_epi = _get_frame(grad_psi, grad_epi, alpha_wall_e_q)
-    frame = _bislerp(_bislerp(frame_lv, frame_rv, w), frame_epi, t)
+    frame_lv = __get_frame(grad_psi, -grad_lv, alpha_endo_e_q)
+    frame_rv = __get_frame(grad_psi, grad_rv, alpha_endo_e_q)
+    frame_epi = __get_frame(grad_psi, grad_epi, alpha_wall_e_q)
+    frame = __bislerp(__bislerp(frame_lv, frame_rv, w), frame_epi, t)
 
     return frame[..., 0], frame[..., 1]
 
@@ -509,7 +509,7 @@ def get_biventricular_mesh(
 ) -> tuple[Mesh, FeArray, FeArray]:
     """TETRA4 biventricle meshed at `mesh_size` with its tags, the displacement on the Lagrange elements of `order`, and the fibers/sheets at the rule it integrates `matrix_type` at."""
 
-    mesh = _create_biventricular_mesh(mesh_size)
+    mesh = __create_biventricular_mesh(mesh_size)
 
     if plot_mesh:
         viz.pyvista.plot_mesh(mesh).show()
@@ -518,14 +518,14 @@ def get_biventricular_mesh(
         viz.pyvista.plot_tags(mesh, use_color_cycler=True).show()
 
     if plot_normals:
-        _plot_normals(mesh, "endo_lv", "endo_rv")
+        __plot_normals(mesh, "endo_lv", "endo_rv")
 
-    mesh = mesh._with_function_space(_U, order)
+    mesh = mesh._with_function_space(__U, order)
 
     matrix_type = _get_rule(mesh, matrix_type)
-    fibers_e_q, sheets_e_q = _get_biventricular_fibers(mesh, matrix_type)
+    fibers_e_q, sheets_e_q = __get_biventricular_fibers(mesh, matrix_type)
 
     if plot_fibers:
-        _plot_fibers(mesh, fibers_e_q, sheets_e_q, matrix_type)
+        __plot_fibers(mesh, fibers_e_q, sheets_e_q, matrix_type)
 
     return mesh, fibers_e_q, sheets_e_q
