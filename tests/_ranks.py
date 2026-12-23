@@ -408,7 +408,13 @@ def serial_run_here(child: str, *args: str) -> dict[str, np.ndarray]:
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "serial.npz")
         command = [sys.executable, __file__, path, child, *args]
-        subprocess.run(command, env=env, check=True)
+        # its output captured, so that a failure shows why in the test report
+        run = subprocess.run(command, env=env, capture_output=True, text=True)
+        if run.returncode != 0:
+            raise RuntimeError(
+                f"serial child {' '.join([child, *args])} exited with {run.returncode}\n"
+                f"--- stdout ---\n{run.stdout}\n--- stderr ---\n{run.stderr}"
+            )
         with np.load(path) as data:
             return dict(data)
 
