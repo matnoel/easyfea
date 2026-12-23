@@ -2,7 +2,7 @@
 
 This document describes the changes made to the project.
 
-## 9.0.0 (unreleased):
+## 9.0.0 (December 23, 2026):
 
 ### Physics packages (issue #82)
 
@@ -204,6 +204,18 @@ applies the PEP 8 section first; the names below are the ones that section produ
 - Under MPI, PETSc is initialized when `easyfea` is imported. Its init is collective,
   and a first use on one rank only (e.g. under `mpi.rank0_only`) hung every rank. Serial
   runs still import petsc4py on first use.
+- `get_gradient(u)` of an element group takes a nodal field of any number of components
+  per node: row `i` is `grad u_i`, zero-padded to `3×3`. A scalar field gives its
+  gradient in row 0; it used to fail, as the number of components was taken to be the
+  mesh dimension.
+
+### Examples
+
+- The cardiac examples (`examples/mechanics/cardiac`) mesh their geometry in EasyFEA,
+  with no stored toolkit data: the left ventricle is an ellipsoid, and the biventricle
+  is built from OCC solids, its surfaces tagged from distances. The biventricle fibers
+  are computed at the quadrature points (Bayer) from Laplace solves in P2, and the
+  biventricle is in the gallery.
 
 ## 8.1.0 (December 1, 2026):
 

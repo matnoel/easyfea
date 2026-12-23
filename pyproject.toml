@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "easyfea"
-version = "8.1.0"
+version = "9.0.0"
 description = "Finite element simulations in Python, from mesh to post-processing, with ready-to-use physics."
 authors = [
     { name = "Matthieu Noel", email = "matthieu.noel@inria.fr" },
