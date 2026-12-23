@@ -4,10 +4,10 @@
 
 ## 🧭 Overview
 
-**EasyFEA** is a user‑friendly Python library that simplifies finite element analysis by
-abstracting complex PDE formulations. It is flexible and supports a range of linear and
-nonlinear simulations with minimal setup. You will find below the finite element
-analysis that you can conduct using EasyFEA:
+**EasyFEA**: finite element simulations in Python, from mesh to post-processing, with
+ready-to-use physics. It is flexible and supports a range of linear and nonlinear
+simulations with minimal setup. You will find below the finite element analysis that you
+can conduct using EasyFEA:
 
 The simulations are demonstrated as example galleries, each page showing thumbnails of
 its results: start with the {doc}`hello_world example <examples/hello_world>` and mesh
