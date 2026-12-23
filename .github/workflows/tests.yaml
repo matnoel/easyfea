@@ -8,6 +8,11 @@ on:
     branches:
       - main
 
+# a new push cancels the run still going on the same branch: macOS runners are few
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # Open MPI without UCX: on GitHub runners it fails on the mana_0 network card and
 # mpirun ranks abort at their first exchange (MPI_ERR_OTHER)
 env:
