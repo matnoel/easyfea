@@ -217,6 +217,8 @@ applies the PEP 8 section first; the names below are the ones that section produ
   are computed at the quadrature points (Bayer) from Laplace solves in P2, and the
   biventricle is in the gallery.
 
+**Full Changelog:** https://github.com/matnoel/EasyFEA/compare/v8.1.0...v9.0.0
+
 ## 8.1.0 (December 1, 2026):
 
 ### 2D stress and strain (issue #76)
